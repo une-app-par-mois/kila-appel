@@ -542,6 +542,24 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 **Leçons** :
 - Une mise en commun « sans changement de comportement » met au jour les défauts des deux copies : prévoir où les reporter.
 
+### Lot J3-8 (043d, 046) — 2026-11-28
+
+**Prompt clé** : huitième lot du jalon 3, deux tickets en zone sensible ; deux agents de code en parallèle, revues de code et de sécurité, contradicteur, puis intégration documentaire.
+
+**Réponses du porteur** : plans des deux tickets validés ; relecture et fusion des PR #127 et #128.
+
+**Ce que le porteur a corrigé** :
+- 046 : les dates reçues de l'onglet restent libres ; seules les dates retapées sur l'écran d'export ou de rapport sont lues comme « Saison » (le premier choix changeait le nombre de séances quand deux saisons se chevauchent) ;
+- 043d : la règle stricte de `group_count` ne s'applique qu'aux séances `recorded` (l'appli ne fige le nombre qu'à l'enregistrement).
+
+**Ce que l'IA a fait** :
+- **Développement** : règle stricte dans `backupRows.ts`, `isSessionState`, recontrôle testé avec témoins (043d) ; `asSeason` comparé à la saison du jour dans la lecture, lectures estampillées, bouton qui attend une lecture à jour (046).
+- **Intégration** : 24 lignes ajoutées à `docs/DECISIONS.md` ; SEC-10 (règle stricte, limite définitive, limite provisoire retirée), SEC-09 (période exportée égale à la période affichée), SEC-06 (test d'écran du rapport) ; règle du jalon 4 dans ARCHITECTURE §4.2.
+
+**Leçons** :
+- Une règle de restauration doit suivre ce que l'appli écrit vraiment (ici, `record` seulement), sinon elle refuse des sauvegardes légitimes.
+- Une lecture asynchrone se compare à ce qui a été demandé (choix, jour, données), pas seulement à son état « prêt ».
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

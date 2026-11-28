@@ -78,6 +78,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Sécurité
 
+- Sauvegarde : une séance enregistrée qui a des groupes doit avoir son nombre de groupes figé ; sinon la sauvegarde est refusée en entier (SEC-10, RM-03, ticket 043d) (PR #127).
 - Saisons, créneaux, contacts : un nom de saison, un lieu ou un nom de créneau, un libellé de contact avec un caractère invisible est refusé à la saisie et à la restauration ; message sous le seul champ en cause, texte propre au lieu (SEC-06, SEC-10) — ticket 044c (PR #125).
 - Import et export CSV : un nom de groupe avec un caractère invisible n'est plus affiché dans l'aperçu de l'import ; l'export neutralise les formules derrière tous les caractères invisibles, sans rien retirer (SEC-06, SEC-07) — ticket 044e (PR #122).
 - Noms : la liste des caractères invisibles refusés dans un nom de membre ou de groupe est élargie (trait d'union conditionnel, caractères de remplissage, tags) ; les émojis composés restent acceptés, les drapeaux faits de tags (Écosse, Angleterre, Pays de Galles) sont refusés (SEC-06, SEC-10) — ticket 044b (PR #113).
@@ -91,6 +92,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Statistiques : après minuit ou une modification de la saison active, des dates retapées égales à l'ancienne saison restent des dates libres ; l'export CSV et le rapport PDF couvrent exactement la période affichée, et leur bouton attend la fin d'une relecture (EX-31, EX-32) ; date en double dans l'adresse du rapport testée (SEC-06) — ticket 046 (PR #128).
 - Alertes : le groupe affiché d'une alerte ne passe plus au groupe restant d'une séance dont un groupe a été supprimé ; jeux fictifs des tests à nombre de groupes figé rempli (RM-03, SEC-10) — ticket 043c (PR #120).
 - Statistiques, export et rapport : une présence d'un groupe supprimé ne compte plus pour l'autre groupe de la séance ; le nombre de groupes d'une séance est figé à l'enregistrement de l'appel (migration 2) (RM-03) — tickets 043 et 043b (PR #114, #116).
 - Fiche d'un membre : une date de naissance future en quittant l'écran ne fait plus perdre les autres champs valides — ticket 032b (PR #109).
