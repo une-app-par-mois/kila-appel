@@ -1,6 +1,6 @@
 # 041 — Rapport PDF : écran
 
-Statut : à faire · Jalon : 3 · Zone sensible : non (écran ; production et nettoyage au 040) · Trivial : non
+Statut : fusionné dans le groupe (PR #121, après la relecture du porteur du 2026-11-28 ; vérification sur l'émulateur avant la PR du jalon) · Jalon : 3 · Zone sensible : non (écran ; production et nettoyage au 040) · Trivial : non
 
 Dépend de : 037 (`stats.tsx`, libellés `exports.ts`), 040a, 040b · Fichiers touchés : `src/app/stats/rapport.tsx` (nouveau), `src/app/(tabs)/stats.tsx` (bouton « Rapport PDF »), `src/config/libelles/exports.ts`, `src/config/libelles/index.ts` (exporte `rapport.ts`), `src/appTests/report.test.tsx` (nouveau), `src/appTests/stats.test.tsx` — 6 fichiers, plus `src/ui/ReportPreview.tsx` (nouveau) si `rapport.tsx` dépasse 300 lignes (recompté à la séance de lancement du lot J3-6, 2026-11-28)
 

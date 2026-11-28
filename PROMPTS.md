@@ -506,6 +506,25 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Une valeur « en dur » qui est vraie aujourd'hui devient fausse au premier cas futur prévu : on écrit ce qu'on compte.
 - Deux lectures qui doivent se correspondre se font dans la même transaction, même sans écriture.
 
+### Lot J3-6 (043c, 041, 044e) — 2026-11-28
+
+**Prompt clé** : séance de lancement du sixième lot du jalon 3 (découpages du 043c en 043c et 043d, du 044c en 044c et 044e ; plans du 043c et du 044e en zone sensible), trois agents de code en parallèle, revues de code et de sécurité, contradicteur, puis intégration.
+
+**Réponses du porteur** : aperçu du rapport sur une seule carte aux vraies données ; « Dates… » avec Du et Au sous le champ ; nom de groupe invisible remplacé par « Ligne N » et un texte fixe, en titre et détail ; SEC-07 neutralisée sur l'union des listes, plus `\p{Cf}` et `\p{Default_Ignorable_Code_Point}` ; relecture et fusion des trois tickets, le 041 compris (partage en jeu).
+
+**Ce que l'IA a fait** :
+- **Développement** : `freezeGroupCount` dans les jeux fictifs, `GROUP_NAME` par `groupCount` (043c) ; écran « Rapport PDF », `useReportStats`, `ReportPreview` (041) ; `hasInvisible`, classe `SKIPPED` construite par `RegExp` (044e).
+- **Intégration** : PR #120 à #122 fusionnées dans le groupe ; 27 lignes ajoutées à `docs/DECISIONS.md` ; SEC-06, SEC-07, SEC-09, SEC-10 complétés ; fiche 045 créée ; reports vers 043d et 044d.
+
+**Points importants de la revue** :
+- 041, **élargissement silencieux** : un groupe archivé hors de la période revenait à « Tous les groupes », et le PDF partait avec tous les groupes ; corrigé, le groupe reste choisi tant qu'il existe (comme `keepGroup` de l'export) ;
+- 043c, **couverture du cas NULL** : une fois les jeux remplis, le test qui acceptait `group_count` NULL passait sur 1 sans que rien ne le signale ; couverture rétablie dans `fixturesBackup.test.ts`, tests à réécrire au 043d ;
+- 044e, **test strict** : le test de cohérence vérifiait seulement que la sortie commence par `'` ; changé après contradiction en sortie exacte sur tous les points de code, qui attrape une insertion à la mauvaise place.
+
+**Leçons** :
+- Un repli « par défaut » sur un filtre de sortie de données est un élargissement : il se teste comme un refus.
+- Quand on remplit des données de test, relire les tests qui couvraient le cas vide : ils peuvent passer à vide.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
