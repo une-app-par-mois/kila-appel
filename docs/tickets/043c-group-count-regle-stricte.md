@@ -1,6 +1,6 @@
 # 043c — Trace des groupes d'une séance : jeux fictifs et libellé des alertes
 
-Statut : à faire · Jalon : 3 · Zone sensible : **oui** (sauvegarde et restauration, SEC-10 ; calcul affiché, RM-03 des alertes) · Trivial : non
+Statut : fusionné dans le groupe (PR #120, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (sauvegarde et restauration, SEC-10 ; calcul affiché, RM-03 des alertes) · Trivial : non
 
 Dépend de : 043b (fusionné : `countsFor`, `fillGroupCount`) · Fichiers touchés : `src/__fixtures__/seed.ts`, `src/__fixtures__/alertsSeed.ts`, `src/__fixtures__/purgeSeed.ts`, `src/__fixtures__/statsSeed.ts`, `src/__fixtures__/e2eBackup.ts`, `src/data/alertsRepo.ts` et `src/data/alertsRepo.test.ts`, `src/data/statsSql.ts` (`groupCount` de nouveau exporté), un test de cohérence des jeux fictifs (nouveau), `scripts/e2e/sauvegardes-jalon-2.test.ts` — environ 10 fichiers. **`src/data/backupRows.ts` n'est pas touché** (règle stricte : 043d).
 

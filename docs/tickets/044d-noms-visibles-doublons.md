@@ -51,6 +51,12 @@ Le porteur a aussi demandé que la liste refuse par défaut les autres caractèr
 - **Réservée (zone sensible, SEC-06)** : plan à valider à la séance de lancement de son lot ; relecture du porteur avant la fusion dans le groupe.
 - Pré-analyse : liste exacte des caractères « invisibles par défaut » retenus (table `Default_Ignorable_Code_Point` d'Unicode, écrite en clair), et ce qu'elle change pour SEC-07 (`csvWrite.ts`) après le 044e (le test de cohérence du 044e, `validateGroupName` / neutralisation, doit rester vert).
 
+Reporté du lot J3-6 (2026-11-28, fiche 044e, PR #122) :
+
+- **SEC-07 couvre déjà** `\p{Cf}` et `\p{Default_Ignorable_Code_Point}` (classe `SKIPPED` de `src/domain/csvWrite.ts`, décision du porteur du 2026-11-28) : les caractères « invisibles par défaut » que le 044d ajoute à `isInvisible` sont, pour la plupart, déjà neutralisés à l'export ; vérifier à la pré-analyse ceux qui n'y sont pas (U+2800, U+1D173 à U+1D17A, blancs de remplissage) et les ajouter à `SKIPPED` si besoin.
+- Le test de cohérence de `src/domain/csvWriteInvisible.test.ts` (parcours de U+0000 à U+10FFFF, sortie exacte pour tout caractère refusé par `validateGroupName`) **doit rester vert** quand la liste SEC-06 s'élargit : il échoue si `SKIPPED` n'est pas mis à jour.
+- `hasInvisible(text)` **existe** dans `src/domain/validation.ts` (044e, utilisé par l'aperçu de l'import) : il suit `isInvisible` et s'élargit avec lui ; vérifier que l'aperçu (`src/appTests/memberImportInvisible.test.tsx`) reste vert.
+
 ## Décisions
 
 | Question | Options | Choix | Raison | État |

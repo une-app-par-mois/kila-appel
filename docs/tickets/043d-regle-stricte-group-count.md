@@ -47,6 +47,13 @@ Créé le 2026-11-28 à la séance de lancement du lot J3-6 (décision du porteu
 
 - **Réservée (zone sensible, SEC-10)** : plan à valider à la séance de lancement de son lot ; relecture du porteur avant la fusion dans le groupe.
 
+Reporté du lot J3-6 (2026-11-28, fiche 043c, PR #120) :
+
+- (a) **Réservée, à poser au porteur à la séance de lancement du 043d** : la règle stricte ne vise-t-elle que les séances `recorded` ? L'appli n'écrit `group_count` que dans `record` : une séance préparée ou annulée qui a des groupes peut arriver d'une sauvegarde avec NULL. Les jeux fictifs (`freezeGroupCount`) la remplissent comme la migration 2, pour tous les états. Quel que soit le choix, ajouter ce cas (séance préparée ou annulée, à groupes et NULL) à un jeu ou à un test.
+- (b) `src/data/backupRows.test.ts` vers la l. 207 (« accepte un nombre figé inconnu (NULL) ») passe désormais sur `group_count = 1`, car `seed` remplit la colonne : à réécrire. La couverture actuelle du cas NULL est dans `src/data/fixturesBackup.test.ts` (« SEC-10 RM-03 accepte une séance sans groupe à group_count NULL… »), à inverser pour la séance à groupes.
+- (c) `src/data/statsRepo.test.ts` vers la l. 258 (« RM-03 séance d'un seul groupe (`group_count` = 1) ») ne vérifie plus rien de nouveau (le jeu est déjà à 1) et met 1 sur la séance orpheline : à réécrire en comparant NULL et 1.
+- (d) Le commentaire de `src/data/statsRepo.test.ts` vers la l. 264 dit « jusqu'au 043c » : écrire 043d.
+
 ## Décisions
 
 | Question | Options | Choix | Raison | État |

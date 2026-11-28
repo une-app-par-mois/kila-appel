@@ -6,6 +6,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Statistiques : rapport PDF A4 (synthèse de la période, puis une page par groupe avec le taux de chaque membre), sur une période et un groupe, avec aperçu et avertissement « en clair », partagé par le système ; bouton « Rapport PDF » de l'onglet Stats (F-09, EX-32, SEC-09) — ticket 041 (PR #121).
 - Membres : import d'une liste depuis un fichier CSV, avec aperçu, doublons et lignes invalides signalés avant d'importer (F-07, EX-30) — ticket 035 (PR #105).
 - Statistiques : export des présences en CSV (une ligne par séance et par membre), sur une période et un groupe, par le partage du système (F-08, EX-31, SEC-09, SEC-10) — ticket 037 (PR #103).
 - Rapport PDF : page HTML de la synthèse et des taux par groupe et par membre, chaque valeur échappée, sans script ni ressource externe ; rien n'est encore branché à un écran (F-09, EX-32, SEC-08) — ticket 039 (PR #104).
@@ -76,6 +77,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Sécurité
 
+- Import et export CSV : un nom de groupe avec un caractère invisible n'est plus affiché dans l'aperçu de l'import ; l'export neutralise les formules derrière tous les caractères invisibles, sans rien retirer (SEC-06, SEC-07) — ticket 044e (PR #122).
 - Noms : la liste des caractères invisibles refusés dans un nom de membre ou de groupe est élargie (trait d'union conditionnel, caractères de remplissage, tags) ; les émojis composés restent acceptés, les drapeaux faits de tags (Écosse, Angleterre, Pays de Galles) sont refusés (SEC-06, SEC-10) — ticket 044b (PR #113).
 - Membres : nom et prénom limités à 100 caractères, sans caractère invisible, à la saisie comme à l'import ; le message s'affiche sous le champ, rien n'est enregistré (SEC-06) — ticket 032b (PR #109).
 - Groupes : un nom de groupe avec un caractère invisible est refusé à la création, au renommage et à la restauration (SEC-06, SEC-10) — ticket 044 (PR #108).
@@ -87,6 +89,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Alertes : le groupe affiché d'une alerte ne passe plus au groupe restant d'une séance dont un groupe a été supprimé ; jeux fictifs des tests à nombre de groupes figé rempli (RM-03, SEC-10) — ticket 043c (PR #120).
 - Statistiques, export et rapport : une présence d'un groupe supprimé ne compte plus pour l'autre groupe de la séance ; le nombre de groupes d'une séance est figé à l'enregistrement de l'appel (migration 2) (RM-03) — tickets 043 et 043b (PR #114, #116).
 - Fiche d'un membre : une date de naissance future en quittant l'écran ne fait plus perdre les autres champs valides — ticket 032b (PR #109).
 - Fiche d’un membre : une sortie de champ juste après la frappe enregistre la nouvelle saisie, pas celle du rendu précédent — ticket 008b.
