@@ -3,8 +3,15 @@
 // après toute modification (dataChanged, par useLoaded).
 import { useCallback, useMemo } from 'react';
 import type { Db } from '@/data/db';
+import { groupsRepo } from '@/data/groupsRepo';
 import { type Season, seasonsRepo } from '@/data/seasonsRepo';
-import { type GroupStats, type MemberStats, type StatsOverview, statsRepo } from '@/data/statsRepo';
+import {
+  type GroupStats,
+  type GroupStatsRow,
+  type MemberStats,
+  type StatsOverview,
+  statsRepo,
+} from '@/data/statsRepo';
 import {
   choiceError,
   type PeriodChoice,
@@ -89,4 +96,41 @@ export const useMemberStats = (memberId: number, groupId: number, choice: Period
     [memberId, groupId],
   );
   return useStatsLoad(choice, readStats, 'MEMBER_STATS_LOAD_FAILED', { memberId, groupId });
+};
+
+/** Synthèse de la période et groupe choisi : `group` nul pour tous les groupes ou s'il est supprimé. */
+export type ReportStats = {
+  overview: StatsOverview;
+  groupId: number | null;
+  group: GroupStatsRow | null;
+};
+
+const NO_ATTENDANCE = { present: 0, late: 0, excused: 0, absent: 0 };
+
+/**
+ * EX-32 : écran « Rapport PDF ». Le groupe choisi absent de la période reste choisi tant qu'il
+ * existe, à 0 séance (jamais de rapport élargi en silence, comme l'export CSV) ; `groupId` rappelle
+ * le groupe demandé, pour reconnaître une lecture périmée.
+ */
+export const useReportStats = (choice: PeriodChoice | null, groupId: number | null) => {
+  const readStats = useCallback(
+    async (db: Db, period: StatsPeriod): Promise<ReportStats> => {
+      const overview = await statsRepo(db).overview(period);
+      const row = overview.groups.find((g) => g.groupId === groupId) ?? null;
+      if (groupId === null || row !== null) return { overview, groupId, group: row };
+      const kept = await groupsRepo(db).get(groupId);
+      const active = await seasonsRepo(db).getActive();
+      // « Archivé » comme dans la synthèse : archivé, ou d'une autre saison que l'active.
+      const group = kept && {
+        groupId,
+        name: kept.name,
+        archived: kept.archivedAt !== null || kept.seasonId !== active?.id,
+        sessions: 0,
+        counts: NO_ATTENDANCE,
+      };
+      return { overview, groupId, group };
+    },
+    [groupId],
+  );
+  return useStatsLoad(choice, readStats, 'REPORT_STATS_LOAD_FAILED', {}, true);
 };
