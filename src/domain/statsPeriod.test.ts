@@ -127,6 +127,13 @@ describe('Saisie de la période, commune à l’export et au rapport (EX-27, EX-
     expect(received('n’importe')).toBe('n’importe');
   });
 
+  it('EX-31 EX-32 SEC-06 received : paramètre en double ou d’un autre type, champ vide', () => {
+    expect(received(['2026-03-01', '2026-04-01'])).toBe('');
+    expect(received(['2026-03-01'])).toBe('');
+    expect(received(42)).toBe('');
+    expect(received(null)).toBe('');
+  });
+
   it('EX-27 EX-31 EX-32 asSeason : dates égales à la saison résolue, la saison est gardée', () => {
     const resolved = seasonPeriod(season, '2026-11-27');
     const same = { kind: 'custom', from: '2026-09-01', to: '2026-11-27' } as const;

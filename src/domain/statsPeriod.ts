@@ -99,9 +99,13 @@ export const checkFields = ({
   return code === null ? { choice } : { errors: { to: code } };
 };
 
-/** Date reçue (AAAA-MM-JJ) → champ ; illisible : telle quelle, pour que l'erreur s'affiche. */
-export const received = (iso: string | undefined): string =>
-  iso === undefined ? '' : isIsoDate(iso) ? toDisplayDate(iso) : iso;
+/**
+ * Date reçue (AAAA-MM-JJ) → champ ; illisible : telle quelle, pour que l'erreur s'affiche. SEC-06 :
+ * tout autre type (paramètre en double dans l'adresse : tableau) donne un champ vide, donc l'erreur.
+ * La conversion d'affichage reste dans `formats.ts` ; ici, seulement le choix de la valeur du champ.
+ */
+export const received = (iso: unknown): string =>
+  typeof iso !== 'string' ? '' : isIsoDate(iso) ? toDisplayDate(iso) : iso;
 
 /** Dates égales à la saison résolue : la saison est gardée (`seasonId`), sinon dates libres. */
 export const asSeason = (choice: PeriodChoice, season: StatsPeriod | null): PeriodChoice =>
