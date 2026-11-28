@@ -50,7 +50,12 @@ Les deux copies ne diffèrent que par leurs commentaires. Une correction faite d
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Création du ticket et jalon | Reporter sans ticket ; jalon 3 ; jalon suivant | Ticket au jalon 3, hors zone sensible | Code recopié entre deux écrans du jalon 3 ; ticket court, sans dépendance restante | à relire |
+| Classement en zone sensible | Hors zone sensible ; zone sensible légère | Zone sensible légère : classé zone sensible légère par le porteur le 2026-11-28 (plan validé, revue de sécurité puis relecture du porteur avant la fusion) | Décision du porteur à la séance de lancement du lot J3-7 | décidé par le porteur |
+| Place des fonctions communes | Nouveau module ; `src/domain/statsPeriod.ts` | `src/domain/statsPeriod.ts`, mêmes noms, fonctions pures (la saison est passée par l'écran) | Plan validé ; la période des statistiques y vit déjà (`choiceError`, `PeriodChoice`) | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
+
+- CHANGELOG : « Statistiques : saisie de la période (dates, date reçue, saison gardée) commune à l'export CSV et au rapport PDF, sans changement de comportement (045). »
+- ARCHITECTURE : « `src/domain/statsPeriod.ts` porte aussi la saisie de la période des écrans d'export et de rapport : `checkFields`, `received`, `asSeason` (types `Fields`, `DateErrors`). »

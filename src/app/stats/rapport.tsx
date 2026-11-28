@@ -7,14 +7,17 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
-import { isIsoDate, parseDisplayDate, toDisplayDate } from '@/domain/formats';
+import { toDisplayDate } from '@/domain/formats';
 import {
+  asSeason,
+  checkFields,
   choiceError,
+  type Fields,
   type PeriodChoice,
   type PeriodKind,
+  received,
   type StatsPeriod,
 } from '@/domain/statsPeriod';
-import type { InputErrorCode } from '@/domain/validation';
 import { useFileLock } from '@/hooks/fileLock';
 import { useReport } from '@/hooks/useReport';
 import { type StatsContext, useReportStats } from '@/hooks/useStats';
@@ -33,36 +36,6 @@ const E = labels.errors;
 const ALL = 0;
 /** Dates à corriger : choix invalide, que `useStats` ne lit pas (la vue précédente reste). */
 const UNREAD: PeriodChoice = { kind: 'custom', from: '', to: '' };
-
-type Fields = { from: string; to: string };
-type DateErrors = { from?: InputErrorCode; to?: InputErrorCode };
-
-/** Dates saisies (JJ/MM/AAAA) → choix libre, ou erreurs sous les champs (comme l'export CSV). */
-const checkFields = ({ from, to }: Fields): { choice: PeriodChoice } | { errors: DateErrors } => {
-  const start = parseDisplayDate(from);
-  const end = parseDisplayDate(to);
-  if (start === null || end === null) {
-    return {
-      errors: {
-        from: start === null ? 'DATE_INVALID' : undefined,
-        to: end === null ? 'DATE_INVALID' : undefined,
-      },
-    };
-  }
-  const choice: PeriodChoice = { kind: 'custom', from: start, to: end };
-  const code = choiceError(choice);
-  return code === null ? { choice } : { errors: { to: code } };
-};
-
-/** Date reçue (AAAA-MM-JJ) → champ ; illisible : telle quelle, pour que l'erreur s'affiche. */
-const received = (iso: string | undefined) =>
-  iso === undefined ? '' : isIsoDate(iso) ? toDisplayDate(iso) : iso;
-
-/** Dates égales à la saison résolue : la saison est gardée (`seasonId`), sinon dates libres. */
-const asSeason = (choice: PeriodChoice, season: StatsPeriod | null): PeriodChoice =>
-  choice.kind === 'custom' && season?.from === choice.from && season.to === choice.to
-    ? { kind: 'season' }
-    : choice;
 
 /** Vrai si la période lue est celle du choix (le rapport ne part jamais sur un aperçu périmé). */
 const reads = ({ season, period }: StatsContext, choice: PeriodChoice | null) => {

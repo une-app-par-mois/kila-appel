@@ -1,5 +1,6 @@
 // Période des statistiques (EX-27) : saison, mois en cours, dates libres. Domaine pur : le jour
 // est passé en paramètre (CONV-11) ; dates stockées `AAAA-MM-JJ` (RM-04), bornes comprises.
+import { isIsoDate, parseDisplayDate, toDisplayDate } from '@/domain/formats';
 import { InputError, type InputErrorCode, validateDate } from '@/domain/validation';
 
 export type PeriodKind = 'season' | 'month' | 'custom';
@@ -70,3 +71,40 @@ export const resolvePeriod = (
   if (choice?.kind === 'month' || season === null) return monthPeriod(today);
   return seasonPeriod(season, today);
 };
+
+// Saisie de la période, commune à l'export CSV (EX-31) et au rapport PDF (EX-32), ticket 045.
+
+/** Dates saisies dans « Du » et « Au » (JJ/MM/AAAA). */
+export type Fields = { from: string; to: string };
+/** Code d'erreur sous chaque champ (textes de `labels.errors`). */
+export type DateErrors = { from?: InputErrorCode; to?: InputErrorCode };
+
+/** Dates saisies (JJ/MM/AAAA) → choix libre, ou erreurs sous les champs (fin avant début : « Au »). */
+export const checkFields = ({
+  from,
+  to,
+}: Fields): { choice: PeriodChoice } | { errors: DateErrors } => {
+  const start = parseDisplayDate(from);
+  const end = parseDisplayDate(to);
+  if (start === null || end === null) {
+    return {
+      errors: {
+        from: start === null ? 'DATE_INVALID' : undefined,
+        to: end === null ? 'DATE_INVALID' : undefined,
+      },
+    };
+  }
+  const choice: PeriodChoice = { kind: 'custom', from: start, to: end };
+  const code = choiceError(choice);
+  return code === null ? { choice } : { errors: { to: code } };
+};
+
+/** Date reçue (AAAA-MM-JJ) → champ ; illisible : telle quelle, pour que l'erreur s'affiche. */
+export const received = (iso: string | undefined): string =>
+  iso === undefined ? '' : isIsoDate(iso) ? toDisplayDate(iso) : iso;
+
+/** Dates égales à la saison résolue : la saison est gardée (`seasonId`), sinon dates libres. */
+export const asSeason = (choice: PeriodChoice, season: StatsPeriod | null): PeriodChoice =>
+  choice.kind === 'custom' && season?.from === choice.from && season.to === choice.to
+    ? { kind: 'season' }
+    : choice;
