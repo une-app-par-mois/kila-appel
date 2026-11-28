@@ -110,6 +110,10 @@ export default function StatsScreen() {
   };
   const openPeriod = () =>
     router.push({ pathname: '/stats/periode', params: periodScreenParams() });
+  /** Export CSV ou rapport PDF, sur la période choisie (même pendant la relecture). */
+  const openExport = (pathname: '/stats/export' | '/stats/rapport') =>
+    shown &&
+    router.push({ pathname, params: choice ? choiceParams(choice) : periodParams(shown.period) });
 
   return (
     <Screen title={t.title} error={loadFailed ? labels.common.loadFailed : undefined}>
@@ -182,20 +186,20 @@ export default function StatsScreen() {
             )}
           </Card>
           <AttendanceLegend />
-          {/* Rangée de la maquette : « Exporter (CSV) » un tiers ; « Rapport PDF » au ticket 041. */}
+          {/* Rangée de la maquette : « Exporter (CSV) » un tiers, « Rapport PDF » deux tiers. */}
           <View style={styles.exports}>
             <Button
               label={labels.attendanceExport.open}
               variant="secondary"
               flex={1}
-              onPress={() =>
-                router.push({
-                  pathname: '/stats/export',
-                  params: choice ? choiceParams(choice) : periodParams(shown.period),
-                })
-              }
+              onPress={() => openExport('/stats/export')}
             />
-            <View style={styles.reserved} />
+            <Button
+              label={labels.reportScreen.open}
+              variant="secondary"
+              flex={2}
+              onPress={() => openExport('/stats/rapport')}
+            />
           </View>
         </>
       )}
@@ -216,7 +220,6 @@ const styles = StyleSheet.create({
   figure: { flexGrow: 1, flexBasis: 140 },
   number: { fontFamily: theme.fonts.digits, fontSize: 26, color: theme.colors.encre },
   exports: { flexDirection: 'row', gap: theme.spacing * 2, marginTop: theme.spacing * 3 },
-  reserved: { flex: 2 },
   group: { paddingVertical: theme.spacing * 2.5, minHeight: theme.minTouchTarget },
   pressed: { opacity: 0.6 },
   row: {
