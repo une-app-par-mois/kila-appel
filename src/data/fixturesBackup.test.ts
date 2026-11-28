@@ -13,6 +13,7 @@ import { seed } from '@/__fixtures__/seed';
 import { STATS_TODAY, statsSeed } from '@/__fixtures__/statsSeed';
 import { exportBackup, restoreBackup } from '@/data/backup';
 import { verifyBackup } from '@/data/backupCheck';
+import { checkRows } from '@/data/backupRows';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
@@ -107,4 +108,16 @@ describe('SEC-10 RM-03 jeux fictifs : group_count écrit comme record, aller-ret
       expect(await withGroupsAndNull(target)).toEqual([]);
     },
   );
+
+  // Comportement gardé jusqu'au 043d (règle stricte) : `seed` remplit désormais la colonne, ce
+  // test garde la couverture du cas NULL que `backupRows.test.ts` perdait.
+  it('SEC-10 RM-03 accepte une séance sans groupe à group_count NULL, et une séance d’avant le 043 à NULL', async () => {
+    const db = await open();
+    await seed(db);
+    await db.execute(
+      "INSERT INTO sessions (season_id, date, start_time, state) VALUES (1, '2026-11-26', '10:00', 'recorded')",
+    );
+    await db.execute('UPDATE sessions SET group_count = NULL');
+    expect(await checkRows(db, '2026-11-27')).toBeNull();
+  });
 });

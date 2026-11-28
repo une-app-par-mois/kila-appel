@@ -14,17 +14,28 @@ export type Seeded = {
 const insert = async (db: Db, sql: string, params: (string | number | null)[]) =>
   (await db.execute(sql, params)).lastInsertRowId;
 
+// Présence de la colonne `group_count`, lue au premier appel sur chaque base (ticket 043c).
+const hasGroupCount = new WeakMap<Db, Promise<boolean>>();
+const groupCountColumn = (db: Db) => {
+  let known = hasGroupCount.get(db);
+  if (known === undefined) {
+    known = db
+      .query("SELECT 1 FROM pragma_table_info('sessions') WHERE name = 'group_count'")
+      .then((rows) => rows.length > 0);
+    hasGroupCount.set(db, known);
+  }
+  return known;
+};
+
 /**
- * RM-03, SEC-10 (ticket 043c) : fige `group_count` comme `sessionsRepo.record`, d'après les lignes
- * `session_groups` de la séance déjà écrites ; NULL si elle n'en a aucune. Sur une base de la
- * version 1 (tests de migration), la colonne n'existe pas encore : rien à écrire, comme l'appli
- * de cette version.
+ * RM-03, SEC-10 (ticket 043c) : fige `group_count` comme la migration 2, d'après les lignes
+ * `session_groups` de la séance déjà écrites (NULL si elle n'en a aucune), quel que soit l'état de
+ * la séance. L'appli, elle, ne l'écrit qu'à l'enregistrement (`sessionsRepo.record`) : une séance
+ * préparée ou annulée y garde NULL. Sur une base de la version 1 (tests de migration), la colonne
+ * n'existe pas encore : rien à écrire, comme l'appli de cette version.
  */
 export const freezeGroupCount = async (db: Db, sessionId: number) => {
-  const [column] = await db.query(
-    "SELECT 1 FROM pragma_table_info('sessions') WHERE name = 'group_count'",
-  );
-  if (column === undefined) return;
+  if (!(await groupCountColumn(db))) return;
   await db.execute(
     `UPDATE sessions SET group_count =
        (SELECT NULLIF(count(*), 0) FROM session_groups WHERE session_id = ?1) WHERE id = ?1`,

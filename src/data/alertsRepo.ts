@@ -48,7 +48,8 @@ const ELIGIBLE = `m.archived_at IS NULL AND (?2 IS NULL OR m.id = ?2) AND EXISTS
 
 // Groupe affiché, calculé sur la séance la plus récente seulement (rn = 1) : groupe de la séance où
 // le membre était inscrit ce jour-là (début inclus, fin exclue) ; sinon l'unique groupe d'une
-// séance qui n'en a jamais eu qu'un (RM-03, `groupCount` : nombre figé, ticket 043c) ; sinon son
+// séance qui n'en a jamais eu qu'un (RM-03, `groupCount` : nombre figé, ticket 043c ; une séance
+// d'avant le 043, à NULL, prend le compte actuel de ses groupes jusqu'au 043d) ; sinon son
 // inscription courante.
 const GROUP_NAME = `COALESCE(
   (SELECT g.name FROM session_groups sg JOIN groups g ON g.id = sg.group_id
