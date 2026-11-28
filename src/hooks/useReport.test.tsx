@@ -2,9 +2,8 @@
  * @jest-environment node
  */
 // useReport (ticket 040b ; EX-32, SEC-08, SEC-10, SEC-12, ABS-04 ; zone sensible) : cycle du rapport
-// PDF sous le verrou 'report'. Vraie base (node:sqlite, jeu fictif des statistiques), vrais
-// adaptateurs (expoPrint, expoExports, expoFiles) sur les modules natifs imités
-// (src/__fixtures__/expoModules.ts) ; le partage relit le fichier avant son effacement.
+// sous le verrou 'report'. Vraie base (node:sqlite, jeu fictif), vrais adaptateurs sur les modules
+// natifs imités (src/__fixtures__/expoModules.ts) ; le partage relit le fichier avant l'effacement.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, renderHook } from '@testing-library/react-native';
@@ -40,11 +39,14 @@ const mockCacheNow = (): string[] => {
   const dir = j(jest.requireMock('expo-file-system').Paths.root, 'cache dir');
   return ex(dir) ? ls(dir, { recursive: true }) : [];
 };
+/** Lancé juste après la lecture du rapport, sans l'attendre (écriture concurrente). */
+let mockAfterReport: (() => void) | null = null;
 const mockRecord = (name: string, read: (...a: unknown[]) => Promise<unknown>) => {
   return async (...args: unknown[]) => {
     const cache = mockCacheNow();
     const result = await read(...args);
     mockReads.push({ name, args, cache, result });
+    if (name === 'report') mockAfterReport?.();
     return result;
   };
 };
@@ -107,6 +109,9 @@ describe('useReport (EX-32, SEC-08, SEC-10)', () => {
     s = await statsSeed(db);
     mockDb = db;
     mockPad = 0;
+    mockAfterReport = null;
+    // Android par défaut ; le test iOS le remplace (rendu par restoreAllMocks).
+    jest.replaceProperty(Platform, 'OS', 'android');
     mockReads.length = 0;
     shared = [];
     Object.assign(printMock.state, { fail: false, uri: null });
@@ -120,6 +125,7 @@ describe('useReport (EX-32, SEC-08, SEC-10)', () => {
     log.mockClear();
   });
   afterEach(async () => {
+    jest.restoreAllMocks();
     for (const task of ['cleanup', 'erase'] as const) fileLock.release(task);
     mockDb = null;
     await db.close();
@@ -170,7 +176,6 @@ describe('useReport (EX-32, SEC-08, SEC-10)', () => {
   });
 
   it('EX-32 HTML : rapport et pages de grille de reportHtml, rien d’autre', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
     await run();
     const report = mockReads[0]?.result as Report;
     const grids = reportGrids(report, mockReads[1]?.result as never, rapport.report);
@@ -181,7 +186,6 @@ describe('useReport (EX-32, SEC-08, SEC-10)', () => {
   });
 
   it('EX-32 orientation : Android, pages mélangées et A4 portrait', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
     await run();
     const { width, height } = printArgs();
     expect([width, height]).toEqual([595, 842]);
@@ -211,6 +215,8 @@ describe('useReport (EX-32, SEC-08, SEC-10)', () => {
   it('SEC-10 rendu en échec : le fichier partiel de cache/Print/ est effacé', async () => {
     printMock.state.fail = true;
     const result = await run();
+    expect(Platform.OS).toBe('android');
+    expect(printArgs().width).toBe(595);
     expect(shareMock.shareAsync).not.toHaveBeenCalled();
     expect(left()).toEqual([]);
     expect(result.current.failure).toBe('failed');
@@ -233,6 +239,16 @@ describe('useReport (EX-32, SEC-08, SEC-10)', () => {
     expect(left()).toEqual([]);
     expect(result.current.failure).toBe('failed');
     expect(codes()).toEqual(['REPORT_FAILED']);
+  });
+
+  it('EX-32 rapport et grille lus dans une même transaction : suppression concurrente', async () => {
+    const zoe = s.members.zoe;
+    mockAfterReport = () => void db.execute('DELETE FROM members WHERE id = ?', [zoe]);
+    await run(s.groups.poussins);
+    const report = mockReads[0]?.result as Report;
+    const grid = mockReads[1]?.result as Map<number, { statuses: Map<number, unknown> }>;
+    expect(report.groups[0]?.members.some((m) => m.memberId === zoe)).toBe(true);
+    expect(grid.get(s.groups.poussins)?.statuses.has(zoe)).toBe(true);
   });
 
   it('EX-32 groupe introuvable : « failed » ; aucune séance : « empty », sans rendu', async () => {

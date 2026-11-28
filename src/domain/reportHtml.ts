@@ -77,8 +77,10 @@ export type ReportHtml = string & { readonly [reportBrand]: true };
 export const REPORT_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
 
 /**
- * Orientation des pages de synthèse et de taux (décision du porteur du 2026-11-28 : A4 portrait ;
- * repli « tout en paysage » si les pages mélangées ne tiennent pas, 040b).
+ * Pages de synthèse et de taux en A4 portrait : Android (décision du porteur du 2026-11-28), pages
+ * mélangées avec la grille en paysage tant que l'émulateur n'a pas tranché ; repli « tout en
+ * paysage » : `orientation()` de `src/hooks/useReport.ts` rend `'landscape'`. iOS : tout en paysage
+ * (`SUMMARY_PAGE_LANDSCAPE`).
  */
 export const SUMMARY_PAGE = { name: 'portrait', size: 'A4 portrait' } as const;
 

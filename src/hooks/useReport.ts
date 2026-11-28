@@ -1,8 +1,8 @@
 // Rapport PDF (ticket 040b ; EX-32, SEC-08, SEC-10, SEC-12, ABS-04 ; zone sensible : données de
 // mineurs qui sortent en clair, WebView, copies en clair dans le cache). Modèle : useAttendanceExport.
 // Sous le verrou 'report', de la lecture à la fermeture de la feuille de partage : `cache/Print/` et
-// `cache/exports/` vidés au début ; rapport (039) et grille (039b) lus avec la même période et le
-// même filtre ; HTML ; plafond ; PDF (040a) ; déplacement ; partage `application/pdf`. Le
+// `cache/exports/` vidés au début ; rapport (039) et grille (039b) lus dans une même transaction,
+// avec la même période et le même filtre ; HTML ; plafond ; PDF (040a) ; déplacement ; partage `application/pdf`. Le
 // sous-dossier et `cache/Print/` sont effacés à la fin, réussite ou échec (Android laisse un
 // fichier partiel après un rendu en échec). Journal : codes `REPORT_*` seulement.
 import { useCallback, useState } from 'react';
@@ -60,18 +60,22 @@ const reportOnce = async (
   await attempt(() => exportsDir.clear(), 'REPORT_CLEAR_FAILED');
   let dir: string | null = null;
   try {
-    // Lectures sans transaction commune (décision prévue par la pré-analyse) ; la grille reçoit
-    // exactement la période et le filtre du rapport.
-    const report = await reportRepo(db).report(period, groupId, today);
+    // Rapport et grille lus dans une même transaction, sans écriture (changée après revue : un
+    // membre supprimé entre deux lectures aurait une grille vide). La grille reçoit exactement la
+    // période et le filtre du rapport ; rien n'est rendu dans la transaction.
+    const { report, grid } = await db.transaction(async (tx) => {
+      const report = await reportRepo(tx).report(period, groupId, today);
+      if (report === null || report.sessions === 0) return { report, grid: null };
+      return { report, grid: await reportGridRepo(tx).grid(period, groupId) };
+    });
     if (report === null) {
       log('REPORT_FAILED');
       return 'failed';
     }
-    if (report.sessions === 0) {
+    if (grid === null) {
       log('REPORT_EMPTY');
       return 'empty';
     }
-    const grid = await reportGridRepo(db).grid(period, groupId);
     const pages = reportGrids(report, grid, rapport.report);
     const page = orientation();
     const html = reportHtml(report, rapport.report, rapportPalette, pages, page);
