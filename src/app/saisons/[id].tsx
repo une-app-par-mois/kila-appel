@@ -25,6 +25,9 @@ const toErrors = (error: unknown): Errors => {
   switch (code) {
     case 'NAME_REQUIRED':
       return { name: E.NAME_REQUIRED };
+    // SEC-06 (ticket 044c) : nom avec un caractère invisible.
+    case 'NAME_INVALID_CHAR':
+      return { name: E.NAME_INVALID_CHAR };
     case 'DATE_INVALID':
       return { form: E.DATE_INVALID };
     case 'END_BEFORE_START':

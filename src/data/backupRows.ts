@@ -9,6 +9,7 @@ import type { Db, SqlValue } from '@/data/db';
 import { isValidSetting } from '@/data/settingsRepo';
 import { isIsoDate } from '@/domain/formats';
 import {
+  hasInvisible,
   isAttendanceStatus,
   isId,
   isTime,
@@ -47,9 +48,9 @@ const stamp = (value: Cell) => {
 };
 /** Valeur que l'appli écrirait : la sortie du validateur, égale à la valeur stockée. */
 const same = (written: string | null, stored: Cell) => ensure(written === stored);
-/** Lieu ou nom de créneau (EX-07) : texte nettoyé non vide, ou NULL. */
+/** Lieu ou nom de créneau (EX-07) : texte nettoyé non vide, sans invisible (SEC-06), ou NULL. */
 const optionalLabel = (value: Cell) =>
-  ensure(value === null || (text(value).trim() === value && value !== ''));
+  ensure(value === null || (text(value).trim() === value && value !== '' && !hasInvisible(value)));
 /** Commentaire (EX-13) : nettoyé et borné ; vide ou fait d'espaces, l'appli écrit NULL. */
 const comment = (value: Cell) => same(validateComment(optionalText(value)), value);
 const status = (value: Cell) => ensure(isAttendanceStatus(text(value)));

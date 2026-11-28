@@ -42,9 +42,9 @@ export const validateDate = (date: string): string => {
 
 export type SeasonInput = { name: string; startDate: string; endDate: string };
 
-/** EX-01 : nom non vide, dates RM-04, fin le jour du début ou après. */
+/** EX-01, SEC-06 : nom non vide et visible (044c), dates RM-04, fin le jour du début ou après. */
 export const validateSeason = (input: SeasonInput): SeasonInput => {
-  const name = validateName(input.name);
+  const name = visibleName(input.name);
   const startDate = validateDate(input.startDate);
   const endDate = validateDate(input.endDate);
   if (endDate < startDate) throw new InputError('END_BEFORE_START');
@@ -94,6 +94,13 @@ const isInvisible = (char: string) => {
 /** SEC-06 (ticket 044e) : vrai si un caractère du texte est refusé dans un nom (même liste). */
 export const hasInvisible = (text: string): boolean => [...text].some(isInvisible);
 
+/** SEC-06 (tickets 044, 044c) : texte non vide après trim(), sans caractère invisible. */
+const visibleName = (text: string): string => {
+  const name = validateName(text);
+  if (hasInvisible(name)) throw new InputError('NAME_INVALID_CHAR');
+  return name;
+};
+
 /** SEC-06 : nom non vide, 100 points de code au plus, sans caractère invisible, après trim(). */
 export const validateMemberName = (text: string): string => {
   const name = validateName(text);
@@ -107,11 +114,7 @@ export const validateMemberName = (text: string): string => {
  * SEC-06 (ticket 044) : nom de groupe non vide après trim(), sans caractère invisible (même liste
  * que les noms de membre) ; pas de longueur maximale. Même règle à la saisie et à la restauration.
  */
-export const validateGroupName = (text: string): string => {
-  const name = validateName(text);
-  if ([...name].some(isInvisible)) throw new InputError('NAME_INVALID_CHAR');
-  return name;
-};
+export const validateGroupName = (text: string): string => visibleName(text);
 
 /**
  * EX-03, SEC-06 : nom et prénom non vides, bornés, sans caractère invisible ; date de naissance
@@ -129,9 +132,12 @@ export const validateMember = (input: MemberInput, today: string): MemberInput =
 /** EX-05, ABS-03 : qui est-ce (« Sa mère ») et téléphone ; aucun autre champ. */
 export type ContactInput = { label: string; phone: string };
 
-/** EX-05 : nom non vide ; téléphone français, rendu sur 10 chiffres (décision du 2026-11-26). */
+/**
+ * EX-05 : nom non vide, sans caractère invisible (SEC-06, ticket 044c) ; téléphone français, rendu
+ * sur 10 chiffres (décision du 2026-11-26).
+ */
 export const validateContact = (input: ContactInput): ContactInput => {
-  const label = validateName(input.label);
+  const label = visibleName(input.label);
   const phone = parsePhone(input.phone);
   if (phone === null) throw new InputError('PHONE_INVALID');
   return { label, phone };
@@ -152,8 +158,17 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const isTime = (text: string) => HHMM.test(text);
 const optional = (text: string | null) =>
   text === null || text.trim() === '' ? null : text.trim();
+/** SEC-06 (ticket 044c) : comme `optional`, et refuse un caractère invisible. */
+const optionalVisible = (text: string | null) => {
+  const value = optional(text);
+  if (value !== null && hasInvisible(value)) throw new InputError('NAME_INVALID_CHAR');
+  return value;
+};
 
-/** EX-07 : jour 1 à 7, heure HH:MM, durée de 1 min à 24 h, un groupe ; lieu et nom vides → aucun. */
+/**
+ * EX-07 : jour 1 à 7, heure HH:MM, durée de 1 min à 24 h, un groupe ; lieu et nom vides → aucun ;
+ * SEC-06 (ticket 044c) : lieu et nom sans caractère invisible.
+ */
 export const validateSlot = (input: SlotInput): SlotInput => {
   if (!Number.isInteger(input.weekday) || input.weekday < 1 || input.weekday > 7)
     throw new InputError('WEEKDAY_INVALID');
@@ -165,8 +180,8 @@ export const validateSlot = (input: SlotInput): SlotInput => {
     weekday: input.weekday,
     startTime: input.startTime,
     durationMin: input.durationMin,
-    place: optional(input.place),
-    name: optional(input.name),
+    place: optionalVisible(input.place),
+    name: optionalVisible(input.name),
     groupId: input.groupId,
   };
 };

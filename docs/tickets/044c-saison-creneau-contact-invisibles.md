@@ -1,6 +1,6 @@
 # 044c — Saison, créneau, contact : refuser les caractères invisibles
 
-Statut : à faire · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; restauration refusée en entier, SEC-10 ; textes affichés à l'écran, dans l'export CSV et le rapport PDF) · Trivial : non
+Statut : en cours (codé, en attente de l'intégration et de la relecture du porteur, zone sensible) · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; restauration refusée en entier, SEC-10 ; textes affichés à l'écran, dans l'export CSV et le rapport PDF) · Trivial : non
 
 Dépend de : 044b (liste SEC-06 élargie) et **043** (passe après lui : tous deux modifient `src/data/backupRows.ts`) · Fichiers touchés : `src/domain/validation.ts` (`validateSeason`, `validateSlot`, `validateContact`) et un test du domaine, `src/data/backupRows.ts` et un test (règles `seasons`, `slots`, `emergency_contacts`), `src/data/seasonsRepo.test.ts`, `src/data/slotsRepo.test.ts`, `src/data/contactsRepo.test.ts`, `src/app/saisons/[id].tsx`, `src/app/contacts/[id].tsx`, éventuellement `src/app/creneaux/[id].tsx` et un test d'écran — environ 10 fichiers, à recompter à la pré-analyse
 
@@ -64,11 +64,18 @@ Reporté du lot J3-5 (2026-11-28, fiche 044b, PR #113) :
 | Écarts de l'aperçu de l'import et de `csvWrite.ts` | Ticket à part ; ajoutés au 044c | Ajoutés au 044c (remplacé par la ligne suivante) | Même liste SEC-06, même famille de textes | décidée par le porteur le 2026-11-28 |
 | Écarts de l'aperçu de l'import et de `csvWrite.ts` (séance de lancement du lot J3-6) | Garder dans le 044c ; ticket à part | Passés au 044e ; le 044c garde la saison, le créneau et le contact, au lot suivant | Ticket ramené à environ 10 fichiers en zone sensible | décidée par le porteur le 2026-11-28 |
 | Sauvegarde avec une saison, un créneau ou un contact déjà en base qui contient un caractère invisible | Accepter la limite ; nettoyer ou migrer | Limite acceptée : refusée à l'export et à la restauration (`INVALID_DATA`), écrite dans SEC-10 à l'intégration du 044c | Appli non publiée | décidée par le porteur le 2026-11-28 |
+| Plan du ticket (séance de lancement du lot J3-7) | — | `visibleName` privée (nom non vide, sans invisible) pour `validateGroupName`, `validateSeason`, `validateContact` ; `optionalVisible` pour `place` et `name` de `validateSlot` ; `optional()` inchangée (commentaire) ; `optionalLabel` de `backupRows.ts` refuse un invisible (`hasInvisible`) ; un test neuf par couche (dépôts, écrans) ; aucune migration | Même règle à la saisie, dans le dépôt et à la restauration (SEC-06, SEC-10) | décidée par le porteur le 2026-11-28 |
+| Fiche créneau : erreur sous le champ | — | Contrôle champ par champ avec `place: null, name: null` dans les valeurs valides (sinon un lieu piégé faisait échouer les quatre autres champs) ; `place` et `name` ajoutés à `Field` et `CHECKS` ; erreur passée aux deux champs | Le message ne s'affiche que sous le champ en cause | décidée par le porteur le 2026-11-28 |
+| Texte de l'erreur du lieu | — | « Le lieu contient un caractère invisible : effacez le champ et retapez le lieu. » (`labels.slotForm.placeInvalidChar`) ; saison, nom du créneau et contact gardent le texte commun de `NAME_INVALID_CHAR` | « Le nom » serait faux sous « Lieu » | décidée par le porteur le 2026-11-28 |
+| Fiche contact et fiche saison | — | Contact : contrôle local (`hasInvisible` sur le texte nettoyé), message sous « Qui est-ce ? », et `NAME_INVALID_CHAR` renvoyé par le dépôt aussi sous le champ ; saison : `toErrors` envoie `NAME_INVALID_CHAR` sous le nom | NF-06 : message sous le champ, annoncé | décidée par le porteur le 2026-11-28 |
+| Test de `seasonsRepo.update` | Attendre un rejet de promesse ; attendre une exception immédiate | Exception immédiate (`expect(() => …).toThrow`) : `update` valide avant sa transaction et n'est pas `async` | Comportement existant du dépôt, non modifié par ce ticket | à relire |
+| U+202E dans le test de sauvegarde | Garder la seule liste du 044b ; ajouter U+202E | U+202E ajouté à la liste de `backupRowsInvisible.test.ts` (membres et groupes compris) | Le critère d'acceptation cite U+202E pour la sauvegarde | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
-- CHANGELOG : Saisons, créneaux, contacts : un nom ou un libellé avec un caractère invisible est refusé (SEC-06).
+- CHANGELOG : Saisons, créneaux, contacts : un nom, un lieu ou un libellé avec un caractère invisible est refusé, message sous le champ (SEC-06).
 - SECURITE.md (intégration) : SEC-10, refus de sauvegarde pour la saison, le créneau et le contact, et limite acceptée (sauvegarde avec un tel texte déjà en base refusée à l'export et à la restauration).
+- SECURITE.md (intégration) : SEC-06, saison (nom), créneau (lieu et nom, quand ils sont remplis) et libellé de contact : même liste refusée, à la saisie, dans le dépôt et à la restauration (`validateSeason`, `validateSlot`, `validateContact`, `optionalLabel`) ; texte propre au lieu ; tests `src/domain/validationInvisible.test.ts`, `src/data/invisibleTextsRepo.test.ts`, `src/data/backupRowsInvisible.test.ts`, `src/appTests/invisibleTexts.test.tsx` (ticket 044c).
 - Architecture : rien.
