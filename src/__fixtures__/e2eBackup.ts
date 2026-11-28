@@ -5,7 +5,7 @@
 // du 023 (`statistiques.yaml`) et volume de NF-08 (`volume-nf08.yaml`). Données fictives seulement.
 
 import { join } from 'node:path';
-import { statsSeed, volumeSeed } from '@/__fixtures__/statsSeed';
+import { fillGroupCount, statsSeed, volumeSeed } from '@/__fixtures__/statsSeed';
 import { exportBackup } from '@/data/backup';
 import type { Db } from '@/data/db';
 import { groupsRepo } from '@/data/groupsRepo';
@@ -160,10 +160,12 @@ export const writeStatsBackup = async (path: string, today: string) => {
 /**
  * Sauvegarde de NF-08 : `volumeSeed` (500 membres, 3 saisons), sans aucune séance après `today`
  * (l'appli n'en enregistre jamais) : la mesure ne dépend pas de la date au-delà du volume réel.
+ * `group_count` rempli (ticket 043c) : la mesure passe par le nombre figé, pas par le cas NULL.
  */
 export const writeVolumeBackup = (path: string, today: string) =>
   writeBackup(path, today, async (db) => {
     await volumeSeed(db);
+    await fillGroupCount(db);
     const later = 'SELECT id FROM sessions WHERE date > ?';
     await db.execute(`DELETE FROM attendances WHERE session_id IN (${later})`, [today]);
     await db.execute(`DELETE FROM session_groups WHERE session_id IN (${later})`, [today]);
