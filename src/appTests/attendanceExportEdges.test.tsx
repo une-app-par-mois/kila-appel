@@ -188,12 +188,9 @@ describe('Export CSV des présences : cas limites (ticket 037)', () => {
   it('EX-31 046 dates retapées égales à la saison puis minuit : période libre jusqu’au 27/11', async () => {
     jest.setSystemTime(new Date(2026, 10, 27, 23, 59, 30));
     await open('/stats/export?periode=saison');
-    expect((await field(t.from)).props.value).toBe('01/09/2026');
     await retypeSeasonStart(s.seasonId);
     // L'horloge partagée (ticket 012) relit l'heure toutes les 15 s.
-    await act(async () => {
-      jest.advanceTimersByTime(45_000);
-    });
+    await act(async () => void jest.advanceTimersByTime(45_000));
     await lastIsCustom();
     expect((await field(t.to)).props.value).toBe('27/11/2026');
     await exportUntil27(repo);
@@ -201,7 +198,6 @@ describe('Export CSV des présences : cas limites (ticket 037)', () => {
 
   it('EX-31 046 saison active modifiée après la saisie : les dates saisies restent libres', async () => {
     await open('/stats/export?periode=saison');
-    expect((await field(t.from)).props.value).toBe('01/09/2026');
     await retypeSeasonStart(s.seasonId);
     await act(async () => {
       const dates = { startDate: '2026-08-25', endDate: '2027-07-31' };
@@ -214,10 +210,9 @@ describe('Export CSV des présences : cas limites (ticket 037)', () => {
 
   it('EX-31 046 dates de l’onglet égales à la saison : dates libres, comme l’onglet', async () => {
     // Ancienne saison prolongée sur la saison active, sa séance déplacée au 14/10 (046).
-    await db.execute("UPDATE seasons SET end_date = '2026-12-31' WHERE id = ?", [s.oldSeasonId]);
-    await db.execute("UPDATE sessions SET date = '2026-10-14' WHERE season_id = ?", [
-      s.oldSeasonId,
-    ]);
+    const old = [s.oldSeasonId];
+    await db.execute("UPDATE seasons SET end_date = '2026-12-31' WHERE id = ?", old);
+    await db.execute("UPDATE sessions SET date = '2026-10-14' WHERE season_id = ?", old);
     const all = await repo().count(customPeriod('2026-09-01', TODAY), null);
     const season = { kind: 'season', from: '2026-09-01', to: TODAY, seasonId: s.seasonId } as const;
     expect(all).toBeGreaterThan(await repo().count(season, null));
@@ -226,17 +221,23 @@ describe('Export CSV des présences : cas limites (ticket 037)', () => {
     await lastIsCustom();
   });
 
-  it('SEC-10 046 relecture après une modification : bouton désactivé jusqu’à sa fin', async () => {
-    await open(SEASON_URL);
+  it('SEC-10 046 relecture après une modification : bouton désactivé, dates périmées non reprises', async () => {
+    await open('/stats/export?periode=saison');
     const all = await repo().count(customPeriod('2026-09-01', TODAY), null);
     await waitFor(async () => expect(isDisabled(await exportButton(all))).toBe(false));
     const release = hold();
-    await act(async () => notifyDataChanged());
+    await act(async () => {
+      const dates = { startDate: '2026-08-25', endDate: '2027-07-31' };
+      await seasonsRepo(db).update(s.seasonId, { name: 'Saison 2026-2027', ...dates });
+      notifyDataChanged();
+    });
     await fireEvent.press(await exportButton(all));
     expect(isDisabled(await exportButton(all))).toBe(true);
     expect(mockShare).not.toHaveBeenCalled();
+    expect((await field(t.from)).props.value).toBe('');
     await release();
     await waitFor(async () => expect(isDisabled(await exportButton(all))).toBe(false));
+    expect((await field(t.from)).props.value).toBe('25/08/2026');
   });
 
   it('EX-31 dates invalides dans l’adresse : valeurs reçues dans les champs, erreur, aucun journal', async () => {

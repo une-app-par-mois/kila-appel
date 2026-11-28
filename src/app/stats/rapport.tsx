@@ -3,7 +3,7 @@
 // vraies données (synthèse de `useReportStats`, comme l'onglet), avertissement SEC-09 entier avant
 // le bouton, jamais réduit, puis « Créer et partager le PDF » : production et partage au 040b.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
@@ -15,6 +15,7 @@ import {
   type PeriodChoice,
   type PeriodKind,
   received,
+  type StatsPeriod,
 } from '@/domain/statsPeriod';
 import { useFileLock } from '@/hooks/fileLock';
 import { useReport } from '@/hooks/useReport';
@@ -63,14 +64,19 @@ export default function ReportScreen() {
   // Dates de l'écran (retapées, ou reprises de la période affichée) : égales à la saison du jour,
   // lues « Saison » ; celles reçues de l'onglet restent libres (décision du porteur, 2026-11-28).
   const [typed, setTyped] = useState(false);
+  // « Dates… » choisi pendant une relecture : le choix lu reste demandé, les champs se remplissent
+  // à la lecture fraîche (046).
+  const [waiting, setWaiting] = useState<{ choice: PeriodChoice | null } | null>(null);
   const checked = kind === 'custom' ? checkFields(fields) : null;
   const errors = checked !== null && 'errors' in checked ? checked.errors : null;
   const choice: PeriodChoice | null =
-    kind === null || kind !== 'custom'
-      ? kind && { kind }
-      : checked !== null && 'choice' in checked
-        ? checked.choice
-        : UNREAD;
+    waiting !== null
+      ? waiting.choice
+      : kind === null || kind !== 'custom'
+        ? kind && { kind }
+        : checked !== null && 'choice' in checked
+          ? checked.choice
+          : UNREAD;
   const { stats, loadFailed, fresh } = useReportStats(choice, groupId, typed);
   const { generate, busy, failure, clearFailure } = useReport();
   // Désactivé pendant un export, une restauration, une purge ou Tout effacer.
@@ -79,6 +85,7 @@ export default function ReportScreen() {
   // Lecture réussie de la période et du groupe choisis ; sinon ni aperçu ni rapport.
   const ready =
     errors === null &&
+    waiting === null &&
     !loadFailed &&
     fresh &&
     stats !== null &&
@@ -106,19 +113,30 @@ export default function ReportScreen() {
   const custom = kind === 'custom';
   const disabled = busy || locked || !ready || empty || tooLarge;
 
+  /** « Dates… » part de la période affichée, lue à jour ; ensuite les dates restent. */
+  const fillFrom = useCallback((period: StatsPeriod) => {
+    setFields({ from: toDisplayDate(period.from), to: toDisplayDate(period.to) });
+    setBlurred({ from: false, to: false });
+    setFieldsSet(true);
+    setTyped(true);
+  }, []);
+  useEffect(() => {
+    if (waiting === null || !fresh || stats === null) return;
+    fillFrom(stats.period);
+    setWaiting(null);
+  }, [waiting, fresh, stats, fillFrom]);
   const choosePeriod = (value: PeriodKind) => {
     clearFailure();
-    // « Dates… » part de la période affichée la première fois ; ensuite les dates restent.
-    if (value === 'custom' && !fieldsSet && stats) {
-      setFields({ from: toDisplayDate(stats.period.from), to: toDisplayDate(stats.period.to) });
-      setBlurred({ from: false, to: false });
-      setFieldsSet(true);
-      setTyped(true);
+    setWaiting(null);
+    if (value === 'custom' && !fieldsSet) {
+      if (fresh && stats) fillFrom(stats.period);
+      else setWaiting({ choice });
     }
     setKind(value);
   };
   const edit = (field: keyof Fields) => (value: string) => {
     clearFailure();
+    setWaiting(null);
     setFieldsSet(true);
     setTyped(true);
     setFields((f) => ({ ...f, [field]: value }));

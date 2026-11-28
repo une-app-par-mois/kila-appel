@@ -37,8 +37,17 @@ const resolveAsSeason: Resolve = (choice, season, today) =>
 /** Contexte commun : saison active (`null` sans saison) et période réellement lue. */
 export type StatsContext = { season: Season | null; period: StatsPeriod };
 
-/** Lecture datée : jour et compte des modifications au début de la lecture (046). */
-type Stamped<T> = { date: string; version: number; stats: StatsContext & T };
+/**
+ * Lecture estampillée (046) : choix et résolution demandés, jour et compte des modifications au
+ * début de la lecture.
+ */
+type Stamped<T> = {
+  wanted: PeriodChoice | null;
+  resolve: Resolve;
+  date: string;
+  version: number;
+  stats: StatsContext & T;
+};
 
 /**
  * Lecture commune : `readStats` reçoit la période résolue. `choice` nul = période par défaut (saison
@@ -76,6 +85,8 @@ const useStatsLoad = <T>(
             const season = await seasonsRepo(db).getActive();
             const period = resolve(wanted, season, date);
             return {
+              wanted,
+              resolve,
               date,
               version: read,
               stats: { season, period, ...(await readStats(db, period)) },
@@ -85,9 +96,14 @@ const useStatsLoad = <T>(
     [db, date, wanted, inputError, readStats, resolve],
   );
   const { value, loaded, loadFailed } = useLoaded(load, failureCode, details, keepPrevious);
-  // `fresh` : lue au jour actuel et après la dernière modification ; une valeur gardée pendant une
-  // relecture ne l'est pas (ticket 046).
-  const fresh = value !== null && value.date === date && value.version === version;
+  // `fresh` : lue pour le choix et la résolution actuels (dates retapées ou reçues), au jour actuel
+  // et après la dernière modification ; une valeur gardée pendant une relecture ne l'est pas (046).
+  const fresh =
+    value !== null &&
+    value.wanted === wanted &&
+    value.resolve === resolve &&
+    value.date === date &&
+    value.version === version;
   return { stats: value?.stats ?? null, loaded, loadFailed, inputError, fresh };
 };
 

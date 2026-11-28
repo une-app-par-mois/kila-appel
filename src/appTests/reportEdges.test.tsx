@@ -78,6 +78,7 @@ const choose = async (label: string, shown: string, option: string) => {
   await fireEvent.press(await screen.findByRole('button', { name: option }));
 };
 const seasonShown = () => screen.findByText('01/09/2026 – 27/11/2026');
+const openSeason = () => open('/stats/rapport?periode=saison').then(seasonShown);
 const field = (name: string) => screen.findByLabelText(name);
 /** « Dates… » depuis la saison, puis « Du » retapé (02/09, puis 01/09) : ticket 046. */
 const retypeSeasonStart = async () => {
@@ -95,17 +96,19 @@ const hold = () => {
 };
 /** Relecture retenue : bouton désactivé, rien ne part ; puis la lecture est libérée (046). */
 const disabledWhileHeld = async (release: () => void) => {
+  const calls = mockGenerate.mock.calls.length;
   expect(isDisabled(await createButton())).toBe(true);
   await fireEvent.press(await createButton());
-  expect(mockGenerate).not.toHaveBeenCalled();
+  expect(mockGenerate).toHaveBeenCalledTimes(calls);
   await act(async () => release());
 };
+const createReady = () => waitFor(async () => expect(isDisabled(await createButton())).toBe(false));
 /** Le bouton prêt envoie les dates libres du 01/09 au 27/11 (046). */
-const createsUntil27 = async () => {
-  await waitFor(async () => expect(isDisabled(await createButton())).toBe(false));
+const createsUntil27 = async (kind = 'custom', seasonId: number | null = null) => {
+  await createReady();
   await fireEvent.press(await createButton());
-  const period = { kind: 'custom', from: '2026-09-01', to: '2026-11-27', seasonId: null };
-  expect(mockGenerate).toHaveBeenCalledWith(period, null);
+  const period = { kind, from: '2026-09-01', to: '2026-11-27', seasonId };
+  expect(mockGenerate).toHaveBeenLastCalledWith(period, null);
 };
 
 describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
@@ -129,8 +132,7 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
   });
 
   it('EX-32 groupe archivé hors de la période : gardé, état vide, jamais tous les groupes', async () => {
-    await open('/stats/rapport?periode=saison');
-    await seasonShown();
+    await openSeason();
     await choose(t.groups, csv.allGroups, csv.archivedGroup('Vétérans'));
     await choose(t.period, SEASON_NAME, p.month);
     expect(await screen.findByText(t.empty)).toBeTruthy();
@@ -141,8 +143,7 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
   });
 
   it('EX-32 groupe supprimé : retour à « Tous les groupes »', async () => {
-    await open('/stats/rapport?periode=saison');
-    await seasonShown();
+    await openSeason();
     await choose(t.groups, csv.allGroups, 'Adultes');
     expect(await screen.findByText(t.empty)).toBeTruthy();
     await act(async () => {
@@ -156,8 +157,7 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
   });
 
   it('EX-32 relecture en échec après un changement de période : ni ancien aperçu ni envoi', async () => {
-    await open('/stats/rapport?periode=saison');
-    await seasonShown();
+    await openSeason();
     mockOverviewFails = true;
     await choose(t.period, SEASON_NAME, p.month);
     expect(await screen.findByText(labels.common.loadFailed)).toBeTruthy();
@@ -185,8 +185,7 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
   });
 
   it('EX-32 retour à « Dates… » : les dates saisies sont gardées', async () => {
-    await open('/stats/rapport?periode=saison');
-    await seasonShown();
+    await openSeason();
     await choose(t.period, SEASON_NAME, p.custom);
     await fireEvent.changeText(await screen.findByLabelText(csv.from), '01/10/2026');
     await choose(t.period, p.custom, p.month);
@@ -204,20 +203,15 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
   });
 
   it('EX-32 046 dates égales à la saison du jour : lues « Saison », bouton prêt', async () => {
-    await open('/stats/rapport?periode=saison');
-    await seasonShown();
+    await openSeason();
     await choose(t.period, SEASON_NAME, p.custom);
-    await waitFor(async () => expect(isDisabled(await createButton())).toBe(false));
-    await fireEvent.press(await createButton());
-    const period = { kind: 'season', from: '2026-09-01', to: '2026-11-27', seasonId: s.seasonId };
-    expect(mockGenerate).toHaveBeenCalledWith(period, null);
+    await createsUntil27('season', s.seasonId);
   });
 
   it('EX-32 046 dates changées pendant la relecture : l’ancienne saison ne part pas', async () => {
-    await open('/stats/rapport?periode=saison');
-    await seasonShown();
+    await openSeason();
     await choose(t.period, SEASON_NAME, p.custom);
-    await waitFor(async () => expect(isDisabled(await createButton())).toBe(false));
+    await createReady();
     const release = hold();
     await fireEvent.changeText(await field(csv.to), '20/11/2026');
     await disabledWhileHeld(release);
@@ -226,25 +220,21 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
 
   it('EX-32 046 dates retapées égales à la saison puis minuit : période libre jusqu’au 27/11', async () => {
     jest.setSystemTime(new Date(2026, 10, 27, 23, 59, 30));
-    await open('/stats/rapport?periode=saison');
-    await seasonShown();
+    await openSeason();
     await retypeSeasonStart();
-    await waitFor(async () => expect(isDisabled(await createButton())).toBe(false));
+    await createReady();
     const release = hold();
     // L'horloge partagée (ticket 012) relit l'heure toutes les 15 s.
-    await act(async () => {
-      jest.advanceTimersByTime(45_000);
-    });
+    await act(async () => void jest.advanceTimersByTime(45_000));
     await disabledWhileHeld(release);
     expect((await field(csv.to)).props.value).toBe('27/11/2026');
     await createsUntil27();
   });
 
   it('EX-32 046 saison active modifiée après la saisie : les dates saisies restent libres', async () => {
-    await open('/stats/rapport?periode=saison');
-    await seasonShown();
+    await openSeason();
     await retypeSeasonStart();
-    await waitFor(async () => expect(isDisabled(await createButton())).toBe(false));
+    await createReady();
     const release = hold();
     await act(async () => {
       const dates = { startDate: '2026-08-25', endDate: '2027-07-31' };
@@ -257,12 +247,42 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
 
   it('EX-32 046 dates de l’onglet égales à la saison : dates libres, comme l’onglet', async () => {
     // Ancienne saison prolongée sur la saison active, sa séance déplacée au 14/10 (046).
-    await db.execute("UPDATE seasons SET end_date = '2026-12-31' WHERE id = ?", [s.oldSeasonId]);
-    await db.execute("UPDATE sessions SET date = '2026-10-14' WHERE season_id = ?", [
-      s.oldSeasonId,
-    ]);
+    const old = [s.oldSeasonId];
+    await db.execute("UPDATE seasons SET end_date = '2026-12-31' WHERE id = ?", old);
+    await db.execute("UPDATE sessions SET date = '2026-10-14' WHERE season_id = ?", old);
     await open('/stats/rapport?du=2026-09-01&au=2026-11-27');
     await createsUntil27();
+    // Lecture « Saison » gardée, retour à « Dates… » (champs reçus, non retapés) : rien ne part.
+    await choose(t.period, p.custom, SEASON_NAME);
+    await createReady();
+    let release = hold();
+    await choose(t.period, SEASON_NAME, p.custom);
+    await disabledWhileHeld(release);
+    await createsUntil27();
+    // « Du » retapé de travers puis juste : lu « Saison », jamais sur l'ancienne lecture libre.
+    release = hold();
+    await fireEvent.changeText(await field(csv.from), '0/09/2026');
+    await fireEvent.changeText(await field(csv.from), '01/09/2026');
+    await disabledWhileHeld(release);
+    await createsUntil27('season', s.seasonId);
+  });
+
+  it('EX-32 046 date reçue retapée à l’identique : lue « Saison », jamais l’ancienne lecture', async () => {
+    await open('/stats/rapport?du=2026-09-01&au=2026-11-27');
+    await createsUntil27();
+    const release = hold();
+    await fireEvent.changeText(await field(csv.from), '01/09/2026');
+    await disabledWhileHeld(release);
+    await createsUntil27('season', s.seasonId);
+  });
+
+  it('EX-32 046 « Dates… » pendant une relecture : champs remplis à la lecture fraîche', async () => {
+    await openSeason();
+    const release = hold();
+    await choose(t.period, SEASON_NAME, p.month);
+    await choose(t.period, p.month, p.custom);
+    await act(async () => release());
+    expect((await field(csv.from)).props.value).toBe('01/11/2026');
   });
 
   it('EX-32 SEC-06 « du » en double dans l’adresse : champ vide, erreur, rien ne part', async () => {

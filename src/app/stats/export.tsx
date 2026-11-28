@@ -54,7 +54,12 @@ export default function AttendanceExportScreen() {
   // Choix libre tel que saisi ; retapé, égal à la saison du jour, lu « Saison » par l'aperçu (046).
   const choice = checked === null ? fromParams : 'choice' in checked ? checked.choice : null;
   const typed = fields !== null;
-  const { preview, ready, loadFailed } = useExportPreview(choice, groupId, errors === null, typed);
+  const { preview, ready, loadFailed, period } = useExportPreview(
+    choice,
+    groupId,
+    errors === null,
+    typed,
+  );
   const { exportNow, busy, failure, clearFailure } = useAttendanceExport(expoCsvDeps);
   // Désactivé pendant tout autre export, une restauration, une purge ou Tout effacer.
   const locked = useFileLock() !== null;
@@ -64,10 +69,11 @@ export default function AttendanceExportScreen() {
     if (ready && groupId !== null && preview?.groupId === null) setGroupId(null);
   }, [ready, preview, groupId]);
 
+  // Période d'un aperçu périmé jamais reprise dans les champs (après minuit, après une modification).
   const shownFields: Fields =
     fields ??
-    (preview
-      ? { from: toDisplayDate(preview.period.from), to: toDisplayDate(preview.period.to) }
+    (period
+      ? { from: toDisplayDate(period.from), to: toDisplayDate(period.to) }
       : { from: received(du), to: received(au) });
   const edit = (field: keyof Fields) => (value: string) => {
     clearFailure();
