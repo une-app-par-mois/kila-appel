@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { labels } from '@/config/libelles';
 import { formatPhone, parsePhone } from '@/domain/phone';
+import { hasInvisible } from '@/domain/validation';
 import { useContact } from '@/hooks/useContacts';
 import { Button } from '@/ui/Button';
 import { errorMessage } from '@/ui/errorMessage';
@@ -54,7 +55,8 @@ export default function ContactScreen() {
       back();
     } catch (e) {
       const code = (e as { code?: string }).code;
-      if (code === 'NAME_REQUIRED') setErrors({ label: errorMessage(e) });
+      if (code === 'NAME_REQUIRED' || code === 'NAME_INVALID_CHAR')
+        setErrors({ label: errorMessage(e) });
       else if (code === 'PHONE_INVALID') setErrors({ phone: errorMessage(e) });
       else setFormError(errorMessage(e));
       saving.current = false;
@@ -65,6 +67,8 @@ export default function ContactScreen() {
   const save = () => {
     const found: Partial<Record<Field, string>> = {};
     if (label.trim() === '') found.label = labels.errors.NAME_REQUIRED;
+    // SEC-06 (ticket 044c) : même règle que le domaine, sur le texte nettoyé.
+    else if (hasInvisible(label.trim())) found.label = labels.errors.NAME_INVALID_CHAR;
     if (parsePhone(phone) === null) found.phone = labels.errors.PHONE_INVALID;
     setErrors(found);
     if (Object.keys(found).length > 0) return;

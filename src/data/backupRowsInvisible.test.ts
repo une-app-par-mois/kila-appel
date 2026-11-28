@@ -1,8 +1,9 @@
 /**
  * @jest-environment node
  */
-// SEC-06, SEC-10 (ticket 044b) : une sauvegarde dont un nom de membre ou de groupe contient un
-// caractère de la liste élargie est refusée en entier ; les émojis composés restent acceptés.
+// SEC-06, SEC-10 (tickets 044b, 044c) : une sauvegarde dont un nom de membre, de groupe ou de
+// saison, un lieu ou un nom de créneau, ou un libellé de contact contient un caractère de la liste
+// élargie (ou U+202E) est refusée en entier ; les émojis composés restent acceptés.
 // Points de code écrits en clair, sans importer la liste du code.
 import { char, hexCodes } from '@/__fixtures__/codePoints';
 import { seed } from '@/__fixtures__/seed';
@@ -14,14 +15,19 @@ import { prepareDatabase } from '@/data/open';
 const TODAY = '2026-11-27';
 
 const ADDED = hexCodes([
-  0x00ad, 0x034f, 0x115f, 0x1160, 0x180e, 0x2060, 0x2064, 0x3164, 0xffa0, 0xfff9, 0xfffb, 0xe0000,
-  0xe0061, 0xe007f,
+  0x202e, 0x00ad, 0x034f, 0x115f, 0x1160, 0x180e, 0x2060, 0x2064, 0x3164, 0xffa0, 0xfff9, 0xfffb,
+  0xe0000, 0xe0061, 0xe007f,
 ]);
 
 const NAME_COLUMNS: [string, string][] = [
   ['members', 'last_name'],
   ['members', 'first_name'],
   ['groups', 'name'],
+  // Ticket 044c : saison, lieu et nom de créneau, libellé de contact.
+  ['seasons', 'name'],
+  ['slots', 'place'],
+  ['slots', 'name'],
+  ['emergency_contacts', 'label'],
 ];
 
 describe('SEC-10 restauration : liste élargie des caractères invisibles (SEC-06)', () => {

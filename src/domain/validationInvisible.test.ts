@@ -2,7 +2,14 @@
 // de groupe (décision du porteur du 2026-11-28). Les points de code sont écrits en clair, sans
 // importer la liste du code, et placés au milieu du nom (aucun trim() ne les retire).
 import { char } from '@/__fixtures__/codePoints';
-import { hasInvisible, validateGroupName, validateMemberName } from '@/domain/validation';
+import {
+  hasInvisible,
+  validateContact,
+  validateGroupName,
+  validateMemberName,
+  validateSeason,
+  validateSlot,
+} from '@/domain/validation';
 
 /** Caractères ajoutés par le 044b : chaque point isolé, les bornes des plages, et U+E0061. */
 const ADDED: [string, number][] = [
@@ -113,5 +120,71 @@ describe('SEC-06 hasInvisible (ticket 044e)', () => {
       })();
       expect(hasInvisible(text)).toBe(refused);
     }
+  });
+});
+
+// SEC-06 (ticket 044c) : nom de saison, libellé de contact, lieu et nom de créneau.
+const SLOT = {
+  weekday: 3,
+  startTime: '17:30',
+  durationMin: 90,
+  place: null,
+  name: null,
+  groupId: 1,
+};
+const seasonName = (t: string) =>
+  validateSeason({ name: t, startDate: '2026-09-01', endDate: '2027-07-31' }).name;
+const contactLabel = (t: string) => validateContact({ label: t, phone: '0612345678' }).label;
+const texts: [string, (text: string) => string | null][] = [
+  ['nom de saison', seasonName],
+  ['libellé de contact', contactLabel],
+  ['lieu de créneau', (t) => validateSlot({ ...SLOT, place: t }).place],
+  ['nom de créneau', (t) => validateSlot({ ...SLOT, name: t }).name],
+];
+const REFUSED_044C: [string, number][] = [
+  ['U+202E renversement droite à gauche', 0x202e],
+  ['U+200B espace sans largeur', 0x200b],
+  ...ADDED,
+];
+
+describe.each(texts)('SEC-06 %s (ticket 044c)', (_kind, validate) => {
+  it.each(REFUSED_044C)('SEC-06 refuse %s au milieu du texte', (_label, code) => {
+    expect(() => validate(`Al${char(code)}ix`)).toThrow(
+      expect.objectContaining({ code: 'NAME_INVALID_CHAR' }),
+    );
+  });
+
+  it.each(TAG_FLAGS)('SEC-06 refuse le drapeau fait de tags : %s', (_label, flag) => {
+    expect(() => validate(`Gymnase ${flag}`)).toThrow(
+      expect.objectContaining({ code: 'NAME_INVALID_CHAR' }),
+    );
+  });
+
+  it.each(ACCEPTED)('SEC-06 accepte %s au milieu du texte', (_label, text) => {
+    expect(validate(` Al${text}ix `)).toBe(`Al${text}ix`);
+  });
+
+  it('ABS-04 le message d’erreur ne contient pas la saisie', () => {
+    expect(() => validate(`Alix${char(0x202e)}Exemple`)).toThrow(
+      expect.objectContaining({ message: 'Saisie invalide : NAME_INVALID_CHAR' }),
+    );
+  });
+});
+
+describe('SEC-06 lieu et nom de créneau facultatifs (ticket 044c)', () => {
+  it('SEC-06 vide, espaces ou absent : aucun (NULL)', () => {
+    for (const value of [null, '', '   ']) {
+      const slot = validateSlot({ ...SLOT, place: value, name: value });
+      expect([slot.place, slot.name]).toEqual([null, null]);
+    }
+  });
+
+  it('SEC-06 une tabulation seule autour du texte est retirée, pas refusée', () => {
+    expect(validateSlot({ ...SLOT, place: `${char(0x09)}Gymnase ` }).place).toBe('Gymnase');
+  });
+
+  it('SEC-06 nom de saison et libellé de contact vides : NAME_REQUIRED', () => {
+    expect(() => seasonName('  ')).toThrow(expect.objectContaining({ code: 'NAME_REQUIRED' }));
+    expect(() => contactLabel('  ')).toThrow(expect.objectContaining({ code: 'NAME_REQUIRED' }));
   });
 });
