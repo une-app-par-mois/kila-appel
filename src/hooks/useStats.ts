@@ -38,12 +38,13 @@ const resolveAsSeason: Resolve = (choice, season, today) =>
 export type StatsContext = { season: Season | null; period: StatsPeriod };
 
 /**
- * Lecture estampillée (046) : choix et résolution demandés, jour et compte des modifications au
- * début de la lecture.
+ * Lecture estampillée (046) : choix, résolution et lecture demandés (`readStats` porte le groupe ou
+ * le membre), jour et compte des modifications au début de la lecture.
  */
 type Stamped<T> = {
   wanted: PeriodChoice | null;
   resolve: Resolve;
+  readStats: unknown;
   date: string;
   version: number;
   stats: StatsContext & T;
@@ -87,6 +88,7 @@ const useStatsLoad = <T>(
             return {
               wanted,
               resolve,
+              readStats,
               date,
               version: read,
               stats: { season, period, ...(await readStats(db, period)) },
@@ -96,15 +98,17 @@ const useStatsLoad = <T>(
     [db, date, wanted, inputError, readStats, resolve],
   );
   const { value, loaded, loadFailed } = useLoaded(load, failureCode, details, keepPrevious);
-  // `fresh` : lue pour le choix et la résolution actuels (dates retapées ou reçues), au jour actuel
-  // et après la dernière modification ; une valeur gardée pendant une relecture ne l'est pas (046).
-  const fresh =
+  // `current` : lue pour le choix, la résolution (dates retapées ou reçues), la lecture (groupe,
+  // membre) et le jour actuels. `fresh` : en plus, après la dernière modification ; une valeur
+  // gardée pendant une relecture ne l'est pas (046).
+  const current =
     value !== null &&
     value.wanted === wanted &&
     value.resolve === resolve &&
-    value.date === date &&
-    value.version === version;
-  return { stats: value?.stats ?? null, loaded, loadFailed, inputError, fresh };
+    value.readStats === readStats &&
+    value.date === date;
+  const fresh = current && value.version === version;
+  return { stats: value?.stats ?? null, loaded, loadFailed, inputError, current, fresh };
 };
 
 const readOverview = async (db: Db, period: StatsPeriod): Promise<{ overview: StatsOverview }> => ({

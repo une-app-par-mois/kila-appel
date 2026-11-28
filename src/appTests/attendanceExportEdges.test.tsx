@@ -221,7 +221,7 @@ describe('Export CSV des présences : cas limites (ticket 037)', () => {
     await lastIsCustom();
   });
 
-  it('SEC-10 046 relecture après une modification : bouton désactivé, dates périmées non reprises', async () => {
+  it('SEC-10 046 relecture après une modification : bouton désactivé, dates gardées à la frappe', async () => {
     await open('/stats/export?periode=saison');
     const all = await repo().count(customPeriod('2026-09-01', TODAY), null);
     await waitFor(async () => expect(isDisabled(await exportButton(all))).toBe(false));
@@ -234,10 +234,10 @@ describe('Export CSV des présences : cas limites (ticket 037)', () => {
     await fireEvent.press(await exportButton(all));
     expect(isDisabled(await exportButton(all))).toBe(true);
     expect(mockShare).not.toHaveBeenCalled();
-    expect((await field(t.from)).props.value).toBe('');
+    await fireEvent.changeText(await field(t.to), '20/11/2026');
+    expect((await field(t.from)).props.value).toBe('01/09/2026');
     await release();
-    await waitFor(async () => expect(isDisabled(await exportButton(all))).toBe(false));
-    expect((await field(t.from)).props.value).toBe('25/08/2026');
+    await waitFor(() => expect(mockPeriods.at(-1)?.to).toBe('2026-11-20'));
   });
 
   it('EX-31 dates invalides dans l’adresse : valeurs reçues dans les champs, erreur, aucun journal', async () => {

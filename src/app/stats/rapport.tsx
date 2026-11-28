@@ -67,6 +67,8 @@ export default function ReportScreen() {
   // « Dates… » choisi pendant une relecture : le choix lu reste demandé, les champs se remplissent
   // à la lecture fraîche (046).
   const [waiting, setWaiting] = useState<{ choice: PeriodChoice | null } | null>(null);
+  // Lecture en échec pendant l'attente : attente levée, l'erreur reste jusqu'au prochain choix.
+  const [waitFailed, setWaitFailed] = useState(false);
   const checked = kind === 'custom' ? checkFields(fields) : null;
   const errors = checked !== null && 'errors' in checked ? checked.errors : null;
   const choice: PeriodChoice | null =
@@ -77,20 +79,22 @@ export default function ReportScreen() {
         : checked !== null && 'choice' in checked
           ? checked.choice
           : UNREAD;
-  const { stats, loadFailed, fresh } = useReportStats(choice, groupId, typed);
+  const { stats, loadFailed, current, fresh } = useReportStats(choice, groupId, typed);
   const { generate, busy, failure, clearFailure } = useReport();
   // Désactivé pendant un export, une restauration, une purge ou Tout effacer.
   const locked = useFileLock() !== null;
 
-  // Lecture réussie de la période et du groupe choisis ; sinon ni aperçu ni rapport.
-  const ready =
+  // Lecture réussie de la période et du groupe choisis, au jour actuel : aperçu affiché, gardé
+  // pendant la relecture qui suit une modification ; le rapport ne part que sur une lecture à jour.
+  const shown =
     errors === null &&
     waiting === null &&
     !loadFailed &&
-    fresh &&
+    current &&
     stats !== null &&
     stats.groupId === groupId &&
     reads(stats, choice);
+  const ready = shown && fresh;
   // Groupe supprimé : retour à « Tous les groupes ». Un groupe qui existe reste choisi, même
   // absent de la période (0 séance, état vide) : jamais de rapport élargi en silence.
   useEffect(() => {
@@ -98,7 +102,7 @@ export default function ReportScreen() {
   }, [ready, groupId, stats]);
 
   // Synthèse du groupe choisi, ou de tous les groupes ; rien tant que la lecture n'est pas prête.
-  const scope = !ready ? null : groupId === null ? stats.overview : stats.group;
+  const scope = !shown ? null : groupId === null ? stats.overview : stats.group;
   const sessions = scope?.sessions ?? null;
   // Une relecture qui change le nombre de séances efface « vide » ou « trop long ».
   const lastSessions = useRef<number | null>(null);
@@ -121,13 +125,16 @@ export default function ReportScreen() {
     setTyped(true);
   }, []);
   useEffect(() => {
-    if (waiting === null || !fresh || stats === null) return;
-    fillFrom(stats.period);
+    if (waiting === null) return;
+    if (loadFailed) setWaitFailed(true);
+    else if (fresh && stats !== null) fillFrom(stats.period);
+    else return;
     setWaiting(null);
-  }, [waiting, fresh, stats, fillFrom]);
+  }, [waiting, loadFailed, fresh, stats, fillFrom]);
   const choosePeriod = (value: PeriodKind) => {
     clearFailure();
     setWaiting(null);
+    setWaitFailed(false);
     if (value === 'custom' && !fieldsSet) {
       if (fresh && stats) fillFrom(stats.period);
       else setWaiting({ choice });
@@ -137,6 +144,7 @@ export default function ReportScreen() {
   const edit = (field: keyof Fields) => (value: string) => {
     clearFailure();
     setWaiting(null);
+    setWaitFailed(false);
     setFieldsSet(true);
     setTyped(true);
     setFields((f) => ({ ...f, [field]: value }));
@@ -182,7 +190,11 @@ export default function ReportScreen() {
   ];
 
   return (
-    <Screen title={t.title} onBack={back} error={loadFailed ? labels.common.loadFailed : undefined}>
+    <Screen
+      title={t.title}
+      onBack={back}
+      error={loadFailed || waitFailed ? labels.common.loadFailed : undefined}
+    >
       <Select
         label={t.period}
         value={shownKind}
@@ -214,7 +226,7 @@ export default function ReportScreen() {
         placeholder={csv.allGroups}
         onChange={chooseGroup}
       />
-      {ready && scope && <ReportPreview period={stats.period} counts={scope.counts} />}
+      {shown && scope && <ReportPreview period={stats.period} counts={scope.counts} />}
       <Card warning testID="report-warning">
         <Text style={styles.text}>
           {t.warningBefore}

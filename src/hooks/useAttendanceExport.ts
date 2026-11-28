@@ -40,8 +40,8 @@ export type CsvExportDeps = {
 export type ExportPreview = {
   /** Choix (période, groupe, jour) pour lequel l'aperçu a été lu : un aperçu périmé n'exporte rien. */
   key: string;
-  /** Choix de période et jour lus (sans le groupe) : la période peut s'afficher s'il est actuel. */
-  periodKey: string;
+  /** Choix de période lu (sans groupe ni jour) : la période s'affiche si c'est le choix actuel. */
+  choiceKey: string;
   /** Compte des modifications au début de la lecture : une modification depuis la périme. */
   version: number;
   period: StatsPeriod;
@@ -88,8 +88,8 @@ export const useExportPreview = (
   const kind = choice?.kind ?? null;
   const from = choice?.kind === 'custom' ? choice.from : null;
   const to = choice?.kind === 'custom' ? choice.to : null;
-  const periodKey = JSON.stringify([kind, from, to, typed, date]);
-  const key = JSON.stringify([periodKey, groupId]);
+  const choiceKey = JSON.stringify([kind, from, to, typed]);
+  const key = JSON.stringify([choiceKey, groupId, date]);
   const load = useMemo(() => {
     if (!db || !enabled) return null;
     // Choix aplati : un nouvel objet au même contenu ne relance pas la lecture.
@@ -104,15 +104,16 @@ export const useExportPreview = (
       const period = resolvePeriod(asked, season, date);
       const kept = await keepGroup(db, await repo.groups(period), groupId);
       const count = await repo.count(period, kept.groupId);
-      return { key, periodKey, version: read, period, ...kept, count };
+      return { key, choiceKey, version: read, period, ...kept, count };
     };
-  }, [db, enabled, date, kind, from, to, typed, groupId, key, periodKey]);
+  }, [db, enabled, date, kind, from, to, typed, groupId, key, choiceKey]);
   // Vue précédente gardée pendant une relecture : le compteur ne clignote pas à chaque frappe.
   const { value, loadFailed } = useLoaded(load, 'CSV_PREVIEW_LOAD_FAILED', {}, true);
   const ready = enabled && !loadFailed && value?.key === key && value.version === version;
-  // Période lue pour le choix, le jour et les données actuels (le groupe peut encore se relire).
-  const current = enabled && value?.periodKey === periodKey && value.version === version;
-  const period = current ? value.period : null;
+  // Dernière période lue pour le même choix, gardée pendant une relecture (autre groupe, minuit,
+  // modification) : les champs ne clignotent pas et une frappe garde l'autre date. Seul un aperçu
+  // `ready` s'exporte.
+  const period = enabled && value?.choiceKey === choiceKey ? value.period : null;
   return { preview: enabled ? value : null, ready, loadFailed, period };
 };
 

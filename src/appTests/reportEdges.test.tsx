@@ -26,39 +26,28 @@ jest.mock('@/data/log', () => ({ log: jest.fn() }));
 // Relecture des statistiques en échec à la demande.
 jest.mock('@/data/statsRepo', () => {
   const actual = jest.requireActual('@/data/statsRepo');
-  return {
-    ...actual,
-    statsRepo: (db: Db) => {
-      const repo = actual.statsRepo(db);
-      return {
-        ...repo,
-        overview: async (period: StatsPeriod) => {
-          await mockGate;
-          if (mockOverviewFails) throw new Error('lecture impossible');
-          return repo.overview(period);
-        },
-      };
-    },
+  const statsRepo = (db: Db) => {
+    const repo = actual.statsRepo(db);
+    const overview = async (period: StatsPeriod) => {
+      await mockGate;
+      if (mockOverviewFails) throw new Error('lecture impossible');
+      return repo.overview(period);
+    };
+    return { ...repo, overview };
   };
+  return { ...actual, statsRepo };
 });
 // Faux 040b : même interface, l'issue du rapport est imposée par le test.
-jest.mock('@/hooks/useReport', () => {
-  const { useState } = require('react');
-  return {
-    useReport: () => {
-      const [failure, setFailure] = useState(null);
-      return {
-        busy: false,
-        failure,
-        clearFailure: () => setFailure(null),
-        generate: async (period: StatsPeriod, groupId: number | null) => {
-          mockGenerate(period, groupId);
-          setFailure(mockNextFailure);
-        },
-      };
-    },
-  };
-});
+jest.mock('@/hooks/useReport', () => ({
+  useReport: () => {
+    const [failure, setFailure] = require('react').useState(null);
+    const generate = async (period: StatsPeriod, groupId: number | null) => {
+      mockGenerate(period, groupId);
+      setFailure(mockNextFailure);
+    };
+    return { busy: false, failure, clearFailure: () => setFailure(null), generate };
+  },
+}));
 
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 
@@ -241,6 +230,7 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
       await seasonsRepo(db).update(s.seasonId, { name: SEASON_NAME, ...dates });
       notifyDataChanged();
     });
+    expect(screen.getByTestId('report-preview')).toBeTruthy();
     await disabledWhileHeld(release);
     await createsUntil27();
   });
@@ -276,13 +266,22 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
     await createsUntil27('season', s.seasonId);
   });
 
-  it('EX-32 046 « Dates… » pendant une relecture : champs remplis à la lecture fraîche', async () => {
+  it.each([
+    [false, '01/11/2026'],
+    [true, ''],
+  ])('EX-32 046 « Dates… » pendant une relecture (échec : %s)', async (fails, from) => {
     await openSeason();
     const release = hold();
+    mockOverviewFails = fails;
     await choose(t.period, SEASON_NAME, p.month);
     await choose(t.period, p.month, p.custom);
     await act(async () => release());
-    expect((await field(csv.from)).props.value).toBe('01/11/2026');
+    await waitFor(() => expect(!!screen.queryByText(labels.common.loadFailed)).toBe(fails));
+    // Attente levée après l'échec : une lecture réussie ensuite ne remplit plus les champs.
+    mockOverviewFails = false;
+    await act(async () => notifyDataChanged());
+    await act(async () => {});
+    expect((await field(csv.from)).props.value).toBe(from);
   });
 
   it('EX-32 SEC-06 « du » en double dans l’adresse : champ vide, erreur, rien ne part', async () => {
