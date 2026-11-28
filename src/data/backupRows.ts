@@ -8,6 +8,7 @@
 import type { Db, SqlValue } from '@/data/db';
 import { isValidSetting } from '@/data/settingsRepo';
 import { isIsoDate } from '@/domain/formats';
+import { isSessionState } from '@/domain/reminders';
 import {
   hasInvisible,
   isAttendanceStatus,
@@ -148,25 +149,28 @@ const RULES: Rule[] = [
   { table: 'slot_dates', columns: 'slot_id, date', check: (r) => date(r.date) },
   { table: 'slot_groups', columns: 'slot_id, group_id', check: none },
   {
-    // RM-03, SEC-10 (ticket 043) : nombre de groupes figé NULL (inconnu) ou entier de 1 ou plus,
-    // jamais inférieur aux groupes de la séance (un groupe supprimé le laisse supérieur).
+    // RM-03, SEC-10 (tickets 043, 043d) : nombre de groupes figé, entier sûr de 1 ou plus, jamais
+    // inférieur aux groupes de la séance (un groupe supprimé le laisse supérieur). NULL (inconnu) :
+    // refusé sur une séance enregistrée qui a des groupes, la seule dont l'appli fige le nombre
+    // (`sessionsRepo.record`) ; admis sur les autres états (décision du porteur du 2026-11-28).
+    // État connu seulement, en plus du CHECK du schéma (revue du 043d).
     table: 'sessions',
     columns: (schema) =>
       // Au-delà des entiers sûrs, lu 0 (refusé) : le pilote SQLite ne le lirait pas en nombre exact.
-      `id, season_id, slot_id, date, start_time, comment,
+      `id, season_id, slot_id, date, start_time, state, comment,
        CASE WHEN group_count > ${Number.MAX_SAFE_INTEGER} THEN 0 ELSE group_count END AS group_count,
        (SELECT count(*) FROM ${schema}.session_groups sg WHERE sg.session_id = sessions.id) AS group_rows`,
     check: (r) => {
       date(r.date);
       time(r.start_time);
       comment(r.comment);
+      ensure(isSessionState(text(r.state)));
       const n = r.group_count;
+      const groupRows = Number(r.group_rows);
       ensure(
-        n === null ||
-          (typeof n === 'number' &&
-            isId(n) &&
-            Number.isSafeInteger(n) &&
-            n >= Number(r.group_rows)),
+        n === null
+          ? r.state !== 'recorded' || groupRows === 0
+          : typeof n === 'number' && isId(n) && Number.isSafeInteger(n) && n >= groupRows,
       );
     },
   },
