@@ -26,13 +26,13 @@ Le 040a fournit l'adaptateur d'expo-print et les opérations sur les fichiers. C
 
 ## Critères d'acceptation
 
-- [ ] EX-32 : le fichier partagé est un PDF (`%PDF-` en tête, faux module) nommé `kila-rapport-AAAA-MM-JJ.pdf`, avec les pages de grille après chaque groupe.
+- [ ] EX-32 : le fichier partagé est un PDF (`%PDF-` en tête, faux module) nommé `kila-rapport-<début>-au-<fin>.pdf` (040a), avec les pages de grille après chaque groupe.
 - [ ] La grille reçoit la même période et le même filtre de groupe que le rapport (test).
 - [ ] Plafond : un HTML de plus de 1 000 000 caractères → `'tooLarge'`, `REPORT_REJECTED_TOO_LARGE`, `printToFileAsync` jamais appelé, rien dans le cache.
 - [ ] SEC-10 : après un partage, une erreur de rendu, une erreur de copie ou un refus, rien ne reste ni dans `cache/Print/` ni dans `cache/exports/`.
 - [ ] Verrou commun respecté (export, restauration, purge, Tout effacer) ; verrou rendu après une erreur.
 - [ ] Rapport `null` → `'failed'` ; 0 séance → `'empty'`.
-- [ ] Orientation : Android selon l'émulateur (mélange ou repli paysage) ; iOS en paysage (`Platform.OS`), testé.
+- [ ] Orientation : Android selon l'émulateur (mélange ou repli paysage) ; iOS en paysage (`Platform.OS`), testé (`src/domain/reportOrientation.test.ts`, `src/hooks/useReport.test.tsx`).
 - [ ] ABS-04 : aucun nom dans le journal ni dans les erreurs.
 - [ ] **À la main sur l'émulateur puis l'A55** : PDF A4, accents justes, sauts de page avant chaque groupe et chaque bloc de grille ; `adb logcat` sans tentative de connexion pendant le rendu ; PDF ouvert sur l'ordinateur (critère de sortie).
 
@@ -64,6 +64,14 @@ Le 040a fournit l'adaptateur d'expo-print et les opérations sur les fichiers. C
 | Plafond de taille | Plafond ; période bornée | 1 000 000 caractères de HTML (`length`, après `reportHtml`, avant `printToFileAsync`), constante nommée provisoire ; `'tooLarge'`, `REPORT_REJECTED_TOO_LARGE` ; texte « Rapport trop long : réduisez la période ou choisissez un groupe » (041) | Rendu borné avant la WebView ; valeur à ajuster après la mesure sur l'A55 | décidée par le porteur le 2026-11-28 |
 | Orientation | Pages mélangées ; tout en paysage | Android : selon l'émulateur (mélange s'il tient, sinon paysage) ; iOS : paysage d'office (`Platform.OS`), à revoir au jalon 7 ; banc d'essai jamais commité | Taille de page unique probable sur iOS | décidée par le porteur le 2026-11-28 |
 | Mesure sur l'A55 | Avant la fusion ; au prétest | Au prétest du jalon 3, après le 041 ; fusion avec la valeur provisoire | Ne pas bloquer le lot | décidée par le porteur le 2026-11-28 |
+| Vidage au début (pré-analyse) | Au début de chaque rapport ; à la fin seulement | `cache/Print/` (`clearPrint`) puis `cache/exports/` vidés au début, sous le verrou `'report'` ; un échec est journalisé (`REPORT_CLEAR_FAILED`) sans arrêter le rapport | Comme l'export CSV (037) ; reprend un arrêt brutal | à relire |
+| Rapport `null`, 0 séance (pré-analyse) | — | `null` → `'failed'` (`REPORT_FAILED`) ; 0 séance → `'empty'` (`REPORT_EMPTY`), sans rendu | Prévues par la pré-analyse | à relire |
+| Lectures du rapport et de la grille (pré-analyse : sans transaction commune) | Sans transaction ; une même `db.transaction` | Une même `db.transaction`, sans écriture ; le rendu se fait après, hors transaction | Revue de sécurité : un membre supprimé entre les deux lectures apparaîtrait avec une grille vide ; test « rapport et grille lus dans une même transaction » | changée après revue |
+| Ordre des lectures | Rapport et grille d'abord ; grille après les contrôles | Rapport lu d'abord ; la grille n'est lue que si le rapport existe et a des séances, dans la même transaction, avec exactement la même période et le même filtre | Aucune lecture inutile | à relire |
+| Branchement des adaptateurs | Dépendances passées au hook (comme le CSV) ; adaptateurs importés par le hook | Importés : `printPdf`, `moveReport`, `clearPrint`, `shareFile(…, 'pdf')`, `expoStorage('exports')` ; le test imite les modules natifs (`expoModules.ts`) | `moveReport` exige `cache/exports/` : un faux stockage ne servirait pas ; le test couvre ainsi le vrai cycle (fichier partiel, chemin refusé, partage `application/pdf`) ; le 041 n'a rien à brancher | à relire |
+| Codes du journal en plus | Trois codes de la fiche ; codes d'échec du vidage en plus | `REPORT_SHARED`, `REPORT_FAILED`, `REPORT_REJECTED_TOO_LARGE`, plus `REPORT_EMPTY`, `REPORT_CLEAR_FAILED`, `REPORT_CLEANUP_FAILED` | Même modèle que `CSV_CLEAR_FAILED` et `CSV_CLEANUP_FAILED` (037) ; codes sans donnée (ABS-04) | à relire |
+| Orientation dans `reportHtml` | Paramètre ; deuxième fonction | Paramètre facultatif `orientation` de `reportHtml` et `reportCss` (`'portrait'` par défaut, testé dans `src/domain/reportOrientation.test.ts`) ; `SUMMARY_PAGE_LANDSCAPE = { name: 'synthese', size: 'A4 landscape' }`, marge 15 mm ; `GRID_PAGE` inchangé ; le hook choisit par `Platform.OS` et passe la même orientation à `printPdf` | Appels existants inchangés ; tests SEC-08 gardés | à relire |
+| Nom du fichier | `kila-rapport-AAAA-MM-JJ.pdf` (texte de la fiche) ; nom à la période (040a) | `kila-rapport-<début>-au-<fin>.pdf`, période du rapport, comme `moveReport` du 040a | Décision 040a changée après contradiction (fiche 040a), à reporter dans `docs/DECISIONS.md` à l'intégration ; critère EX-32 corrigé | à relire |
 
 ## Questions pour le porteur
 
@@ -71,4 +79,10 @@ Le 040a fournit l'adaptateur d'expo-print et les opérations sur les fichiers. C
 
 - 041 : libellé du refus « Rapport trop long : réduisez la période ou choisissez un groupe » dans `src/config/libelles/exports.ts`, affiché sur `'tooLarge'`.
 - CHANGELOG : rien (visible au 041).
-- Architecture : `src/hooks/useReport.ts` (verrou `'report'`, plafond `REPORT_REJECTED_TOO_LARGE`).
+- Architecture : `src/hooks/useReport.ts` (`useReport()` → `generate(period, groupId)`, `busy`, `failure` (`'failed' | 'tooLarge' | 'empty'`), `clearFailure` ; verrou `'report'` ; `MAX_REPORT_CHARS = 1_000_000` provisoire, `REPORT_REJECTED_TOO_LARGE` ; orientation par `Platform.OS`) ; `src/domain/reportHtml.ts` : paramètre `orientation` de `reportHtml` et `reportCss`, `SUMMARY_PAGE_LANDSCAPE`.
+- 041 : appeler `useReport()` sans dépendance à brancher ; textes pour `'failed'`, `'tooLarge'` (ci-dessus) et `'empty'` ; boutons désactivés par `useFileLock()`.
+- `docs/SECURITE.md` (intégration) : SEC-08, « `cache/Print/` vidé après chaque rapport » → `src/hooks/useReport.test.tsx` (« SEC-10 rendu en échec : le fichier partiel… », « SEC-08 SEC-10 chemin rendu refusé… », « SEC-10 partage en échec… ») ; SEC-10, verrou `'report'` contre `'cleanup'` et `'erase'` → même fichier (« SEC-10 verrou… ») ; SEC-12, codes `REPORT_SHARED`, `REPORT_FAILED`, `REPORT_EMPTY`, `REPORT_REJECTED_TOO_LARGE`, `REPORT_CLEAR_FAILED`, `REPORT_CLEANUP_FAILED` (« ABS-04 SEC-12… »).
+- `docs/DECISIONS.md` (intégration) : nom `kila-rapport-<début>-au-<fin>.pdf`, décision 040a changée après contradiction (fiche 040a) ; la l.827 n'est pas encore marquée « changée ».
+- Mesure sur l'A55 : le plafond est mesuré après la construction du HTML ; si l'A55 sature avant le refus, il faudra un précontrôle bon marché en nombre de cases (membres × séances), avant la lecture de la grille.
+- 041 et appareil : sur Android, le fichier est effacé dès la fin de `shareAsync` ; à tester avec Gmail, Drive et WhatsApp, comme pour le CSV.
+- Émulateur : vérifier les pages mélangées sur Android avant la PR du jalon ; en cas d'échec, `orientation()` de `src/hooks/useReport.ts` rend `'landscape'`.
