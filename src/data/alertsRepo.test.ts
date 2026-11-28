@@ -6,6 +6,7 @@
 import { alertsWorld } from '@/__fixtures__/alertsSeed';
 import { alertsRepo } from '@/data/alertsRepo';
 import type { Db } from '@/data/db';
+import { groupsRepo } from '@/data/groupsRepo';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import type { AttendanceStatus } from '@/domain/validation';
@@ -163,6 +164,21 @@ describe('alertsRepo : liste des alertes (RM-02, EX-25)', () => {
     expect((await list()).map((a) => a.groupName)).toEqual(['Benjamins']);
     await w.session(season, [other, third], '2026-11-04', '18:00', [[alix, 'absent']]);
     expect((await list()).map((a) => a.groupName)).toEqual(['Poussins']);
+  });
+
+  // Ticket 043c : le repli « un seul groupe » lit le nombre figé (`groupCount` de statsSql). Paul
+  // seul aux Vétérans est impossible : la suppression effacerait son inscription, et l'alerte.
+  it('RM-03 séance à deux groupes, Vétérans supprimé : Adultes, pas Benjamins', async () => {
+    const benjamins = await w.group(season, 'Benjamins');
+    const adultes = await w.group(season, 'Adultes');
+    const veterans = await w.group(season, 'Vétérans');
+    const paul = await enrolled('Roux', 'Paul', veterans);
+    await w.enroll(paul, adultes, '2026-09-01');
+    await days(paul, ['absent', 'absent'], adultes);
+    await w.session(season, [benjamins, veterans], '2026-11-03', '18:00', [[paul, 'absent']]);
+    expect((await list()).map((a) => [a.groupName, a.streak])).toEqual([['Vétérans', 3]]);
+    await groupsRepo(db).remove(veterans);
+    expect((await list()).map((a) => [a.groupName, a.streak])).toEqual([['Adultes', 3]]);
   });
 
   it('SEC-05 nom avec apostrophe et point-virgule : lu tel quel, rien d’exécuté', async () => {

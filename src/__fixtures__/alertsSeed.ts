@@ -1,5 +1,6 @@
 // Jeux fictifs des alertes d'assiduité (ticket 021, SEC-13 : aucune donnée réelle) : petits
 // constructeurs pour les scénarios RM-02 / EX-25 / EX-26, et jeu de volume pour NF-08.
+import { freezeGroupCount } from '@/__fixtures__/seed';
 import type { Db } from '@/data/db';
 import type { AttendanceStatus } from '@/domain/validation';
 
@@ -54,6 +55,7 @@ export const alertsWorld = (db: Db) => ({
         id,
         groupId,
       ]);
+    await freezeGroupCount(db, id);
     for (const [memberId, status] of statuses)
       await db.execute('INSERT INTO attendances (session_id, member_id, status) VALUES (?, ?, ?)', [
         id,
