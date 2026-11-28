@@ -51,9 +51,10 @@ export default function AttendanceExportScreen() {
   const [blurred, setBlurred] = useState({ from: paramsInvalid, to: paramsInvalid });
   const checked = fields === null ? null : checkFields(fields);
   const errors = checked !== null && 'errors' in checked ? checked.errors : null;
-  // Choix libre tel que saisi ; dates égales à la saison du jour lues « Saison » par l'aperçu (046).
+  // Choix libre tel que saisi ; retapé, égal à la saison du jour, lu « Saison » par l'aperçu (046).
   const choice = checked === null ? fromParams : 'choice' in checked ? checked.choice : null;
-  const { preview, ready, loadFailed } = useExportPreview(choice, groupId, errors === null);
+  const typed = fields !== null;
+  const { preview, ready, loadFailed } = useExportPreview(choice, groupId, errors === null, typed);
   const { exportNow, busy, failure, clearFailure } = useAttendanceExport(expoCsvDeps);
   // Désactivé pendant tout autre export, une restauration, une purge ou Tout effacer.
   const locked = useFileLock() !== null;

@@ -72,14 +72,7 @@ const chooseGroup = async (current: string, name: string) => {
 };
 /** Dates libres du 01/09 au 27/11 attendues à la dernière lecture (046). */
 const lastIsCustom = () =>
-  waitFor(() =>
-    expect(mockPeriods.at(-1)).toEqual({
-      kind: 'custom',
-      from: '2026-09-01',
-      to: '2026-11-27',
-      seasonId: null,
-    }),
-  );
+  waitFor(() => expect(mockPeriods.at(-1)).toEqual(customPeriod('2026-09-01', TODAY)));
 /** « Du » retapé (02/09, puis 01/09) : dates égales à la saison du jour, lue « Saison » (046). */
 const retypeSeasonStart = async (seasonId: number) => {
   await fireEvent.changeText(await field(t.from), '02/09/2026');
@@ -217,6 +210,33 @@ describe('Export CSV des présences : cas limites (ticket 037)', () => {
     });
     await lastIsCustom();
     await exportUntil27(repo);
+  });
+
+  it('EX-31 046 dates de l’onglet égales à la saison : dates libres, comme l’onglet', async () => {
+    // Ancienne saison prolongée sur la saison active, sa séance déplacée au 14/10 (046).
+    await db.execute("UPDATE seasons SET end_date = '2026-12-31' WHERE id = ?", [s.oldSeasonId]);
+    await db.execute("UPDATE sessions SET date = '2026-10-14' WHERE season_id = ?", [
+      s.oldSeasonId,
+    ]);
+    const all = await repo().count(customPeriod('2026-09-01', TODAY), null);
+    const season = { kind: 'season', from: '2026-09-01', to: TODAY, seasonId: s.seasonId } as const;
+    expect(all).toBeGreaterThan(await repo().count(season, null));
+    await open(SEASON_URL);
+    await exportButton(all);
+    await lastIsCustom();
+  });
+
+  it('SEC-10 046 relecture après une modification : bouton désactivé jusqu’à sa fin', async () => {
+    await open(SEASON_URL);
+    const all = await repo().count(customPeriod('2026-09-01', TODAY), null);
+    await waitFor(async () => expect(isDisabled(await exportButton(all))).toBe(false));
+    const release = hold();
+    await act(async () => notifyDataChanged());
+    await fireEvent.press(await exportButton(all));
+    expect(isDisabled(await exportButton(all))).toBe(true);
+    expect(mockShare).not.toHaveBeenCalled();
+    await release();
+    await waitFor(async () => expect(isDisabled(await exportButton(all))).toBe(false));
   });
 
   it('EX-31 dates invalides dans l’adresse : valeurs reçues dans les champs, erreur, aucun journal', async () => {

@@ -87,6 +87,19 @@ const retypeSeasonStart = async () => {
   await fireEvent.changeText(await field(csv.from), '01/09/2026');
   await seasonShown();
 };
+/** Retient les prochaines lectures de la synthèse ; rend la fonction qui les libère. */
+const hold = () => {
+  let release: () => void = () => undefined;
+  mockGate = new Promise((resolve) => (release = resolve));
+  return release;
+};
+/** Relecture retenue : bouton désactivé, rien ne part ; puis la lecture est libérée (046). */
+const disabledWhileHeld = async (release: () => void) => {
+  expect(isDisabled(await createButton())).toBe(true);
+  await fireEvent.press(await createButton());
+  expect(mockGenerate).not.toHaveBeenCalled();
+  await act(async () => release());
+};
 /** Le bouton prêt envoie les dates libres du 01/09 au 27/11 (046). */
 const createsUntil27 = async () => {
   await waitFor(async () => expect(isDisabled(await createButton())).toBe(false));
@@ -205,13 +218,9 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
     await seasonShown();
     await choose(t.period, SEASON_NAME, p.custom);
     await waitFor(async () => expect(isDisabled(await createButton())).toBe(false));
-    let release: () => void = () => undefined;
-    mockGate = new Promise((resolve) => (release = resolve));
+    const release = hold();
     await fireEvent.changeText(await field(csv.to), '20/11/2026');
-    expect(isDisabled(await createButton())).toBe(true);
-    await fireEvent.press(await createButton());
-    expect(mockGenerate).not.toHaveBeenCalled();
-    await act(async () => release());
+    await disabledWhileHeld(release);
     expect(await screen.findByText('01/09/2026 – 20/11/2026')).toBeTruthy();
   });
 
@@ -220,10 +229,13 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
     await open('/stats/rapport?periode=saison');
     await seasonShown();
     await retypeSeasonStart();
+    await waitFor(async () => expect(isDisabled(await createButton())).toBe(false));
+    const release = hold();
     // L'horloge partagée (ticket 012) relit l'heure toutes les 15 s.
     await act(async () => {
       jest.advanceTimersByTime(45_000);
     });
+    await disabledWhileHeld(release);
     expect((await field(csv.to)).props.value).toBe('27/11/2026');
     await createsUntil27();
   });
@@ -232,12 +244,24 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
     await open('/stats/rapport?periode=saison');
     await seasonShown();
     await retypeSeasonStart();
+    await waitFor(async () => expect(isDisabled(await createButton())).toBe(false));
+    const release = hold();
     await act(async () => {
       const dates = { startDate: '2026-08-25', endDate: '2027-07-31' };
       await seasonsRepo(db).update(s.seasonId, { name: SEASON_NAME, ...dates });
       notifyDataChanged();
     });
-    await act(async () => {});
+    await disabledWhileHeld(release);
+    await createsUntil27();
+  });
+
+  it('EX-32 046 dates de l’onglet égales à la saison : dates libres, comme l’onglet', async () => {
+    // Ancienne saison prolongée sur la saison active, sa séance déplacée au 14/10 (046).
+    await db.execute("UPDATE seasons SET end_date = '2026-12-31' WHERE id = ?", [s.oldSeasonId]);
+    await db.execute("UPDATE sessions SET date = '2026-10-14' WHERE season_id = ?", [
+      s.oldSeasonId,
+    ]);
+    await open('/stats/rapport?du=2026-09-01&au=2026-11-27');
     await createsUntil27();
   });
 

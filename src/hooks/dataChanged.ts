@@ -13,9 +13,21 @@ export const onDataChanged = (listener: () => void): (() => void) => {
   };
 };
 
+// Nombre de modifications depuis le lancement (ticket 046) : une valeur lue avant la dernière
+// modification est périmée, même gardée à l'écran le temps de relire.
+let changes = 0;
+
 export const notifyDataChanged = (): void => {
+  changes += 1;
   for (const listener of listeners) listener();
 };
+
+/** Compte des modifications, à joindre à une valeur lue (lu au début de la lecture). */
+export const dataVersion = (): number => changes;
+
+/** Compte des modifications ; l'écran se redessine quand il change. */
+export const useDataVersion = (): number =>
+  useSyncExternalStore(onDataChanged, dataVersion, dataVersion);
 
 // Nombre de « Tout effacer » depuis le lancement (ticket 015f) : une valeur lue avant un
 // effacement ne doit plus s'afficher, même le temps de relire (accueil qui garde sa valeur).

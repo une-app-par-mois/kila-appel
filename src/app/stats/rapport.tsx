@@ -60,6 +60,9 @@ export default function ReportScreen() {
   const [fieldsSet, setFieldsSet] = useState(fromParams?.kind === 'custom');
   const [blurred, setBlurred] = useState({ from: paramsInvalid, to: paramsInvalid });
   const [groupId, setGroupId] = useState<number | null>(null);
+  // Dates de l'écran (retapées, ou reprises de la période affichée) : égales à la saison du jour,
+  // lues « Saison » ; celles reçues de l'onglet restent libres (décision du porteur, 2026-11-28).
+  const [typed, setTyped] = useState(false);
   const checked = kind === 'custom' ? checkFields(fields) : null;
   const errors = checked !== null && 'errors' in checked ? checked.errors : null;
   const choice: PeriodChoice | null =
@@ -68,7 +71,7 @@ export default function ReportScreen() {
       : checked !== null && 'choice' in checked
         ? checked.choice
         : UNREAD;
-  const { stats, loadFailed } = useReportStats(choice, groupId);
+  const { stats, loadFailed, fresh } = useReportStats(choice, groupId, typed);
   const { generate, busy, failure, clearFailure } = useReport();
   // Désactivé pendant un export, une restauration, une purge ou Tout effacer.
   const locked = useFileLock() !== null;
@@ -77,6 +80,7 @@ export default function ReportScreen() {
   const ready =
     errors === null &&
     !loadFailed &&
+    fresh &&
     stats !== null &&
     stats.groupId === groupId &&
     reads(stats, choice);
@@ -109,12 +113,14 @@ export default function ReportScreen() {
       setFields({ from: toDisplayDate(stats.period.from), to: toDisplayDate(stats.period.to) });
       setBlurred({ from: false, to: false });
       setFieldsSet(true);
+      setTyped(true);
     }
     setKind(value);
   };
   const edit = (field: keyof Fields) => (value: string) => {
     clearFailure();
     setFieldsSet(true);
+    setTyped(true);
     setFields((f) => ({ ...f, [field]: value }));
   };
   const chooseGroup = (value: number) => {
