@@ -1,6 +1,6 @@
 # 043d — Trace des groupes d'une séance : règle stricte à la restauration
 
-Statut : à faire · Jalon : 3 · Zone sensible : **oui** (sauvegarde et restauration, SEC-10 ; calcul affiché, RM-03) · Trivial : non
+Statut : fusionné dans le groupe (PR #127, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (sauvegarde et restauration, SEC-10 ; calcul affiché, RM-03) · Trivial : non
 
 Dépend de : **043c** (les jeux fictifs écrivent `group_count`) et **044c** (passe après lui : tous deux modifient `src/data/backupRows.ts`) · Fichiers touchés : `src/data/backupRows.ts` (règle `sessions`), `src/data/backupRows.test.ts` (test « SEC-10 RM-03 accepte un nombre figé inconnu (NULL) ou supérieur », vers la l. 207, réécrit), un test du recontrôle à la restauration (nouveau fichier), `src/data/statsSql.ts` (commentaire de la limite définitive), `src/data/statsRepo.test.ts` (renommage du test « RM-03 limite »), plus les tests qui insèrent des séances à la main sans `group_count` (à recompter à la pré-analyse) — environ 5 à 8 fichiers
 

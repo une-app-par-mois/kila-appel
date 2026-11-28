@@ -1,6 +1,6 @@
 # 046 — Période des statistiques : saison mémorisée périmée
 
-Statut : à faire · Jalon : 3 · Zone sensible : **oui** (période exportée dans le CSV et le rapport PDF ; adresse reçue validée, SEC-06) · Trivial : non
+Statut : fusionné dans le groupe (PR #128, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (période exportée dans le CSV et le rapport PDF ; adresse reçue validée, SEC-06) · Trivial : non
 
 Dépend de : 045 (fusionné, PR #124 : `asSeason` commun dans `src/domain/statsPeriod.ts`) · Fichiers touchés : `src/domain/statsPeriod.ts`, `src/domain/statsPeriod.test.ts`, `src/app/stats/export.tsx`, `src/app/stats/rapport.tsx`, un test d'écran de l'export (`src/appTests/attendanceExportEdges.test.tsx`) et du rapport (`src/appTests/reportEdges.test.tsx`) — environ 6 fichiers, à recompter à la pré-analyse
 
