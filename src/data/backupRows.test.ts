@@ -204,11 +204,34 @@ describe('checkRows : toute ligne de la copie passe les règles de l’appli', (
     expect(await checkRows(db, TODAY)).toBeNull();
   });
 
-  it('SEC-10 RM-03 accepte un nombre figé inconnu (NULL) ou supérieur (groupe supprimé)', async () => {
-    expect(await checkRows(db, TODAY)).toBeNull();
+  // Ticket 043d (décision du porteur du 2026-11-28) : règle stricte sur les séances enregistrées
+  // seulement, les seules dont l'appli fige le nombre de groupes (`sessionsRepo.record`).
+  it('SEC-10 RM-03 group_count NULL avec des groupes refusé sur une séance enregistrée', async () => {
+    await db.execute('UPDATE sessions SET group_count = NULL');
+    expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
+  });
+
+  it('SEC-10 RM-03 accepte un nombre supérieur (groupe supprimé)', async () => {
     await db.execute('UPDATE sessions SET group_count = 3');
     expect(await checkRows(db, TODAY)).toBeNull();
   });
+
+  it('SEC-10 RM-03 accepte une séance enregistrée sans groupe à group_count NULL', async () => {
+    await db.execute('DELETE FROM session_groups');
+    await db.execute('UPDATE sessions SET group_count = NULL');
+    expect(await checkRows(db, TODAY)).toBeNull();
+  });
+
+  it.each(['prepared', 'cancelled', 'unscheduled'])(
+    'SEC-10 RM-03 accepte une séance %s à groupes et group_count NULL, pas un nombre nul',
+    async (state) => {
+      await db.execute('UPDATE sessions SET state = ?, group_count = NULL', [state]);
+      expect(await checkRows(db, TODAY)).toBeNull();
+      // Les autres contrôles restent pour tous les états.
+      await db.execute('UPDATE sessions SET group_count = 0');
+      expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
+    },
+  );
 
   it('SEC-06 accepte un nom et un prénom de 100 caractères', async () => {
     await db.execute('UPDATE members SET last_name = ?, first_name = ?', [

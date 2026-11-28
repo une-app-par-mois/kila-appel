@@ -59,10 +59,18 @@ Reporté du lot J3-6 (2026-11-28, fiche 043c, PR #120) :
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Création du ticket et ordre | — | Découpé du 043c : règle stricte dans `backupRows.ts` (NULL refusé si la séance a des groupes), test l. 207 réécrit, recontrôle testé dans un nouveau fichier, commentaire de la limite définitive dans `statsSql.ts`, renommage du test « RM-03 limite » de `statsRepo.test.ts` ; dépend du 043c et du 044c ; lot suivant | Les jeux fictifs doivent passer la règle avant qu'elle n'existe ; un seul ticket à la fois sur `backupRows.ts` | décidée par le porteur le 2026-11-28 |
+| (a) La règle stricte vise-t-elle toutes les séances ou seulement `recorded` ? | toutes ; `recorded` seulement | `recorded` seulement : `n === null ? (state !== 'recorded' \|\| group_rows === 0) : n >= group_rows` ; pour tous les états, entier sûr ≥ 1 et jamais inférieur au nombre de groupes ; `state` ajouté aux colonnes lues | L'appli ne fige `group_count` qu'à l'enregistrement (`sessionsRepo.record`) | décidée par le porteur le 2026-11-28 |
+| Plan du ticket (zone sensible) | — | 6 fichiers : `backupRows.test.ts`, nouveau `backupRestoreGroupCount.test.ts`, `backupRows.ts`, `fixturesBackup.test.ts`, `statsSql.ts`, `statsRepo.test.ts` ; jeux fictifs inchangés | Plan validé à la séance de lancement du lot J3-8 | décidée par le porteur le 2026-11-28 |
+| État de séance inconnu : contrôle dans `checkRows` ? | ajouter `state` aux contrôles de `checkRows` ; s'appuyer sur le CHECK du schéma | CHECK du schéma, vérifié et testé : `integrity_check` refuse le fichier à la vérification, la recopie dans la base de l'appareil le refuse au recontrôle (`RESTORE_FAILED`, base intacte) ; `checkRows` admet un état inconnu à NULL, refusé ensuite | Consigne du porteur (« vérifie et teste qu'il est refusé ailleurs ») ; pas de contrôle en double | à relire |
+| Séances non enregistrées : montrer que les autres contrôles restent | test d'acceptation seul ; acceptation puis refus d'un nombre nul | Le test « séance %s à groupes et NULL » vérifie aussi le refus de `group_count = 0` pour chaque état | La décision du porteur garde ces contrôles pour tous les états | à relire |
+| `statsRepo.test.ts`, test « séance d'un seul groupe » (l. 258) dans 300 lignes | cibler B3 par son identifiant ; par sa date | B3 ciblée par sa date (`2026-10-26`, seule séance ce jour) ; le résultat entier de `group` (Benjamins) est comparé entre `group_count` 1 (jeu) et NULL ; le contrôle `enrolled: false` de Nour sur B3 n'y est plus répété (déjà dans « inscrite sans statut … cas de secours ») | Le fichier reste à 300 lignes sans toucher aux autres tests | à relire |
+| Cas (a) « séance préparée ou annulée, à groupes et NULL » : jeu ou test ? | jeu fictif ; test | Test : `backupRows.test.ts` (préparée, annulée, non planifiée) et aller-retour d'une séance préparée à deux groupes dans `backupRestoreGroupCount.test.ts` | Les jeux fictifs ne changent pas (décision du porteur du 2026-11-28) | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
-- SECURITE.md (intégration) : SEC-10, limite provisoire de NULL remplacée par la limite définitive.
-- Architecture : §4.2, limite définitive.
+- SECURITE.md (intégration) : SEC-10, limite provisoire de NULL remplacée par la limite définitive (ci-dessus) ; règle stricte : NULL refusé sur une séance `recorded` qui a des groupes, admis sur les autres états.
+- Architecture : §4.2, limite définitive ; ligne `sessions` : « à la restauration, `group_count` NULL refusé sur une séance `recorded` qui a des groupes (ticket 043d), admis sur les autres états ». Pour le jalon 4 (F-13) et §4.2 : **tout passage d'une séance à `recorded` fige `group_count` à ce moment-là** (sinon la sauvegarde suivante serait refusée).
+- CHANGELOG : « Sauvegarde : une séance enregistrée qui a des groupes doit avoir son nombre de groupes figé ; sinon la sauvegarde est refusée en entier (SEC-10, RM-03, ticket 043d). »
+- Test de durée : aucun relancé (`./scripts/test.sh` vert au premier passage).
