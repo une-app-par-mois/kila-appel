@@ -3,13 +3,12 @@
 // vraies données (synthèse de `useReportStats`, comme l'onglet), avertissement SEC-09 entier avant
 // le bouton, jamais réduit, puis « Créer et partager le PDF » : production et partage au 040b.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { toDisplayDate } from '@/domain/formats';
 import {
-  asSeason,
   checkFields,
   choiceError,
   type Fields,
@@ -40,8 +39,9 @@ const UNREAD: PeriodChoice = { kind: 'custom', from: '', to: '' };
 /** Vrai si la période lue est celle du choix (le rapport ne part jamais sur un aperçu périmé). */
 const reads = ({ season, period }: StatsContext, choice: PeriodChoice | null) => {
   if (choice === null) return true;
+  // Dates libres : lues telles quelles, ou « Saison » aux mêmes dates (saison du jour, 046).
   if (choice.kind === 'custom') {
-    return period.kind === 'custom' && period.from === choice.from && period.to === choice.to;
+    return period.kind !== 'month' && period.from === choice.from && period.to === choice.to;
   }
   // « Saison » sans saison active se lit « Ce mois » (file du porteur du 2026-11-27).
   if (choice.kind === 'season' && season === null) return period.kind === 'month';
@@ -61,31 +61,40 @@ export default function ReportScreen() {
   const [fieldsSet, setFieldsSet] = useState(fromParams?.kind === 'custom');
   const [blurred, setBlurred] = useState({ from: paramsInvalid, to: paramsInvalid });
   const [groupId, setGroupId] = useState<number | null>(null);
-  const season = useRef<StatsPeriod | null>(null);
+  // Dates de l'écran (retapées, ou reprises de la période affichée) : égales à la saison du jour,
+  // lues « Saison » ; celles reçues de l'onglet restent libres (décision du porteur, 2026-11-28).
+  const [typed, setTyped] = useState(false);
+  // « Dates… » choisi pendant une relecture : le choix lu reste demandé, les champs se remplissent
+  // à la lecture fraîche (046).
+  const [waiting, setWaiting] = useState<{ choice: PeriodChoice | null } | null>(null);
+  // Lecture en échec pendant l'attente : attente levée, l'erreur reste jusqu'au prochain choix.
+  const [waitFailed, setWaitFailed] = useState(false);
   const checked = kind === 'custom' ? checkFields(fields) : null;
   const errors = checked !== null && 'errors' in checked ? checked.errors : null;
   const choice: PeriodChoice | null =
-    kind === null || kind !== 'custom'
-      ? kind && { kind }
-      : checked !== null && 'choice' in checked
-        ? asSeason(checked.choice, season.current)
-        : UNREAD;
-  const { stats, loadFailed } = useReportStats(choice, groupId);
+    waiting !== null
+      ? waiting.choice
+      : kind === null || kind !== 'custom'
+        ? kind && { kind }
+        : checked !== null && 'choice' in checked
+          ? checked.choice
+          : UNREAD;
+  const { stats, loadFailed, current, fresh } = useReportStats(choice, groupId, typed);
   const { generate, busy, failure, clearFailure } = useReport();
   // Désactivé pendant un export, une restauration, une purge ou Tout effacer.
   const locked = useFileLock() !== null;
 
-  useEffect(() => {
-    if (stats?.period.kind === 'season') season.current = stats.period;
-  }, [stats]);
-
-  // Lecture réussie de la période et du groupe choisis ; sinon ni aperçu ni rapport.
-  const ready =
+  // Lecture réussie de la période et du groupe choisis, au jour actuel : aperçu affiché, gardé
+  // pendant la relecture qui suit une modification ; le rapport ne part que sur une lecture à jour.
+  const shown =
     errors === null &&
+    waiting === null &&
     !loadFailed &&
+    current &&
     stats !== null &&
     stats.groupId === groupId &&
     reads(stats, choice);
+  const ready = shown && fresh;
   // Groupe supprimé : retour à « Tous les groupes ». Un groupe qui existe reste choisi, même
   // absent de la période (0 séance, état vide) : jamais de rapport élargi en silence.
   useEffect(() => {
@@ -93,7 +102,7 @@ export default function ReportScreen() {
   }, [ready, groupId, stats]);
 
   // Synthèse du groupe choisi, ou de tous les groupes ; rien tant que la lecture n'est pas prête.
-  const scope = !ready ? null : groupId === null ? stats.overview : stats.group;
+  const scope = !shown ? null : groupId === null ? stats.overview : stats.group;
   const sessions = scope?.sessions ?? null;
   // Une relecture qui change le nombre de séances efface « vide » ou « trop long ».
   const lastSessions = useRef<number | null>(null);
@@ -108,19 +117,36 @@ export default function ReportScreen() {
   const custom = kind === 'custom';
   const disabled = busy || locked || !ready || empty || tooLarge;
 
+  /** « Dates… » part de la période affichée, lue à jour ; ensuite les dates restent. */
+  const fillFrom = useCallback((period: StatsPeriod) => {
+    setFields({ from: toDisplayDate(period.from), to: toDisplayDate(period.to) });
+    setBlurred({ from: false, to: false });
+    setFieldsSet(true);
+    setTyped(true);
+  }, []);
+  useEffect(() => {
+    if (waiting === null) return;
+    if (loadFailed) setWaitFailed(true);
+    else if (fresh && stats !== null) fillFrom(stats.period);
+    else return;
+    setWaiting(null);
+  }, [waiting, loadFailed, fresh, stats, fillFrom]);
   const choosePeriod = (value: PeriodKind) => {
     clearFailure();
-    // « Dates… » part de la période affichée la première fois ; ensuite les dates restent.
-    if (value === 'custom' && !fieldsSet && stats) {
-      setFields({ from: toDisplayDate(stats.period.from), to: toDisplayDate(stats.period.to) });
-      setBlurred({ from: false, to: false });
-      setFieldsSet(true);
+    setWaiting(null);
+    setWaitFailed(false);
+    if (value === 'custom' && !fieldsSet) {
+      if (fresh && stats) fillFrom(stats.period);
+      else setWaiting({ choice });
     }
     setKind(value);
   };
   const edit = (field: keyof Fields) => (value: string) => {
     clearFailure();
+    setWaiting(null);
+    setWaitFailed(false);
     setFieldsSet(true);
+    setTyped(true);
     setFields((f) => ({ ...f, [field]: value }));
   };
   const chooseGroup = (value: number) => {
@@ -164,7 +190,11 @@ export default function ReportScreen() {
   ];
 
   return (
-    <Screen title={t.title} onBack={back} error={loadFailed ? labels.common.loadFailed : undefined}>
+    <Screen
+      title={t.title}
+      onBack={back}
+      error={loadFailed || waitFailed ? labels.common.loadFailed : undefined}
+    >
       <Select
         label={t.period}
         value={shownKind}
@@ -196,7 +226,7 @@ export default function ReportScreen() {
         placeholder={csv.allGroups}
         onChange={chooseGroup}
       />
-      {ready && scope && <ReportPreview period={stats.period} counts={scope.counts} />}
+      {shown && scope && <ReportPreview period={stats.period} counts={scope.counts} />}
       <Card warning testID="report-warning">
         <Text style={styles.text}>
           {t.warningBefore}
