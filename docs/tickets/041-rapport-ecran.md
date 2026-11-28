@@ -57,6 +57,12 @@ Reporté du lot J3-3 (2026-11-28, fiches 037 et 039) :
 - Ajouter `rapport.ts` à `src/config/libelles/index.ts` (le 039 l'importe directement, aucun écran ne le lisait encore).
 - Rangée de Stats : « Exporter (CSV) » occupe le premier tiers (037) ; le bouton « Rapport PDF » prend les deux tiers restants, aux mêmes conditions (séances et période valide).
 
+Reporté du lot J3-5 (2026-11-28, fiche 040b, PR #117) :
+
+- **Brancher `useReport`** (`src/hooks/useReport.ts`) : appeler `useReport()` sans dépendance à brancher (`generate(period, groupId)`, `busy`, `failure`, `clearFailure`) ; un texte dans `src/config/libelles/exports.ts` pour chaque échec : `'failed'` (rendu ou partage impossible), `'tooLarge'` (« Rapport trop long : réduisez la période ou choisissez un groupe », décision du porteur du 2026-11-28) et `'empty'` (aucune séance) ; bouton « Créer et partager le PDF » désactivé par `useFileLock()` pendant une autre opération sur les fichiers, comme l'export CSV.
+- **Après le 041, vérification sur l'émulateur, avant la PR du jalon** (procédure de la fiche 040b, « Critères d'acceptation » et « Mesures et vérifications reportées », et de la PR #117) : produire le rapport depuis l'écran ; pages mélangées sur Android (synthèse et taux en portrait, grille en paysage), PDF A4, accents justes, sauts de page avant chaque groupe et chaque bloc de grille ; `adb logcat` sans tentative de connexion pendant le rendu ; PDF ouvert sur l'ordinateur. Si les pages mélangées ne tiennent pas, `orientation()` de `src/hooks/useReport.ts` rend `'landscape'` (décision du porteur du 2026-11-28), noté dans `docs/DECISIONS.md`.
+- **Partage sur Android** : le fichier est effacé dès la fin de `shareAsync` ; à tester sur l'A55 avec Gmail, Drive et WhatsApp (prétest du jalon 3), comme pour le CSV.
+
 ## Décisions
 
 | Question | Options | Choix | Raison | État |

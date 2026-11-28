@@ -486,6 +486,26 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Une limite de saisie qui coupe en silence empêche le message d'erreur d'apparaître : le contrôle se fait sur la valeur, pas sur le clavier.
 - Un message d'erreur dit quoi faire avec ce que l'utilisateur voit, pas avec ce qu'il ne voit pas.
 
+### Lot J3-5 (044b, 043, 040a, 043b, 040b) — 2026-11-28
+
+**Prompt clé** : séance de lancement du cinquième lot du jalon 3 (découpages du 040, du 043 et du 044b, plans des cinq tickets en zone sensible), agents de code en parallèle puis en chaîne (043 → 043b, 040a → 040b), revues de code et de sécurité, contradicteur, puis intégration.
+
+**Réponses du porteur** : migration 2 (option A) ; plafond provisoire de 1 000 000 caractères ; iOS en paysage, Android selon l'émulateur ; mesure sur l'A55 au prétest ; NULL accepté au 043, règle stricte au **043c** ; constats de la revue du 044b au **044d** ; dérogations à 11 fichiers (043, 040a, 043b) ; fusion du 040b avant la vérification des pages mélangées ; relecture et fusion des cinq tickets.
+
+**Ce que l'IA a fait** :
+- **Développement** : `isInvisible` élargi (044b) ; migration 2 et `group_count` (043) ; `printPdf`, `moveReport`, `clearPrint` (040a) ; `countsFor`, une seule écriture de RM-03 (043b) ; `useReport` sous le verrou `'report'` (040b).
+- **Intégration** : PR #113 à #117 fusionnées dans le groupe ; 30 lignes ajoutées à `docs/DECISIONS.md` ; SEC-06, SEC-07, SEC-08, SEC-10, SEC-12 complétés ; fiches 043c et 044d ; reports vers 041 et 044c.
+
+**Ce qui a été changé après contradiction ou revue** (4 décisions) :
+- nom du PDF : `kila-rapport-<début>-au-<fin>.pdf`, à la période comme le CSV, et plus à la date du jour ;
+- `record` compte les groupes écrits au lieu d'écrire 1 : sinon toute séance commune (F-11) aurait fait refuser les sauvegardes ;
+- garde-fou de version gardé (`LATEST_VERSION = 2`, exception datée) au lieu d'être retiré ;
+- rapport et grille lus dans une même transaction (revue de sécurité) : un membre supprimé entre les deux lectures apparaissait avec une grille vide.
+
+**Leçons** :
+- Une valeur « en dur » qui est vraie aujourd'hui devient fausse au premier cas futur prévu : on écrit ce qu'on compte.
+- Deux lectures qui doivent se correspondre se font dans la même transaction, même sans écriture.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

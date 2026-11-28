@@ -1,6 +1,6 @@
 # 040a — Rapport PDF : adaptateur expo-print et nettoyage
 
-Statut : à faire (expo-print accordé par le porteur le 2026-11-28 ; plan validé le 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (sortie de données de mineurs ; WebView ; copies en clair dans le cache) · Trivial : non
+Statut : fusionné dans le groupe (PR #115, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (sortie de données de mineurs ; WebView ; copies en clair dans le cache) · Trivial : non
 
 Dépend de : 033, 038, 039, 039b · Fichiers touchés : `src/data/expoPrint.ts` et son test (nouveaux), `src/hooks/cacheCopies.ts` (`cache/Print/`), `src/hooks/useStartupCleanup.test.tsx`, `src/__fixtures__/expoModules.ts` (faux expo-print), `src/data/expoExports.ts` et son test, `src/appTests/eraseAll.test.tsx` (dossier `Print`), `src/staticChecksPrint.test.ts` (« exactement », reporté du 038) — 9 fichiers
 
@@ -19,14 +19,14 @@ Prépare la production du PDF du 039 par expo-print (038) : l'adaptateur, seul i
 ## Ce qui change
 
 - `src/data/expoPrint.ts` : seul importeur d'expo-print (`src/staticChecksPrint.test.ts`, durci en « exactement [`src/data/expoPrint.ts`] ») ; `printPdf(html)` reçoit un `ReportHtml` (type marqué, seul `reportHtml` en produit), appelle `printToFileAsync({ html, width, height })` et rend le chemin du fichier, contrôlé : enfant direct de `cache/Print/` (sinon refus, sans le chemin dans l'erreur) ; aucun appel avec `uri`.
-- `src/data/expoExports.ts` : les opérations sur les fichiers du rapport y vivent (`FILE_MODULE_OWNERS` n'est pas élargi) : déplacement du PDF de `cache/Print/` vers un sous-dossier neuf de `cache/exports/` sous `kila-rapport-AAAA-MM-JJ.pdf` (date du jour), original effacé si le déplacement échoue ; contrôle de l'en-tête `%PDF-` ; vidage de `cache/Print/`.
+- `src/data/expoExports.ts` : les opérations sur les fichiers du rapport y vivent (`FILE_MODULE_OWNERS` n'est pas élargi) : déplacement du PDF de `cache/Print/` vers un sous-dossier neuf de `cache/exports/` sous `kila-rapport-<début>-au-<fin>.pdf` (`AAAA-MM-JJ`, début et fin de la période du rapport ; nom corrigé à l'intégration du lot J3-5, décision changée après contradiction), original effacé si le déplacement échoue ; contrôle de l'en-tête `%PDF-` ; vidage de `cache/Print/`.
 - `src/hooks/cacheCopies.ts` : `cache/Print/` vidé avec les autres copies (démarrage, sous le verrou `'cleanup'`, et Tout effacer).
 - `src/__fixtures__/expoModules.ts` : faux expo-print, sans clé `printToFileAsync` dans `__fixtures__` (la clé n'est permise que dans un fichier de test, 038).
 - `src/config/licences.json` : laissé tel quel si `scripts/licences.js --check` passe (expo-print y est depuis le 038).
 
 ## Critères d'acceptation
 
-- [ ] EX-32 : le fichier déplacé commence par `%PDF-` (faux module dans les tests) et s'appelle `kila-rapport-AAAA-MM-JJ.pdf`.
+- [ ] EX-32 : le fichier déplacé commence par `%PDF-` (faux module dans les tests) et s'appelle `kila-rapport-<début>-au-<fin>.pdf` (période du rapport).
 - [ ] SEC-08 : l'adaptateur n'accepte que du HTML produit par `reportHtml` (type marqué) ; aucun appel avec `uri` ; chemin hors de `cache/Print/` refusé sans le chemin dans l'erreur.
 - [ ] SEC-10 : `cache/Print/` vidé au démarrage (après un arrêt brutal) et après Tout effacer ; original effacé si le déplacement échoue.
 - [ ] `src/staticChecksPrint.test.ts` : importeurs d'expo-print **exactement** [`src/data/expoPrint.ts`].

@@ -90,12 +90,14 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 038 | [Rapport PDF : expo-print et garde-fous du binaire](038-rapport-dependance.md) | 3 | F-09 | oui | fusionné dans le groupe (PR #100) |
 | 039 | [Rapport PDF : synthèse et taux (HTML)](039-rapport-contenu.md) | 3 | F-09 | oui | fusionné dans le groupe (PR #104) |
 | 039b | [Rapport PDF : grille séance par séance](039b-rapport-grille.md) | 3 | F-09 | oui | fusionné dans le groupe (PR #110) |
-| 040a | [Rapport PDF : adaptateur expo-print et nettoyage](040-rapport-production.md) (ancien 040, redécoupé le 2026-11-28) | 3 | F-09 | oui | à faire |
-| 040b | [Rapport PDF : cycle du rapport (verrou, grille, plafond, orientation)](040b-rapport-cycle.md) | 3 | F-09 | oui | à faire |
+| 040a | [Rapport PDF : adaptateur expo-print et nettoyage](040-rapport-production.md) (ancien 040, redécoupé le 2026-11-28) | 3 | F-09 | oui | fusionné dans le groupe (PR #115) |
+| 040b | [Rapport PDF : cycle du rapport (verrou, grille, plafond, orientation)](040b-rapport-cycle.md) | 3 | F-09 | oui | fusionné dans le groupe (PR #117) |
 | 041 | [Rapport PDF : écran](041-rapport-ecran.md) | 3 | F-09 | non | à faire |
 | 042 | [Campagne Maestro du jalon 3](042-maestro-jalon-3.md) | 3 | F-07 à F-09 | non | à faire |
-| 043 | [Trace des groupes d'une séance : schéma, écriture et sauvegarde](043-trace-groupes-seance.md) | 3 | F-05, F-08, RM-03 | oui | à faire |
-| 043b | [Trace des groupes d'une séance : règle RM-03](043b-regle-rm03-groupes.md) | 3 | F-05, F-08, RM-03 | oui | à faire |
+| 043 | [Trace des groupes d'une séance : schéma, écriture et sauvegarde](043-trace-groupes-seance.md) | 3 | F-05, F-08, RM-03 | oui | fusionné dans le groupe (PR #114) |
+| 043b | [Trace des groupes d'une séance : règle RM-03](043b-regle-rm03-groupes.md) | 3 | F-05, F-08, RM-03 | oui | fusionné dans le groupe (PR #116) |
+| 043c | [Trace des groupes d'une séance : règle stricte et jeux fictifs](043c-group-count-regle-stricte.md) | 3 | F-04, F-05, RM-03, SEC-10 | oui | à faire |
 | 044 | [Noms de groupe : refuser les caractères invisibles](044-groupe-caracteres-invisibles.md) | 3 | F-01, SEC-06 | oui | fusionné dans le groupe (PR #108) |
-| 044b | [Noms : liste SEC-06 des caractères invisibles élargie](044b-noms-caracteres-invisibles.md) | 3 | F-01, SEC-06 | oui | à faire |
+| 044b | [Noms : liste SEC-06 des caractères invisibles élargie](044b-noms-caracteres-invisibles.md) | 3 | F-01, SEC-06 | oui | fusionné dans le groupe (PR #113) |
 | 044c | [Saison, créneau, contact : refuser les caractères invisibles](044c-saison-creneau-contact-invisibles.md) | 3 | F-01, SEC-06, SEC-07 | oui | à faire |
+| 044d | [Noms : un caractère visible exigé, doublons invisibles à l'import](044d-noms-visibles-doublons.md) | 3 | F-01, F-07, SEC-06 | oui | à faire |
