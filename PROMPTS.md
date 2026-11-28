@@ -525,6 +525,23 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Un repli « par défaut » sur un filtre de sortie de données est un élargissement : il se teste comme un refus.
 - Quand on remplit des données de test, relire les tests qui couvraient le cas vide : ils peuvent passer à vide.
 
+### Lot J3-7 (045, 044c) — 2026-11-28
+
+**Prompt clé** : septième lot du jalon 3, lancé sans PR de lancement séparée (décision automatique, à relire) ; deux agents de code en parallèle, revues de code et de sécurité, contradicteur, puis intégration documentaire.
+
+**Réponses du porteur** : 045 classé en zone sensible légère (la saisie décide de la période exportée) ; plan du 044c validé en 10 fichiers, tests regroupés en 2 fichiers neufs ; texte propre au lieu ; limite de la sauvegarde bloquée étendue aux caractères de contrôle ; relecture et fusion des PR #124 et #125.
+
+**Ce que l'IA a fait** :
+- **Développement** : `checkFields`, `received`, `asSeason` communs dans `statsPeriod.ts` (045) ; `visibleName`, `optionalVisible`, `optionalLabel` qui refuse un invisible, erreur sous le seul champ en cause (044c).
+- **Intégration** : 16 lignes ajoutées à `docs/DECISIONS.md` ; SEC-06 et SEC-10 complétés ; fiche 046 créée (saison mémorisée périmée) ; dépendance `visibleName` notée au 044d.
+
+**Points importants de la revue** :
+- 045, **date en double dans l'adresse** : un tableau faisait planter l'écran sur `trim` ; `received` n'accepte plus qu'une chaîne ;
+- 045, **saison périmée** : `asSeason` compare à une saison gardée en mémoire, l'export peut contenir un jour de plus après minuit ; reporté au 046.
+
+**Leçons** :
+- Une mise en commun « sans changement de comportement » met au jour les défauts des deux copies : prévoir où les reporter.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

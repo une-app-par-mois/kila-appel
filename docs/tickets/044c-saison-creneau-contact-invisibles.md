@@ -1,6 +1,6 @@
 # 044c — Saison, créneau, contact : refuser les caractères invisibles
 
-Statut : à faire · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; restauration refusée en entier, SEC-10 ; textes affichés à l'écran, dans l'export CSV et le rapport PDF) · Trivial : non
+Statut : fusionné dans le groupe (PR #125, après la relecture du porteur du 2026-11-28 ; lecteur d'écran et Hermes à vérifier au prétest) · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; restauration refusée en entier, SEC-10 ; textes affichés à l'écran, dans l'export CSV et le rapport PDF) · Trivial : non
 
 Dépend de : 044b (liste SEC-06 élargie) et **043** (passe après lui : tous deux modifient `src/data/backupRows.ts`) · Fichiers touchés : `src/domain/validation.ts` (`validateSeason`, `validateSlot`, `validateContact`) et un test du domaine, `src/data/backupRows.ts` et un test (règles `seasons`, `slots`, `emergency_contacts`), `src/data/seasonsRepo.test.ts`, `src/data/slotsRepo.test.ts`, `src/data/contactsRepo.test.ts`, `src/app/saisons/[id].tsx`, `src/app/contacts/[id].tsx`, éventuellement `src/app/creneaux/[id].tsx` et un test d'écran — environ 10 fichiers, à recompter à la pré-analyse
 
