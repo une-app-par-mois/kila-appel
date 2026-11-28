@@ -6,21 +6,21 @@ Dernière mise à jour : 2026-11-28
 
 ## En cours
 
-**Jalon 3 en cours** (Entrer et sortir les données : F-07 import CSV, F-08 export CSV, F-09 rapport PDF), branche `groupe/jalon-3-entrer-sortir-donnees`, partie de `main` ; 25 tickets (031 à 045), **20 fusionnés dans le groupe**.
+**Jalon 3 en cours** (Entrer et sortir les données : F-07 import CSV, F-08 export CSV, F-09 rapport PDF), branche `groupe/jalon-3-entrer-sortir-donnees`, partie de `main` ; 26 tickets (031 à 046), **22 fusionnés dans le groupe**.
 
-**Lot J3-6 intégré** : fusionnés dans le groupe le 2026-11-28, après la relecture du porteur (041 compris, bien que hors zone sensible) : 043c (jeux fictifs à `group_count`, groupe des alertes par `groupCount`, PR #120), 041 (écran « Rapport PDF » et bouton de l'onglet Stats, PR #121), 044e (nom de groupe invisible caché dans l'aperçu de l'import, SEC-07 élargie, PR #122). Intégration : branche `ticket/lot-j3-6-integration` (27 lignes ajoutées à `docs/DECISIONS.md` ; SEC-06, SEC-07, SEC-09, SEC-10 complétés ; fiche 045 créée ; reports vers 043d et 044d). **Le rapport PDF est maintenant visible** (Stats, « Rapport PDF »). File du porteur : deux questions (035 ; contact d'urgence CADRAGE / EX-05, pour la clôture du jalon), dans `docs/QUESTIONS.md`.
+**Lot J3-7 intégré** : fusionnés dans le groupe le 2026-11-28, après la relecture du porteur : 045 (saisie de la période commune à l'export et au rapport, zone sensible légère, PR #124), 044c (saison, créneau, contact refusés avec un caractère invisible, message sous le champ, PR #125). Lancé sans PR de lancement séparée (décision automatique, à relire). Intégration : branche `ticket/lot-j3-7-integration` (16 lignes ajoutées à `docs/DECISIONS.md` ; SEC-06 et SEC-10 complétés ; fiche 046 créée ; dépendance `visibleName` ajoutée au 044d). File du porteur : deux questions (035 ; contact d'urgence CADRAGE / EX-05, pour la clôture du jalon), dans `docs/QUESTIONS.md`.
 
-**Lots J3-1 à J3-5 fusionnés dans le groupe** (031 à 039b, 032b, 044, 044b, 043, 040a, 043b, 040b : PR #93 à #117).
+**Lots J3-1 à J3-6 fusionnés dans le groupe** (031 à 041, 032b, 039b, 043 à 043c, 044, 044b, 044e : PR #93 à #122).
 
 Jalon 2 fait (PR #88, `main` à `40d70bb`, sans le prétest sur l'A55, décision du porteur du 2026-11-28 : tout défaut trouvé au prétest devient un ticket du jalon 3) ; jalon 1 fait (PR #63) ; jalon 0 fait (PR #7).
 
 ## Prochaines étapes
 
-1. **Prochain lot J3-7** (séance de lancement : pré-analyse, QCM, plans de zone sensible) :
-   - **044c** (zone sensible) : saison, créneau, contact refusés avec un caractère invisible ;
-   - **puis 043d** (zone sensible, après le 044c) : règle stricte de `group_count` dans `backupRows.ts` ; **question à poser au porteur au lancement** : la règle ne vise-t-elle que les séances `recorded` ? (une séance préparée ou annulée à groupes peut arriver avec NULL) ; tests à réécrire (`backupRows.test.ts` l. 207, `statsRepo.test.ts` l. 258 et l. 264) ;
-   - **044d** (zone sensible, après le 044c) : nom sans caractère visible, doublons invisibles, invisibles par défaut ; garder `SKIPPED` (SEC-07) aligné, `csvWriteInvisible.test.ts` vert ;
-   - **045** (hors zone sensible, sans dépendance) : `checkFields`, `received`, `asSeason` communs à `export.tsx` et `rapport.tsx` ;
+1. **Restent au jalon 3 : 043d, 044d, 046, puis 042.** Ordre proposé :
+   - **lot J3-8 : 043d + 046** (tous deux en zone sensible ; aucun fichier commun vu : 043d touche `backupRows.ts`, `backupRows.test.ts`, `statsSql.ts`, `statsRepo.test.ts` et des tests de séances écrites à la main, aucun test de l'export ni du rapport ; 046 touche `statsPeriod.ts`, `export.tsx`, `rapport.tsx` et leurs tests ; à reconfirmer à la pré-analyse) ;
+     - **043d** : règle stricte de `group_count` à la restauration ; **question à poser au porteur au lancement** : la règle ne vise-t-elle que les séances `recorded` ? (une séance préparée ou annulée à groupes peut arriver avec NULL) ; tests à réécrire (`backupRows.test.ts` l. 207, `statsRepo.test.ts` l. 258 et l. 264) ;
+     - **046** : `asSeason` compare à `seasonPeriod(saison active, today)` au lieu de la saison gardée en mémoire ; test d'écran du rapport avec une date en double dans l'adresse ;
+   - **puis 044d** (zone sensible) : règle « au moins un caractère visible » dans `visibleName` et `validateMemberName` (`optionalVisible` à trancher), doublons invisibles, invisibles par défaut ; garder `SKIPPED` (SEC-07) aligné, `csvWriteInvisible.test.ts` vert ;
    - **042** (Maestro du jalon 3), en dernier.
 2. **Le porteur peut vérifier le rapport sur l'émulateur, avant la PR du jalon** (procédure de la fiche 041, « Vérification sur l'émulateur ») : APK de `./scripts/build.sh`, date entre le 2026-11-25 et le 2027-07-31, sauvegarde fictive restaurée ; pages mélangées (synthèse en portrait, grille en paysage), accents, sauts de page, nom du fichier ; `adb logcat` sans connexion ; refus « Rapport trop long » sur la sauvegarde de volume. Si le mélange ne tient pas, `orientation()` de `src/hooks/useReport.ts` rend `'landscape'`.
 3. **Prétest des jalons 2 et 3 sur l'A55**, à faire par le porteur (désinstaller Ki&La avant d'installer l'APK de la CI) :
@@ -40,6 +40,7 @@ Jalon 2 fait (PR #88, `main` à `40d70bb`, sans le prétest sur l'A55, décision
 - Limite connue (032b) : un membre dont le nom stocké dépasse 100 caractères ne peut plus être modifié sur un autre champ (le dépôt revalide tout le membre), et le message s'affiche sous le champ modifié ; données de recette seulement.
 - Limite connue (044, acceptée par le porteur le 2026-11-28) : un groupe déjà en base avec un caractère invisible bloque l'export et la restauration de la sauvegarde tant qu'il n'est pas renommé (SEC-10).
 - Limite connue (044b, acceptée par le porteur le 2026-11-28) : la limite de l'export bloqué s'étend aux membres (nom déjà en base avec un caractère de la liste élargie) ; les drapeaux faits de tags (Écosse, Angleterre, Pays de Galles) sont refusés dans un nom.
+- Limite connue (044c, acceptée par le porteur le 2026-11-28) : une saison, un créneau ou un contact déjà en base avec un caractère invisible ou de contrôle (tabulation, saut de ligne d'un lieu collé depuis un tableur) bloque l'export et la restauration (`INVALID_DATA`), sans indiquer la ligne.
 - Limite provisoire (043, jusqu'au 043d) : à la restauration, `group_count` NULL est accepté même quand la séance a des groupes, et suit alors l'ancienne règle RM-03 ; les jeux fictifs écrivent la colonne depuis le 043c.
 - Limite définitive (043) : une séance dont un groupe a été supprimé avant la migration 2 garde le nombre de groupes relevé après la suppression.
 - Limites du rapport (040b) : plafond provisoire de 1 000 000 caractères de HTML, à mesurer sur l'A55 (précontrôle en nombre de cases si le téléphone sature avant le refus) ; légende d'un grand bloc seulement sous sa dernière page physique ; iOS tout en paysage, à revoir au jalon 7.
@@ -67,7 +68,7 @@ Jalon 2 fait (PR #88, `main` à `40d70bb`, sans le prétest sur l'A55, décision
 - Requêtes métier sur le module natif `expo-sqlite` : vues sur l'émulateur (016) ; requêtes des jalons 2 et 3 (séries d'absences, statistiques, import, export, rapport) vérifiées sur `node:sqlite` seulement.
 - **Écrans des jalons 2 et 3 jamais vus sur un téléphone** : statistiques, alertes, relances ; import (035), export CSV (037) testés avec le routeur simulé de Jest seulement (retours Android, lecteur d'écran, tablette).
 - **Relances (028a à 029)** : aucune relance programmée ni délivrée sur un appareil ; iOS : build simulateur de la CI seulement. `expoNotifications.ts` et `staticChecksNotifications.test.ts` à 300 lignes.
-- **Lots J3-3 à J3-6** : vérifiés par Jest et `node:sqlite` ; aucun APK de la CI construit avec ces écrans (écran « Rapport PDF » compris) ; aucun PDF rendu par expo-print (faux module), `File.move` et le chemin rendu par iOS non vérifiés ; migration 2 jamais jouée sur expo-sqlite ; NF-08 mesuré sur le poste seulement.
-- **À vérifier sur le téléphone (lots J3-4 et J3-5)** : coller 101 caractères, puis une tabulation, dans le nom d'un membre (message annoncé, rien d'enregistré) ; créer un groupe avec un caractère invisible collé (message sous le champ) ; coller U+00AD ou un drapeau d'Écosse dans un nom (refusé), une famille en émoji (acceptée).
+- **Lots J3-3 à J3-7** : vérifiés par Jest et `node:sqlite` ; aucun APK de la CI construit avec ces écrans (écran « Rapport PDF » compris) ; aucun PDF rendu par expo-print (faux module), `File.move` et le chemin rendu par iOS non vérifiés ; migration 2 jamais jouée sur expo-sqlite ; NF-08 mesuré sur le poste seulement.
+- **À vérifier sur le téléphone (lots J3-4 à J3-7)** : coller 101 caractères, puis une tabulation, dans le nom d'un membre (message annoncé, rien d'enregistré) ; créer un groupe avec un caractère invisible collé (message sous le champ) ; coller U+00AD ou un drapeau d'Écosse dans un nom (refusé), une famille en émoji (acceptée) ; coller U+202E dans le lieu d'un créneau, le nom d'une saison, le libellé d'un contact (message sous le seul champ, annoncé par TalkBack).
 - Couleurs nommées (`'red'`) non détectées par le contrôle CONV-16.
 - Habilitations iOS contrôlées sur le projet généré, pas sur un binaire signé : à revoir avec la signature (jalon 6). Polices IBM Plex absentes du poste : les maquettes s'affichent dans la police du système.

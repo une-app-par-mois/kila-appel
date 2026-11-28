@@ -73,10 +73,12 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Statistiques : saisie de la période (dates, date reçue, saison gardée) commune à l'export CSV et au rapport PDF, sans changement de comportement, sauf une date en double dans l'adresse, qui affiche désormais l'erreur sous le champ au lieu de planter (SEC-06) — ticket 045 (PR #124).
 - Sauvegarde : le dossier d'export est vidé au début de chaque export, sous le verrou commun, et plus à l'ouverture de l'écran (SEC-10) — ticket 014g.
 
 ### Sécurité
 
+- Saisons, créneaux, contacts : un nom de saison, un lieu ou un nom de créneau, un libellé de contact avec un caractère invisible est refusé à la saisie et à la restauration ; message sous le seul champ en cause, texte propre au lieu (SEC-06, SEC-10) — ticket 044c (PR #125).
 - Import et export CSV : un nom de groupe avec un caractère invisible n'est plus affiché dans l'aperçu de l'import ; l'export neutralise les formules derrière tous les caractères invisibles, sans rien retirer (SEC-06, SEC-07) — ticket 044e (PR #122).
 - Noms : la liste des caractères invisibles refusés dans un nom de membre ou de groupe est élargie (trait d'union conditionnel, caractères de remplissage, tags) ; les émojis composés restent acceptés, les drapeaux faits de tags (Écosse, Angleterre, Pays de Galles) sont refusés (SEC-06, SEC-10) — ticket 044b (PR #113).
 - Membres : nom et prénom limités à 100 caractères, sans caractère invisible, à la saisie comme à l'import ; le message s'affiche sous le champ, rien n'est enregistré (SEC-06) — ticket 032b (PR #109).

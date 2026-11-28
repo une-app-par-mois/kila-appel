@@ -1,6 +1,6 @@
 # 045 — Saisie de la période : code commun à l'export CSV et au rapport PDF
 
-Statut : à faire · Jalon : 3 · Zone sensible : non (mise en commun sans changement de comportement) · Trivial : non
+Statut : fusionné dans le groupe (PR #124, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : légère (décision du porteur du 2026-11-28 : plan validé, revue de sécurité, relecture du porteur ; la saisie décide de la période exportée) · Trivial : non
 
 Dépend de : 041 (fusionné : `rapport.tsx`) · Fichiers touchés : `src/domain/statsPeriod.ts`, `src/domain/statsPeriod.test.ts`, `src/app/stats/export.tsx`, `src/app/stats/rapport.tsx` — 4 fichiers
 
@@ -60,5 +60,5 @@ Les deux copies ne diffèrent que par leurs commentaires. Une correction faite d
 ## À reporter
 
 - CHANGELOG : « Statistiques : saisie de la période (dates, date reçue, saison gardée) commune à l'export CSV et au rapport PDF, sans changement de comportement, sauf une date en double dans l'adresse, qui affiche désormais l'erreur sous le champ au lieu de planter (045). »
-- Candidat ticket 046 : `asSeason` compare les dates saisies à `season.current` (`useRef`), qui peut être périmé après minuit ou une modification de saison. Des dates égales à l'ancienne plage deviennent alors « Saison », résolue sur la plage du jour, et l'export peut contenir un jour de plus que ce qui est affiché. Correction : comparer à `seasonPeriod(saison active, today)`.
+- Ticket 046 créé à l'intégration du lot J3-7 (`docs/tickets/046-saison-memorisee-perimee.md`) : `asSeason` compare les dates saisies à `season.current` (`useRef`), qui peut être périmé après minuit ou une modification de saison. Des dates égales à l'ancienne plage deviennent alors « Saison », résolue sur la plage du jour, et l'export peut contenir un jour de plus que ce qui est affiché. Correction : comparer à `seasonPeriod(saison active, today)`.
 - ARCHITECTURE : « `src/domain/statsPeriod.ts` porte aussi la saisie de la période des écrans d'export et de rapport : `checkFields`, `received`, `asSeason` (types `Fields`, `DateErrors`). »
