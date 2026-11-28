@@ -37,6 +37,7 @@ describe('Statistiques (EX-27, RM-01, RM-03)', () => {
     await db.close();
   });
   const repo = () => statsRepo(db);
+  const nourB = () => repo().member(s.members.nour, s.groups.benjamins, SEASON);
 
   it('EX-27 RM-01 synthèse de la saison : 21 séances, 45 P, 2 R, 3 E, 7 A → 47/54 = « 87 % »', async () => {
     const o = await repo().overview(SEASON);
@@ -254,16 +255,15 @@ describe('Statistiques (EX-27, RM-01, RM-03)', () => {
     expect(await repo().member(s.members.paul, s.groups.benjamins, SEASON)).toBeNull();
   });
 
-  it('RM-03 séance d’un seul groupe (`group_count` = 1) : cas de secours inchangé', async () => {
-    await db.execute('UPDATE sessions SET group_count = 1 WHERE group_count IS NULL');
-    const nour = await repo().member(s.members.nour, s.groups.benjamins, SEASON);
-    expect(nour?.sessions[2]).toMatchObject({ status: 'present', enrolled: false });
-    expect(nour?.counts).toEqual(c(1, 0, 0, 1));
-    expect((await repo().group(s.groups.benjamins, SEASON))?.members).toHaveLength(2);
+  it('RM-03 séance d’un seul groupe (B3, 1 dans le jeu) : même cas de secours avec `group_count` NULL', async () => {
+    const [group, nour] = [await repo().group(s.groups.benjamins, SEASON), await nourB()];
+    await db.execute("UPDATE sessions SET group_count = NULL WHERE date = '2026-10-26'"); // B3
+    expect(await repo().group(s.groups.benjamins, SEASON)).toEqual(group);
+    expect(await nourB()).toEqual(nour);
   });
 
-  // Limite provisoire jusqu'au 043c : séance sans nombre de groupes figé, compte actuel des groupes.
-  it('RM-03 limite : `group_count` NULL, la présence passe au groupe restant (compte actuel)', async () => {
+  // 043d : état inatteignable par la restauration, qui ne sert qu'à tester le repli `COALESCE`.
+  it('RM-03 repli : `group_count` NULL après suppression d’un groupe, la présence passe au groupe restant', async () => {
     await db.execute('UPDATE sessions SET group_count = NULL');
     await db.execute('DELETE FROM groups WHERE id = ?', [s.groups.veterans]);
     const b = await repo().group(s.groups.benjamins, SEASON);
