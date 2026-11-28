@@ -1,6 +1,6 @@
 # 043b — Trace des groupes d'une séance : règle RM-03
 
-Statut : à faire (plan validé par le porteur le 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (calcul affiché : règle RM-03 des statistiques ; export et rapport, données de mineurs qui sortent de l'appareil) · Trivial : non
+Statut : fusionné dans le groupe (PR #116, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (calcul affiché : règle RM-03 des statistiques ; export et rapport, données de mineurs qui sortent de l'appareil) · Trivial : non
 
 Dépend de : 043 (colonne `sessions.group_count`, s'enchaîne dans le lot J3-5) · Fichiers touchés : `src/data/statsSql.ts` (`credits`), `src/data/statsRepo.ts` et son test, `src/data/attendanceExportRepo.test.ts`, `src/data/reportRepo.test.ts`, `src/data/reportGridRepo.test.ts`, `src/__fixtures__/statsSeed.ts` — 7 fichiers
 

@@ -1,0 +1,62 @@
+# 044d — Noms : un caractère visible exigé, doublons invisibles à l'import
+
+Statut : à faire · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; restauration refusée en entier, SEC-10 ; import CSV) · Trivial : non
+
+Dépend de : 044c (même règle SEC-06 pour la saison, le créneau et le contact ; passe après lui, tous deux touchent `src/domain/validation.ts`) · Fichiers touchés : `src/domain/validation.ts` (`isInvisible`, règle « au moins un caractère visible »), `src/domain/memberImport.ts` (`nameKey`), leurs tests (`src/domain/validationInvisible.test.ts`, `src/domain/memberImport.test.ts`), `src/data/backupRowsInvisible.test.ts`, un test d'écran (`src/appTests/membersNameLength.test.tsx` ou `src/appTests/groups.test.tsx`) — environ 6 à 8 fichiers, à recompter à la pré-analyse
+
+Créé le 2026-11-28 à l'intégration du lot J3-5 (décision du porteur du 2026-11-28, après la revue de sécurité du 044b, PR #113).
+
+## Contexte
+
+Le 044b a élargi la liste SEC-06 des caractères refusés dans un nom, en gardant U+200D (liaison des émojis composés) et U+FE0F (forme émoji). La revue de sécurité du 044b a relevé deux points hors de son périmètre :
+
+- `src/domain/validation.ts` : un nom fait **seulement** de U+200D ou de U+FE0F (ou d'une suite des deux) passe `validateName` (non vide après `trim()`) et `isInvisible`, mais paraît vide à l'écran, dans l'export et dans le rapport ;
+- `src/domain/memberImport.ts`, `nameKey` : la clé de comparaison des doublons (et des groupes du fichier) garde U+200D et les sélecteurs de variante ; « Dupont » et « Dupont » suivi de U+200D ou d'un sélecteur de variante donnent deux clés différentes, et l'import crée un second membre qui paraît identique.
+
+Le porteur a aussi demandé que la liste refuse par défaut les autres caractères invisibles, et non plus seulement une liste de points connus.
+
+## À lire
+
+- Fiches 044b (décisions, limites) et 044c ; tickets 032 (noms de membre, `nameKey`), 044
+- `docs/SECURITE.md` : SEC-06, SEC-10 ; Unicode : propriété `Default_Ignorable_Code_Point` (`DerivedCoreProperties.txt`)
+- `src/domain/validation.ts` (`isInvisible`, `validateMemberName`, `validateGroupName`), `src/domain/memberImport.ts` (`nameKey`, `memberKey`, `groupIndex`)
+
+## Ce qui change
+
+- `src/domain/validation.ts` :
+  - **un nom sans caractère visible est refusé** (après `trim()`, il ne reste que U+200C, U+200D, U+FE0F ou des espaces) : code à fixer à la pré-analyse (`NAME_INVALID_CHAR` ou `REQUIRED`), même texte pour la saisie, le dépôt, l'import et la restauration ;
+  - `isInvisible` refuse **par défaut les caractères invisibles** (propriété Unicode `Default_Ignorable_Code_Point` et blancs de remplissage), écrits en clair dans le code, dont U+2800 (braille vide), U+17B4 et U+17B5 (voyelles khmères inhérentes), U+1D173 à U+1D17A (formats musicaux), les sélecteurs de variante U+FE00 à U+FE0E et U+E0100 à U+E01EF ; **gardés** : U+200C (antiliant, écritures persane et indiennes), U+200D et U+FE0F (émojis).
+- `src/domain/memberImport.ts`, `nameKey` : U+200D et les sélecteurs de variante (U+FE00 à U+FE0F, U+E0100 à U+E01EF) sont **retirés de la clé** des doublons et des groupes, sans toucher au nom enregistré.
+- Aucune migration : un nom déjà en base qui contient un caractère ajouté bloque l'export et la restauration jusqu'à sa correction (même limite que le 044 et le 044b, acceptée par le porteur ; à reposer si elle gêne).
+
+## Critères d'acceptation
+
+- [ ] SEC-06 : un nom de membre ou de groupe fictif fait seulement de U+200D, de U+FE0F, ou des deux, est refusé à la saisie (message sous le champ), dans le dépôt, à l'import (sur sa ligne) et à la restauration (SEC-10, `INVALID_DATA`).
+- [ ] SEC-06 : U+2800, U+17B4, U+17B5, U+1D173, U+1D17A, U+FE00, U+FE0E, U+E0100, U+E01EF (bornes comprises) sont refusés dans un nom de membre et de groupe ; U+200C, U+200D et U+FE0F restent acceptés dans un nom qui a un caractère visible.
+- [ ] Les émojis courants restent acceptés : drapeau français, pouce avec couleur de peau, cœur rouge (U+FE0F), touche 1 (U+FE0F, U+20E3), famille (U+200D), drapeau arc-en-ciel ; un nom persan fictif avec U+200C est accepté.
+- [ ] EX-30 : « Dupont » et « Dupont » suivi de U+200D (ou d'un sélecteur de variante) sont un doublon à l'import ; un groupe du fichier écrit avec U+200D en plus est reconnu.
+- [ ] Aucun nom ni texte saisi dans le message d'erreur ni dans le journal (ABS-04) ; points de code écrits en clair dans les tests (`src/__fixtures__/codePoints.ts`), jamais de caractère brut dans les sources.
+
+## Tests attendus
+
+- `src/domain/validationInvisible.test.ts` (tests nommés `SEC-06`), `src/domain/memberImport.test.ts` (`EX-30`), `src/data/backupRowsInvisible.test.ts` (`SEC-10`), un test d'écran.
+
+## Hors périmètre
+
+- Saison, créneau, contact (044c, qui reçoit la même liste par `isInvisible`) ; classe d'invisibles de `src/domain/csvWrite.ts` (SEC-07, 044c) : à réaligner si le 044d élargit la liste après lui (à vérifier à la pré-analyse).
+- Normaliser ou nettoyer les noms déjà en base.
+
+## Questions prévues
+
+- **Réservée (zone sensible, SEC-06)** : plan à valider à la séance de lancement de son lot ; relecture du porteur avant la fusion dans le groupe.
+- Pré-analyse : liste exacte des caractères « invisibles par défaut » retenus (table `Default_Ignorable_Code_Point` d'Unicode, écrite en clair), et ce qu'elle change pour SEC-07 (`csvWrite.ts`) après le 044c.
+
+## Décisions
+
+| Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- |
+| Constats de la revue de sécurité du 044b | Corriger dans le 044b ; ticket à part | Ticket 044d, après le 044c : nom sans caractère visible refusé ; U+200D et sélecteurs de variante retirés de la clé des doublons ; autres invisibles refusés par défaut, sauf U+200C, U+200D, U+FE0F | Le 044b reste dans son périmètre validé | décidée par le porteur le 2026-11-28 |
+
+## Questions pour le porteur
+
+## À reporter

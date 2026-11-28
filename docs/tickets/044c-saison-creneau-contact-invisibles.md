@@ -54,6 +54,11 @@ Le 044 refuse les caractères de contrôle et de sens d'affichage (liste SEC-06,
   - au-delà de 10 fichiers, découper le ticket avant de commencer.
 - Limite probable, à reposer : comme au 044 et au 044b, une saison, un créneau ou un contact déjà en base avec un tel caractère bloquera la sauvegarde.
 
+Reporté du lot J3-5 (2026-11-28, fiche 044b, PR #113) :
+
+- **SEC-07, `src/domain/csvWrite.ts`** (écart 2 ci-dessus) : la classe d'invisibles sautés avant le premier caractère visible (U+200B à U+200F, U+2060, U+FEFF, U+061C, U+202A à U+202E, U+2066 à U+2069) ne contient pas la liste élargie du 044b (U+00AD, U+034F, U+115F, U+1160, U+180E, U+2060 à U+2064, U+3164, U+FFA0, U+FFF9 à U+FFFB, U+E0000 à U+E007F) ; à aligner **avant la PR du jalon**, avec un test par caractère ajouté devant `=`, `+`, `-`, `@`. Le 044d élargira encore la liste : SEC-07 devra le suivre (fiche 044d).
+- `src/__fixtures__/codePoints.ts` (044b) : `char(...)` et `hexCodes(...)` pour écrire les points de code en clair dans les tests.
+
 ## Décisions
 
 | Question | Options | Choix | Raison | État |

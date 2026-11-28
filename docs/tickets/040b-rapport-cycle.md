@@ -1,6 +1,6 @@
 # 040b — Rapport PDF : cycle du rapport (verrou, grille, plafond, orientation)
 
-Statut : à faire (plan validé par le porteur le 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (sortie de données de mineurs ; WebView ; copies en clair dans le cache) · Trivial : non
+Statut : fusionné dans le groupe (PR #117, après la relecture du porteur du 2026-11-28 ; pages mélangées sur Android à vérifier sur l'émulateur après le 041) · Jalon : 3 · Zone sensible : **oui** (sortie de données de mineurs ; WebView ; copies en clair dans le cache) · Trivial : non
 
 Dépend de : 040a (`040-rapport-production.md` : adaptateur expo-print, déplacement du PDF, nettoyage) · Fichiers touchés : `src/hooks/useReport.ts` et son test (nouveaux), `src/domain/reportHtml.ts` et son test (branchement de `reportGrids`, orientation) — 4 à 5 fichiers
 
@@ -18,7 +18,7 @@ Le 040a fournit l'adaptateur d'expo-print et les opérations sur les fichiers. C
 
 ## Ce qui change
 
-- `src/hooks/useReport.ts` : `fileLock.run('report', …)` (rendu dans un `finally`, même après une erreur), de l'écriture à la fermeture de la feuille de partage ; au début, `cache/Print/` et le dossier des échanges du rapport vidés sous le verrou ; lecture du rapport (039) et de la grille (039b) ; HTML ; plafond ; PDF (040a) ; déplacement sous `kila-rapport-AAAA-MM-JJ.pdf` ; partage `application/pdf` ; sous-dossier effacé à la fermeture de la feuille, réussite ou échec ; journal par codes (`REPORT_SHARED`, `REPORT_FAILED`, `REPORT_REJECTED_TOO_LARGE`).
+- `src/hooks/useReport.ts` : `fileLock.run('report', …)` (rendu dans un `finally`, même après une erreur), de l'écriture à la fermeture de la feuille de partage ; au début, `cache/Print/` et le dossier des échanges du rapport vidés sous le verrou ; lecture du rapport (039) et de la grille (039b) ; HTML ; plafond ; PDF (040a) ; déplacement sous `kila-rapport-<début>-au-<fin>.pdf` (période du rapport, 040a) ; partage `application/pdf` ; sous-dossier effacé à la fermeture de la feuille, réussite ou échec ; journal par codes (`REPORT_SHARED`, `REPORT_FAILED`, `REPORT_REJECTED_TOO_LARGE`).
 - **Branchement de la grille** : `reportGrids(report, grid, rapport.report)` dans `reportHtml`, pages de grille après chaque groupe ; `reportGridRepo(db).grid(period, groupId)` reçoit **exactement la même période et le même filtre de groupe** que `reportRepo(db).report(…)` (un test le vérifie).
 - **Plafond** (décision du porteur du 2026-11-28) : 1 000 000 caractères de HTML, mesurés par `length` après `reportHtml` et avant `printToFileAsync` ; constante nommée, **provisoire**, à ajuster après la mesure sur l'A55 ; au-delà, échec `'tooLarge'`, code `REPORT_REJECTED_TOO_LARGE`, aucun PDF produit. Texte du refus (écran, 041) : « Rapport trop long : réduisez la période ou choisissez un groupe ».
 - **Orientation** (décision du porteur du 2026-11-28) : Android suit le résultat de l'émulateur : pages mélangées (synthèse et taux en portrait, grille en paysage) si elles tiennent, sinon tout en paysage (`width: 842, height: 595`) ; iOS : tout en paysage d'office (`Platform.OS`), à revoir au jalon 7. L'orientation se vérifie tôt sur l'émulateur, avec un banc d'essai **jamais commité**.
