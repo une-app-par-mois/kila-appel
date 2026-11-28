@@ -182,6 +182,16 @@ describe('Export CSV des présences : cas limites (ticket 037)', () => {
     expect(log).not.toHaveBeenCalled();
   });
 
+  it('EX-31 SEC-06 « du » en double dans l’adresse : champ vide, erreur sous le champ, sans plantage', async () => {
+    await open('/stats/export?du=2026-09-01&du=2026-10-01&au=2026-11-01');
+    expect((await field(t.from)).props.value).toBe('');
+    expect((await field(t.to)).props.value).toBe('01/11/2026');
+    expect(await screen.findByText(labels.errors.DATE_INVALID)).toBeTruthy();
+    expect(isDisabled(await screen.findByRole('button', { name: t.open }))).toBe(true);
+    expect(mockPeriods).toEqual([]);
+    expect(log).not.toHaveBeenCalled();
+  });
+
   it('EX-31 plafond dépassé au moment de l’export : texte « Trop de lignes », pas l’échec', async () => {
     mockCount = 50_000;
     await open(SEASON_URL);
