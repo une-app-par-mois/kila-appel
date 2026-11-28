@@ -1,6 +1,7 @@
-// SEC-07 (ticket 044e, décision du porteur du 2026-11-28) : la classe de caractères sautée avant le
-// premier caractère visible est l'union de l'ancienne classe et de toute la liste SEC-06. On
-// neutralise toujours ; on ne refuse ni ne retire rien. Points de code écrits en clair.
+// SEC-07 (ticket 044e, décisions du porteur du 2026-11-28) : la classe de caractères sautée avant
+// le premier caractère visible est l'union de l'ancienne classe, de toute la liste SEC-06, des
+// formats (Cf) et des caractères ignorables par défaut. On neutralise toujours ; on ne refuse ni
+// ne retire rien. Points de code écrits en clair.
 import { char, hexCodes } from '@/__fixtures__/codePoints';
 import { neutralize } from '@/domain/csvWrite';
 import { validateGroupName } from '@/domain/validation';
@@ -16,11 +17,19 @@ const ADDED_SEC06 = [
   0x01, 0x08, 0x0e, 0x1f, 0x7f, 0x80, 0x85, 0x9f, 0x2028, 0x2029, 0xd800, 0xdfff,
 ];
 
+/**
+ * Neutralisation plus large (décision du porteur du 2026-11-28) : U+17B4 et les sélecteurs de
+ * variante U+FE00 et U+E0100 (Mn ignorables par défaut), U+1D173 et U+0600 (formats, Cf).
+ */
+const WIDER = [0x17b4, 0xfe00, 0xe0100, 0x1d173, 0x0600];
+
 const FORMULA = ['=', '+', '-', '@'];
 
-const cases = hexCodes([...ADDED_044B, ...ADDED_SEC06]).flatMap(([hex, code]) =>
+const cases = hexCodes([...ADDED_044B, ...ADDED_SEC06, ...WIDER]).flatMap(([hex, code]) =>
   FORMULA.map((f): [string, string, number] => [hex, f, code]),
 );
+
+const TAB = 0x09;
 
 describe('SEC-07 classe d’invisibles alignée sur SEC-06', () => {
   it.each(cases)('SEC-07 U+%s devant « %s » en tête : neutralisé, rien retiré', (_hex, f, code) => {
@@ -34,7 +43,7 @@ describe('SEC-07 classe d’invisibles alignée sur SEC-06', () => {
   });
 
   it('SEC-07 plusieurs invisibles de la liste élargie à la suite, puis « = »', () => {
-    const cell = `${char(0x00ad, 0xe0067, 0x3164, 0x2028)}=1`;
+    const cell = `${char(0x00ad, 0xe0067, 0x3164, 0x2028, 0x17b4, 0xfe00)}=1`;
     expect(neutralize(cell)).toBe(`'${cell}`);
   });
 
@@ -46,7 +55,7 @@ describe('SEC-07 classe d’invisibles alignée sur SEC-06', () => {
     },
   );
 
-  it('SEC-07 tout caractère refusé par validateGroupName neutralise « c + "=" »', () => {
+  it('SEC-07 tout caractère refusé par validateGroupName : neutralisé en tête et après « ; »', () => {
     const missed: string[] = [];
     let refused = 0;
     for (let code = 0; code <= 0x10ffff; code++) {
@@ -56,13 +65,22 @@ describe('SEC-07 classe d’invisibles alignée sur SEC-06', () => {
       } catch (error) {
         expect(error).toMatchObject({ code: 'NAME_INVALID_CHAR' });
         refused++;
-        // Neutralisée : « ' » en tête ; rien retiré (la tabulation reçoit aussi « ' » devant « = »).
-        const out = neutralize(`${c}=`);
-        if (!out.startsWith("'") || out.replaceAll("'", '') !== `${c}=`)
+        // Seule exception : U+0009 est aussi un séparateur, il reçoit « ' » devant « = » aussi.
+        const atStart = code === TAB ? `'${c}'=` : `'${c}=`;
+        if (neutralize(`${c}=`) !== atStart || neutralize(`a;${c}=1`) !== `a;${c}'=1`)
           missed.push(code.toString(16));
       }
     }
     expect(refused).toBeGreaterThan(2048);
     expect(missed).toEqual([]);
+  });
+
+  it('SEC-07 50 000 tabulations neutralisées en moins de 200 ms (pas de temps quadratique)', () => {
+    const cell = char(TAB).repeat(50_000);
+    const start = performance.now();
+    const out = neutralize(cell);
+    expect(performance.now() - start).toBeLessThan(200);
+    expect(out.startsWith("'")).toBe(true);
+    expect(out.replaceAll("'", '')).toBe(cell);
   });
 });

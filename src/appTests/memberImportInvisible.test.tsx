@@ -92,6 +92,33 @@ describe('SEC-06 aperçu de l’import : nom de groupe avec un caractère invisi
     expect(await button('Importer 1 membre')).toBeTruthy();
   });
 
+  it('SEC-06 saut de ligne ou tabulation dans la cellule groupe : nom remis sur une ligne', async () => {
+    const [lf, cr, tab] = [char(0x0a), char(0x0d), char(0x09)];
+    await chooseFile(
+      file(
+        'nom;prenom;groupe',
+        `Morel;Zoé;"Poussins${cr}${lf}mardi"`,
+        `Petit;Noé;"Poussins${tab}jeudi"`,
+        `Roux;Léa;"Poussins${lf}${RLO}idercrem"`,
+      ),
+    );
+    expect(await screen.findByText('« Poussins mardi » : importé sans groupe')).toBeTruthy();
+    expect(screen.getByText('« Poussins jeudi » : importé sans groupe')).toBeTruthy();
+    // Un autre invisible avec le saut de ligne : texte de remplacement, une seule fois.
+    expect(screen.getAllByText(INVISIBLE)).toHaveLength(1);
+    noneShown('idercrem', RLO);
+  });
+
+  it('SEC-06 doublon gardé, groupe sur deux lignes : nom affiché sur une ligne', async () => {
+    await chooseFile(file('nom;prenom;groupe', `Garcia;Léo;"Poussin${char(0x0a)}mercredi"`));
+    const [box] = await screen.findAllByRole('checkbox', { name: 'Ignorer Léo Garcia' });
+    await fireEvent.press(box as never);
+    expect(
+      await screen.findByText('« Poussin mercredi » introuvable : importé sans groupe'),
+    ).toBeTruthy();
+    expect(screen.queryByText(INVISIBLE)).toBeNull();
+  });
+
   it('ABS-04 aucun nom de groupe lu dans le journal', async () => {
     await chooseFile(file('nom;prenom;groupe', `Morel;Zoé;Poussins${RLO}idercrem`));
     expect(await screen.findByText(INVISIBLE)).toBeTruthy();

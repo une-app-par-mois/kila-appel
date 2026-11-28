@@ -38,10 +38,11 @@ const messageOf = (state: ImportState): string | null => {
 
 // SEC-06 (ticket 044e, décision du porteur du 2026-11-28) : un nom de groupe lu avec un caractère
 // invisible (U+202E renverse l'affichage) n'est jamais affiché, seul un texte de remplacement.
+// Tabulation, CR et LF n'en déclenchent pas : le libellé les réduit à une espace (revue du 044e).
+const hidden = (group: string) => hasInvisible(group.replace(/[\t\r\n]/g, ' '));
 const unknownGroupText = (group: string) =>
-  hasInvisible(group) ? t.invisibleGroup : t.unknownGroup(group);
-const keptText = (group: string) =>
-  hasInvisible(group) ? t.invisibleGroup : t.keptWithoutGroup(group);
+  hidden(group) ? t.invisibleGroup : t.unknownGroup(group);
+const keptText = (group: string) => (hidden(group) ? t.invisibleGroup : t.keptWithoutGroup(group));
 
 const Row = ({ title, detail }: { title: string; detail: string }) => (
   <View style={styles.row}>

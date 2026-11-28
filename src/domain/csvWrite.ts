@@ -12,15 +12,17 @@ const EOL = '\r\n';
 
 // SEC-07 (ticket 044e) : classe commune aux deux expressions, ignorée avant le caractère visible.
 // Union de l'ancienne classe (espaces, insécable compris ; largeur nulle, marques de sens, BOM,
-// isolats) et de toute la liste SEC-06 de `validation.ts` : contrôles C0, DEL et C1 (`\p{Cc}`),
-// demi-caractères isolés (`\p{Cs}`), U+2028, U+2029, U+00AD, U+034F, U+115F, U+1160, U+180E,
-// U+2060 à U+2064, U+3164, U+FFA0, U+FFF9 à U+FFFB, étiquettes U+E0000 à U+E007F. On neutralise
-// toujours ; rien n'est refusé ni retiré.
+// isolats), de toute la liste SEC-06 de `validation.ts` (contrôles C0, DEL et C1 `\p{Cc}`,
+// demi-caractères isolés `\p{Cs}`, U+2028, U+2029, U+00AD, U+034F, U+115F, U+1160, U+180E,
+// U+2060 à U+2064, U+3164, U+FFA0, U+FFF9 à U+FFFB, étiquettes U+E0000 à U+E007F) et, plus large
+// (décision du porteur du 2026-11-28), des formats `\p{Cf}` (U+0600, U+1D173…) et des caractères
+// ignorables par défaut `\p{Default_Ignorable_Code_Point}` (U+17B4, sélecteurs de variante U+FE00
+// et U+E0100, qui sont des Mn). On neutralise toujours ; rien n'est refusé ni retiré.
 // Drapeau `u` pour les étiquettes et les propriétés. Expressions construites par `RegExp`, pas
 // écrites en littéral : Babel récrit un littéral `u` pour Jest en expression sans drapeau, qui
 // manque un demi-caractère isolé placé après un séparateur ; Jest exécute ainsi l’expression
 // telle quelle, comme le moteur Hermes de l’appli (non vérifié sur le téléphone).
-const SKIPPED = String.raw`[\s\p{Cc}\p{Cs}\u00AD\u034F\u061C\u115F\u1160\u180E\u200B-\u200F\u2028-\u202E\u2060-\u2064\u2066-\u2069\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]`;
+const SKIPPED = String.raw`[\s\p{Cc}\p{Cs}\p{Cf}\p{Default_Ignorable_Code_Point}\u00AD\u034F\u061C\u115F\u1160\u180E\u200B-\u200F\u2028-\u202E\u2060-\u2064\u2066-\u2069\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]`;
 
 /**
  * SEC-07 : la cellule commence par une tabulation ou un CR, ou son premier caractère visible est
@@ -28,8 +30,12 @@ const SKIPPED = String.raw`[\s\p{Cc}\p{Cs}\u00AD\u034F\u061C\u115F\u1160\u180E\u
  */
 const FORMULA_START = new RegExp(String.raw`^(?:[\t\r]|${SKIPPED}*[=+\-@])`, 'u');
 
-/** SEC-07 : caractère de formule après une virgule, un point-virgule ou une tabulation. */
-const AFTER_SEPARATOR = new RegExp(String.raw`([,;\t]${SKIPPED}*)(?=[=+\-@])`, 'gu');
+/**
+ * SEC-07 : caractère de formule après une virgule, un point-virgule ou une tabulation. Une
+ * tabulation n'est pas sautée après un séparateur : elle en est un elle-même, et le résultat est le
+ * même ; sinon une suite de tabulations prendrait un temps quadratique.
+ */
+const AFTER_SEPARATOR = new RegExp(String.raw`([,;\t](?:(?!\t)${SKIPPED})*)(?=[=+\-@])`, 'gu');
 
 /** Cellule à mettre entre guillemets (RFC 4180, et tout séparateur qu'un tableur pourrait lire). */
 const NEEDS_QUOTES = /[;,"\t\r\n]/;
