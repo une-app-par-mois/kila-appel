@@ -2,7 +2,7 @@
 // de groupe (décision du porteur du 2026-11-28). Les points de code sont écrits en clair, sans
 // importer la liste du code, et placés au milieu du nom (aucun trim() ne les retire).
 import { char } from '@/__fixtures__/codePoints';
-import { validateGroupName, validateMemberName } from '@/domain/validation';
+import { hasInvisible, validateGroupName, validateMemberName } from '@/domain/validation';
 
 /** Caractères ajoutés par le 044b : chaque point isolé, les bornes des plages, et U+E0061. */
 const ADDED: [string, number][] = [
@@ -75,5 +75,43 @@ describe.each(validators)('SEC-06 liste élargie : nom de %s', (_kind, validate)
     expect(() => validate(`Alix${char(0x2060)}Exemple`)).toThrow(
       expect.objectContaining({ message: 'Saisie invalide : NAME_INVALID_CHAR' }),
     );
+  });
+});
+
+describe('SEC-06 hasInvisible (ticket 044e)', () => {
+  it.each(ADDED)('SEC-06 vrai avec %s', (_label, code) => {
+    expect(hasInvisible(`Poussins${char(code)} mercredi`)).toBe(true);
+  });
+
+  it.each([
+    ['U+202E renversement droite à gauche', char(0x202e)],
+    ['U+200B espace sans largeur', char(0x200b)],
+    ['U+0000 caractère nul', char(0x00)],
+    ['U+000A saut de ligne', char(0x0a)],
+    ['U+D800 demi-caractère isolé', char(0xd800)],
+  ])('SEC-06 vrai avec %s, au début ou à la fin', (_label, c) => {
+    expect(hasInvisible(`${c}Poussins`)).toBe(true);
+    expect(hasInvisible(`Poussins${c}`)).toBe(true);
+  });
+
+  it.each([...ACCEPTED, ['texte vide', ''], ['nom simple', 'Poussins mercredi']])(
+    'SEC-06 faux avec %s',
+    (_label, text) => {
+      expect(hasInvisible(`Al${text}ix`)).toBe(false);
+    },
+  );
+
+  it('SEC-06 cohérent avec validateGroupName', () => {
+    for (const text of [`a${char(0x202e)}b`, `a${char(0xe0001)}b`, 'Adultes jeudi']) {
+      const refused = (() => {
+        try {
+          validateGroupName(text);
+          return false;
+        } catch {
+          return true;
+        }
+      })();
+      expect(hasInvisible(text)).toBe(refused);
+    }
   });
 });
