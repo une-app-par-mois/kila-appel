@@ -96,6 +96,8 @@ export const importLabels = {
     invalidReason: (field: InvalidField, code: string) =>
       `${FIELDS[field]} ${PROBLEMS[code] ?? 'invalide'}`,
     unknownGroup: (group: string) => `« ${shortGroup(group)} » : importé sans groupe`,
+    /** SEC-06 (ticket 044e) : nom de groupe lu avec un caractère invisible, jamais affiché. */
+    invisibleGroup: 'Nom de groupe avec un caractère invisible : importé sans groupe',
     importN: (n: number) => `Importer ${plural(n, 'membre', 'membres')}`,
     enrollM: (m: number) =>
       m > 1 ? `Inscrire ${m} membres à leur groupe` : `Inscrire ${m} membre à son groupe`,

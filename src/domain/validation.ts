@@ -91,6 +91,9 @@ const isInvisible = (char: string) => {
   );
 };
 
+/** SEC-06 (ticket 044e) : vrai si un caractère du texte est refusé dans un nom (même liste). */
+export const hasInvisible = (text: string): boolean => [...text].some(isInvisible);
+
 /** SEC-06 : nom non vide, 100 points de code au plus, sans caractère invisible, après trim(). */
 export const validateMemberName = (text: string): string => {
   const name = validateName(text);

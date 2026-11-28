@@ -13,6 +13,7 @@ import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { toDisplayDate } from '@/domain/formats';
 import type { DuplicateLine, ImportPreview } from '@/domain/memberImport';
+import { hasInvisible } from '@/domain/validation';
 import { importSession } from '@/hooks/importSession';
 import { type ImportState, useMemberImport } from '@/hooks/useMemberImport';
 import { useSeasons } from '@/hooks/useSeasons';
@@ -34,6 +35,13 @@ const messageOf = (state: ImportState): string | null => {
   if (state.step === 'busy') return t.busy;
   return state.step === 'failed' ? t.writeFailed : null;
 };
+
+// SEC-06 (ticket 044e, décision du porteur du 2026-11-28) : un nom de groupe lu avec un caractère
+// invisible (U+202E renverse l'affichage) n'est jamais affiché, seul un texte de remplacement.
+const unknownGroupText = (group: string) =>
+  hasInvisible(group) ? t.invisibleGroup : t.unknownGroup(group);
+const keptText = (group: string) =>
+  hasInvisible(group) ? t.invisibleGroup : t.keptWithoutGroup(group);
 
 const Row = ({ title, detail }: { title: string; detail: string }) => (
   <View style={styles.row}>
@@ -65,7 +73,7 @@ const Duplicates = ({ duplicates, ignored, onToggle }: DuplicatesProps) => (
                 {t.duplicateDetail(date, mention(d))}
               </Text>
               {kept && d.unknownGroup !== null && (
-                <Text style={styles.rowDetail}>{t.keptWithoutGroup(d.unknownGroup)}</Text>
+                <Text style={styles.rowDetail}>{keptText(d.unknownGroup)}</Text>
               )}
             </View>
             <FilterChip
@@ -104,7 +112,7 @@ const Lines = ({ preview }: { preview: ImportPreview }) => (
         <Section title={t.unknownGroupSection(preview.unknownGroups.length)} />
         <Card>
           {preview.unknownGroups.map((u) => (
-            <Row key={u.line} title={t.line(u.line)} detail={t.unknownGroup(u.group)} />
+            <Row key={u.line} title={t.line(u.line)} detail={unknownGroupText(u.group)} />
           ))}
         </Card>
       </>
