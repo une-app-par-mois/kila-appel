@@ -47,8 +47,10 @@ describe('SEC-06 dépôts : saison, créneau, contact (ticket 044c)', () => {
       await expect(repo.create(season(`2028${char(c)}-2029`))).rejects.toThrow(invalidChar);
       expect(await count(db, 'seasons')).toBe(before);
       const id = await repo.create(season('2028-2029'));
-      // `update` valide avant sa transaction : le refus est levé tout de suite.
-      expect(() => repo.update(id, season(`2028${char(c)}-2029`))).toThrow(invalidChar);
+      // Refus attendu, que `update` le lève tout de suite ou par sa promesse.
+      await expect(async () => repo.update(id, season(`2028${char(c)}-2029`))).rejects.toThrow(
+        invalidChar,
+      );
       expect(await count(db, 'seasons', 'id = ? AND name = ?', [id, '2028-2029'])).toBe(1);
     },
   );

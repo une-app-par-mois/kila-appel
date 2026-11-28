@@ -78,6 +78,24 @@ describe('SEC-06 fiches saison, créneau, contact (ticket 044c)', () => {
     expect(await count(db, 'seasons')).toBe(2);
   });
 
+  it('SEC-06 NF-06 saison : nom avec U+202E et fin invalide, les deux erreurs au premier appui', async () => {
+    await open(`/saisons/${s.seasonId}`);
+    const name = await screen.findByLabelText(t.seasonForm.name);
+    await waitFor(() => expect(name.props.value).toBe('Saison 2026-2027'));
+    await fireEvent.changeText(name, `Saison${REVERSED} 2026`);
+    await fireEvent.changeText(screen.getByLabelText(t.seasonForm.end), '31/13/2027');
+    await save();
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
+    const texts = screen.getAllByRole('alert').map((a) => a.props.children);
+    expect(texts).toEqual([t.errors.NAME_INVALID_CHAR, t.errors.DATE_INVALID]);
+    expect(screen.getByLabelText(t.seasonForm.name)).toHaveStyle({
+      borderColor: theme.colors.marge,
+    });
+    expect(screen.getByLabelText(t.seasonForm.end)).toHaveStyle({
+      borderColor: theme.colors.marge,
+    });
+  });
+
   const openSlot = async () => {
     await open(`/creneaux/${s.slotId}`);
     const place = await screen.findByLabelText(f.place);
