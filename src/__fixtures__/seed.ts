@@ -14,6 +14,24 @@ export type Seeded = {
 const insert = async (db: Db, sql: string, params: (string | number | null)[]) =>
   (await db.execute(sql, params)).lastInsertRowId;
 
+/**
+ * RM-03, SEC-10 (ticket 043c) : fige `group_count` comme `sessionsRepo.record`, d'après les lignes
+ * `session_groups` de la séance déjà écrites ; NULL si elle n'en a aucune. Sur une base de la
+ * version 1 (tests de migration), la colonne n'existe pas encore : rien à écrire, comme l'appli
+ * de cette version.
+ */
+export const freezeGroupCount = async (db: Db, sessionId: number) => {
+  const [column] = await db.query(
+    "SELECT 1 FROM pragma_table_info('sessions') WHERE name = 'group_count'",
+  );
+  if (column === undefined) return;
+  await db.execute(
+    `UPDATE sessions SET group_count =
+       (SELECT NULLIF(count(*), 0) FROM session_groups WHERE session_id = ?1) WHERE id = ?1`,
+    [sessionId],
+  );
+};
+
 /** Une saison complète (groupe, deux membres, créneau, séance, présences) et une autre saison. */
 export const seed = async (db: Db): Promise<Seeded> => {
   const seasonId = await insert(
@@ -80,6 +98,7 @@ export const seed = async (db: Db): Promise<Seeded> => {
     sessionId,
     groupId,
   ]);
+  await freezeGroupCount(db, sessionId);
   await db.execute(
     "INSERT INTO attendances (session_id, member_id, status) VALUES (?, ?, 'present')",
     [sessionId, memberId],

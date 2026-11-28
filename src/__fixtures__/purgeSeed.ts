@@ -1,6 +1,6 @@
 // Jeu fictif de la purge (tickets 015, 015b) : une ancienne saison complète, des membres qui n'y
 // figurent que par une inscription ou une présence, et les comptes de lignes de chaque table.
-import { count, type Seeded } from '@/__fixtures__/seed';
+import { count, freezeGroupCount, type Seeded } from '@/__fixtures__/seed';
 import type { Db } from '@/data/db';
 
 export type Table = Parameters<typeof count>[1];
@@ -63,15 +63,17 @@ export const oldSeason = async (db: Db, s: Seeded) => {
     sessionId,
     groupId,
   ]);
+  await freezeGroupCount(db, sessionId);
   // Archivé, seulement dans l'ancienne saison : effacé, avec contact et alerte traitée.
   const onlyOld = await addMember(db, 'Zzanciennezz', '2024-08-01');
   // Une présence sans inscription dans l'ancienne saison : effacé aussi.
   const attendedOnly = await addMember(db, 'Zzpresencezz');
   const neverEnrolled = await addMember(db, 'Zzjamaiszz');
-  await db.execute('INSERT INTO emergency_contacts (member_id, phone, position) VALUES (?, ?, 0)', [
-    onlyOld,
-    '0699999924',
-  ]);
+  // Contact écrit comme par l'appli (libellé obligatoire, ticket 008) : la sauvegarde du jeu passe.
+  await db.execute(
+    'INSERT INTO emergency_contacts (member_id, label, phone, position) VALUES (?, ?, ?, 0)',
+    [onlyOld, 'Parent', '0699999924'],
+  );
   await db.execute('INSERT INTO alert_acks (member_id, streak_length, acked_at) VALUES (?, 3, ?)', [
     onlyOld,
     '2024-01-10',

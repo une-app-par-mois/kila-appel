@@ -6,6 +6,7 @@
 import type { Db } from '@/data/db';
 import { current } from '@/data/enrollmentsRepo';
 import { expectFound } from '@/data/errors';
+import { groupCount } from '@/data/statsSql';
 import { type AlertAck, currentStreak, isAlertShown } from '@/domain/absenceStreak';
 import { type AttendanceStatus, validateDate } from '@/domain/validation';
 
@@ -46,16 +47,18 @@ const ELIGIBLE = `m.archived_at IS NULL AND (?2 IS NULL OR m.id = ?2) AND EXISTS
   WHERE e.member_id = m.id AND ge.is_active = 1 AND g.archived_at IS NULL AND ${current(1)})`;
 
 // Groupe affiché, calculé sur la séance la plus récente seulement (rn = 1) : groupe de la séance où
-// le membre était inscrit ce jour-là (début inclus, fin exclue) ; sinon l'unique groupe de la
-// séance ; sinon son inscription courante.
+// le membre était inscrit ce jour-là (début inclus, fin exclue) ; sinon l'unique groupe d'une
+// séance qui n'en a jamais eu qu'un (RM-03, `groupCount` : nombre figé, ticket 043c) ; sinon son
+// inscription courante.
 const GROUP_NAME = `COALESCE(
   (SELECT g.name FROM session_groups sg JOIN groups g ON g.id = sg.group_id
      JOIN enrollments e ON e.group_id = sg.group_id AND e.member_id = r.member_id
      WHERE sg.session_id = r.session_id AND e.start_date <= r.date
        AND (e.end_date IS NULL OR e.end_date > r.date)
      ORDER BY g.id LIMIT 1),
-  (SELECT CASE WHEN COUNT(*) = 1 THEN MIN(g.name) END FROM session_groups sg
-     JOIN groups g ON g.id = sg.group_id WHERE sg.session_id = r.session_id),
+  (SELECT CASE WHEN ${groupCount('s1')} = 1 THEN (SELECT MIN(g.name) FROM session_groups sg
+     JOIN groups g ON g.id = sg.group_id WHERE sg.session_id = s1.id) END
+     FROM sessions s1 WHERE s1.id = r.session_id),
   (SELECT g.name FROM enrollments e JOIN groups g ON g.id = e.group_id
      JOIN seasons ge ON ge.id = g.season_id
      WHERE e.member_id = r.member_id AND ge.is_active = 1 AND g.archived_at IS NULL AND ${current(1)}
