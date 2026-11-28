@@ -13,7 +13,7 @@ import { groupsRepo } from '@/data/groupsRepo';
 import { log } from '@/data/log';
 import { seasonsRepo } from '@/data/seasonsRepo';
 import { attendanceCsv } from '@/domain/attendanceCsv';
-import { type PeriodChoice, resolvePeriod, type StatsPeriod } from '@/domain/statsPeriod';
+import { asSeason, type PeriodChoice, resolvePeriod, type StatsPeriod } from '@/domain/statsPeriod';
 import { fileLock } from '@/hooks/fileLock';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
@@ -86,7 +86,9 @@ export const useExportPreview = (
       kind === 'custom' ? { kind, from: from ?? '', to: to ?? '' } : kind && { kind };
     return async (): Promise<ExportPreview> => {
       const repo = attendanceExportRepo(db);
-      const period = resolvePeriod(wanted, await seasonsRepo(db).getActive(), date);
+      const season = await seasonsRepo(db).getActive();
+      // Dates égales à la saison du jour : « Saison » (041), comparée à la lecture (046).
+      const period = resolvePeriod(wanted && asSeason(wanted, season, date), season, date);
       const kept = await keepGroup(db, await repo.groups(period), groupId);
       return { key, period, ...kept, count: await repo.count(period, kept.groupId) };
     };

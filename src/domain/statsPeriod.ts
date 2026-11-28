@@ -107,8 +107,17 @@ export const checkFields = ({
 export const received = (iso: unknown): string =>
   typeof iso !== 'string' ? '' : isIsoDate(iso) ? toDisplayDate(iso) : iso;
 
-/** Dates égales à la saison résolue : la saison est gardée (`seasonId`), sinon dates libres. */
-export const asSeason = (choice: PeriodChoice, season: StatsPeriod | null): PeriodChoice =>
-  choice.kind === 'custom' && season?.from === choice.from && season.to === choice.to
-    ? { kind: 'season' }
-    : choice;
+/**
+ * Dates égales à la saison du jour (saison active résolue au jour `today`) : la saison est gardée
+ * (`seasonId`), sinon dates libres. Ticket 046 : la saison et le jour sont ceux de la lecture, jamais
+ * une saison gardée en mémoire par l'écran (périmée après minuit ou une modification de la saison).
+ */
+export const asSeason = (
+  choice: PeriodChoice,
+  season: ActiveSeason | null,
+  today: string,
+): PeriodChoice => {
+  if (choice.kind !== 'custom' || season === null) return choice;
+  const { from, to } = seasonPeriod(season, today);
+  return from === choice.from && to === choice.to ? { kind: 'season' } : choice;
+};

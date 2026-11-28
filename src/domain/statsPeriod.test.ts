@@ -134,18 +134,24 @@ describe('Saisie de la période, commune à l’export et au rapport (EX-27, EX-
     expect(received(null)).toBe('');
   });
 
-  it('EX-27 EX-31 EX-32 asSeason : dates égales à la saison résolue, la saison est gardée', () => {
-    const resolved = seasonPeriod(season, '2026-11-27');
+  it('EX-27 EX-31 EX-32 asSeason : dates égales à la saison du jour, la saison est gardée', () => {
     const same = { kind: 'custom', from: '2026-09-01', to: '2026-11-27' } as const;
-    expect(asSeason(same, resolved)).toEqual({ kind: 'season' });
+    expect(asSeason(same, season, '2026-11-27')).toEqual({ kind: 'season' });
   });
 
   it('EX-27 EX-31 EX-32 asSeason : sans saison, autres dates ou autre choix, inchangé', () => {
-    const resolved = seasonPeriod(season, '2026-11-27');
     const same = { kind: 'custom', from: '2026-09-01', to: '2026-11-27' } as const;
     const other = { kind: 'custom', from: '2026-09-01', to: '2026-11-26' } as const;
-    expect(asSeason(same, null)).toBe(same);
-    expect(asSeason(other, resolved)).toBe(other);
-    expect(asSeason({ kind: 'month' }, resolved)).toEqual({ kind: 'month' });
+    expect(asSeason(same, null, '2026-11-27')).toBe(same);
+    expect(asSeason(other, season, '2026-11-27')).toBe(other);
+    expect(asSeason({ kind: 'month' }, season, '2026-11-27')).toEqual({ kind: 'month' });
+  });
+
+  it('EX-27 EX-31 EX-32 asSeason (046) : plage d’hier après minuit, le choix reste libre', () => {
+    const yesterday = { kind: 'custom', from: '2026-09-01', to: '2026-11-27' } as const;
+    const today = { kind: 'custom', from: '2026-09-01', to: '2026-11-28' } as const;
+    expect(asSeason(yesterday, season, '2026-11-28')).toBe(yesterday);
+    expect(asSeason(today, season, '2026-11-28')).toEqual({ kind: 'season' });
+    expect(asSeason(today, null, '2026-11-28')).toBe(today);
   });
 });

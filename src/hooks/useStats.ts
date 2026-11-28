@@ -13,6 +13,7 @@ import {
   statsRepo,
 } from '@/data/statsRepo';
 import {
+  asSeason,
   choiceError,
   type PeriodChoice,
   resolvePeriod,
@@ -21,6 +22,16 @@ import {
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 import { useLocalNow } from '@/hooks/useLocalNow';
+
+/** Choix → période lue, avec la saison active (`null` sans saison) et le jour de la lecture. */
+type Resolve = (choice: PeriodChoice | null, season: Season | null, today: string) => StatsPeriod;
+
+/**
+ * Rapport PDF : dates égales à la saison du jour lues « Saison » (041), comparées à la lecture et
+ * non à une saison gardée par l'écran (046, décision du porteur du 2026-11-28).
+ */
+const resolveAsSeason: Resolve = (choice, season, today) =>
+  resolvePeriod(choice && asSeason(choice, season, today), season, today);
 
 /** Contexte commun : saison active (`null` sans saison) et période réellement lue. */
 export type StatsContext = { season: Season | null; period: StatsPeriod };
@@ -37,6 +48,8 @@ const useStatsLoad = <T>(
   details: Record<string, number>,
   /** Garde la période et les chiffres précédents pendant une relecture (useLoaded). */
   keepPrevious = false,
+  /** Stable (définie hors du composant) ; l'onglet et ses détails gardent `resolvePeriod`. */
+  resolve: Resolve = resolvePeriod,
 ) => {
   const db = useDatabase();
   const { date } = useLocalNow();
@@ -55,11 +68,11 @@ const useStatsLoad = <T>(
       db && inputError === null
         ? async (): Promise<StatsContext & T> => {
             const season = await seasonsRepo(db).getActive();
-            const period = resolvePeriod(wanted, season, date);
+            const period = resolve(wanted, season, date);
             return { season, period, ...(await readStats(db, period)) };
           }
         : null,
-    [db, date, wanted, inputError, readStats],
+    [db, date, wanted, inputError, readStats, resolve],
   );
   const { value, loaded, loadFailed } = useLoaded(load, failureCode, details, keepPrevious);
   return { stats: value, loaded, loadFailed, inputError };
@@ -132,5 +145,5 @@ export const useReportStats = (choice: PeriodChoice | null, groupId: number | nu
     },
     [groupId],
   );
-  return useStatsLoad(choice, readStats, 'REPORT_STATS_LOAD_FAILED', {}, true);
+  return useStatsLoad(choice, readStats, 'REPORT_STATS_LOAD_FAILED', {}, true, resolveAsSeason);
 };

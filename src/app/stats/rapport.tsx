@@ -9,14 +9,12 @@ import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { toDisplayDate } from '@/domain/formats';
 import {
-  asSeason,
   checkFields,
   choiceError,
   type Fields,
   type PeriodChoice,
   type PeriodKind,
   received,
-  type StatsPeriod,
 } from '@/domain/statsPeriod';
 import { useFileLock } from '@/hooks/fileLock';
 import { useReport } from '@/hooks/useReport';
@@ -40,8 +38,9 @@ const UNREAD: PeriodChoice = { kind: 'custom', from: '', to: '' };
 /** Vrai si la période lue est celle du choix (le rapport ne part jamais sur un aperçu périmé). */
 const reads = ({ season, period }: StatsContext, choice: PeriodChoice | null) => {
   if (choice === null) return true;
+  // Dates libres : lues telles quelles, ou « Saison » aux mêmes dates (saison du jour, 046).
   if (choice.kind === 'custom') {
-    return period.kind === 'custom' && period.from === choice.from && period.to === choice.to;
+    return period.kind !== 'month' && period.from === choice.from && period.to === choice.to;
   }
   // « Saison » sans saison active se lit « Ce mois » (file du porteur du 2026-11-27).
   if (choice.kind === 'season' && season === null) return period.kind === 'month';
@@ -61,23 +60,18 @@ export default function ReportScreen() {
   const [fieldsSet, setFieldsSet] = useState(fromParams?.kind === 'custom');
   const [blurred, setBlurred] = useState({ from: paramsInvalid, to: paramsInvalid });
   const [groupId, setGroupId] = useState<number | null>(null);
-  const season = useRef<StatsPeriod | null>(null);
   const checked = kind === 'custom' ? checkFields(fields) : null;
   const errors = checked !== null && 'errors' in checked ? checked.errors : null;
   const choice: PeriodChoice | null =
     kind === null || kind !== 'custom'
       ? kind && { kind }
       : checked !== null && 'choice' in checked
-        ? asSeason(checked.choice, season.current)
+        ? checked.choice
         : UNREAD;
   const { stats, loadFailed } = useReportStats(choice, groupId);
   const { generate, busy, failure, clearFailure } = useReport();
   // Désactivé pendant un export, une restauration, une purge ou Tout effacer.
   const locked = useFileLock() !== null;
-
-  useEffect(() => {
-    if (stats?.period.kind === 'season') season.current = stats.period;
-  }, [stats]);
 
   // Lecture réussie de la période et du groupe choisis ; sinon ni aperçu ni rapport.
   const ready =

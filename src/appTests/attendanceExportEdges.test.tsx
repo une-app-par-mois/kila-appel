@@ -2,7 +2,7 @@
 // zone sensible) : aperçu périmé ou en échec, groupe sans séance gardé, champs de date avant la
 // lecture, saison gardée, adresse invalide, plafond au moment de l'export, message d'échec effacé.
 // Vraie base node:sqlite, jeu fictif du 023 ; fichiers sur node:fs ; partage imité.
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { nodeStorage, tempDir } from '@/__fixtures__/backupFiles';
 import { type StatsSeeded, statsSeed } from '@/__fixtures__/statsSeed';
 import ExportScreen from '@/app/stats/export';
@@ -13,7 +13,9 @@ import type { Db } from '@/data/db';
 import type { BackupStorage } from '@/data/expoFiles';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
+import { seasonsRepo } from '@/data/seasonsRepo';
 import { customPeriod, type StatsPeriod } from '@/domain/statsPeriod';
+import { notifyDataChanged } from '@/hooks/dataChanged';
 
 let mockDb: Db | null = null;
 let mockStorage: BackupStorage;
@@ -67,6 +69,32 @@ const isDisabled = (el: { props: { accessibilityState?: { disabled?: boolean } }
 const chooseGroup = async (current: string, name: string) => {
   await fireEvent.press(await screen.findByRole('button', { name: `${t.group}, ${current}` }));
   await fireEvent.press(await screen.findByRole('button', { name }));
+};
+/** Dates libres du 01/09 au 27/11 attendues à la dernière lecture (046). */
+const lastIsCustom = () =>
+  waitFor(() =>
+    expect(mockPeriods.at(-1)).toEqual({
+      kind: 'custom',
+      from: '2026-09-01',
+      to: '2026-11-27',
+      seasonId: null,
+    }),
+  );
+/** « Du » retapé (02/09, puis 01/09) : dates égales à la saison du jour, lue « Saison » (046). */
+const retypeSeasonStart = async (seasonId: number) => {
+  await fireEvent.changeText(await field(t.from), '02/09/2026');
+  await waitFor(() => expect(mockPeriods.at(-1)).toMatchObject({ from: '2026-09-02' }));
+  await fireEvent.changeText(await field(t.from), '01/09/2026');
+  await waitFor(() => expect(mockPeriods.at(-1)).toMatchObject({ from: '2026-09-01', seasonId }));
+};
+/** Exporte les dates libres du 01/09 au 27/11 : le fichier partagé s'arrête au 27/11. */
+const exportUntil27 = async (repo: () => ReturnType<typeof attendanceExportRepo>) => {
+  const count = await repo().count(customPeriod('2026-09-01', TODAY), null);
+  const button = await exportButton(count);
+  await waitFor(() => expect(isDisabled(button)).toBe(false));
+  await fireEvent.press(button);
+  await waitFor(() => expect(mockShare).toHaveBeenCalled());
+  expect(mockShare.mock.calls[0]?.[0]).toMatch(/kila-presences-2026-09-01-au-2026-11-27\.csv$/);
 };
 /** Retient les prochaines lectures du nombre ; rend la fonction qui les libère. */
 const hold = () => {
@@ -162,6 +190,33 @@ describe('Export CSV des présences : cas limites (ticket 037)', () => {
     await fireEvent.changeText(await field(t.from), '01/09/2026');
     await screen.findByRole('button', { name: /^Exporter \(/ });
     expect(mockPeriods.at(-1)).toMatchObject({ from: '2026-09-01', seasonId: s.seasonId });
+  });
+
+  it('EX-31 046 dates retapées égales à la saison puis minuit : période libre jusqu’au 27/11', async () => {
+    jest.setSystemTime(new Date(2026, 10, 27, 23, 59, 30));
+    await open('/stats/export?periode=saison');
+    expect((await field(t.from)).props.value).toBe('01/09/2026');
+    await retypeSeasonStart(s.seasonId);
+    // L'horloge partagée (ticket 012) relit l'heure toutes les 15 s.
+    await act(async () => {
+      jest.advanceTimersByTime(45_000);
+    });
+    await lastIsCustom();
+    expect((await field(t.to)).props.value).toBe('27/11/2026');
+    await exportUntil27(repo);
+  });
+
+  it('EX-31 046 saison active modifiée après la saisie : les dates saisies restent libres', async () => {
+    await open('/stats/export?periode=saison');
+    expect((await field(t.from)).props.value).toBe('01/09/2026');
+    await retypeSeasonStart(s.seasonId);
+    await act(async () => {
+      const dates = { startDate: '2026-08-25', endDate: '2027-07-31' };
+      await seasonsRepo(db).update(s.seasonId, { name: 'Saison 2026-2027', ...dates });
+      notifyDataChanged();
+    });
+    await lastIsCustom();
+    await exportUntil27(repo);
   });
 
   it('EX-31 dates invalides dans l’adresse : valeurs reçues dans les champs, erreur, aucun journal', async () => {

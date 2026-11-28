@@ -3,21 +3,14 @@
 // de l'onglet Statistiques, modifiable), avertissement SEC-09 entier avant le bouton, jamais
 // réduit, puis « Exporter (N lignes) ». Le fichier part par la feuille de partage du système.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { shareFile, writeFile } from '@/data/expoExports';
 import { expoStorage } from '@/data/expoFiles';
 import { toDisplayDate } from '@/domain/formats';
-import {
-  asSeason,
-  checkFields,
-  choiceError,
-  type Fields,
-  received,
-  type StatsPeriod,
-} from '@/domain/statsPeriod';
+import { checkFields, choiceError, type Fields, received } from '@/domain/statsPeriod';
 import { useFileLock } from '@/hooks/fileLock';
 import {
   type CsvExportDeps,
@@ -56,23 +49,15 @@ export default function AttendanceExportScreen() {
     paramsInvalid ? { from: received(du), to: received(au) } : null,
   );
   const [blurred, setBlurred] = useState({ from: paramsInvalid, to: paramsInvalid });
-  const season = useRef<StatsPeriod | null>(null);
   const checked = fields === null ? null : checkFields(fields);
   const errors = checked !== null && 'errors' in checked ? checked.errors : null;
-  const choice =
-    checked === null
-      ? fromParams
-      : 'choice' in checked
-        ? asSeason(checked.choice, season.current)
-        : null;
+  // Choix libre tel que saisi ; dates égales à la saison du jour lues « Saison » par l'aperçu (046).
+  const choice = checked === null ? fromParams : 'choice' in checked ? checked.choice : null;
   const { preview, ready, loadFailed } = useExportPreview(choice, groupId, errors === null);
   const { exportNow, busy, failure, clearFailure } = useAttendanceExport(expoCsvDeps);
   // Désactivé pendant tout autre export, une restauration, une purge ou Tout effacer.
   const locked = useFileLock() !== null;
 
-  useEffect(() => {
-    if (preview?.period.kind === 'season') season.current = preview.period;
-  }, [preview]);
   // Groupe supprimé : retour à « Tous les groupes » (un groupe sans séance reste choisi).
   useEffect(() => {
     if (ready && groupId !== null && preview?.groupId === null) setGroupId(null);
