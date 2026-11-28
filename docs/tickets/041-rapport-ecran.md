@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 3 · Zone sensible : non (écran ; production et nettoyage au 040) · Trivial : non
 
-Dépend de : 037 (`stats.tsx`, libellés `exports.ts`), 040a, 040b · Fichiers touchés : `src/app/stats/rapport.tsx` (nouveau), `src/app/(tabs)/stats.tsx` (bouton « Rapport PDF »), `src/config/libelles/exports.ts`, `src/appTests/report.test.tsx` (nouveau) — 4 fichiers
+Dépend de : 037 (`stats.tsx`, libellés `exports.ts`), 040a, 040b · Fichiers touchés : `src/app/stats/rapport.tsx` (nouveau), `src/app/(tabs)/stats.tsx` (bouton « Rapport PDF »), `src/config/libelles/exports.ts`, `src/config/libelles/index.ts` (exporte `rapport.ts`), `src/appTests/report.test.tsx` (nouveau), `src/appTests/stats.test.tsx` — 6 fichiers, plus `src/ui/ReportPreview.tsx` (nouveau) si `rapport.tsx` dépasse 300 lignes (recompté à la séance de lancement du lot J3-6, 2026-11-28)
 
 Découpé le 2026-11-28 (séance de découpage du jalon 3).
 
@@ -18,7 +18,7 @@ L'écran « Rapport PDF » de la maquette : période, groupes, aperçu de la feu
 ## Ce qui change
 
 - `src/app/(tabs)/stats.tsx` : bouton « Rapport PDF » (deux tiers de la rangée), qui passe la période affichée.
-- `src/app/stats/rapport.tsx` : « Période » (Saison, Ce mois, Dates…, comme l'onglet ; période reçue par défaut), « Groupes » (« Tous les groupes » ou un groupe), aperçu de la feuille de la maquette (titre, période, barre de la synthèse), **bandeau d'avertissement** « Le fichier contient les noms des membres et leurs présences, **en clair**. Partagez-le seulement avec qui doit le recevoir. » avant le bouton, identique à celui de l'export CSV (SEC-09, écart de maquette validé le 2026-11-28 ; texte fixé par le porteur le 2026-11-28, séance de lancement du lot J3-5), « Créer et partager le PDF » (indicateur pendant le rendu ; désactivé à 0 séance avec le texte « Aucune séance enregistrée sur cette période : rien à mettre dans le rapport. », écart de maquette validé le 2026-11-28).
+- `src/app/stats/rapport.tsx` : `Select` « Période » (Saison, Ce mois, Dates…, comme l'onglet ; période reçue par défaut) ; choisir « Dates… » fait apparaître sous le champ les champs « Du » et « Au » (JJ/MM/AAAA), pré-remplis, avec les erreurs dessous comme dans `src/app/stats/export.tsx` (décision du porteur du 2026-11-28, séance de lancement du lot J3-6) ; « Groupes » (« Tous les groupes » ou un groupe) ; aperçu de la feuille : **une seule carte avec les vraies données** (titre, période réelle, barre réelle de la synthèse, phrase « Synthèse, puis une page par groupe et sa grille… ») ; la ligne « Benjamins · Archivé », la légende et la carte de grille de la maquette illustrent le PDF et ne sont pas affichées (décision du porteur du 2026-11-28, séance de lancement du lot J3-6, note ajoutée à la maquette) ; **bandeau d'avertissement** « Le fichier contient les noms des membres et leurs présences, **en clair**. Partagez-le seulement avec qui doit le recevoir. » avant le bouton, identique à celui de l'export CSV (SEC-09, écart de maquette validé le 2026-11-28 ; texte fixé par le porteur le 2026-11-28, séance de lancement du lot J3-5), « Créer et partager le PDF » (indicateur pendant le rendu ; désactivé à 0 séance avec le texte « Aucune séance enregistrée sur cette période : rien à mettre dans le rapport. », écart de maquette validé le 2026-11-28).
 - Textes ajoutés à `src/config/libelles/exports.ts`.
 - Refus du 040b (`'tooLarge'`, `REPORT_REJECTED_TOO_LARGE`) : « Rapport trop long : réduisez la période ou choisissez un groupe » (décision du porteur du 2026-11-28), dans `src/config/libelles/exports.ts`.
 
@@ -33,7 +33,20 @@ L'écran « Rapport PDF » de la maquette : période, groupes, aperçu de la feu
 
 ## Tests attendus
 
-- `src/appTests/report.test.tsx` (faux `useReport` ou faux modules) : période, groupe, bandeau, état vide, verrou.
+- `src/appTests/report.test.tsx` (faux `useReport` ou faux modules) : période (dont « Dates… » : champs Du et Au pré-remplis, erreurs sous les champs), groupe, aperçu avec les vraies données, bandeau, état vide, verrou, textes de `'failed'` et `'tooLarge'`.
+- `src/appTests/stats.test.tsx` : bouton « Rapport PDF » (deux tiers de la rangée, `secondary`), période passée à l'écran.
+
+## Vérification sur l'émulateur (avant la PR du jalon)
+
+Procédure fixée à la séance de lancement du lot J3-6 (2026-11-28), reprise de la fiche 040b :
+
+1. Construire l'APK avec `./scripts/build.sh` et l'installer sur l'émulateur.
+2. Régler la date de l'émulateur entre le 2026-11-25 et le 2027-07-31 (dates du jeu fictif).
+3. Créer la sauvegarde fictive avec `scripts/e2e/sauvegarde-fictive.mjs`, la copier sur l'émulateur et la restaurer.
+4. Depuis Stats, produire le rapport et ouvrir le PDF sur l'ordinateur : pages en portrait (synthèse, taux) et en paysage (grille), sauts de page avant chaque groupe et chaque bloc de grille, accents justes, nom du fichier `kila-rapport-<début>-au-<fin>.pdf`.
+5. `adb logcat` pendant le rendu et le partage : aucune tentative de connexion.
+6. Restaurer la sauvegarde de volume (3 saisons) et vérifier le refus « Rapport trop long : réduisez la période ou choisissez un groupe » sur la plus longue période.
+7. En cas d'échec des pages mélangées : `orientation()` de `src/hooks/useReport.ts` rend `'landscape'` (décision du porteur du 2026-11-28), noté dans `docs/DECISIONS.md`.
 
 ## Hors périmètre
 
@@ -69,6 +82,15 @@ Reporté du lot J3-5 (2026-11-28, fiche 040b, PR #117) :
 | --- | --- | --- | --- | --- |
 | Texte du bandeau SEC-09 | « … leurs taux de présence, en clair… » ; identique au CSV | « Le fichier contient les noms des membres et leurs présences, en clair. Partagez-le seulement avec qui doit le recevoir. » | Le PDF contient aussi la grille des présences ; un seul texte pour les deux exports | décidée par le porteur le 2026-11-28 |
 | Texte du refus « trop long » (040b) | — | « Rapport trop long : réduisez la période ou choisissez un groupe » | Dit quoi faire | décidée par le porteur le 2026-11-28 |
+| Aperçu de la feuille | Maquette telle quelle ; une carte avec les vraies données | Une seule carte avec les vraies données : titre, période réelle, barre réelle de la synthèse, « Synthèse, puis une page par groupe et sa grille… » ; note ajoutée à la maquette (ligne « Benjamins · Archivé », légende et carte de grille non affichées) | L'aperçu ne montre que ce que l'écran sait vraiment | décidée par le porteur le 2026-11-28 |
+| Choix « Dates… » | — | `Select` « Période » (Saison, Ce mois, Dates…) ; « Dates… » fait apparaître sous le champ « Du » et « Au » (JJ/MM/AAAA), pré-remplis, erreurs dessous comme dans `export.tsx` | Même saisie que l'export CSV | décidée par le porteur le 2026-11-28 |
+| Lecture de l'aperçu | Nouvelle lecture ; `useStats` | Par `useStats` (`overview`), sans nouvelle lecture | Mêmes chiffres que l'onglet, aucune requête de plus | prévue, à relire |
+| Bouton pendant la lecture d'une autre période | Actif ; désactivé | Désactivé tant que la période lue ne correspond pas au choix | Le rapport ne part jamais sur un aperçu périmé | prévue, à relire |
+| Texte du bandeau SEC-09 | Copié ; constante partagée | Une seule constante partagée par les deux écrans ; `export.tsx` n'est pas modifié | Un seul texte, sans toucher l'écran du CSV | prévue, à relire |
+| Bouton après `'tooLarge'` | Réactivé ; désactivé jusqu'à un changement | Désactivé jusqu'à un changement de période ou de groupe | Relancer le même rapport donnerait le même refus | prévue, à relire |
+| Texte de `'failed'` | — | « Le rapport n'a pas pu être créé. Réessayez. » | Dit quoi faire, sans détail technique | prévue, à relire |
+| Bouton pendant le rendu | Indicateur seul ; texte | « Création du PDF… » | Indicateur lisible au lecteur d'écran (NF-06) | prévue, à relire |
+| Style du bouton « Rapport PDF » de l'onglet | `primary` ; `secondary` | `secondary` | Comme « Exporter (CSV) » et la maquette (`btn-s`) | prévue, à relire |
 
 ## Questions pour le porteur
 
