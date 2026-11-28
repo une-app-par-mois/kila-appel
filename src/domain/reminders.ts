@@ -30,6 +30,10 @@ export const INVALID_DELAY = 'Délai de relance invalide (EX-28)';
 export type ReminderSettings = { enabled: boolean; delayMin: number };
 export type ReminderSlot = WeeklySlot & { groups: { id: number; name: string }[] };
 export type SessionState = 'recorded' | 'prepared' | 'cancelled' | 'unscheduled';
+const SESSION_STATES: readonly string[] = ['recorded', 'prepared', 'cancelled', 'unscheduled'];
+/** État de séance connu (CHECK de `sessions.state`) ; SEC-10 : rejoué sur une sauvegarde. */
+export const isSessionState = (state: string): state is SessionState =>
+  SESSION_STATES.includes(state);
 /** Séance en base ; `slotId` null : appel sans créneau (EX-39), sans effet sur les relances. */
 export type ReminderSession = { slotId: number | null; date: IsoDate; state: SessionState };
 

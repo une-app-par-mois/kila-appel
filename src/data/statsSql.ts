@@ -36,8 +36,8 @@ export const enrolledAt = (member: string, group: string, date: string) =>
  * Limite définitive (ticket 043d) : une séance dont un groupe a été supprimé avant la migration 2
  * a reçu le nombre relevé après la suppression ; RM-03 peut y attribuer au groupe restant les
  * présences d'un membre du groupe supprimé (trace perdue, bases de recette seulement). Le repli
- * `COALESCE` (compte actuel) reste, mais aucune restauration ne l'atteint : une séance enregistrée
- * à groupes et `group_count` NULL est refusée (`backupRows.ts`, SEC-10).
+ * `COALESCE` (compte actuel) n'est atteint que par une séance enregistrée sans groupe (une séance à
+ * groupes et NULL est refusée : `backupRows.ts`, SEC-10) : il y donne 0 et n'attribue rien.
  * `rs` : alias d'une ligne de `sessions` (colonnes `id`, `group_count`). Exporté pour le groupe
  * affiché des alertes (ticket 043c), qui lit la même expression que `countsFor`.
  */

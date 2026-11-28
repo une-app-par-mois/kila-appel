@@ -37,6 +37,7 @@ describe('Statistiques (EX-27, RM-01, RM-03)', () => {
     await db.close();
   });
   const repo = () => statsRepo(db);
+  const nourB = () => repo().member(s.members.nour, s.groups.benjamins, SEASON);
 
   it('EX-27 RM-01 synthèse de la saison : 21 séances, 45 P, 2 R, 3 E, 7 A → 47/54 = « 87 % »', async () => {
     const o = await repo().overview(SEASON);
@@ -254,16 +255,15 @@ describe('Statistiques (EX-27, RM-01, RM-03)', () => {
     expect(await repo().member(s.members.paul, s.groups.benjamins, SEASON)).toBeNull();
   });
 
-  it('RM-03 séance d’un seul groupe : même cas de secours avec `group_count` NULL ou 1', async () => {
-    const frozen = await repo().group(s.groups.benjamins, SEASON);
-    // B3 (lundi 26/10), séance du seul groupe Benjamins, figée à 1 dans le jeu.
-    await db.execute("UPDATE sessions SET group_count = NULL WHERE date = '2026-10-26'");
-    expect(await repo().group(s.groups.benjamins, SEASON)).toEqual(frozen);
-    expect(frozen?.members.find((m) => m.firstName === 'Nour')?.counts).toEqual(c(1, 0, 0, 1));
+  it('RM-03 séance d’un seul groupe (B3, 1 dans le jeu) : même cas de secours avec `group_count` NULL', async () => {
+    const [group, nour] = [await repo().group(s.groups.benjamins, SEASON), await nourB()];
+    await db.execute("UPDATE sessions SET group_count = NULL WHERE date = '2026-10-26'"); // B3
+    expect(await repo().group(s.groups.benjamins, SEASON)).toEqual(group);
+    expect(await nourB()).toEqual(nour);
   });
 
-  // Limite définitive (043d) : base d'avant la migration 2, que la restauration refuse telle quelle.
-  it('RM-03 limite définitive : base d’avant la migration 2 à `group_count` NULL, la présence passe au groupe restant', async () => {
+  // 043d : état inatteignable par la restauration, qui ne sert qu'à tester le repli `COALESCE`.
+  it('RM-03 repli : `group_count` NULL après suppression d’un groupe, la présence passe au groupe restant', async () => {
     await db.execute('UPDATE sessions SET group_count = NULL');
     await db.execute('DELETE FROM groups WHERE id = ?', [s.groups.veterans]);
     const b = await repo().group(s.groups.benjamins, SEASON);

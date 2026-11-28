@@ -75,11 +75,47 @@ describe('SEC-10 RM-03 règle stricte de group_count à la restauration (ticket 
     return path;
   };
 
+  // Séances visées par la règle stricte (le jeu fictif en a une, à un groupe).
+  const RECORDED_WITH_GROUPS =
+    "WHERE state = 'recorded' AND id IN (SELECT session_id FROM session_groups)";
+
   it('SEC-10 RM-03 recontrôle : séance enregistrée à groupes passée à NULL après la vérification', async () => {
     const backup = await verified(await exported());
     // NULL respecte la contrainte de la table : seul le recontrôle des lignes peut la refuser.
-    await alter(backup.path, 'UPDATE sessions SET group_count = NULL');
+    await alter(backup.path, `UPDATE sessions SET group_count = NULL ${RECORDED_WITH_GROUPS}`);
     await expectRefusedAndIntact(backup);
+  });
+
+  // Témoins : la même modification, avec une valeur valide, passe le même chemin.
+  it.each([
+    [
+      'le nombre de groupes',
+      '(SELECT count(*) FROM session_groups WHERE session_id = sessions.id)',
+      1,
+    ],
+    ['un nombre supérieur', '5', 5],
+  ])(
+    'SEC-10 RM-03 témoin : séance enregistrée passée à %s après la vérification, restaurée',
+    async (_label, value, expected) => {
+      const backup = await verified(await exported());
+      await alter(
+        backup.path,
+        `UPDATE sessions SET group_count = ${value} ${RECORDED_WITH_GROUPS}`,
+      );
+      await restoreBackup(target, backup);
+      expect(await target.query('SELECT group_count FROM sessions')).toEqual([
+        { group_count: expected },
+      ]);
+    },
+  );
+
+  it('SEC-10 RM-03 recontrôle : séance préparée à groupes passée à NULL après la vérification, restaurée', async () => {
+    const backup = await verified(await exported());
+    await alter(backup.path, "UPDATE sessions SET state = 'prepared', group_count = NULL");
+    await restoreBackup(target, backup);
+    expect(await target.query('SELECT state, group_count FROM sessions')).toEqual([
+      { state: 'prepared', group_count: null },
+    ]);
   });
 
   it('SEC-10 RM-03 aller-retour d’une séance préparée à groupes et group_count NULL', async () => {
@@ -100,8 +136,8 @@ describe('SEC-10 RM-03 règle stricte de group_count à la restauration (ticket 
       });
   });
 
-  // L'état inconnu passe `checkRows` (règle stricte limitée à `recorded`) : il est refusé par le
-  // CHECK du schéma, à la vérification (integrity_check) et à la recopie dans la base de l'appareil.
+  // État inconnu : refusé par `checkRows` (isSessionState) et par le CHECK du schéma, à la
+  // vérification (integrity_check, avant checkRows) et au recontrôle de la restauration.
   const FORGED_STATE = [
     'PRAGMA ignore_check_constraints = ON',
     "UPDATE sessions SET state = 'forged', group_count = NULL",
@@ -111,10 +147,10 @@ describe('SEC-10 RM-03 règle stricte de group_count à la restauration (ticket 
     const path = await exported();
     await alter(path, ...FORGED_STATE);
     const result = await verifyBackup(path, dir.path('verif.db'), deps);
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({ ok: false, reason: 'DAMAGED' });
   });
 
-  it('SEC-10 état de séance inconnu passé après la vérification : refusé à la recopie', async () => {
+  it('SEC-10 état de séance inconnu passé après la vérification : refusé au recontrôle', async () => {
     const backup = await verified(await exported());
     await alter(backup.path, ...FORGED_STATE);
     await expectRefusedAndIntact(backup);

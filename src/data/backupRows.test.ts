@@ -107,6 +107,7 @@ describe('checkRows : toute ligne de la copie passe les règles de l’appli', (
     ['EX-08 schedule_from invalide', "UPDATE slots SET schedule_from = 'demain'"],
     ['EX-07 heure de créneau invalide', "UPDATE slots SET start_time = '25:00'"],
     ['F-10 date d’un créneau ponctuel invalide', "UPDATE slot_dates SET date = '2026-12-32'"],
+    ['SEC-10 état de séance inconnu', "UPDATE sessions SET state = 'forged'"],
     ['RM-04 date de séance invalide', "UPDATE sessions SET date = '2026-11'"],
     ['RM-04 heure de séance invalide', "UPDATE sessions SET start_time = '9h'"],
     ['EX-13 commentaire de séance trop long', `UPDATE sessions SET comment = '${long}'`],

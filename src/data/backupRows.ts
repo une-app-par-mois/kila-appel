@@ -8,6 +8,7 @@
 import type { Db, SqlValue } from '@/data/db';
 import { isValidSetting } from '@/data/settingsRepo';
 import { isIsoDate } from '@/domain/formats';
+import { isSessionState } from '@/domain/reminders';
 import {
   hasInvisible,
   isAttendanceStatus,
@@ -152,7 +153,7 @@ const RULES: Rule[] = [
     // inférieur aux groupes de la séance (un groupe supprimé le laisse supérieur). NULL (inconnu) :
     // refusé sur une séance enregistrée qui a des groupes, la seule dont l'appli fige le nombre
     // (`sessionsRepo.record`) ; admis sur les autres états (décision du porteur du 2026-11-28).
-    // Un état inconnu est refusé par le CHECK du schéma (integrity_check, recopie).
+    // État connu seulement, en plus du CHECK du schéma (revue du 043d).
     table: 'sessions',
     columns: (schema) =>
       // Au-delà des entiers sûrs, lu 0 (refusé) : le pilote SQLite ne le lirait pas en nombre exact.
@@ -163,6 +164,7 @@ const RULES: Rule[] = [
       date(r.date);
       time(r.start_time);
       comment(r.comment);
+      ensure(isSessionState(text(r.state)));
       const n = r.group_count;
       const groupRows = Number(r.group_rows);
       ensure(
