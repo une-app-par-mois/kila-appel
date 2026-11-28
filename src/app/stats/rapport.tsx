@@ -1,7 +1,7 @@
 // Rapport PDF (maquette « Rapport PDF », ticket 041, F-09, EX-32). « Période » (Saison, Ce mois,
 // Dates… ; période reçue de l'onglet Statistiques), « Groupes », aperçu de la feuille avec les
-// vraies données (lues par `useStats`, sans requête de plus), avertissement SEC-09 entier avant le
-// bouton, jamais réduit, puis « Créer et partager le PDF » : production et partage au 040b.
+// vraies données (synthèse de `useReportStats`, comme l'onglet), avertissement SEC-09 entier avant
+// le bouton, jamais réduit, puis « Créer et partager le PDF » : production et partage au 040b.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -17,7 +17,7 @@ import {
 import type { InputErrorCode } from '@/domain/validation';
 import { useFileLock } from '@/hooks/fileLock';
 import { useReport } from '@/hooks/useReport';
-import { type StatsContext, useStats } from '@/hooks/useStats';
+import { type StatsContext, useReportStats } from '@/hooks/useStats';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ReportPreview } from '@/ui/ReportPreview';
@@ -84,6 +84,8 @@ export default function ReportScreen() {
   // Choix de « Période » ; nul : période par défaut de l'onglet (saison active, sinon ce mois).
   const [kind, setKind] = useState<PeriodKind | null>(fromParams?.kind ?? null);
   const [fields, setFields] = useState<Fields>(() => ({ from: received(du), to: received(au) }));
+  // Dates déjà remplies (reçues ou saisies) : gardées quand on revient sur « Dates… ».
+  const [fieldsSet, setFieldsSet] = useState(fromParams?.kind === 'custom');
   const [blurred, setBlurred] = useState({ from: paramsInvalid, to: paramsInvalid });
   const [groupId, setGroupId] = useState<number | null>(null);
   const season = useRef<StatsPeriod | null>(null);
@@ -95,7 +97,7 @@ export default function ReportScreen() {
       : checked !== null && 'choice' in checked
         ? asSeason(checked.choice, season.current)
         : UNREAD;
-  const { stats, loadFailed } = useStats(choice);
+  const { stats, loadFailed } = useReportStats(choice, groupId);
   const { generate, busy, failure, clearFailure } = useReport();
   // Désactivé pendant un export, une restauration, une purge ou Tout effacer.
   const locked = useFileLock() !== null;
@@ -104,17 +106,30 @@ export default function ReportScreen() {
     if (stats?.period.kind === 'season') season.current = stats.period;
   }, [stats]);
 
-  const ready = errors === null && stats !== null && reads(stats, choice);
-  const groups = stats?.overview.groups ?? [];
-  const group = groups.find((g) => g.groupId === groupId) ?? null;
-  // Groupe supprimé : retour à « Tous les groupes » (un groupe sans séance reste choisi).
+  // Lecture réussie de la période et du groupe choisis ; sinon ni aperçu ni rapport.
+  const ready =
+    errors === null &&
+    !loadFailed &&
+    stats !== null &&
+    stats.groupId === groupId &&
+    reads(stats, choice);
+  // Groupe supprimé : retour à « Tous les groupes ». Un groupe qui existe reste choisi, même
+  // absent de la période (0 séance, état vide) : jamais de rapport élargi en silence.
   useEffect(() => {
-    if (ready && groupId !== null && group === null) setGroupId(null);
-  }, [ready, groupId, group]);
+    if (ready && groupId !== null && stats?.group === null) setGroupId(null);
+  }, [ready, groupId, stats]);
 
-  // Synthèse du groupe choisi, ou de tous les groupes.
-  const scope = group ?? stats?.overview ?? null;
-  const empty = (ready && scope?.sessions === 0) || failure === 'empty';
+  // Synthèse du groupe choisi, ou de tous les groupes ; rien tant que la lecture n'est pas prête.
+  const scope = !ready ? null : groupId === null ? stats.overview : stats.group;
+  const sessions = scope?.sessions ?? null;
+  // Une relecture qui change le nombre de séances efface « vide » ou « trop long ».
+  const lastSessions = useRef<number | null>(null);
+  useEffect(() => {
+    if (sessions === null) return;
+    if (lastSessions.current !== null && lastSessions.current !== sessions) clearFailure();
+    lastSessions.current = sessions;
+  }, [sessions, clearFailure]);
+  const empty = sessions === 0 || failure === 'empty';
   const tooLarge = failure === 'tooLarge';
   const failed = failure === 'failed';
   const custom = kind === 'custom';
@@ -122,15 +137,17 @@ export default function ReportScreen() {
 
   const choosePeriod = (value: PeriodKind) => {
     clearFailure();
-    // « Dates… » part de la période affichée ; les dates déjà saisies restent.
-    if (value === 'custom' && kind !== 'custom' && stats) {
+    // « Dates… » part de la période affichée la première fois ; ensuite les dates restent.
+    if (value === 'custom' && !fieldsSet && stats) {
       setFields({ from: toDisplayDate(stats.period.from), to: toDisplayDate(stats.period.to) });
       setBlurred({ from: false, to: false });
+      setFieldsSet(true);
     }
     setKind(value);
   };
   const edit = (field: keyof Fields) => (value: string) => {
     clearFailure();
+    setFieldsSet(true);
     setFields((f) => ({ ...f, [field]: value }));
   };
   const chooseGroup = (value: number) => {
@@ -144,15 +161,27 @@ export default function ReportScreen() {
     return code !== undefined && visible ? E[code] : undefined;
   };
   const create = () => {
-    if (ready && stats) void generate(stats.period, group?.groupId ?? null);
+    if (ready && scope) void generate(stats.period, groupId);
   };
   const back = () => (router.canGoBack() ? router.back() : router.replace('/stats'));
 
-  // « Saison » seulement si une saison active est connue, comme les puces de l'onglet.
+  // « Saison » seulement si une saison active est connue, comme les puces de l'onglet ; elle porte
+  // le nom de la saison (maquette). Rien d'affiché avant la première lecture.
   const kinds: PeriodKind[] =
     stats?.season === null ? ['month', 'custom'] : ['season', 'month', 'custom'];
+  const periodLabel = (k: PeriodKind) =>
+    k === 'season' && stats?.season ? stats.season.name : labels.stats.periods[k];
   const shownKind =
-    kind === 'season' && stats?.season === null ? 'month' : (kind ?? stats?.period.kind ?? null);
+    stats === null
+      ? null
+      : kind === 'season' && stats.season === null
+        ? 'month'
+        : (kind ?? stats.period.kind);
+  // Groupes de la période, puis le groupe choisi s'il n'y est pas (archivé, autre saison).
+  const listed = stats?.overview.groups ?? [];
+  const kept = stats?.group;
+  const groups =
+    kept && !listed.some((g) => g.groupId === kept.groupId) ? [...listed, kept] : listed;
   const groupOptions = [
     { value: ALL, label: csv.allGroups },
     ...groups.map((g) => ({
@@ -166,8 +195,8 @@ export default function ReportScreen() {
       <Select
         label={t.period}
         value={shownKind}
-        options={kinds.map((k) => ({ value: k, label: labels.stats.periods[k] }))}
-        placeholder={labels.stats.periods.season}
+        options={kinds.map((k) => ({ value: k, label: periodLabel(k) }))}
+        placeholder={t.periodPending}
         onChange={choosePeriod}
       />
       {custom && (
@@ -194,9 +223,7 @@ export default function ReportScreen() {
         placeholder={csv.allGroups}
         onChange={chooseGroup}
       />
-      {stats && scope && errors === null && (
-        <ReportPreview period={stats.period} counts={scope.counts} />
-      )}
+      {ready && scope && <ReportPreview period={stats.period} counts={scope.counts} />}
       <Card warning testID="report-warning">
         <Text style={styles.text}>
           {t.warningBefore}

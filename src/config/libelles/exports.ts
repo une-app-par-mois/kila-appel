@@ -44,6 +44,8 @@ export const exportScreens = {
     open: 'Rapport PDF',
     title: 'Rapport PDF',
     period: 'Période',
+    /** « Période » avant la première lecture : ni « Saison » ni un nom de saison. */
+    periodPending: '…',
     groups: 'Groupes',
     /** Phrase de l'aperçu de la feuille (maquette « Rapport PDF »). */
     contents: 'Synthèse, puis une page par groupe et sa grille…',
