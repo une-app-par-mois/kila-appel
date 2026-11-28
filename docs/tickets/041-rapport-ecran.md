@@ -91,11 +91,18 @@ Reporté du lot J3-5 (2026-11-28, fiche 040b, PR #117) :
 | Texte de `'failed'` | — | « Le rapport n'a pas pu être créé. Réessayez. » | Dit quoi faire, sans détail technique | prévue, à relire |
 | Bouton pendant le rendu | Indicateur seul ; texte | « Création du PDF… » | Indicateur lisible au lecteur d'écran (NF-06) | prévue, à relire |
 | Style du bouton « Rapport PDF » de l'onglet | `primary` ; `secondary` | `secondary` | Comme « Exporter (CSV) » et la maquette (`btn-s`) | prévue, à relire |
+| Bouton après `'empty'` (040b) | Réactivé ; désactivé jusqu'à un changement | Désactivé, texte d'état vide de l'écran, jusqu'à un changement de période ou de groupe | Comme `'tooLarge'` : relancer donnerait le même refus | à relire |
+| Aperçu pendant des dates à corriger | Ancienne carte gardée ; carte masquée | Carte masquée tant qu'une erreur est sous un champ (bouton désactivé) | L'aperçu ne montre jamais une période qui n'est pas celle saisie ; comme l'aperçu de l'export CSV | à relire |
+| Dates « Dates… » égales à la saison | Dates libres ; saison gardée | Saison gardée (séances de la saison active seulement), comme l'export CSV | Choisir « Dates… » sans rien changer ne change pas le rapport | à relire |
+| « Saison » sans saison active | Proposée ; absente | Absente de « Période », comme les puces de l'onglet | « Saison » se lirait « Ce mois » | à relire |
+| Saisie des dates (`checkFields`, `received`, `asSeason`) | Module commun avec `export.tsx` ; copie dans `rapport.tsx` | Copie dans `rapport.tsx` ; à mettre en commun sur un ticket qui peut toucher `export.tsx` | Consigne du lot : `export.tsx` n'est pas modifié | à relire |
+| Barre de l'aperçu sans présence comptée | Barre vide ; rien | Rien (`AttendanceBar` ne dessine rien sans présence), le reste de la carte reste | Même règle que l'onglet | à relire |
+| Textes « Du », « Au », « Tous les groupes », « · Archivé » | Copiés ; ceux de l'export CSV | Ceux de `labels.attendanceExport`, nouveaux textes dans `labels.reportScreen` | Un mot par notion, aucun texte recopié | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG : Statistiques : rapport PDF A4 (synthèse de la période, puis une page par groupe avec le taux de chaque membre), partagé par le système (F-09, EX-32).
-- Architecture : `src/app/stats/rapport.tsx`.
+- Architecture : `src/app/stats/rapport.tsx` (écran « Rapport PDF » : période, groupes, aperçu lu par `useStats`, bandeau SEC-09, production par `useReport`) ; `src/ui/ReportPreview.tsx` (aperçu de la feuille, une carte avec les vraies données) ; textes dans `labels.reportScreen` (`src/config/libelles/exports.ts`, bandeau SEC-09 partagé avec l'export CSV) ; `rapport.ts` exporté par `src/config/libelles/index.ts` (`labels.report`).
 - Reporté de la pré-analyse du 039 (lot J3-3) : vérifier qu'il y a des séances du groupe choisi avant de produire le rapport.

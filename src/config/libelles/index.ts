@@ -12,6 +12,7 @@ import { historique } from './historique';
 import { importLabels } from './import';
 import { membres } from './membres';
 import { organisation } from './organisation';
+import { rapport } from './rapport';
 import { recuperation } from './recuperation';
 import { relance } from './relance';
 import { stats } from './stats';
@@ -37,4 +38,5 @@ export const labels = {
   ...stats,
   ...alertes,
   ...exportScreens,
+  ...rapport,
 } as const;

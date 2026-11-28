@@ -2,9 +2,11 @@
 // node:sqlite et le jeu fictif du 023 (`statsSeed.ts`). Horloge figée au vendredi 27/11/2026 10:00.
 // Taux attendus écrits en clair, avec l'espace insécable `NBSP` avant « % ».
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
 import { STATS_TODAY, statsSeed } from '@/__fixtures__/statsSeed';
 import FreeRollCall from '@/app/appel-libre';
 import PeriodScreen from '@/app/stats/periode';
+import ReportScreen from '@/app/stats/rapport';
 import { RootStack, tabRoutes } from '@/appTests/tabRoutes';
 import { labels } from '@/config/libelles';
 import type { Db } from '@/data/db';
@@ -21,6 +23,7 @@ const routes = {
   ...tabRoutes,
   'appel-libre': FreeRollCall,
   'stats/periode': PeriodScreen,
+  'stats/rapport': ReportScreen,
 };
 const open = (initialUrl = '/stats') => renderRouter(routes, { initialUrl });
 const t = labels.stats;
@@ -80,10 +83,19 @@ describe('Onglet Statistiques (ticket 024, EX-27, RM-01)', () => {
     const veterans = await groupRow('Vétérans');
     expect(veterans.getByText(pct(100))).toBeTruthy();
     expect(veterans.getByText(t.archived)).toBeTruthy();
-    // Boutons d'export masqués jusqu'au jalon 3 (décision du porteur du 2026-11-27) : « Exporter
-    // (CSV) » arrive au ticket 037, « Rapport PDF » au ticket 041.
-    expect(screen.getByRole('button', { name: labels.attendanceExport.open })).toBeTruthy();
-    expect(screen.queryByText(/PDF/)).toBeNull();
+    // Rangée de la maquette : « Exporter (CSV) » un tiers (037), « Rapport PDF » deux tiers (041).
+    const flex = (name: string) =>
+      StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
+    expect(flex(labels.attendanceExport.open)).toEqual(expect.objectContaining({ flex: 1 }));
+    expect(flex(labels.reportScreen.open)).toEqual(expect.objectContaining({ flex: 2 }));
+  });
+
+  it('EX-32 « Rapport PDF » ouvre le rapport sur la période affichée', async () => {
+    const router = await open('/stats?du=2026-10-01&au=2026-10-31');
+    expect(await screen.findByText(t.periodShown('01/10/2026', '31/10/2026'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: labels.reportScreen.open }));
+    expect(router.getPathname()).toBe('/stats/rapport');
+    expect(router.getSearchParams()).toEqual({ du: '2026-10-01', au: '2026-10-31' });
   });
 
   it('NF-06 barre par statut : libellé d’accessibilité des parts non nulles, légende affichée', async () => {
@@ -268,8 +280,9 @@ describe('Onglet Statistiques (ticket 024, EX-27, RM-01)', () => {
     const router = await open();
     expect(await screen.findByText(t.empty)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.periods.month })).toBeNull();
-    // Rien à exporter sans séance enregistrée (ticket 037).
+    // Rien à exporter sans séance enregistrée (tickets 037 et 041).
     expect(screen.queryByRole('button', { name: labels.attendanceExport.open })).toBeNull();
+    expect(screen.queryByRole('button', { name: labels.reportScreen.open })).toBeNull();
     expect(screen.queryByTestId('stats-rate')).toBeNull();
     expect(screen.queryByTestId('attendance-legend')).toBeNull();
     const start = await screen.findByRole('button', { name: t.start });
