@@ -9,9 +9,15 @@ import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { shareFile, writeFile } from '@/data/expoExports';
 import { expoStorage } from '@/data/expoFiles';
-import { isIsoDate, parseDisplayDate, toDisplayDate } from '@/domain/formats';
-import { choiceError, type PeriodChoice, type StatsPeriod } from '@/domain/statsPeriod';
-import type { InputErrorCode } from '@/domain/validation';
+import { toDisplayDate } from '@/domain/formats';
+import {
+  asSeason,
+  checkFields,
+  choiceError,
+  type Fields,
+  received,
+  type StatsPeriod,
+} from '@/domain/statsPeriod';
 import { useFileLock } from '@/hooks/fileLock';
 import {
   type CsvExportDeps,
@@ -37,36 +43,6 @@ const expoCsvDeps: CsvExportDeps = {
   write: writeFile,
   share: (path) => shareFile(path, 'csv'),
 };
-
-type Fields = { from: string; to: string };
-type DateErrors = { from?: InputErrorCode; to?: InputErrorCode };
-
-/** Dates saisies (JJ/MM/AAAA) → choix libre, ou erreurs sous les champs (textes de `periode`). */
-const checkFields = ({ from, to }: Fields): { choice: PeriodChoice } | { errors: DateErrors } => {
-  const start = parseDisplayDate(from);
-  const end = parseDisplayDate(to);
-  if (start === null || end === null) {
-    return {
-      errors: {
-        from: start === null ? 'DATE_INVALID' : undefined,
-        to: end === null ? 'DATE_INVALID' : undefined,
-      },
-    };
-  }
-  const choice: PeriodChoice = { kind: 'custom', from: start, to: end };
-  const code = choiceError(choice);
-  return code === null ? { choice } : { errors: { to: code } };
-};
-
-/** Date reçue (AAAA-MM-JJ) → champ ; illisible : telle quelle, pour que l'erreur s'affiche. */
-const received = (iso: string | undefined) =>
-  iso === undefined ? '' : isIsoDate(iso) ? toDisplayDate(iso) : iso;
-
-/** Dates retapées égales à la saison résolue : la saison est gardée (`seasonId`), sinon libre. */
-const asSeason = (choice: PeriodChoice, season: StatsPeriod | null): PeriodChoice =>
-  choice.kind === 'custom' && season?.from === choice.from && season.to === choice.to
-    ? { kind: 'season' }
-    : choice;
 
 export default function AttendanceExportScreen() {
   const router = useRouter();
