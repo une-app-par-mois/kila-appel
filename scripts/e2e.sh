@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Parcours de bout en bout Maestro (docs/CONVENTIONS.md §5.2, campagne de fin de jalon, tickets 016
-# et 030).
+# Parcours de bout en bout Maestro (docs/CONVENTIONS.md §5.2, campagne de fin de jalon, tickets 016,
+# 030 et 042).
 #   ./scripts/e2e.sh [--appareil-reel] <fichier.apk>
 # EFFACE LES DONNÉES DE L'APPLI SUR L'APPAREIL : désinstallation, puis réinstallation de l'APK.
 # Par défaut, seul un émulateur est accepté ; un téléphone branché est refusé, sauf
@@ -90,12 +90,13 @@ echo "== Installation (efface les données de l'appli)"
 adb_ uninstall "$PACKAGE" >/dev/null 2>&1 || true
 adb_ install "$apk"
 
-echo "== Sauvegardes fictives dans Téléchargements (aucun binaire versionné, SEC-13)"
+echo "== Sauvegardes et CSV fictifs dans Téléchargements (aucun fichier versionné, SEC-13)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 # Le jour de l'appareil : les séances fictives tombent dans ses 30 derniers jours. Le jeu des
 # statistiques (ticket 030) ne vaut que du 2026-11-25 au 2027-07-31 : sinon sa sauvegarde n'est pas
-# écrite et le parcours `statistiques` (tag `statistiques`) n'est pas joué.
+# écrite et les parcours du tag `statistiques` (statistiques, export CSV, rapport PDF) ne sont pas
+# joués.
 today="$(adb_ shell date +%F | tr -d '\r')"
 if [[ ! "$today" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
   echo "::error::Date de l'appareil illisible : « $today » (attendu : AAAA-MM-JJ)." >&2
@@ -103,17 +104,21 @@ if [[ ! "$today" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
 fi
 node --experimental-transform-types --disable-warning=ExperimentalWarning \
   scripts/e2e/sauvegarde-fictive.mjs "$work" "$today"
-# Une par parcours : jalon 1, alerte, statistiques, volume de NF-08 (ticket 030).
-for backup in "$work/$BACKUP_PREFIX"*.db; do
-  name="$(basename "$backup")"
+# Import CSV du jalon 3 (ticket 042) : deux CSV fictifs (UTF-8 avec BOM, Windows-1252) et la
+# sauvegarde qui porte leurs groupes.
+node --experimental-transform-types --disable-warning=ExperimentalWarning \
+  scripts/e2e/csv-fictifs.mjs "$work" "$today"
+# Une sauvegarde par parcours (jalon 1, alerte, statistiques, volume de NF-08, import), puis les CSV.
+for file in "$work/$BACKUP_PREFIX"*.db "$work/$BACKUP_PREFIX"*.csv; do
+  name="$(basename "$file")"
   adb_ shell rm -f "$DOWNLOADS/$name"
-  adb_ push "$backup" "$DOWNLOADS/$name"
+  adb_ push "$file" "$DOWNLOADS/$name"
 done
 
 echo "== Parcours Maestro"
 skip=()
 if [ ! -f "$work/${BACKUP_PREFIX}statistiques.db" ]; then
-  echo "::warning::Parcours statistiques non joué : jour de l'appareil $today hors du jeu du 023." >&2
+  echo "::warning::Parcours statistiques, export-csv et rapport-pdf non joués : jour de l'appareil $today hors du jeu du 023." >&2
   skip=(--exclude-tags statistiques)
 fi
 "$maestro" --device "$serial" test "${skip[@]}" .maestro

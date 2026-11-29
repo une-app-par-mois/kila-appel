@@ -2,10 +2,11 @@
 // lancement de `scripts/e2e.sh` par `scripts/e2e/sauvegarde-fictive.mjs`, jamais versionnées
 // (SEC-13). Toutes passent par l'export (EX-19) : ce sont de vraies sauvegardes de l'appli. Une par
 // parcours : jalon 1 (`sauvegarde-restauration.yaml`), alerte (`alerte-traitee.yaml`), statistiques
-// du 023 (`statistiques.yaml`) et volume de NF-08 (`volume-nf08.yaml`). Données fictives seulement.
+// du 023 (`statistiques.yaml`) et volume de NF-08 (`volume-nf08.yaml`) ; à part, l'import CSV du
+// jalon 3 (`import-csv.yaml`, ticket 042). Données fictives seulement.
 
 import { join } from 'node:path';
-import { statsSeed, volumeSeed } from '@/__fixtures__/statsSeed';
+import { fillGroupCount, statsSeed, volumeSeed } from '@/__fixtures__/statsSeed';
 import { exportBackup } from '@/data/backup';
 import type { Db } from '@/data/db';
 import { groupsRepo } from '@/data/groupsRepo';
@@ -151,6 +152,23 @@ export const writeE2eBackup = (path: string, today: string) =>
 export const writeAlertsBackup = (path: string, today: string) =>
   writeBackup(path, today, fillSmall(ALERTS_BACKUP, today));
 
+/**
+ * Import CSV (ticket 042) : groupes U11 et U13 de la saison du jour, aucun membre, aucune séance.
+ * Écrite par `scripts/e2e/csv-fictifs.mjs`, hors de `E2E_FILES` (campagne du jalon 3).
+ */
+export const IMPORT_BACKUP_FILE = 'kila-e2e-import.db';
+const IMPORT_BACKUP: SmallBackup = {
+  groups: [
+    { name: 'U11', members: [] },
+    { name: 'U13', members: [] },
+  ],
+  sessions: [],
+};
+
+/** Sauvegarde de l'import CSV (ticket 042), à n'importe quelle date. */
+export const writeImportBackup = (path: string, today: string) =>
+  writeBackup(path, today, fillSmall(IMPORT_BACKUP, today));
+
 /** Sauvegarde du jeu du 023 tel quel ; refusée hors de `STATS_DAYS`. */
 export const writeStatsBackup = async (path: string, today: string) => {
   checkStatsDay(today);
@@ -160,10 +178,12 @@ export const writeStatsBackup = async (path: string, today: string) => {
 /**
  * Sauvegarde de NF-08 : `volumeSeed` (500 membres, 3 saisons), sans aucune séance après `today`
  * (l'appli n'en enregistre jamais) : la mesure ne dépend pas de la date au-delà du volume réel.
+ * `group_count` rempli (ticket 043c) : la mesure passe par le nombre figé, pas par le cas NULL.
  */
 export const writeVolumeBackup = (path: string, today: string) =>
   writeBackup(path, today, async (db) => {
     await volumeSeed(db);
+    await fillGroupCount(db);
     const later = 'SELECT id FROM sessions WHERE date > ?';
     await db.execute(`DELETE FROM attendances WHERE session_id IN (${later})`, [today]);
     await db.execute(`DELETE FROM session_groups WHERE session_id IN (${later})`, [today]);

@@ -29,6 +29,15 @@ jest.mock('@/data/log', () => ({ log: jest.fn() }));
 
 const pct = (n: number) => `${n}${NBSP}%`;
 
+/** RM-03 (ticket 043c) : séances qui ont des groupes sans nombre figé (`group_count` NULL). */
+const unfrozen = async (db: ReturnType<typeof openNodeDb>) =>
+  (
+    await db.query<{ n: number }>(
+      `SELECT count(*) AS n FROM sessions s WHERE s.group_count IS NULL
+         AND EXISTS (SELECT 1 FROM session_groups sg WHERE sg.session_id = s.id)`,
+    )
+  )[0]?.n;
+
 describe('030 sauvegardes fictives de la campagne du jalon 2', () => {
   let dir: ReturnType<typeof tempDir>;
   beforeEach(() => {
@@ -95,7 +104,9 @@ describe('030 sauvegardes fictives de la campagne du jalon 2', () => {
         const poussins = overview.groups.find((g) => g.name === 'Poussins');
         const group = await statsRepo(db).group(poussins?.groupId ?? 0, period);
         const hugo = group?.members.find((m) => m.firstName === 'Hugo');
+        const nulls = await unfrozen(db);
         await db.close();
+        expect(nulls).toBe(0);
         expect(formatRate(attendanceRate(overview.counts))).toBe(pct(87));
         expect(rate('Poussins')).toBe(pct(88));
         expect(rate('Benjamins')).toBe(pct(78));
@@ -121,7 +132,7 @@ describe('030 sauvegardes fictives de la campagne du jalon 2', () => {
   // Saison active (2026-09-01) : 40 semaines prévues, arrêtées au jour de l'appareil. Le
   // 2026-11-27 : 13 séances par groupe (dernière le 2026-11-24), soit 130, plus les 800 des deux
   // saisons passées.
-  it('NF-08 volume : 500 membres, 30 groupes, aucune séance après le jour, accepté', async () => {
+  it('NF-08 volume : 500 membres, 30 groupes, aucune séance après le jour, group_count rempli', async () => {
     const path = dir.path('volume.db');
     await writeVolumeBackup(path, '2026-11-27');
     const result = await verify(path, '2026-11-27');
@@ -138,7 +149,9 @@ describe('030 sauvegardes fictives de la campagne du jalon 2', () => {
         + (SELECT count(*) FROM session_groups WHERE session_id NOT IN (SELECT id FROM sessions))
         AS n`,
     );
+    const nulls = await unfrozen(db);
     await db.close();
+    expect(nulls).toBe(0);
     expect(last?.date).toBe('2026-11-24');
     expect(orphans?.n).toBe(0);
   });

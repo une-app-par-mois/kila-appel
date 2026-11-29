@@ -47,6 +47,9 @@ export const creneaux = {
     name: 'Nom',
     optional: 'facultatif',
     namePlaceholder: 'Par exemple « Technique »',
+    /** SEC-06 (ticket 044c, décision du porteur du 2026-11-28) : lieu avec un caractère invisible. */
+    placeInvalidChar:
+      'Le lieu contient un caractère invisible : effacez le champ et retapez le lieu.',
     create: 'Enregistrer le créneau',
     delete: 'Supprimer le créneau',
   },

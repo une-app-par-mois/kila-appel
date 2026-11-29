@@ -55,7 +55,7 @@ label{display:block;font-size:14px;color:var(--texte2);margin:12px 0 4px}.facult
 .verrou{background:#1b2233;margin:-16px -20px 0 -44px;padding:60px 20px;min-height:500px}.verrou .heure{color:#fff;font-size:56px;text-align:center;margin-bottom:24px}
 .exemple{font-size:11px;border-collapse:collapse;width:100%;margin:8px 0}.exemple th,.exemple td{border:1px solid var(--quad);padding:3px}
 .bascule{display:flex;border:1.5px solid var(--quad);border-radius:12px;overflow:hidden;margin:8px 0}.bascule span{flex:1;text-align:center;padding:10px;background:#fff}.bascule .on{background:var(--encre);color:#fff;font-weight:600}
-.feuille{border:1px solid var(--quad);padding:12px;aspect-ratio:1/1.41;max-height:240px}.btn-s.choix{color:var(--texte);text-align:left}
+.feuille{border:1px solid var(--quad);padding:12px;aspect-ratio:1/1.41;max-height:240px}.grille-pdf{border-collapse:collapse;font-size:11px;margin:6px 0;width:100%}.grille-pdf th,.grille-pdf td{border:1px solid var(--quad);padding:2px 4px;text-align:center}.grille-pdf tbody th{text-align:left;font-weight:400}.btn-s.choix{color:var(--texte);text-align:left}
 .carre{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px}
 .compteur{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
 .brouillon{font-size:13px;color:var(--texte2);margin:4px 0 8px}
@@ -346,7 +346,8 @@ aside.relecture label{color:#333}aside.relecture textarea{width:100%;height:120p
 <h3 class="section">Saisons</h3><div class="carte "><p>Aucune saison. Créez-en une pour y ranger vos groupes et vos appels.</p><button class="btn-p" data-go="saison-edition">Nouvelle saison</button></div>
 <h3 class="section">Groupes</h3><div class="carte "><p>Aucun groupe dans cette saison.</p><button class="btn-p" data-go="groupe-nouveau">Créer un groupe</button></div>
 <h3 class="section">Groupe sans membre</h3><div class="carte "><p>Personne n'est encore inscrit à ce groupe.</p><button class="btn-p" data-go="inscription">Ajouter des membres</button></div>
-<h3 class="section">Membres</h3><div class="carte "><p>Aucun membre pour l'instant.</p><button class="btn-p" data-go="membre-nouveau">Nouveau membre</button></div>
+<h3 class="section">Membres</h3><div class="carte "><p>Aucun membre pour l'instant.</p><div class="duo"><button class="btn-s tiers" data-go="import">Importer (CSV)</button><button class="btn-p deuxtiers" data-go="membre-nouveau">Nouveau membre</button></div></div>
+<p class="note">Liste des membres vide : même rangée de deux boutons que la liste (décision du porteur du 2026-11-28, ticket 035).</p>
 <h3 class="section">Créneaux</h3><div class="carte "><p>Aucun créneau. Déclarez quand vos groupes se réunissent pour que l'appli propose l'appel au bon moment.</p><button class="btn-p" data-go="creneau">Nouveau créneau</button></div>
 <h3 class="section">Historique</h3><div class="carte "><p>Aucun appel enregistré. Votre premier appel apparaîtra ici.</p><button class="btn-p" data-go="appel">Faire l'appel</button></div>
 <h3 class="section">Recherche sans résultat</h3><div class="carte "><p>Aucun membre ne correspond à « xyz ».</p><p class="l-sous">Vérifiez l'orthographe, ou cherchez par le prénom.</p></div>
@@ -420,32 +421,64 @@ aside.relecture label{color:#333}aside.relecture textarea{width:100%;height:120p
 <div class="entete"><button class="retour" data-go="import">‹</button><h1>Aperçu</h1></div>
 <div class="carte compteur mono"><span>24 lignes</span><span>21 à importer</span><span class="rouge">1 invalide</span><span>2 doublons</span></div>
 <h3 class="section">Doublons</h3>
-<div class="carte "><div class="rang"><div><div class="l-titre">Léo Garcia</div><div class="l-sous mono">14/03/2017 · déjà dans l'appli</div></div><span class="filtre on">Ignorer</span></div><div class="rang"><div><div class="l-titre">Zoé Blanc</div><div class="l-sous mono">déjà dans l'appli</div></div><span class="filtre on">Ignorer</span></div></div>
+<div class="carte "><div class="rang"><div><div class="l-titre">Léo Garcia</div><div class="l-sous mono">14/03/2017 · déjà dans l'appli</div></div><span class="filtre on">Ignorer</span></div><div class="rang"><div><div class="l-titre">Zoé Blanc</div><div class="l-sous mono">déjà dans l'appli</div></div><span class="filtre on">Ignorer</span></div><p class="l-sous">Un doublon ignoré déjà dans l'appli sera inscrit au groupe du fichier, et désarchivé s'il était archivé. Sans groupe trouvé, il reste tel quel.</p></div>
+<h3 class="section">Doublon archivé</h3>
+<div class="carte "><div class="rang"><div><div class="l-titre">Inès Petit</div><div class="l-sous mono">09/11/2015 · déjà dans l'appli (archivé)</div></div><span class="filtre on">Ignorer</span></div></div>
 <h3 class="section">Ligne invalide</h3>
 <div class="carte "><div class="rang"><div><div class="l-titre">Ligne 17</div><div class="l-sous">Prénom manquant</div></div></div></div>
+<h3 class="section">Groupe introuvable</h3>
+<div class="carte "><div class="rang"><div><div class="l-titre">Ligne 12</div><div class="l-sous">« Poussin mercredi » : importé sans groupe</div></div></div></div>
 <button class="btn-p" data-go="import-resultat">Importer 21 membres</button>
-<p class="note">Rien n'est écrit avant ce bouton.</p></div></section>
+<h3 class="section">Aucun membre à importer, doublons inscrits</h3>
+<button class="btn-p" data-go="import-resultat">Inscrire 2 membres à leur groupe</button>
+<p class="note">Bouton actif si N &gt; 0 membres à importer, ou si M &gt; 0 doublons de l'appli restent sur « Ignorer » avec un groupe trouvé : « Importer N membres » si N &gt; 0, sinon « Inscrire M membres à leur groupe » ; désactivé seulement si N = 0 et M = 0 (décision du porteur du 2026-11-28, ticket 035).</p>
+<p class="note">Rien n'est écrit avant ce bouton. Doublon ignoré inscrit au groupe du fichier et désarchivé, sans réécrire nom, date ni contact ; sans groupe trouvé, rien ne change : décisions du porteur du 2026-11-28 (tickets 032, 034).</p></div></section>
 <section class="ecran" id="e-import-resultat" hidden><div class="colonne">
 <div class="entete"><button class="retour" data-go="membres">‹</button><h1>21 membres importés</h1></div>
-<div class="carte "><p>21 membres ajoutés, dont 18 inscrits à leur groupe. 2 doublons ignorés, 1 ligne invalide.</p></div>
-<button class="btn-p" data-go="membres">Voir les membres</button></div></section>
+<div class="carte "><p>21 membres ajoutés, dont 18 inscrits à leur groupe. 2 doublons ignorés, dont 2 inscrits au groupe du fichier et 1 désarchivé. 1 ligne invalide.</p></div>
+<button class="btn-p" data-go="membres">Voir les membres</button>
+<p class="note">Une phrase n'apparaît que si son compteur est non nul ; une partie dont le compte est nul disparaît. Titre « Aucun membre importé » quand aucun membre n'est ajouté (décision du porteur du 2026-11-28, ticket 035).</p></div></section>
 <section class="ecran" id="e-import-erreur" hidden><div class="colonne">
 <div class="entete"><button class="retour" data-go="import">‹</button><h1>Fichier non reconnu</h1></div>
 <div class="carte bandeau"><p>Ce fichier ne contient pas de colonnes « nom » et « prenom ». Rien n'a été importé.</p></div>
-<button class="btn-p" data-go="import">Choisir un autre fichier</button></div></section>
+<button class="btn-p" data-go="import">Choisir un autre fichier</button>
+<h3 class="section">Autres causes, même écran</h3>
+<div class="carte bandeau"><p>Ce fichier n'est pas un CSV. Dans Excel : Fichier › Enregistrer sous › CSV (séparateur : point-virgule). Rien n'a été importé.</p></div>
+<div class="carte bandeau"><p>Ce fichier dépasse 1 Mo ou 2 000 lignes. Découpez-le en plusieurs fichiers. Rien n'a été importé.</p></div>
+<div class="carte bandeau"><p>Ce fichier n'a pas pu être lu (guillemet non fermé ?). Rien n'a été importé.</p></div>
+<div class="carte bandeau"><p>Ce fichier est enregistré dans un ancien format Mac. Dans Excel : Enregistrer sous › CSV UTF-8. Rien n'a été importé.</p></div>
+<p class="note">Un texte par cause (décision du porteur du 2026-11-28, ticket 035). Ancien format Mac (MacRoman) repéré et refusé : décision du porteur du 2026-11-28 (ticket 031).</p></div></section>
 <section class="ecran" id="e-export-csv" hidden><div class="colonne">
 <div class="entete"><button class="retour" data-go="stats">‹</button><h1>Exporter les présences</h1></div>
 <label>Groupe</label><div class="champ">Tous les groupes ▾</div>
 <div class="deux"><div><label>Du</label><div class="champ mono">01/09/2026</div></div><div><label>Au</label><div class="champ mono">26/11/2026</div></div></div>
 <div class="carte bandeau"><p>Le fichier contient les noms des membres et leurs présences, <b>en clair</b>. Partagez-le seulement avec qui doit le recevoir.</p></div>
-<button class="btn-p" data-go="export-csv">Exporter (2 418 lignes)</button></div></section>
+<button class="btn-p" data-go="export-csv">Exporter (2 418 lignes)</button>
+<h3 class="section">Pendant l'export</h3>
+<button class="btn-p" disabled style="opacity:.45">Export en cours…</button>
+<h3 class="section">Échec</h3>
+<p class="rouge">Le fichier n'a pas pu être exporté. Réessayez.</p>
+<h3 class="section">Plafond (50 000 lignes)</h3>
+<div class="carte bandeau"><p>Le fichier contient les noms des membres et leurs présences, <b>en clair</b>. Partagez-le seulement avec qui doit le recevoir.</p></div>
+<p class="rouge">Trop de lignes : réduisez la période ou choisissez un groupe</p>
+<button class="btn-p" disabled style="opacity:.45">Exporter (63 240 lignes)</button>
+<h3 class="section">Groupe archivé, date erronée</h3>
+<label>Groupe</label><div class="champ">Minimes 2025 · Archivé ▾</div>
+<label>Au</label><div class="champ mono">31/08/2026</div><p class="rouge">La fin doit tomber le jour du début ou après.</p>
+<p class="note">Fichier partagé : <span class="mono">kila-presences-2026-09-01-au-2026-11-26.csv</span> (début et fin de la période, ticket 037).</p>
+<p class="note">Bandeau SEC-09 jamais réduit, présent dans tous les états. Plafond de 50 000 lignes : export refusé, bouton désactivé, compteur affiché ; textes des états : décisions du porteur du 2026-11-28 (ticket 037).</p></div></section>
 <section class="ecran" id="e-rapport" hidden><div class="colonne">
 <div class="entete"><button class="retour" data-go="stats">‹</button><h1>Rapport PDF</h1></div>
 <label>Période</label><div class="champ">Saison 2026-2027 ▾</div>
 <label>Groupes</label><div class="champ">Tous les groupes ▾</div>
-<div class="carte "><div class="feuille"><div class="l-titre">Ki&La · Rapport de présence</div><div class="l-sous mono">01/09/2026 – 26/11/2026</div><div class="barre"><i class="s-present" style="width:80%"></i><i class="s-late" style="width:7%"></i><i class="s-excused" style="width:5%"></i><i class="s-absent" style="width:8%"></i></div><div class="l-sous">Synthèse, puis une page par groupe…</div></div></div>
+<div class="carte "><div class="feuille"><div class="l-titre">Ki&La · Rapport de présence</div><div class="l-sous mono">01/09/2026 – 26/11/2026</div><div class="barre"><i class="s-present" style="width:80%"></i><i class="s-late" style="width:7%"></i><i class="s-excused" style="width:5%"></i><i class="s-absent" style="width:8%"></i></div><div class="l-sous">Synthèse, puis une page par groupe et sa grille…</div><div class="l-sous">Benjamins · Archivé</div><div class="l-sous">P : présent · R : retard · E : excusé · A : absent. « — » : aucune séance comptée.</div></div></div>
+<div class="carte "><div class="l-titre">Benjamins · séances du 02/09/2026 au 16/09/2026</div><table class="grille-pdf"><thead><tr><th></th><th class="mono">02/09</th><th class="mono">04/09</th><th class="mono">09/09</th><th class="mono">11/09</th><th class="mono">16/09</th></tr></thead><tbody><tr><th>Bernard Adam</th><td style="background:#c7cee4;color:#1B2233">P</td><td style="background:#c7cee4;color:#1B2233">P</td><td style="background:#f6e3ca;color:#1B2233">R</td><td style="background:#c7cee4;color:#1B2233">P</td><td style="background:#f1cece;color:#1B2233">A</td></tr><tr><th>Petit Alice</th><td style="background:#c7cee4;color:#1B2233">P</td><td style="background:#d8dade;color:#1B2233">E</td><td style="background:#c7cee4;color:#1B2233">P</td><td style="background:#c7cee4;color:#1B2233">P</td><td style="background:#c7cee4;color:#1B2233">P</td></tr><tr><th>Robert Arthur</th><td></td><td></td><td style="background:#c7cee4;color:#1B2233">P</td><td style="background:#f1cece;color:#1B2233">A</td><td style="background:#c7cee4;color:#1B2233">P</td></tr></tbody></table><div class="l-sous">P : présent · R : retard · E : excusé · A : absent. Case vide : hors inscription ou sans statut.</div></div>
+<div class="carte bandeau"><p>Le fichier contient les noms des membres et leurs présences, <b>en clair</b>. Partagez-le seulement avec qui doit le recevoir.</p></div>
 <button class="btn-p" data-go="rapport">Créer et partager le PDF</button>
-<p class="note">Format A4. Contenu exact : question ouverte du PRD (→ ticket F-09).</p></div></section>
+<p class="note">Format A4 : synthèse et taux par membre en portrait, puis la grille séance par séance de chaque groupe en paysage, par blocs d'environ 25 séances (décision du porteur du 2026-11-28, tickets 039 et 039b).</p>
+<p class="note">Grille séance par séance (aperçu d'un bloc en paysage) : case en teinte claire du fond du statut, lettre en texte foncé, jamais la couleur seule (décision du porteur du 2026-11-28, ticket 039b) ; la teinte exacte est calculée au 039b.</p>
+<p class="note">Sous chaque tableau des membres, la légende des lettres P, R, E, A ; « Archivé » en texte secondaire après un groupe ou un membre archivé ; « Aucun membre sur la période. » pour un groupe sans membre ; « Aucune présence comptée sur la période. » quand les séances n'ont aucune présence comptée (décisions du porteur du 2026-11-28, ticket 039).</p>
+<p class="note">À l'écran, l'aperçu est une seule carte avec les vraies données : titre, période choisie, barre de la synthèse et « Synthèse, puis une page par groupe et sa grille… ». La ligne « Benjamins · Archivé », la légende et la carte de grille illustrent le contenu du PDF et ne sont pas affichées à l'écran. « Dates… » fait apparaître les champs Du et Au (JJ/MM/AAAA) sous la période, avec les erreurs dessous, comme l'export CSV (décisions du porteur du 2026-11-28, ticket 041).</p></div></section>
 <section class="ecran" id="e-creneau-ponctuel" hidden><div class="colonne">
 <div class="entete"><button class="retour" data-go="creneaux">‹</button><h1>Nouveau créneau</h1></div>
 <div class="bascule"><span>Chaque semaine</span><span class="on">À des dates précises</span></div>
@@ -490,7 +523,8 @@ aside.relecture label{color:#333}aside.relecture textarea{width:100%;height:120p
 <h3 class="section">Alertes d'assiduité</h3><div class="carte "><p>Aucune alerte : personne n'a manqué 3 séances de suite.</p></div>
 <h3 class="section">Statistiques</h3><div class="carte "><p>Pas encore de statistiques : elles apparaissent après le premier appel enregistré.</p><button class="btn-p" data-go="appel">Faire l'appel</button></div>
 <h3 class="section">Frise</h3><div class="carte "><p>Aucun créneau déclaré : la frise se remplira dès votre premier créneau.</p><button class="btn-p" data-go="creneau">Nouveau créneau</button></div>
-<h3 class="section">Export sur une période sans séance</h3><div class="carte "><p>Aucune présence sur cette période : rien à exporter.</p></div></div></section>
+<h3 class="section">Export sur une période sans séance</h3><div class="carte "><p>Aucune présence sur cette période : rien à exporter.</p></div>
+<h3 class="section">Rapport sur une période sans séance</h3><div class="carte "><p>Aucune séance enregistrée sur cette période : rien à mettre dans le rapport.</p></div></div></section>
 <div class="onglets" id="onglets">
 <div class="onglet" data-tab="accueil" data-go="accueil"><span class="i">⌂</span>Accueil</div>
 <div class="onglet" data-tab="stats" data-go="stats"><span class="i">▥</span>Stats</div>

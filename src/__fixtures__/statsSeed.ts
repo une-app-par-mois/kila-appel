@@ -1,6 +1,7 @@
 // Jeux fictifs des statistiques (ticket 023, SEC-13 : aucune donnée réelle). `statsSeed` : taux
 // recalculés à la main (tableau dans la PR), réutilisé par la campagne Maestro (030).
 // `volumeSeed` : NF-08, 500 membres et 3 saisons.
+import { freezeGroupCount } from '@/__fixtures__/seed';
 import type { Db } from '@/data/db';
 
 /** Jour de référence du jeu : vendredi 27/11/2026. */
@@ -166,6 +167,7 @@ export const statsSeed = async (db: Db): Promise<StatsSeeded> => {
     for (const [i, date] of dates.entries()) {
       const id = await session(db, seasonId, date, time(date), 'recorded');
       await link(db, id, groupId);
+      await freezeGroupCount(db, id);
       for (const [key, codes] of table) {
         const code = codes[i];
         if (code && code !== '-') await attend(db, id, members[key], code as Code);
@@ -182,8 +184,10 @@ export const statsSeed = async (db: Db): Promise<StatsSeeded> => {
     BENJAMINS,
   );
   await link(db, benjaminsSessions[1] ?? 0, veterans);
+  // RM-03 (tickets 043b, 043c) : nombre de groupes figé de la séance commune, 2.
+  await freezeGroupCount(db, benjaminsSessions[1] ?? 0);
 
-  // Séance dont le groupe a été supprimé (EX-02) : synthèse seulement.
+  // Séance dont le groupe a été supprimé (EX-02) : synthèse seulement ; sans groupe, NULL.
   const orphan = await session(db, seasonId, '2026-11-06', '10:00', 'recorded');
   await attend(db, orphan, members.zoe, 'P');
   // Jamais comptées : séance annulée et séance préparée, même avec des présences.
@@ -193,11 +197,13 @@ export const statsSeed = async (db: Db): Promise<StatsSeeded> => {
   ] as const) {
     const id = await session(db, seasonId, date, '17:30', state);
     await link(db, id, poussins);
+    await freezeGroupCount(db, id);
     await attend(db, id, members.hugo, 'A');
   }
   // Ancienne saison : Anciens, mercredi 04/03/2026.
   const old = await session(db, oldSeasonId, '2026-03-04', '18:00', 'recorded');
   await link(db, old, anciens);
+  await freezeGroupCount(db, old);
   await attend(db, old, members.zoe, 'P');
   await attend(db, old, members.paul, 'A');
 
@@ -266,3 +272,14 @@ export const volumeSeed = async (
   );
   return { seasonIds, groupId: g?.id ?? 0, memberId: 1 };
 };
+
+/**
+ * NF-08 (ticket 043b) : remplit `group_count` comme l'enregistrement d'un appel (nombre de groupes
+ * de la séance), pour mesurer la règle RM-03 sur une base à jour. Hors de `volumeSeed`, qui sert
+ * aussi sur une base de version 1 (test de migration).
+ */
+export const fillGroupCount = (db: Db) =>
+  db.execute(
+    `UPDATE sessions SET group_count =
+       (SELECT NULLIF(count(*), 0) FROM session_groups sg WHERE sg.session_id = sessions.id)`,
+  );

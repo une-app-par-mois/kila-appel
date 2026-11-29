@@ -8,14 +8,16 @@
 import type { Db, SqlValue } from '@/data/db';
 import { isValidSetting } from '@/data/settingsRepo';
 import { isIsoDate } from '@/domain/formats';
+import { isSessionState } from '@/domain/reminders';
 import {
   isAttendanceStatus,
+  isHiddenText,
   isId,
   isTime,
   validateComment,
   validateContact,
+  validateGroupName,
   validateMember,
-  validateName,
   validateSeason,
 } from '@/domain/validation';
 
@@ -47,11 +49,12 @@ const stamp = (value: Cell) => {
 };
 /** Valeur que l'appli écrirait : la sortie du validateur, égale à la valeur stockée. */
 const same = (written: string | null, stored: Cell) => ensure(written === stored);
-/** Nom écrit par l'appli : nettoyé, non vide (validateName). */
-const name = (value: Cell) => same(validateName(text(value)), value);
-/** Lieu ou nom de créneau (EX-07) : texte nettoyé non vide, ou NULL. */
+/**
+ * Lieu ou nom de créneau (EX-07) : texte nettoyé non vide, sans invisible et avec un caractère
+ * visible (SEC-06, tickets 044d, 044h : `isHiddenText`, règle commune), ou NULL.
+ */
 const optionalLabel = (value: Cell) =>
-  ensure(value === null || (text(value).trim() === value && value !== ''));
+  ensure(value === null || (text(value).trim() === value && !isHiddenText(value)));
 /** Commentaire (EX-13) : nettoyé et borné ; vide ou fait d'espaces, l'appli écrit NULL. */
 const comment = (value: Cell) => same(validateComment(optionalText(value)), value);
 const status = (value: Cell) => ensure(isAttendanceStatus(text(value)));
@@ -68,7 +71,13 @@ const ids = (row: Row) => {
 };
 const none = () => undefined;
 
-type Rule = { table: string; columns: string; check: (row: Row, today: string) => void };
+type Schema = 'main' | typeof BACKUP_ALIAS;
+/** `columns` : liste fixe, ou fonction du schéma lu quand une sous-requête lit une autre table. */
+type Rule = {
+  table: string;
+  columns: string | ((schema: Schema) => string);
+  check: (row: Row, today: string) => void;
+};
 
 /** Une règle par table : les colonnes lues (identifiants compris) et ce que chaque ligne respecte. */
 const RULES: Rule[] = [
@@ -113,10 +122,11 @@ const RULES: Rule[] = [
     },
   },
   {
+    // SEC-06, SEC-10 (ticket 044) : même règle qu'à la saisie, sauvegarde refusée en entier.
     table: 'groups',
     columns: 'id, season_id, name, archived_at',
     check: (r) => {
-      name(r.name);
+      same(validateGroupName(text(r.name)), r.name);
       optionalDate(r.archived_at);
     },
   },
@@ -142,12 +152,29 @@ const RULES: Rule[] = [
   { table: 'slot_dates', columns: 'slot_id, date', check: (r) => date(r.date) },
   { table: 'slot_groups', columns: 'slot_id, group_id', check: none },
   {
+    // RM-03, SEC-10 (tickets 043, 043d) : nombre de groupes figé, entier sûr de 1 ou plus, jamais
+    // inférieur aux groupes de la séance (un groupe supprimé le laisse supérieur). NULL (inconnu) :
+    // refusé sur une séance enregistrée qui a des groupes, la seule dont l'appli fige le nombre
+    // (`sessionsRepo.record`) ; admis sur les autres états (décision du porteur du 2026-11-28).
+    // État connu seulement, en plus du CHECK du schéma (revue du 043d).
     table: 'sessions',
-    columns: 'id, season_id, slot_id, date, start_time, comment',
+    columns: (schema) =>
+      // Au-delà des entiers sûrs, lu 0 (refusé) : le pilote SQLite ne le lirait pas en nombre exact.
+      `id, season_id, slot_id, date, start_time, state, comment,
+       CASE WHEN group_count > ${Number.MAX_SAFE_INTEGER} THEN 0 ELSE group_count END AS group_count,
+       (SELECT count(*) FROM ${schema}.session_groups sg WHERE sg.session_id = sessions.id) AS group_rows`,
     check: (r) => {
       date(r.date);
       time(r.start_time);
       comment(r.comment);
+      ensure(isSessionState(text(r.state)));
+      const n = r.group_count;
+      const groupRows = Number(r.group_rows);
+      ensure(
+        n === null
+          ? r.state !== 'recorded' || groupRows === 0
+          : typeof n === 'number' && isId(n) && Number.isSafeInteger(n) && n >= groupRows,
+      );
     },
   },
   { table: 'session_groups', columns: 'session_id, group_id', check: none },
@@ -198,10 +225,11 @@ const RULES: Rule[] = [
 export const checkRows = async (
   db: Db,
   today: string,
-  schema: 'main' | typeof BACKUP_ALIAS = 'main',
+  schema: Schema = 'main',
 ): Promise<'INVALID_DATA' | null> => {
   for (const rule of RULES) {
-    const rows = await db.query<Row>(`SELECT ${rule.columns} FROM ${schema}.${rule.table}`);
+    const columns = typeof rule.columns === 'string' ? rule.columns : rule.columns(schema);
+    const rows = await db.query<Row>(`SELECT ${columns} FROM ${schema}.${rule.table}`);
     try {
       for (const row of rows) {
         ids(row);

@@ -8,6 +8,7 @@ import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import type { SeasonDeletionImpact } from '@/data/seasonsRepo';
 import { parseDisplayDate, toDisplayDate } from '@/domain/formats';
+import { isHiddenText } from '@/domain/validation';
 import { useSeasons } from '@/hooks/useSeasons';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
@@ -25,6 +26,9 @@ const toErrors = (error: unknown): Errors => {
   switch (code) {
     case 'NAME_REQUIRED':
       return { name: E.NAME_REQUIRED };
+    // SEC-06 (ticket 044c) : nom avec un caractère invisible.
+    case 'NAME_INVALID_CHAR':
+      return { name: E.NAME_INVALID_CHAR };
     case 'DATE_INVALID':
       return { form: E.DATE_INVALID };
     case 'END_BEFORE_START':
@@ -82,8 +86,17 @@ export default function SeasonForm() {
     if (saving.current) return;
     const startDate = parseDisplayDate(start);
     const endDate = parseDisplayDate(end);
-    if (startDate === null || endDate === null) {
+    // Nom contrôlé ici aussi, pour montrer ses erreurs avec celles des dates : même règle que le
+    // domaine, `isHiddenText` sur le texte nettoyé (SEC-06, tickets 044c, 044h).
+    const nameError =
+      name.trim() === ''
+        ? E.NAME_REQUIRED
+        : isHiddenText(name.trim())
+          ? E.NAME_INVALID_CHAR
+          : undefined;
+    if (startDate === null || endDate === null || nameError !== undefined) {
       setErrors({
+        name: nameError,
         start: startDate === null ? E.DATE_INVALID : undefined,
         end: endDate === null ? E.DATE_INVALID : undefined,
       });

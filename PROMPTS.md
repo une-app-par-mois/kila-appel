@@ -368,6 +368,240 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Un contrôle de test se vérifie en le faisant échouer une fois : sinon il peut ne rien vérifier.
 - Un jeu de test daté doit dire ce qu'il fait hors de ses dates, sans bloquer le reste.
 
+### Clôture du jalon 2 — 2026-11-28
+
+**Prompt clé** : PR du jalon 2 vers `main`, correction des alertes de la CI, campagne Maestro sur l'APK de la CI, fusion, puis séance de clôture (questions de `docs/QUESTIONS.md`, bilan des décisions).
+
+**Ce que l'IA a fait** :
+- **CI de la PR #88** : Semgrep (`detect-non-literal-regexp`) et CodeQL (espace de noms Android lu avec ses points comme jokers) signalaient `scripts/audit-apk.js` et des tests. Correctif par la branche `ticket/j2-correctif-analyse-statique` (PR #89, sans numéro de ticket, fusion validée par le porteur) : plus aucune RegExp construite dans le dépôt, espace de noms comparé tel quel ; aucune règle désactivée. Ensuite, CI toute verte sur le dernier commit (Semgrep, CodeQL, Android APK et audit, iOS simulateur, dépendances, gitleaks, tests).
+- **Campagne Maestro** sur l'APK de la CI (run 46110229001) : 7 parcours sur 7 en 15 min 17 s sur l'émulateur.
+- **Fusion** de la PR #88 en squash (`main` à `40d70bb`) ; tickets 020 à 030 passés à « fait ».
+- **Séance de clôture** : les 6 questions de la file posées ; lignes de confirmation ajoutées en bas de `docs/DECISIONS.md`, sans toucher aux lignes d'origine.
+
+**Ce qui a été corrigé par les revues** : la revue du correctif a trouvé un **défaut ancien** de l'audit SEC-02 : `allowBackup="false"` présent n'importe où dans la sortie de `aapt2` suffisait. L'attribut n'est plus lu que sur l'élément `application`, et doit valoir `false`.
+
+**Ce que j'ai corrigé ou refusé** : rien à corriger. Le porteur confirme les 6 options appliquées (023 : « Ce mois » sans saison active ; 021 : retour à l'accueil pour un membre sans alerte ; 027 : un appel libre ne retire pas la relance ; 028c : relance illisible, appli ouverte, rien ne s'ouvre ; 028b : lecture en échec, rien n'est annulé ; 028b : relance désactivée ou permission retirée, les relances affichées dont l'appel manque restent). Il décide de fusionner **sans le prétest sur l'A55** : le prétest reste à faire, et chaque défaut devient un ticket du jalon 3.
+
+**Bilan des décisions du jalon 2** : 204 décisions automatiques ; 11 changées après contradiction ; 0 contestée maintenue ; 0 annulée (2 depuis le début du projet, celles du 015b) ; 0 en attente.
+
+**Leçons** :
+- Durcir un contrôle de sécurité, c'est aussi relire ce qu'il vérifiait déjà : l'alerte sur une regex a fait trouver un contrôle d'`allowBackup` trop lâche, plus ancien que le jalon 2.
+- La file du porteur a tenu : 6 questions n'ont bloqué aucune fusion, et aucune réponse n'a demandé de correction.
+
+### Lot J3-1 (031, 032, 033) — 2026-11-28
+
+**Prompt clé** : séance de lancement du premier lot du jalon 3 (pré-analyse, QCM, plans des trois tickets en zone sensible), puis trois agents de code en parallèle, revues et intégration.
+
+**Réponses du porteur au QCM du lot** :
+- contrat commun 031 ↔ 032 (`parseCsv` → lignes numérotées comme dans le tableur, liste fermée des refus, `MAX_CSV_BYTES`) ;
+- caractères refusés dans nom et prénom élargis (U+0080 à U+009F, U+2028, U+2029, sens d'affichage), à l'import comme à la saisie ; même règle à la restauration (sauvegarde refusée en entier) ;
+- 033 : `eraseAll.test.tsx` ajouté ; découpage de `expoFiles.ts` autorisé d'avance (un seul fichier de plus dans la liste fermée).
+
+**Réponses du porteur en revue** : MacRoman repéré et refusé ; caractères invisibles supplémentaires refusés (U+061C, U+200B, U+200E, U+200F, U+FEFF, demi-caractères isolés ; U+200D accepté) ; doublon de l'appli laissé sur « Ignorer » inscrit au groupe du CSV et désarchivé (au 034) ; 032 et 033 gardés entiers à 12 fichiers ; fusion des trois tickets validée.
+
+**Ce que l'IA a fait** :
+- **Développement** : 031 (`csvDecode.ts`, `csvParse.ts`, fichiers piégés en octets) ; 032 (`importFields.ts`, `memberImport.ts`, `validateMember` à 100 points de code sans caractère invisible) ; 033 (`expoImportPicker`, `readFileBytes`, `expoExports.ts`, `fileLock.run`, `cache/exports/` vidé au démarrage et après Tout effacer).
+- **Intégration** : revues de code, contradicteur et revues de sécurité des trois tickets ; corrections renvoyées aux agents ; fusions une par une (PR #93, #94, #95) ; 50 décisions ajoutées à `docs/DECISIONS.md` ; SEC-01, SEC-06 et SEC-10 complétés ; maquette de l'aperçu et du refus « ancien format Mac » mise à jour ; reports vers 032b, 034, 035, 037 et 040.
+
+**Ce qui a été corrigé par les revues** :
+- **numéros de ligne** (031) : un champ sur plusieurs lignes faisait avancer le numéro, et `MALFORMED` donnait la ligne de l'éditeur de texte ; tout est compté en lignes du tableur (« Ligne 17 » de l'aperçu), directive `sep=` non comptée ;
+- **doublons quadratiques** (032) : chaque ligne était comparée à chaque membre (2 000 × 10 000 comparaisons figeaient l'aperçu) ; clé de nom rangée dans une `Map`, test de volume sous 2 s ;
+- **erreur d'effacement qui pouvait laisser fuir un nom de fichier** (033, revue de sécurité) : l'échec d'effacement de la copie du sélecteur remontait l'erreur native, qui peut citer le chemin ; code seul (`IMPORT_COPY_CLEAR_FAILED`, `RESTORE_COPY_CLEAR_FAILED`), copie reprise au démarrage ; erreurs de lecture, d'écriture et de partage remplacées par des messages sans chemin ;
+- **BOM écrits en caractère invisible** : l'outil d'écriture des agents a écrit un U+FEFF littéral (fiche du 031) au lieu de son nom ; retiré à l'intégration, à surveiller dans le code et les tests (préférer `\uFEFF` ou des octets).
+
+**Leçons** :
+- Un contrat entre deux tickets parallèles se fixe au lancement, avec un exemple chiffré (« Ligne 17 ») : les deux revues l'ont vérifié sans se parler.
+- Une boucle sur des données importées se mesure au volume maximal permis (2 000 lignes, base pleine), pas au fichier d'exemple.
+
+### Lot J3-2 (034, 036, 038) — 2026-11-28
+
+**Prompt clé** : séance de lancement du deuxième lot du jalon 3 (pré-analyse, QCM, plans des trois tickets en zone sensible), trois agents de code en parallèle, revues de code et de sécurité, contradicteur, puis intégration.
+
+**Réponses du porteur au QCM du lot** :
+- 034 : doublon archivé désarchivé seulement s'il est inscrit pendant l'import (texte de la maquette précisé) ;
+- 036 : présences d'un groupe supprimé en « Sans groupe » dans l'export « Tous les groupes », jamais dans un export filtré ; EX-31 inchangée, l'encadrant filtre l'enfant dans le tableur (CONFORMITE §2.2) ;
+- 038 : contrôle statique d'expo-print (noms refusés, argument écrit en entier) ; SEC-08 complétée à l'intégration.
+
+**Réponses du porteur à la relecture** : doublon archivé désarchivé dès que le groupe du fichier est trouvé, inscrit ou non ; SEC-07 élargie à toute cellule (Q1) ; Q2 du 036 (séance à deux groupes dont l'un est supprimé) gardée comme limite connue, ticket 043 avec migration ; fusion des trois tickets validée.
+
+**Ce que l'IA a fait** :
+- **Développement** : 034 (`memberImportRepo.ts` : une transaction, aperçu recalculé dans la transaction, `IMPORT_STALE` ; `useMemberImport.ts`, `importSession.ts`) ; 036 (`csvWrite.ts`, `attendanceCsv.ts`, `attendanceExportRepo.ts`, NF-08 sur 120 000 lignes) ; 038 (expo-print 58.0.9, `withoutWebViewMetrics.js`, `auditWebViewMetadata`, `staticChecksPrint.test.ts`, APK local audité).
+- **Intégration** : PR #98, #99, #100 fusionnées dans le groupe ; 47 lignes ajoutées à `docs/DECISIONS.md` ; SEC-01, SEC-02, SEC-07, SEC-08, SEC-10, SEC-12 et CONFORMITE complétés ; reports vers 035, 037, 040 ; ticket 043 créé.
+
+**Ce qui a été corrigé par les revues** :
+- **contournement du contrôle statique** (038, revue de sécurité) : un nom de module écrit entre parenthèses, `require(('expo-print/build/ExponentPrint')).default.print({ uri })`, échappait au contrôle ; tout nom de module non littéral est maintenant refusé partout, tests compris (« ABS-01 module non littéral »), avec `.print(…)` et un filet texte sur `'expo-print'` ;
+- **registre des licences non régénéré** (038, contradicteur) : expo-print était déjà lié comme module natif, et `licences.js --check` aurait échoué à la PR du jalon ; régénéré dans le ticket, comme le demande CONFORMITE §7 ;
+- **aperçu gardé après un abandon pendant la lecture** (034, revue de sécurité) : un abandon ou un écran démonté pendant la lecture laissait la session se remplir ensuite ; génération de session changée à chaque `clear`, vérifiée avant de remplir la session ;
+- ordre de l'extension dans `app.json` inversé (le premier plugin déclaré a le dernier mot) ; « Sans créneau » suivi de l'heure ; lignes réduites aux colonnes reconnues avant de les garder en mémoire.
+
+**Leçons** :
+- Un contrôle statique se teste aussi contre les formes détournées d'un même appel (parenthèses, `as`, gabarit), pas seulement contre l'appel direct.
+- Une dépendance native liée dans un ticket entre au registre des licences dans le même ticket, même si le code qui l'appelle vient plus tard.
+- Une règle de données qui dépend d'une ligne supprimée en cascade ne se corrige pas dans une requête : il faut une trace dans le schéma (Q2, ticket 043).
+
+### Lot J3-3 (035, 037, 039) — 2026-11-28
+
+**Prompt clé** : séance de lancement du troisième lot du jalon 3 (pré-analyse, QCM, écarts de maquette, plans de 037 et 039 en zone sensible), trois agents de code en parallèle, revues de code et de sécurité, contradicteur, puis intégration.
+
+**Réponses du porteur au QCM du lot** :
+- 035 : bouton « Inscrire M membres à leur groupe » quand N = 0 et M > 0 ; phrase du résultat à six compteurs (une partie à 0 disparaît) ; même rangée de deux boutons dans la liste vide ; colonnes reconnues non affichées (idée dans `docs/IDEES.md`) ; textes absents de la maquette validés ;
+- 037 : plafond de 50 000 lignes ; textes des états (en cours, échec, groupe archivé, date) ;
+- 039 : police du système pour le PDF (exception dans `design/CHARTE.md` §4).
+
+**Réponses du porteur à la relecture** : 039 : légende P/R/E/A sous chaque tableau, « Aucun membre sur la période. », mention « Archivé », « Aucune présence comptée sur la période. » ; fusion de 037 et 039 validée.
+
+**Ce que l'IA a fait** :
+- **Développement** : 035 (`src/app/import/` : choix et refus, aperçu, résultat ; `FilterChip` en case à cocher) ; 037 (`useAttendanceExport.ts`, `src/app/stats/export.tsx`, plafond `MAX_EXPORT_ROWS`) ; 039 (`safeHtml.ts`, `reportHtml.ts`, `reportRepo.ts`, `rapport.ts`).
+- **Intégration** : PR #103, #104, #105 fusionnées dans le groupe ; 48 lignes ajoutées à `docs/DECISIONS.md` ; SEC-08, SEC-09, SEC-10, SEC-12 complétés ; reports vers 039b, 040, 041, 043 ; ticket 044 créé (caractères invisibles dans les noms de groupe) ; maquette complétée (doublon archivé, nom du fichier CSV, légende du rapport).
+
+**Ce qui a été corrigé par les revues** :
+- **aperçu périmé exporté** (037, revues de code et de sécurité) : un appui juste après un changement de groupe ou de date pouvait exporter l'ancienne période ; chaque aperçu retient le choix pour lequel il a été lu, et le bouton reste désactivé tant qu'il ne correspond pas aux champs affichés ; le plafond est revérifié sous le verrou ;
+- **repli silencieux sur « Tous les groupes »** (037, contradicteur) : un groupe sans séance sur la nouvelle période était remplacé par « Tous les groupes », ce qui élargissait l'export sans le dire ; le groupe reste choisi et l'état vide s'affiche, le repli ne vaut que pour un groupe supprimé ;
+- **CSS échappée** (039, revue) : le gabarit échappait les apostrophes de la CSP et le `>` des sélecteurs ; la CSP et `reportCss` passent dans un en-tête de confiance (texte fixe, couleurs vérifiées, refusée si elle contient « < »), et un contrôle statique refuse l'appel direct `html(` ;
+- **retours Android incohérents** (035, revue) : la touche Android menait aux membres depuis « Fichier non reconnu » et à l'écran de choix depuis le résultat, à l'inverse de la maquette ; retours alignés sur la maquette (`usePreventRemove`, `dismissTo` puis `push`).
+
+**Leçons** :
+- Un aperçu affiché à côté d'un bouton d'export doit dire pour quel choix il a été calculé ; sinon l'appui exporte ce qui était à l'écran une seconde plus tôt.
+- Un repli « par défaut » qui élargit une sortie de données n'est jamais silencieux.
+- Un gabarit qui échappe tout ne convient pas au CSS : le texte de confiance se sépare des données, puis un contrôle statique garde la frontière.
+- Le retour Android se teste sur chaque écran (bouton, geste, touche), pas seulement le bouton « ‹ ».
+
+### Lot J3-4 (039b, 032b, 044) — 2026-11-28
+
+**Prompt clé** : séance de lancement du quatrième lot du jalon 3 (pré-analyse, QCM, plans de 039b et 044 en zone sensible), trois agents de code en parallèle, revues de code et de sécurité, contradicteur, puis intégration.
+
+**Réponses du porteur** : 039b : teinte claire calculée, lettre foncée ; 044 : sauvegarde hors règle refusée en entier, aucune migration, export bloqué par un groupe ancien accepté (appli non publiée), saison, créneau et contact au 044b ; liste SEC-06 élargie pour tous les noms au 044b (U+200D et U+FE0F acceptés) ; relecture et fusion de 044 et 039b validées.
+
+**Ce que l'IA a fait** :
+- **Développement** : 039b (`reportGrid.ts`, `reportGridRepo.ts`, styles dans `reportCss`) ; 032b (`memberNameError`, contrôle champ par champ dans les deux formulaires du membre) ; 044 (`validateGroupName`, dépôt et restauration).
+- **Intégration** : PR #108, #109, #110 fusionnées dans le groupe ; 19 lignes ajoutées à `docs/DECISIONS.md` ; SEC-06, SEC-08, SEC-10 complétés ; reports vers 040 et 044b (découpage en 044b et 044c proposé).
+
+**Ce qui a été corrigé par le contradicteur** (4 décisions changées) :
+- texte de `NAME_INVALID_CHAR` : « effacez le champ et retapez le nom », l'encadrant ne voit pas le caractère à retirer ;
+- `maxLength` retiré (au lancement) : il coupait un texte collé sans rien dire et le message n'apparaissait jamais ;
+- colonne « Nom Prénom » unique de 40 mm, comme la maquette (039b) ;
+- légende de la grille reprise de la maquette, construite à partir des lettres et des statuts (039b).
+
+**Leçons** :
+- Une limite de saisie qui coupe en silence empêche le message d'erreur d'apparaître : le contrôle se fait sur la valeur, pas sur le clavier.
+- Un message d'erreur dit quoi faire avec ce que l'utilisateur voit, pas avec ce qu'il ne voit pas.
+
+### Lot J3-5 (044b, 043, 040a, 043b, 040b) — 2026-11-28
+
+**Prompt clé** : séance de lancement du cinquième lot du jalon 3 (découpages du 040, du 043 et du 044b, plans des cinq tickets en zone sensible), agents de code en parallèle puis en chaîne (043 → 043b, 040a → 040b), revues de code et de sécurité, contradicteur, puis intégration.
+
+**Réponses du porteur** : migration 2 (option A) ; plafond provisoire de 1 000 000 caractères ; iOS en paysage, Android selon l'émulateur ; mesure sur l'A55 au prétest ; NULL accepté au 043, règle stricte au **043c** ; constats de la revue du 044b au **044d** ; dérogations à 11 fichiers (043, 040a, 043b) ; fusion du 040b avant la vérification des pages mélangées ; relecture et fusion des cinq tickets.
+
+**Ce que l'IA a fait** :
+- **Développement** : `isInvisible` élargi (044b) ; migration 2 et `group_count` (043) ; `printPdf`, `moveReport`, `clearPrint` (040a) ; `countsFor`, une seule écriture de RM-03 (043b) ; `useReport` sous le verrou `'report'` (040b).
+- **Intégration** : PR #113 à #117 fusionnées dans le groupe ; 30 lignes ajoutées à `docs/DECISIONS.md` ; SEC-06, SEC-07, SEC-08, SEC-10, SEC-12 complétés ; fiches 043c et 044d ; reports vers 041 et 044c.
+
+**Ce qui a été changé après contradiction ou revue** (4 décisions) :
+- nom du PDF : `kila-rapport-<début>-au-<fin>.pdf`, à la période comme le CSV, et plus à la date du jour ;
+- `record` compte les groupes écrits au lieu d'écrire 1 : sinon toute séance commune (F-11) aurait fait refuser les sauvegardes ;
+- garde-fou de version gardé (`LATEST_VERSION = 2`, exception datée) au lieu d'être retiré ;
+- rapport et grille lus dans une même transaction (revue de sécurité) : un membre supprimé entre les deux lectures apparaissait avec une grille vide.
+
+**Leçons** :
+- Une valeur « en dur » qui est vraie aujourd'hui devient fausse au premier cas futur prévu : on écrit ce qu'on compte.
+- Deux lectures qui doivent se correspondre se font dans la même transaction, même sans écriture.
+
+### Lot J3-6 (043c, 041, 044e) — 2026-11-28
+
+**Prompt clé** : séance de lancement du sixième lot du jalon 3 (découpages du 043c en 043c et 043d, du 044c en 044c et 044e ; plans du 043c et du 044e en zone sensible), trois agents de code en parallèle, revues de code et de sécurité, contradicteur, puis intégration.
+
+**Réponses du porteur** : aperçu du rapport sur une seule carte aux vraies données ; « Dates… » avec Du et Au sous le champ ; nom de groupe invisible remplacé par « Ligne N » et un texte fixe, en titre et détail ; SEC-07 neutralisée sur l'union des listes, plus `\p{Cf}` et `\p{Default_Ignorable_Code_Point}` ; relecture et fusion des trois tickets, le 041 compris (partage en jeu).
+
+**Ce que l'IA a fait** :
+- **Développement** : `freezeGroupCount` dans les jeux fictifs, `GROUP_NAME` par `groupCount` (043c) ; écran « Rapport PDF », `useReportStats`, `ReportPreview` (041) ; `hasInvisible`, classe `SKIPPED` construite par `RegExp` (044e).
+- **Intégration** : PR #120 à #122 fusionnées dans le groupe ; 27 lignes ajoutées à `docs/DECISIONS.md` ; SEC-06, SEC-07, SEC-09, SEC-10 complétés ; fiche 045 créée ; reports vers 043d et 044d.
+
+**Points importants de la revue** :
+- 041, **élargissement silencieux** : un groupe archivé hors de la période revenait à « Tous les groupes », et le PDF partait avec tous les groupes ; corrigé, le groupe reste choisi tant qu'il existe (comme `keepGroup` de l'export) ;
+- 043c, **couverture du cas NULL** : une fois les jeux remplis, le test qui acceptait `group_count` NULL passait sur 1 sans que rien ne le signale ; couverture rétablie dans `fixturesBackup.test.ts`, tests à réécrire au 043d ;
+- 044e, **test strict** : le test de cohérence vérifiait seulement que la sortie commence par `'` ; changé après contradiction en sortie exacte sur tous les points de code, qui attrape une insertion à la mauvaise place.
+
+**Leçons** :
+- Un repli « par défaut » sur un filtre de sortie de données est un élargissement : il se teste comme un refus.
+- Quand on remplit des données de test, relire les tests qui couvraient le cas vide : ils peuvent passer à vide.
+
+### Lot J3-7 (045, 044c) — 2026-11-28
+
+**Prompt clé** : septième lot du jalon 3, lancé sans PR de lancement séparée (décision automatique, à relire) ; deux agents de code en parallèle, revues de code et de sécurité, contradicteur, puis intégration documentaire.
+
+**Réponses du porteur** : 045 classé en zone sensible légère (la saisie décide de la période exportée) ; plan du 044c validé en 10 fichiers, tests regroupés en 2 fichiers neufs ; texte propre au lieu ; limite de la sauvegarde bloquée étendue aux caractères de contrôle ; relecture et fusion des PR #124 et #125.
+
+**Ce que l'IA a fait** :
+- **Développement** : `checkFields`, `received`, `asSeason` communs dans `statsPeriod.ts` (045) ; `visibleName`, `optionalVisible`, `optionalLabel` qui refuse un invisible, erreur sous le seul champ en cause (044c).
+- **Intégration** : 16 lignes ajoutées à `docs/DECISIONS.md` ; SEC-06 et SEC-10 complétés ; fiche 046 créée (saison mémorisée périmée) ; dépendance `visibleName` notée au 044d.
+
+**Points importants de la revue** :
+- 045, **date en double dans l'adresse** : un tableau faisait planter l'écran sur `trim` ; `received` n'accepte plus qu'une chaîne ;
+- 045, **saison périmée** : `asSeason` compare à une saison gardée en mémoire, l'export peut contenir un jour de plus après minuit ; reporté au 046.
+
+**Leçons** :
+- Une mise en commun « sans changement de comportement » met au jour les défauts des deux copies : prévoir où les reporter.
+
+### Lot J3-8 (043d, 046) — 2026-11-28
+
+**Prompt clé** : huitième lot du jalon 3, deux tickets en zone sensible ; deux agents de code en parallèle, revues de code et de sécurité, contradicteur, puis intégration documentaire.
+
+**Réponses du porteur** : plans des deux tickets validés ; relecture et fusion des PR #127 et #128.
+
+**Ce que le porteur a corrigé** :
+- 046 : les dates reçues de l'onglet restent libres ; seules les dates retapées sur l'écran d'export ou de rapport sont lues comme « Saison » (le premier choix changeait le nombre de séances quand deux saisons se chevauchent) ;
+- 043d : la règle stricte de `group_count` ne s'applique qu'aux séances `recorded` (l'appli ne fige le nombre qu'à l'enregistrement).
+
+**Ce que l'IA a fait** :
+- **Développement** : règle stricte dans `backupRows.ts`, `isSessionState`, recontrôle testé avec témoins (043d) ; `asSeason` comparé à la saison du jour dans la lecture, lectures estampillées, bouton qui attend une lecture à jour (046).
+- **Intégration** : 24 lignes ajoutées à `docs/DECISIONS.md` ; SEC-10 (règle stricte, limite définitive, limite provisoire retirée), SEC-09 (période exportée égale à la période affichée), SEC-06 (test d'écran du rapport) ; règle du jalon 4 dans ARCHITECTURE §4.2.
+
+**Leçons** :
+- Une règle de restauration doit suivre ce que l'appli écrit vraiment (ici, `record` seulement), sinon elle refuse des sauvegardes légitimes.
+- Une lecture asynchrone se compare à ce qui a été demandé (choix, jour, données), pas seulement à son état « prêt ».
+
+### Lot J3-9 (044d) — 2026-11-29
+
+**Prompt clé** : neuvième lot du jalon 3, un ticket en zone sensible (SEC-06, SEC-07, SEC-10) ; un agent de code, revues de code en deux passes, contradicteur, revue de sécurité, puis intégration documentaire.
+
+**Réponses du porteur** : plan validé (Q1 à Q4) ; relecture et fusion de la PR #130.
+
+**Ce que le porteur a corrigé** : après la revue de sécurité, il a élargi la liste : hiéroglyphes (U+13430 à U+1343F), U+16FE4, U+1D159, et refus d'un texte fait seulement de marques combinantes (table `combiningMarks.ts`).
+
+**Ce que l'IA a fait** :
+- **Développement** : `INVISIBLE` en plages numériques, `hasVisible`, `nameKey` sans liants, `SKIPPED` aligné, tests exhaustifs sous Node.
+- **Intégration** : 17 lignes ajoutées à `docs/DECISIONS.md` ; limites de SEC-06 et SEC-10 complétées ; fiche 044h créée ; 2 questions pour la file du porteur.
+
+**Leçon** : une liste « refusée par défaut » se vérifie par un parcours exhaustif, mais ce parcours dépend de la version d'Unicode de l'outil de test.
+
+### Lot J3-10 (044h) — 2026-11-29
+
+**Prompt clé** : dixième lot du jalon 3, un ticket en zone sensible (SEC-06) ; un agent de code, `/code-review`, contradicteur (aucune décision contestée), revue de sécurité, puis intégration documentaire.
+
+**Réponses du porteur** : Q1 « Aperçu + saison + contact » (confirme la décision en attente du 044d) ; Q2 : suivre SEC-06 (cellule sans caractère visible sans groupe, sans signal) plutôt que le critère de la fiche, critère 1 relu en conséquence ; plan validé ; relecture et fusion de la PR #132.
+
+**Ce que le porteur a corrigé** : rien ; Q2 fait suivre SEC-06 contre le critère de la fiche.
+
+**Ce que l'IA a fait** :
+- **Développement** : `isHiddenText` exporté du domaine et utilisé par `ensureVisible`, `optionalLabel`, les écrans saison et contact et l'aperçu ; `shownGroup` exporté pour contrôler la partie affichée.
+- **Intégration** : 9 lignes ajoutées à `docs/DECISIONS.md` ; question du périmètre répondue dans `docs/QUESTIONS.md` ; historique SEC-06 ; futur ticket de nettoyage dans `docs/IDEES.md`.
+
+**Leçon** : contrôler la partie affichée d'un texte, pas seulement le texte entier : une troncature peut ne garder que des caractères invisibles.
+
+### Lot J3-11 (042), fin du jalon 3 — 2026-11-29
+
+**Prompt clé** : onzième et dernier lot du jalon 3, la campagne Maestro (hors zone sensible) ; un agent de code sur l'émulateur seul, `/code-review`, contradicteur (aucune des 7 décisions contestée), puis intégration documentaire.
+
+**Réponses du porteur** : émulateur seul, aucune action sur l'A55 ; ouverture d'un CSV et d'un PDF sur l'ordinateur bloquante pour la fusion du jalon dans `main`, le reste du prétest sur l'A55 non bloquant ; fusion de la PR #134.
+
+**Ce que le porteur a corrigé** : rien.
+
+**Ce que l'IA a fait** :
+- **Développement** : `import-csv` (deux encodages), `export-csv`, `rapport-pdf`, sous-parcours de la feuille de partage, générateur des CSV fictifs et son test ; 10 parcours sur 10 verts sur l'émulateur ; 12 fichiers au lieu de 7 (outillage de test).
+- **Intégration** : 11 lignes ajoutées à `docs/DECISIONS.md` ; §8 de l'architecture ; jalon 3 à 27 tickets sur 27 ; bilan des décisions du jalon dans `ETAT.md`.
+
+**Leçon** : ajouter des fichiers fictifs dans Téléchargements peut casser les parcours existants (fichier poussé hors de l'écran du sélecteur) : faire défiler plutôt qu'attendre.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

@@ -1,0 +1,19 @@
+# Sous-parcours (ticket 042) : feuille de partage du système, ouverte par un export de l'appli
+# (EX-31, EX-32). Paramètres (runFlow, env) : NOM, nom du fichier attendu (expression
+# régulière) ; EXTENSION, son extension (« csv », « pdf »). La feuille est reconnue par ce nom,
+# que son aperçu affiche. En secours seulement, si l'aperçu montre le nom autrement (tronqué) :
+# ses libellés (anglais ou français) et un texte qui finit par l'extension. Sans aucun nom
+# visible, le parcours échoue. La feuille est fermée sans rien partager.
+# Long délai : le rapport PDF se rend avant que la feuille s'ouvre.
+appId: com.jitavision.kila
+---
+- extendedWaitUntil:
+    visible: '(${NOM})|Share|Partager|Share with.*|Partager avec.*'
+    timeout: 90000
+- runFlow:
+    when:
+      notVisible: ${NOM}
+    commands:
+      - assertVisible: 'Share|Partager|Share with.*|Partager avec.*'
+      - assertVisible: '.*\.${EXTENSION}'
+- back

@@ -48,6 +48,8 @@ Le rouge Marge n'est **jamais** utilisé pour une action normale. Les valeurs «
 
 Chaque statut porte toujours son **libellé écrit** et une **icône** (NF-06) : la couleur n'est jamais le seul signe. « Attendu » se distingue de « Présent » par son fond blanc à contour : une séance préparée ne doit jamais ressembler à un appel fait.
 
+PDF, grille séance par séance : teinte claire du fond du statut, lettre en texte foncé (décision du porteur du 2026-11-28).
+
 ### États de séance (EX-38)
 
 Séance **annulée** et **non planifiée** : dans l'historique et la frise, libellé écrit en Texte secondaire (« Annulée », « Non planifiée »), sans couleur de statut ; elles ne ressemblent ni à un appel fait ni à un appel manquant (qui est en Marge).
@@ -60,6 +62,8 @@ Séance **annulée** et **non planifiée** : dans l'historique et la frise, libe
 | Chiffres, compteurs, dates courtes | IBM Plex Mono | 500 | SIL Open Font License 1.1, fichiers embarqués |
 
 Aucune police chargée depuis Internet (ABS-01).
+
+Exception — PDF : police du système (décision du porteur du 2026-11-28 ; la CSP du rapport interdit toute police embarquée) : `system-ui, sans-serif`, chiffres en `font-variant-numeric: tabular-nums`.
 
 | Rôle | Taille (pt) | Graisse | Approche |
 | --- | --- | --- | --- |

@@ -376,7 +376,8 @@ ${titre('États vides')}
 ${section('Saisons')}${carte(`<p>Aucune saison. Créez-en une pour y ranger vos groupes et vos appels.</p>${go('saison-edition', 'Nouvelle saison')}`)}
 ${section('Groupes')}${carte(`<p>Aucun groupe dans cette saison.</p>${go('groupe-nouveau', 'Créer un groupe')}`)}
 ${section('Groupe sans membre')}${carte(`<p>Personne n'est encore inscrit à ce groupe.</p>${go('inscription', 'Ajouter des membres')}`)}
-${section('Membres')}${carte(`<p>Aucun membre pour l'instant.</p>${go('membre-nouveau', 'Nouveau membre')}`)}
+${section('Membres')}${carte(`<p>Aucun membre pour l'instant.</p><div class="duo">${go('import', 'Importer (CSV)', 'btn-s tiers')}${go('membre-nouveau', 'Nouveau membre', 'btn-p deuxtiers')}</div>`)}
+<p class="note">Liste des membres vide : même rangée de deux boutons que la liste (décision du porteur du 2026-11-28, ticket 035).</p>
 ${section('Créneaux')}${carte(`<p>Aucun créneau. Déclarez quand vos groupes se réunissent pour que l'appli propose l'appel au bon moment.</p>${go('creneau', 'Nouveau créneau')}`)}
 ${section('Historique')}${carte(`<p>Aucun appel enregistré. Votre premier appel apparaîtra ici.</p>${go('appel', "Faire l'appel")}`)}
 ${section('Recherche sans résultat')}${carte(`<p>Aucun membre ne correspond à « xyz ».</p><p class="l-sous">Vérifiez l'orthographe, ou cherchez par le prénom.</p>`)}
@@ -478,21 +479,35 @@ ecran('import-apercu', 2, 'Import CSV : aperçu', 'EX-30', 'parametres', `
 ${titre('Aperçu', 'import')}
 <div class="carte compteur mono"><span>24 lignes</span><span>21 à importer</span><span class="rouge">1 invalide</span><span>2 doublons</span></div>
 ${section('Doublons')}
-${carte(`<div class="rang"><div><div class="l-titre">Léo Garcia</div><div class="l-sous mono">14/03/2017 · déjà dans l'appli</div></div><span class="filtre on">Ignorer</span></div><div class="rang"><div><div class="l-titre">Zoé Blanc</div><div class="l-sous mono">déjà dans l'appli</div></div><span class="filtre on">Ignorer</span></div>`)}
+${carte(`<div class="rang"><div><div class="l-titre">Léo Garcia</div><div class="l-sous mono">14/03/2017 · déjà dans l'appli</div></div><span class="filtre on">Ignorer</span></div><div class="rang"><div><div class="l-titre">Zoé Blanc</div><div class="l-sous mono">déjà dans l'appli</div></div><span class="filtre on">Ignorer</span></div><p class="l-sous">Un doublon ignoré déjà dans l'appli sera inscrit au groupe du fichier, et désarchivé s'il était archivé. Sans groupe trouvé, il reste tel quel.</p>`)}
+${section('Doublon archivé')}
+${carte(`<div class="rang"><div><div class="l-titre">Inès Petit</div><div class="l-sous mono">09/11/2015 · déjà dans l'appli (archivé)</div></div><span class="filtre on">Ignorer</span></div>`)}
 ${section('Ligne invalide')}
 ${carte(`<div class="rang"><div><div class="l-titre">Ligne 17</div><div class="l-sous">Prénom manquant</div></div></div>`)}
+${section('Groupe introuvable')}
+${carte(`<div class="rang"><div><div class="l-titre">Ligne 12</div><div class="l-sous">« Poussin mercredi » : importé sans groupe</div></div></div>`)}
 ${go('import-resultat', 'Importer 21 membres')}
-<p class="note">Rien n'est écrit avant ce bouton.</p>`);
+${section('Aucun membre à importer, doublons inscrits')}
+${go('import-resultat', 'Inscrire 2 membres à leur groupe')}
+<p class="note">Bouton actif si N &gt; 0 membres à importer, ou si M &gt; 0 doublons de l'appli restent sur « Ignorer » avec un groupe trouvé : « Importer N membres » si N &gt; 0, sinon « Inscrire M membres à leur groupe » ; désactivé seulement si N = 0 et M = 0 (décision du porteur du 2026-11-28, ticket 035).</p>
+<p class="note">Rien n'est écrit avant ce bouton. Doublon ignoré inscrit au groupe du fichier et désarchivé, sans réécrire nom, date ni contact ; sans groupe trouvé, rien ne change : décisions du porteur du 2026-11-28 (tickets 032, 034).</p>`);
 
 ecran('import-resultat', 2, 'Import CSV : résultat', 'EX-30', 'parametres', `
 ${titre('21 membres importés', 'membres')}
-${carte(`<p>21 membres ajoutés, dont 18 inscrits à leur groupe. 2 doublons ignorés, 1 ligne invalide.</p>`)}
-${go('membres', 'Voir les membres')}`);
+${carte(`<p>21 membres ajoutés, dont 18 inscrits à leur groupe. 2 doublons ignorés, dont 2 inscrits au groupe du fichier et 1 désarchivé. 1 ligne invalide.</p>`)}
+${go('membres', 'Voir les membres')}
+<p class="note">Une phrase n'apparaît que si son compteur est non nul ; une partie dont le compte est nul disparaît. Titre « Aucun membre importé » quand aucun membre n'est ajouté (décision du porteur du 2026-11-28, ticket 035).</p>`);
 
 ecran('import-erreur', 2, 'Import CSV : fichier illisible', 'EX-30', 'parametres', `
 ${titre('Fichier non reconnu', 'import')}
 ${carte(`<p>Ce fichier ne contient pas de colonnes « nom » et « prenom ». Rien n'a été importé.</p>`, 'bandeau')}
-${go('import', 'Choisir un autre fichier')}`);
+${go('import', 'Choisir un autre fichier')}
+${section('Autres causes, même écran')}
+${carte(`<p>Ce fichier n'est pas un CSV. Dans Excel : Fichier › Enregistrer sous › CSV (séparateur : point-virgule). Rien n'a été importé.</p>`, 'bandeau')}
+${carte(`<p>Ce fichier dépasse 1 Mo ou 2 000 lignes. Découpez-le en plusieurs fichiers. Rien n'a été importé.</p>`, 'bandeau')}
+${carte(`<p>Ce fichier n'a pas pu être lu (guillemet non fermé ?). Rien n'a été importé.</p>`, 'bandeau')}
+${carte(`<p>Ce fichier est enregistré dans un ancien format Mac. Dans Excel : Enregistrer sous › CSV UTF-8. Rien n'a été importé.</p>`, 'bandeau')}
+<p class="note">Un texte par cause (décision du porteur du 2026-11-28, ticket 035). Ancien format Mac (MacRoman) repéré et refusé : décision du porteur du 2026-11-28 (ticket 031).</p>`);
 
 // F-08, F-09 — Exports
 ecran('export-csv', 2, 'Export CSV des présences', 'EX-31', 'stats', `
@@ -500,15 +515,43 @@ ${titre('Exporter les présences', 'stats')}
 <label>Groupe</label><div class="champ">Tous les groupes ▾</div>
 <div class="deux"><div><label>Du</label><div class="champ mono">01/09/2026</div></div><div><label>Au</label><div class="champ mono">26/11/2026</div></div></div>
 ${carte(`<p>Le fichier contient les noms des membres et leurs présences, <b>en clair</b>. Partagez-le seulement avec qui doit le recevoir.</p>`, 'bandeau')}
-${go('export-csv', 'Exporter (2 418 lignes)')}`);
+${go('export-csv', 'Exporter (2 418 lignes)')}
+${section('Pendant l\'export')}
+<button class="btn-p" disabled style="opacity:.45">Export en cours…</button>
+${section('Échec')}
+<p class="rouge">Le fichier n'a pas pu être exporté. Réessayez.</p>
+${section('Plafond (50 000 lignes)')}
+${carte(`<p>Le fichier contient les noms des membres et leurs présences, <b>en clair</b>. Partagez-le seulement avec qui doit le recevoir.</p>`, 'bandeau')}
+<p class="rouge">Trop de lignes : réduisez la période ou choisissez un groupe</p>
+<button class="btn-p" disabled style="opacity:.45">Exporter (63 240 lignes)</button>
+${section('Groupe archivé, date erronée')}
+<label>Groupe</label><div class="champ">Minimes 2025 · Archivé ▾</div>
+<label>Au</label><div class="champ mono">31/08/2026</div><p class="rouge">La fin doit tomber le jour du début ou après.</p>
+<p class="note">Fichier partagé : <span class="mono">kila-presences-2026-09-01-au-2026-11-26.csv</span> (début et fin de la période, ticket 037).</p>
+<p class="note">Bandeau SEC-09 jamais réduit, présent dans tous les états. Plafond de 50 000 lignes : export refusé, bouton désactivé, compteur affiché ; textes des états : décisions du porteur du 2026-11-28 (ticket 037).</p>`);
+
+// Grille du rapport (039b) : teinte claire du fond du statut, lettre en texte foncé
+// (décision du porteur du 2026-11-28). Mélange indicatif à 25 % du fond sur blanc.
+const clair = (hex) => '#' + [1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * 0.25).toString(16).padStart(2, '0')).join('');
+const caseGrille = (k) => k ? `<td style="background:${clair(st[k].fond)};color:${c.texte}">${{ present: 'P', late: 'R', excused: 'E', absent: 'A' }[k]}</td>` : '<td></td>';
+const grilleApercu = `<table class="grille-pdf"><thead><tr><th></th>${['02/09', '04/09', '09/09', '11/09', '16/09'].map((d) => `<th class="mono">${d}</th>`).join('')}</tr></thead><tbody>${[
+  ['Bernard Adam', ['present', 'present', 'late', 'present', 'absent']],
+  ['Petit Alice', ['present', 'excused', 'present', 'present', 'present']],
+  ['Robert Arthur', [null, null, 'present', 'absent', 'present']],
+].map(([n, ks]) => `<tr><th>${n}</th>${ks.map(caseGrille).join('')}</tr>`).join('')}</tbody></table>`;
 
 ecran('rapport', 2, 'Rapport PDF', 'EX-32', 'stats', `
 ${titre('Rapport PDF', 'stats')}
 <label>Période</label><div class="champ">Saison 2026-2027 ▾</div>
 <label>Groupes</label><div class="champ">Tous les groupes ▾</div>
-${carte(`<div class="feuille"><div class="l-titre">Ki&La · Rapport de présence</div><div class="l-sous mono">01/09/2026 – 26/11/2026</div><div class="barre"><i class="s-present" style="width:80%"></i><i class="s-late" style="width:7%"></i><i class="s-excused" style="width:5%"></i><i class="s-absent" style="width:8%"></i></div><div class="l-sous">Synthèse, puis une page par groupe…</div></div>`)}
+${carte(`<div class="feuille"><div class="l-titre">Ki&La · Rapport de présence</div><div class="l-sous mono">01/09/2026 – 26/11/2026</div><div class="barre"><i class="s-present" style="width:80%"></i><i class="s-late" style="width:7%"></i><i class="s-excused" style="width:5%"></i><i class="s-absent" style="width:8%"></i></div><div class="l-sous">Synthèse, puis une page par groupe et sa grille…</div><div class="l-sous">Benjamins · Archivé</div><div class="l-sous">P : présent · R : retard · E : excusé · A : absent. « — » : aucune séance comptée.</div></div>`)}
+${carte(`<div class="l-titre">Benjamins · séances du 02/09/2026 au 16/09/2026</div>${grilleApercu}<div class="l-sous">P : présent · R : retard · E : excusé · A : absent. Case vide : hors inscription ou sans statut.</div>`)}
+${carte(`<p>Le fichier contient les noms des membres et leurs présences, <b>en clair</b>. Partagez-le seulement avec qui doit le recevoir.</p>`, 'bandeau')}
 ${go('rapport', 'Créer et partager le PDF')}
-<p class="note">Format A4. Contenu exact : question ouverte du PRD (→ ticket F-09).</p>`);
+<p class="note">Format A4 : synthèse et taux par membre en portrait, puis la grille séance par séance de chaque groupe en paysage, par blocs d'environ 25 séances (décision du porteur du 2026-11-28, tickets 039 et 039b).</p>
+<p class="note">Grille séance par séance (aperçu d'un bloc en paysage) : case en teinte claire du fond du statut, lettre en texte foncé, jamais la couleur seule (décision du porteur du 2026-11-28, ticket 039b) ; la teinte exacte est calculée au 039b.</p>
+<p class="note">Sous chaque tableau des membres, la légende des lettres P, R, E, A ; « Archivé » en texte secondaire après un groupe ou un membre archivé ; « Aucun membre sur la période. » pour un groupe sans membre ; « Aucune présence comptée sur la période. » quand les séances n'ont aucune présence comptée (décisions du porteur du 2026-11-28, ticket 039).</p>
+<p class="note">À l'écran, l'aperçu est une seule carte avec les vraies données : titre, période choisie, barre de la synthèse et « Synthèse, puis une page par groupe et sa grille… ». La ligne « Benjamins · Archivé », la légende et la carte de grille illustrent le contenu du PDF et ne sont pas affichées à l'écran. « Dates… » fait apparaître les champs Du et Au (JJ/MM/AAAA) sous la période, avec les erreurs dessous, comme l'export CSV (décisions du porteur du 2026-11-28, ticket 041).</p>`);
 
 // F-10, F-11 — Créneau ponctuel et plusieurs groupes
 ecran('creneau-ponctuel', 2, 'Créneau ponctuel (plusieurs groupes)', 'EX-33, EX-34', 'parametres', `
@@ -561,7 +604,8 @@ ${titre('États vides')}
 ${section("Alertes d'assiduité")}${carte(`<p>Aucune alerte : personne n'a manqué ${'3'} séances de suite.</p>`)}
 ${section('Statistiques')}${carte(`<p>Pas encore de statistiques : elles apparaissent après le premier appel enregistré.</p>${go('appel', "Faire l'appel")}`)}
 ${section('Frise')}${carte(`<p>Aucun créneau déclaré : la frise se remplira dès votre premier créneau.</p>${go('creneau', 'Nouveau créneau')}`)}
-${section('Export sur une période sans séance')}${carte(`<p>Aucune présence sur cette période : rien à exporter.</p>`)}`);
+${section('Export sur une période sans séance')}${carte(`<p>Aucune présence sur cette période : rien à exporter.</p>`)}
+${section('Rapport sur une période sans séance')}${carte(`<p>Aucune séance enregistrée sur cette période : rien à mettre dans le rapport.</p>`)}`);
 
 // ---------- Page ----------
 const ecransJson = JSON.stringify(ecrans.map(({ id, lot, titre: t, exigences }) => ({ id, lot, titre: t, exigences })));
@@ -625,7 +669,7 @@ ${Object.entries(st).map(([k, v]) => `.s-${k}{background:${v.fond};color:${v.tex
 .verrou{background:#1b2233;margin:-16px -20px 0 -44px;padding:60px 20px;min-height:500px}.verrou .heure{color:#fff;font-size:56px;text-align:center;margin-bottom:24px}
 .exemple{font-size:11px;border-collapse:collapse;width:100%;margin:8px 0}.exemple th,.exemple td{border:1px solid var(--quad);padding:3px}
 .bascule{display:flex;border:1.5px solid var(--quad);border-radius:12px;overflow:hidden;margin:8px 0}.bascule span{flex:1;text-align:center;padding:10px;background:#fff}.bascule .on{background:var(--encre);color:#fff;font-weight:600}
-.feuille{border:1px solid var(--quad);padding:12px;aspect-ratio:1/1.41;max-height:240px}.btn-s.choix{color:var(--texte);text-align:left}
+.feuille{border:1px solid var(--quad);padding:12px;aspect-ratio:1/1.41;max-height:240px}.grille-pdf{border-collapse:collapse;font-size:11px;margin:6px 0;width:100%}.grille-pdf th,.grille-pdf td{border:1px solid var(--quad);padding:2px 4px;text-align:center}.grille-pdf tbody th{text-align:left;font-weight:400}.btn-s.choix{color:var(--texte);text-align:left}
 .carre{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px}
 .compteur{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
 .brouillon{font-size:13px;color:var(--texte2);margin:4px 0 8px}

@@ -6,6 +6,17 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Statistiques : rapport PDF A4 (synthèse de la période, puis une page par groupe avec le taux de chaque membre), sur une période et un groupe, avec aperçu et avertissement « en clair », partagé par le système ; bouton « Rapport PDF » de l'onglet Stats (F-09, EX-32, SEC-09) — ticket 041 (PR #121).
+- Membres : import d'une liste depuis un fichier CSV, avec aperçu, doublons et lignes invalides signalés avant d'importer (F-07, EX-30) — ticket 035 (PR #105).
+- Statistiques : export des présences en CSV (une ligne par séance et par membre), sur une période et un groupe, par le partage du système (F-08, EX-31, SEC-09, SEC-10) — ticket 037 (PR #103).
+- Rapport PDF : page HTML de la synthèse et des taux par groupe et par membre, chaque valeur échappée, sans script ni ressource externe ; rien n'est encore branché à un écran (F-09, EX-32, SEC-08) — ticket 039 (PR #104).
+- Maquettes : écrans de l'import (liste vide, inscription des doublons, résultat à six compteurs), de l'export CSV (en cours, échec, plafond de 50 000 lignes, groupe archivé) et police du système pour le PDF dans la charte — séance de lancement du lot J3-3 (PR #102).
+- Import CSV : les membres de l'aperçu sont ajoutés d'un bloc, avec leur téléphone d'urgence et leur groupe ; un doublon déjà dans l'appli est inscrit au groupe du fichier, et désarchivé ; rien n'est encore branché à un écran (F-07, EX-30, SEC-10, SEC-12) — ticket 034 (PR #99).
+- Export CSV : contenu du fichier des présences (une ligne par séance et par membre, format d'Excel français, formules neutralisées dans toute cellule) ; rien n'est encore branché à un écran (F-08, EX-31, SEC-07) — ticket 036 (PR #98).
+- Rapport PDF : bibliothèque d'impression d'Expo, sans permission ni réseau ; mesures d'usage de la WebView d'Android refusées (F-09, ABS-01, ABS-07, SEC-08) — ticket 038 (PR #100).
+- Import CSV : lecture des fichiers d'Excel, de LibreOffice et de Google Sheets, en UTF-8 ou Windows-1252, séparés par point-virgule, virgule ou tabulation ; fichier « CSV (Macintosh) » (MacRoman) repéré et refusé ; 1 Mo et 2 000 lignes au plus ; rien n'est encore branché à un écran (F-07, EX-30, SEC-06) — ticket 031.
+- Import CSV : colonnes reconnues, lignes invalides et doublons repérés avant toute écriture ; nom et prénom d'un membre de 100 caractères au plus, sans caractère invisible, à l'import et à la restauration (une sauvegarde hors règle est refusée en entier) ; rien n'est encore branché à un écran (F-07, EX-30, SEC-06, SEC-10) — ticket 032.
+- Fichiers : lecture bornée d'un fichier choisi, dossier `cache/exports/` vidé au démarrage et après Tout effacer, écriture et partage bornés des CSV et PDF, verrou commun étendu à l'import et aux exports ; rien de visible (F-07 à F-09, SEC-06, SEC-10) — ticket 033.
 - Tests : campagne Maestro du jalon 2 (`.maestro/`) : alerte traitée puis revenue après une absence de plus, statistiques du jeu vérifié à la main du 023 (période « Saison »), réglage de la relance avec le dialogue de permission du système (pas maintenant, autoriser, refuser), durées indicatives de NF-08 sur une sauvegarde de volume ; une sauvegarde fictive par parcours, générée à chaque lancement — ticket 030.
 - Relance : notifications locales programmées pour les 7 jours à venir, annulées dès que l'appel est enregistré ; relances affichées retirées quand la séance n'est plus due ; bannière et son quand l'appli est ouverte, sans pastille (F-06, EX-28, ABS-04) — ticket 028b.
 - Relance : un appui ouvre l'appel du créneau ; Tout effacer annule et retire les relances ; une restauration annule et retire les relances de l'ancienne base (F-06, EX-28, SEC-11, SEC-12) — ticket 028c.
@@ -62,17 +73,31 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Statistiques : saisie de la période (dates, date reçue, saison gardée) commune à l'export CSV et au rapport PDF, sans changement de comportement, sauf une date en double dans l'adresse, qui affiche désormais l'erreur sous le champ au lieu de planter (SEC-06) — ticket 045 (PR #124).
 - Sauvegarde : le dossier d'export est vidé au début de chaque export, sous le verrou commun, et plus à l'ouverture de l'écran (SEC-10) — ticket 014g.
 
 ### Sécurité
 
+- Saisons, contacts, aperçu de l'import : les écrans saison et contact signalent dès le premier appui un nom sans caractère visible, et l'aperçu de l'import suit la même règle que le domaine (`isHiddenText`, SEC-06) — ticket 044h (PR #132).
+- Validation : un nom, une saison, un contact, un lieu ou un nom de créneau sans caractère visible est refusé ; tous les caractères invisibles par défaut d'Unicode, U+2800, U+13430 à U+1343F, U+16FE4 et U+1D159 sont refusés, sauf U+200C, U+200D et U+FE0F ; un texte fait seulement de marques combinantes est refusé aussi ; à l'import, un nom suivi de U+200C ou U+200D est reconnu comme doublon, et une cellule de groupe faite de liants seuls est sans groupe (SEC-06, SEC-07, SEC-10) — ticket 044d (PR #130).
+- Sauvegarde : une séance enregistrée qui a des groupes doit avoir son nombre de groupes figé ; sinon la sauvegarde est refusée en entier (SEC-10, RM-03, ticket 043d) (PR #127).
+- Saisons, créneaux, contacts : un nom de saison, un lieu ou un nom de créneau, un libellé de contact avec un caractère invisible est refusé à la saisie et à la restauration ; message sous le seul champ en cause, texte propre au lieu (SEC-06, SEC-10) — ticket 044c (PR #125).
+- Import et export CSV : un nom de groupe avec un caractère invisible n'est plus affiché dans l'aperçu de l'import ; l'export neutralise les formules derrière tous les caractères invisibles, sans rien retirer (SEC-06, SEC-07) — ticket 044e (PR #122).
+- Noms : la liste des caractères invisibles refusés dans un nom de membre ou de groupe est élargie (trait d'union conditionnel, caractères de remplissage, tags) ; les émojis composés restent acceptés, les drapeaux faits de tags (Écosse, Angleterre, Pays de Galles) sont refusés (SEC-06, SEC-10) — ticket 044b (PR #113).
+- Membres : nom et prénom limités à 100 caractères, sans caractère invisible, à la saisie comme à l'import ; le message s'affiche sous le champ, rien n'est enregistré (SEC-06) — ticket 032b (PR #109).
+- Groupes : un nom de groupe avec un caractère invisible est refusé à la création, au renommage et à la restauration (SEC-06, SEC-10) — ticket 044 (PR #108).
 - Permissions : notifications (demandées seulement à l'activation de la relance) et redémarrage de l'appareil (relances reprogrammées) ; aucune connexion réseau, INTERNET toujours absente ; Firebase retiré du binaire et refusé par l'audit (F-06, ABS-01, ABS-07, SEC-02) — ticket 026.
 - Outillage : minimatch forcé en 11.0.9 sur la plage vulnérable (>= 7.0.0) par `overrides`, alerte Dependabot n° 2 levée ; garde-fou `scripts/minimatch.test.js` — ticket 017.
 - Outillage : glob forcé en 14.0.6 sur la plage vulnérable (>= 9.0.0) par `overrides`, faille GHSA-3g3m-2fjr-6pw4 levée ; garde-fou `scripts/glob.test.js` ; comparaison de versions commune (`scripts/lock-versions.js`) et échec si une dépendance déclare glob >= 15 ou minimatch >= 12 (« ajuster l'override ») — ticket 018.
 - Sécurité : nom d'auteur du registre des licences sans reste de chevron ; test sans RegExp construite (019).
+- Outillage : audit de l'APK plus strict, `allowBackup` lu sur l'élément `application` seul et exigé à `false` ; espace de noms Android comparé tel quel ; plus aucune RegExp construite dans le dépôt (SEC-02, correctif de la PR du jalon 2, PR #89).
 
 ### Corrigé
 
+- Statistiques : après minuit ou une modification de la saison active, des dates retapées égales à l'ancienne saison restent des dates libres ; l'export CSV et le rapport PDF couvrent exactement la période affichée, et leur bouton attend la fin d'une relecture (EX-31, EX-32) ; date en double dans l'adresse du rapport testée (SEC-06) — ticket 046 (PR #128).
+- Alertes : le groupe affiché d'une alerte ne passe plus au groupe restant d'une séance dont un groupe a été supprimé ; jeux fictifs des tests à nombre de groupes figé rempli (RM-03, SEC-10) — ticket 043c (PR #120).
+- Statistiques, export et rapport : une présence d'un groupe supprimé ne compte plus pour l'autre groupe de la séance ; le nombre de groupes d'une séance est figé à l'enregistrement de l'appel (migration 2) (RM-03) — tickets 043 et 043b (PR #114, #116).
+- Fiche d'un membre : une date de naissance future en quittant l'écran ne fait plus perdre les autres champs valides — ticket 032b (PR #109).
 - Fiche d’un membre : une sortie de champ juste après la frappe enregistre la nouvelle saisie, pas celle du rendu précédent — ticket 008b.
 
 

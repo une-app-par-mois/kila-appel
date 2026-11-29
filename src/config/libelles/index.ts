@@ -7,9 +7,12 @@ import { commun } from './commun';
 import { creneaux } from './creneaux';
 import { donnees } from './donnees';
 import { effacement } from './effacement';
+import { exportScreens } from './exports';
 import { historique } from './historique';
+import { importLabels } from './import';
 import { membres } from './membres';
 import { organisation } from './organisation';
+import { rapport } from './rapport';
 import { recuperation } from './recuperation';
 import { relance } from './relance';
 import { stats } from './stats';
@@ -23,6 +26,7 @@ export const labels = {
   ...commun,
   ...organisation,
   ...membres,
+  ...importLabels,
   ...creneaux,
   ...appel,
   ...accueil,
@@ -33,4 +37,6 @@ export const labels = {
   ...relance,
   ...stats,
   ...alertes,
+  ...exportScreens,
+  ...rapport,
 } as const;

@@ -14,8 +14,9 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | --- | --- | --- | --- | --- |
 | 0 | Outillage et risques techniques | Voir `docs/PLAN.md` §2 | `groupe/jalon-0-outillage` | fait (PR #7) |
 | 1 | Organiser, appeler, retrouver | Voir `docs/PLAN.md` §2 | `groupe/jalon-1-organiser-appeler-retrouver` | fait (PR #63) |
-| 2 | Suivre l'assiduité (F-04, F-05, F-06) | Voir `docs/PLAN.md` §2 | `groupe/jalon-2-suivre-assiduite` | développement terminé : les 13 tickets (020 à 030, avec 028a, 028b et 028c) fusionnés dans le groupe (lots J2-1 à J2-4, puis 030 en PR #86) ; PR du jalon vers `main` à ouvrir, puis prétest sur l'A55 |
-| 3 à 7 | Détaillés au début du jalon précédent | `docs/PLAN.md` §2 | — | à faire |
+| 2 | Suivre l'assiduité (F-04, F-05, F-06) | Voir `docs/PLAN.md` §2 | `groupe/jalon-2-suivre-assiduite` | fait (PR #88), sans le prétest sur l'A55 (décision du porteur du 2026-11-28) |
+| 3 | Entrer et sortir les données (F-07, F-08, F-09) | Voir `docs/PLAN.md` §2 | `groupe/jalon-3-entrer-sortir-donnees` | découpé (14 tickets : 031 à 042, avec 032b et 039b, 2026-11-28), plus 043 (créé à l'intégration du lot J3-2) 044 (créé à l'intégration du lot J3-3) et 044b (créé à la séance de lancement du lot J3-4), plus 040b, 043b et 044c (découpés du 040, du 043 et du 044b à la séance de lancement du lot J3-5), plus 043c et 044d (créés à l'intégration du lot J3-5), plus 043d et 044e (découpés du 043c et du 044c à la séance de lancement du lot J3-6), plus 045 (créé à l'intégration du lot J3-6), plus 046 (créé à l'intégration du lot J3-7), plus 044h (créé à l'intégration du lot J3-9) ; plans validés par le porteur le 2026-11-28 ; lots J3-1 (031, 032, 033), J3-2 (034, 036, 038), J3-3 (035, 037, 039), J3-4 (039b, 032b, 044), J3-5 (044b, 043, 040a, 043b, 040b), J3-6 (043c, 041, 044e), J3-7 (045, 044c), J3-8 (043d, 046), J3-9 (044d), J3-10 (044h) et J3-11 (042) fusionnés dans le groupe, 27 tickets sur 27 ; PR du jalon vers `main` à venir |
+| 4 à 7 | Détaillés au début du jalon précédent | `docs/PLAN.md` §2 | — | à faire |
 
 ## Tickets
 
@@ -65,16 +66,43 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 017 | [minimatch 11 forcé (Dependabot n° 2)](017-minimatch-overrides.md) | 1 | — | non | fait |
 | 018 | [Faille modérée de glob (GHSA-3g3m-2fjr-6pw4) dans l'outillage](018-glob-ghsa-3g3m.md) | 1 | — | non | fait |
 | 019 | [Alertes Semgrep et CodeQL de la PR du jalon 1](019-alertes-ci-jalon-1.md) | 1 | SEC | non | fait |
-| 020 | [Accords au singulier : purge et conservation](020-accords-singulier.md) | 2 | F-03 | non | fusionné dans le groupe (PR #77) |
-| 021 | [Alertes d'assiduité : calcul et données](021-alertes-calcul.md) | 2 | F-04 | oui | fusionné dans le groupe (PR #68) |
-| 022 | [Alertes d'assiduité : écrans](022-alertes-ecrans.md) | 2 | F-04 | non | fusionné dans le groupe (PR #72) |
-| 023 | [Statistiques : calcul et données](023-statistiques-calcul.md) | 2 | F-05 | oui | fusionné dans le groupe (PR #70) |
-| 024 | [Statistiques : onglet et période](024-statistiques-onglet.md) | 2 | F-05 | non | fusionné dans le groupe (PR #73) |
-| 025 | [Statistiques d'un groupe et d'un membre](025-statistiques-groupe-membre.md) | 2 | F-05 | non | fusionné dans le groupe (PR #78) |
-| 026 | [Relance : expo-notifications et garde-fous du binaire](026-relance-dependance.md) | 2 | F-06 | oui | fusionné dans le groupe (PR #69) |
-| 027 | [Relance : calcul des relances et réglages](027-relance-calcul.md) | 2 | F-06 | oui | fusionné dans le groupe (PR #74) |
-| 028 | [Relance : programmation sur l'appareil](028-relance-programmation.md) (028a : adaptateur et garde-fous) | 2 | F-06 | oui | 028a fusionné dans le groupe (PR #79) |
-| 028b | [Relance : programmation](028b-relance-reprogrammation.md) | 2 | F-06 | oui | fusionné dans le groupe (PR #84) |
-| 028c | [Relance : appui et effacement](028c-relance-appui-effacement.md) | 2 | F-06 | oui | fusionné dans le groupe (PR #83) |
-| 029 | [Relance : réglage et demande de permission](029-relance-reglage.md) | 2 | F-06 | oui | fusionné dans le groupe (PR #82) |
-| 030 | [Campagne Maestro du jalon 2](030-maestro-jalon-2.md) | 2 | F-04 à F-06 | non | fusionné dans le groupe (PR #86) |
+| 020 | [Accords au singulier : purge et conservation](020-accords-singulier.md) | 2 | F-03 | non | fait |
+| 021 | [Alertes d'assiduité : calcul et données](021-alertes-calcul.md) | 2 | F-04 | oui | fait |
+| 022 | [Alertes d'assiduité : écrans](022-alertes-ecrans.md) | 2 | F-04 | non | fait |
+| 023 | [Statistiques : calcul et données](023-statistiques-calcul.md) | 2 | F-05 | oui | fait |
+| 024 | [Statistiques : onglet et période](024-statistiques-onglet.md) | 2 | F-05 | non | fait |
+| 025 | [Statistiques d'un groupe et d'un membre](025-statistiques-groupe-membre.md) | 2 | F-05 | non | fait |
+| 026 | [Relance : expo-notifications et garde-fous du binaire](026-relance-dependance.md) | 2 | F-06 | oui | fait |
+| 027 | [Relance : calcul des relances et réglages](027-relance-calcul.md) | 2 | F-06 | oui | fait |
+| 028 | [Relance : programmation sur l'appareil](028-relance-programmation.md) (028a : adaptateur et garde-fous) | 2 | F-06 | oui | fait |
+| 028b | [Relance : programmation](028b-relance-reprogrammation.md) | 2 | F-06 | oui | fait |
+| 028c | [Relance : appui et effacement](028c-relance-appui-effacement.md) | 2 | F-06 | oui | fait |
+| 029 | [Relance : réglage et demande de permission](029-relance-reglage.md) | 2 | F-06 | oui | fait |
+| 030 | [Campagne Maestro du jalon 2](030-maestro-jalon-2.md) | 2 | F-04 à F-06 | non | fait |
+| 031 | [Import CSV : décodage et lecture du fichier](031-csv-lecture.md) | 3 | F-07 | oui | fusionné dans le groupe (PR #93) |
+| 032 | [Import CSV : règles de l'import et aperçu](032-import-regles.md) | 3 | F-07 | oui | fusionné dans le groupe (PR #94) |
+| 032b | [Fiche membre : nom et prénom de 100 caractères au plus](032b-saisie-longueur-nom.md) | 3 | F-01, SEC-06 | non | fusionné dans le groupe (PR #109) |
+| 033 | [Fichiers des échanges : adaptateur, verrou et nettoyage](033-fichiers-echanges.md) | 3 | F-07 à F-09 | oui | fusionné dans le groupe (PR #95) |
+| 034 | [Import CSV : enregistrement et parcours](034-import-enregistrement.md) | 3 | F-07 | oui | fusionné dans le groupe (PR #99) |
+| 035 | [Import CSV : écrans](035-import-ecrans.md) | 3 | F-07 | non | fusionné dans le groupe (PR #105) |
+| 036 | [Export CSV des présences : contenu](036-export-csv-contenu.md) | 3 | F-08 | oui | fusionné dans le groupe (PR #98) |
+| 037 | [Export CSV des présences : écran et partage](037-export-csv-ecran.md) | 3 | F-08 | oui | fusionné dans le groupe (PR #103) |
+| 038 | [Rapport PDF : expo-print et garde-fous du binaire](038-rapport-dependance.md) | 3 | F-09 | oui | fusionné dans le groupe (PR #100) |
+| 039 | [Rapport PDF : synthèse et taux (HTML)](039-rapport-contenu.md) | 3 | F-09 | oui | fusionné dans le groupe (PR #104) |
+| 039b | [Rapport PDF : grille séance par séance](039b-rapport-grille.md) | 3 | F-09 | oui | fusionné dans le groupe (PR #110) |
+| 040a | [Rapport PDF : adaptateur expo-print et nettoyage](040-rapport-production.md) (ancien 040, redécoupé le 2026-11-28) | 3 | F-09 | oui | fusionné dans le groupe (PR #115) |
+| 040b | [Rapport PDF : cycle du rapport (verrou, grille, plafond, orientation)](040b-rapport-cycle.md) | 3 | F-09 | oui | fusionné dans le groupe (PR #117) |
+| 041 | [Rapport PDF : écran](041-rapport-ecran.md) | 3 | F-09 | non | fusionné dans le groupe (PR #121) |
+| 042 | [Campagne Maestro du jalon 3](042-maestro-jalon-3.md) | 3 | F-07 à F-09 | non | fusionné dans le groupe (PR #134) |
+| 043 | [Trace des groupes d'une séance : schéma, écriture et sauvegarde](043-trace-groupes-seance.md) | 3 | F-05, F-08, RM-03 | oui | fusionné dans le groupe (PR #114) |
+| 043b | [Trace des groupes d'une séance : règle RM-03](043b-regle-rm03-groupes.md) | 3 | F-05, F-08, RM-03 | oui | fusionné dans le groupe (PR #116) |
+| 043c | [Trace des groupes d'une séance : jeux fictifs et libellé des alertes](043c-group-count-regle-stricte.md) | 3 | F-04, F-05, RM-03, SEC-10 | oui | fusionné dans le groupe (PR #120) |
+| 043d | [Trace des groupes d'une séance : règle stricte à la restauration](043d-regle-stricte-group-count.md) (dépend du 043c et du 044c) | 3 | F-05, F-08, RM-03, SEC-10 | oui | fusionné dans le groupe (PR #127) |
+| 044 | [Noms de groupe : refuser les caractères invisibles](044-groupe-caracteres-invisibles.md) | 3 | F-01, SEC-06 | oui | fusionné dans le groupe (PR #108) |
+| 044b | [Noms : liste SEC-06 des caractères invisibles élargie](044b-noms-caracteres-invisibles.md) | 3 | F-01, SEC-06 | oui | fusionné dans le groupe (PR #113) |
+| 044c | [Saison, créneau, contact : refuser les caractères invisibles](044c-saison-creneau-contact-invisibles.md) | 3 | F-01, SEC-06, SEC-10 | oui | fusionné dans le groupe (PR #125) |
+| 044d | [Noms : un caractère visible exigé, doublons invisibles à l'import](044d-noms-visibles-doublons.md) (dépend du 044c et du 044e) | 3 | F-01, F-07, SEC-06 | oui | fusionné dans le groupe (PR #130) |
+| 044e | [Aperçu de l'import et export CSV : caractères invisibles](044e-apercu-import-csv-invisibles.md) (dépend du 044b) | 3 | F-07, F-08, SEC-06, SEC-07 | oui | fusionné dans le groupe (PR #122) |
+| 044h | [Aperçu de l'import, saison et contact : la règle du caractère visible à l'écran](044h-apercu-ecrans-caractere-visible.md) (dépend du 044d) | 3 | F-01, F-07, SEC-06 | oui | fusionné dans le groupe (PR #132) |
+| 045 | [Saisie de la période : code commun à l'export CSV et au rapport PDF](045-periode-saisie-commune.md) | 3 | F-08, F-09 | légère | fusionné dans le groupe (PR #124) |
+| 046 | [Période des statistiques : saison mémorisée périmée](046-saison-memorisee-perimee.md) (dépend du 045) | 3 | F-08, F-09, SEC-06 | oui | fusionné dans le groupe (PR #128) |

@@ -11,6 +11,7 @@ import {
   readSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -42,9 +43,25 @@ class FakeFile {
       close: () => closeSync(fd),
     };
   }
+  // Ticket 033 : create échoue si le fichier existe ; write écrit du texte ou des octets.
+  create() {
+    if (existsSync(pathOf(this.uri))) throw new Error('FileAlreadyExists');
+    writeFileSync(pathOf(this.uri), '');
+  }
+  async write(content: string | Uint8Array) {
+    writeFileSync(pathOf(this.uri), content);
+  }
   async copy(destination: FakeFile) {
     if (existsSync(pathOf(destination.uri))) throw new Error('DestinationAlreadyExists');
     copyFileSync(pathOf(this.uri), pathOf(destination.uri));
+  }
+  // Ticket 040a : déplacement (copie puis effacement : node.d.ts ne déclare que ces deux-là),
+  // jamais par-dessus un fichier existant ; `uri` suit le fichier.
+  async move(destination: FakeFile) {
+    if (existsSync(pathOf(destination.uri))) throw new Error('DestinationAlreadyExists');
+    copyFileSync(pathOf(this.uri), pathOf(destination.uri));
+    rmSync(pathOf(this.uri), { recursive: true });
+    this.uri = destination.uri;
   }
   get exists() {
     return existsSync(pathOf(this.uri));
@@ -91,7 +108,8 @@ const fileUri = (path: string) => `file://${path.split('/').map(encodeURICompone
  * expo-document-picker (ticket 014e). Avec `copyToCacheDirectory`, copie le fichier que rend
  * `choose()` dans `<cacheRoot>/DocumentPicker/` (Android et iOS) ; sans, rend la copie que
  * dépose le sélecteur d'iOS (`asCopy`) dans `inboxRoot()`. `null` : annulé ; `choose` peut lever
- * une erreur (sélecteur en échec). Options relevées par `options` ; `size` : taille annoncée.
+ * une erreur (sélecteur en échec). Options relevées par `options` ; `size` : taille annoncée ;
+ * `name` : nom du fichier choisi (ticket 033, `choisi.csv` pour l'import).
  */
 export const fakeDocumentPicker = (
   cacheRoot: () => string,
@@ -99,6 +117,7 @@ export const fakeDocumentPicker = (
   options: (o: object) => void,
   inboxRoot: () => string = () => join(cacheRoot(), 'sans-inbox'),
   size: () => number | undefined = () => undefined,
+  name: () => string = () => 'choisi.db',
 ) => {
   let next = 0;
   return {
@@ -109,12 +128,44 @@ export const fakeDocumentPicker = (
       const dir = o.copyToCacheDirectory ? join(cacheRoot(), 'DocumentPicker') : inboxRoot();
       mkdirSync(dir, { recursive: true });
       next += 1;
-      const path = join(dir, `${next}-choisi.db`);
+      const path = join(dir, `${next}-${name()}`);
       copyFileSync(source, path);
-      const asset = { name: 'choisi.db', uri: fileUri(path), lastModified: 0, size: size() };
+      const asset = { name: name(), uri: fileUri(path), lastModified: 0, size: size() };
       return { canceled: false, assets: [asset] };
     },
   };
+};
+
+/**
+ * expo-print (ticket 040a) : `render` imite la fonction de rendu en fichier. Elle relève ses options,
+ * écrit `content` (un faux PDF, `%PDF-` en tête) dans `<printRoot()>/<n>-rapport.pdf`, comme le
+ * module natif dans `cache/Print/`, et rend son URI. `uri` force l'URI rendue (chemins piégés) ;
+ * `fail` : rendu en échec après la création d'un fichier partiel (Android crée le fichier avant
+ * le rendu), message avec un nom fictif ; `noUri` : résolu sans `uri`, comme iOS peut le faire
+ * (`ExpoPrintToFile.swift`, 58.0.9). La clé de la fonction du module n'est écrite
+ * que dans la fabrique `jest.mock` d'un test (staticChecksPrint, 038).
+ */
+export const fakePrint = (printRoot: () => string) => {
+  const state = {
+    calls: [] as object[],
+    content: '%PDF-1.7\n% rapport fictif\n' as string | Uint8Array,
+    uri: null as string | null,
+    fail: false,
+    noUri: false,
+  };
+  let next = 0;
+  const render = async (options: object) => {
+    state.calls.push(options);
+    if (state.noUri) return { numberOfPages: 0 };
+    if (state.uri !== null) return { uri: state.uri, numberOfPages: 1 };
+    mkdirSync(printRoot(), { recursive: true });
+    next += 1;
+    const path = join(printRoot(), `${next}-rapport.pdf`);
+    writeFileSync(path, state.fail ? '%PDF-1.7\n% partiel' : state.content);
+    if (state.fail) throw new Error(`${printRoot()}/Dupont-Lea.pdf`);
+    return { uri: fileUri(path), numberOfPages: 1 };
+  };
+  return { state, render };
 };
 
 /** expo-sqlite : ouverture par nom et dossier (ou ':memory:'), options relevées par le mock. */

@@ -8,7 +8,7 @@ import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { toIsoDate } from '@/domain/formats';
 import { normalizeTime, parseDuration } from '@/domain/slots';
-import { InputError, validateSlot } from '@/domain/validation';
+import { InputError, type SlotInput, validateSlot } from '@/domain/validation';
 import { useGroups } from '@/hooks/useGroups';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSlot, useSlots } from '@/hooks/useSlots';
@@ -21,14 +21,39 @@ import { Select } from '@/ui/Select';
 import { FieldError, FieldLabel, TextField } from '@/ui/TextField';
 
 const t = labels.slotForm;
-type Field = 'weekday' | 'startTime' | 'durationMin' | 'groupId';
+type Field = 'weekday' | 'startTime' | 'durationMin' | 'groupId' | 'place' | 'name';
 const FIELD_OF: Record<string, Field> = {
   WEEKDAY_INVALID: 'weekday',
   TIME_INVALID: 'startTime',
   DURATION_INVALID: 'durationMin',
   GROUP_REQUIRED: 'groupId',
 };
-const CHECKS: Field[] = ['weekday', 'startTime', 'durationMin', 'groupId'];
+const CHECKS: Field[] = ['weekday', 'startTime', 'durationMin', 'groupId', 'place', 'name'];
+// Toutes les erreurs à la fois, sous leurs champs : chaque champ vérifié seul, les autres
+// remplacés par une valeur valide (lieu et nom compris, SEC-06, ticket 044c).
+const VALID: SlotInput = {
+  weekday: 1,
+  startTime: '00:00',
+  durationMin: 1,
+  place: null,
+  name: null,
+  groupId: 1,
+};
+const fieldErrors = (input: SlotInput, fields: Field[]) => {
+  const found: Partial<Record<Field, string>> = {};
+  for (const field of fields) {
+    try {
+      validateSlot({ ...VALID, [field]: input[field] });
+    } catch (e) {
+      if (e instanceof InputError)
+        found[field] =
+          field === 'place' && e.code === 'NAME_INVALID_CHAR'
+            ? t.placeInvalidChar
+            : labels.errors[e.code];
+    }
+  }
+  return found;
+};
 
 export default function SlotScreen() {
   const router = useRouter();
@@ -84,8 +109,16 @@ export default function SlotScreen() {
       setClosing(true);
       back();
     } catch (e) {
-      const field = FIELD_OF[(e as { code?: string } | null)?.code ?? ''];
+      const code = (e as { code?: string } | null)?.code ?? '';
+      const field = FIELD_OF[code];
+      // SEC-06 : lieu ou nom refusé par le dépôt, recontrôlés pour placer l'erreur. Inatteignable
+      // aujourd'hui (le contrôle local de `save` refuse avant), gardé si les deux divergent.
+      const texts =
+        code === 'NAME_INVALID_CHAR'
+          ? fieldErrors({ ...VALID, place, name }, ['place', 'name'])
+          : {};
       if (field) setErrors({ [field]: errorMessage(e) });
+      else if (Object.keys(texts).length > 0) setErrors(texts);
       else setFormError(errorMessage(e));
       saving.current = false;
       setBusy(false);
@@ -101,16 +134,7 @@ export default function SlotScreen() {
       name,
       groupId: groupId ?? 0,
     };
-    // Toutes les erreurs à la fois, sous leurs champs : chaque champ vérifié seul.
-    const valid = { weekday: 1, startTime: '00:00', durationMin: 1, place, name, groupId: 1 };
-    const found: Partial<Record<Field, string>> = {};
-    for (const field of CHECKS) {
-      try {
-        validateSlot({ ...valid, [field]: input[field] });
-      } catch (e) {
-        if (e instanceof InputError) found[field] = labels.errors[e.code];
-      }
-    }
+    const found = fieldErrors(input, CHECKS);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     void run(() => (isNew ? create(input, today) : existing.update(input, today)));
@@ -215,8 +239,9 @@ export default function SlotScreen() {
             value={place}
             onChangeText={(v) => {
               setPlace(v);
-              clear();
+              clear('place');
             }}
+            error={errors.place}
           />
           <TextField
             label={t.name}
@@ -225,8 +250,9 @@ export default function SlotScreen() {
             value={name}
             onChangeText={(v) => {
               setName(v);
-              clear();
+              clear('name');
             }}
+            error={errors.name}
           />
           <Button label={isNew ? t.create : labels.common.save} disabled={busy} onPress={save} />
           {!isNew && (

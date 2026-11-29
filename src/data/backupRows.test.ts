@@ -70,20 +70,53 @@ describe('checkRows : toute ligne de la copie passe les règles de l’appli', (
     ['EX-01 fin de saison avant son début', "UPDATE seasons SET end_date = '2000-01-01'"],
     ['ABS-03 nom de membre vide', "UPDATE members SET last_name = ' '"],
     ['ABS-03 prénom de membre vide', "UPDATE members SET first_name = ''"],
+    // SEC-06, SEC-10 (décisions du porteur du 2026-11-28) : même règle qu'à la saisie.
+    [
+      'SEC-06 nom de membre de 101 caractères',
+      `UPDATE members SET last_name = '${'x'.repeat(101)}'`,
+    ],
+    [
+      'SEC-06 prénom de membre de 101 caractères',
+      `UPDATE members SET first_name = '${'é'.repeat(101)}'`,
+    ],
+    [
+      'SEC-06 tabulation dans un nom de membre',
+      "UPDATE members SET last_name = 'Exe' || char(9) || 'mple'",
+    ],
+    [
+      'SEC-06 sens d’affichage dans un prénom',
+      "UPDATE members SET first_name = 'Al' || char(8238) || 'ix'",
+    ],
     ['EX-03 date de naissance invalide', "UPDATE members SET birth_date = '2015-02-30'"],
     ['EX-03 date d’archivage d’un membre invalide', "UPDATE members SET archived_at = 'hier'"],
     ['ticket 008 téléphone d’un contact invalide', "UPDATE emergency_contacts SET phone = '12'"],
     ['ticket 008 contact sans nom', 'UPDATE emergency_contacts SET label = NULL'],
     ['EX-02 nom de groupe vide', "UPDATE groups SET name = ' '"],
+    // SEC-06, SEC-10 (ticket 044, décision du porteur du 2026-11-28) : refus en entier.
+    [
+      'SEC-06 sens d’affichage (U+202E) dans un nom de groupe',
+      "UPDATE groups SET name = 'Pous' || char(8238) || 'sins'",
+    ],
+    [
+      'SEC-06 tabulation dans un nom de groupe',
+      "UPDATE groups SET name = 'Pous' || char(9) || 'sins'",
+    ],
     ['EX-02 date d’archivage d’un groupe invalide', "UPDATE groups SET archived_at = '2026-13-01'"],
     ['EX-04 début d’inscription invalide', "UPDATE enrollments SET start_date = '01/09/2026'"],
     ['EX-04 fin d’inscription invalide', "UPDATE enrollments SET end_date = '2026-09-31'"],
     ['EX-08 schedule_from invalide', "UPDATE slots SET schedule_from = 'demain'"],
     ['EX-07 heure de créneau invalide', "UPDATE slots SET start_time = '25:00'"],
     ['F-10 date d’un créneau ponctuel invalide', "UPDATE slot_dates SET date = '2026-12-32'"],
+    ['SEC-10 état de séance inconnu', "UPDATE sessions SET state = 'forged'"],
     ['RM-04 date de séance invalide', "UPDATE sessions SET date = '2026-11'"],
     ['RM-04 heure de séance invalide', "UPDATE sessions SET start_time = '9h'"],
     ['EX-13 commentaire de séance trop long', `UPDATE sessions SET comment = '${long}'`],
+    ['RM-03 nombre de groupes de séance nul', 'UPDATE sessions SET group_count = 0'],
+    ['RM-03 nombre de groupes de séance négatif', 'UPDATE sessions SET group_count = -1'],
+    [
+      'RM-03 nombre de groupes de séance au-delà des entiers sûrs',
+      `UPDATE sessions SET group_count = ${Number.MAX_SAFE_INTEGER} + 1`,
+    ],
     ['EX-10 statut de présence inconnu', "UPDATE attendances SET status = 'peut-être'"],
     ['EX-14 date du brouillon invalide', "UPDATE roll_call_drafts SET date = 'hier'"],
     [
@@ -159,6 +192,61 @@ describe('checkRows : toute ligne de la copie passe les règles de l’appli', (
       );
       expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
     }
+  });
+
+  it('SEC-10 RM-03 refuse une séance qui a plus de groupes que son nombre figé (INVALID_DATA)', async () => {
+    // Séance du jeu fictif : un groupe ; un second groupe lui est ajouté.
+    await db.execute(
+      'INSERT INTO session_groups (session_id, group_id) SELECT id, 2 FROM sessions',
+    );
+    await db.execute('UPDATE sessions SET group_count = 1');
+    expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
+    await db.execute('UPDATE sessions SET group_count = 2');
+    expect(await checkRows(db, TODAY)).toBeNull();
+  });
+
+  // Ticket 043d (décision du porteur du 2026-11-28) : règle stricte sur les séances enregistrées
+  // seulement, les seules dont l'appli fige le nombre de groupes (`sessionsRepo.record`).
+  it('SEC-10 RM-03 group_count NULL avec des groupes refusé sur une séance enregistrée', async () => {
+    await db.execute('UPDATE sessions SET group_count = NULL');
+    expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
+  });
+
+  it('SEC-10 RM-03 accepte un nombre supérieur (groupe supprimé)', async () => {
+    await db.execute('UPDATE sessions SET group_count = 3');
+    expect(await checkRows(db, TODAY)).toBeNull();
+  });
+
+  it('SEC-10 RM-03 accepte une séance enregistrée sans groupe à group_count NULL', async () => {
+    await db.execute('DELETE FROM session_groups');
+    await db.execute('UPDATE sessions SET group_count = NULL');
+    expect(await checkRows(db, TODAY)).toBeNull();
+  });
+
+  it.each(['prepared', 'cancelled', 'unscheduled'])(
+    'SEC-10 RM-03 accepte une séance %s à groupes et group_count NULL, pas un nombre nul',
+    async (state) => {
+      await db.execute('UPDATE sessions SET state = ?, group_count = NULL', [state]);
+      expect(await checkRows(db, TODAY)).toBeNull();
+      // Les autres contrôles restent pour tous les états.
+      await db.execute('UPDATE sessions SET group_count = 0');
+      expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
+    },
+  );
+
+  it('SEC-06 accepte un nom et un prénom de 100 caractères', async () => {
+    await db.execute('UPDATE members SET last_name = ?, first_name = ?', [
+      'x'.repeat(100),
+      '😀'.repeat(100),
+    ]);
+    expect(await checkRows(db, TODAY)).toBeNull();
+  });
+
+  it('SEC-06, SEC-10 accepte un nom de groupe avec un émoji composé (U+200D)', async () => {
+    await db.execute('UPDATE groups SET name = ?', [
+      `Poussins ${String.fromCodePoint(0x1f469, 0x200d, 0x1f467)}`,
+    ]);
+    expect(await checkRows(db, TODAY)).toBeNull();
   });
 
   it('EX-14 accepte un updated_at avec ou sans secondes', async () => {
