@@ -19,6 +19,17 @@ const ADDED = hexCodes([
   0xe0000, 0xe0061, 0xe007f,
 ]);
 
+// Après la revue de sécurité (porteur, 2026-11-29) : U+13430, U+16FE4, U+1D159.
+const ADDED_044D = hexCodes([
+  0x2800, 0x17b4, 0x1d173, 0xfe00, 0xfe0e, 0xe0100, 0xe0fff, 0x13430, 0x16fe4, 0x1d159,
+]);
+const NOT_VISIBLE = hexCodes([0x200d, 0xfe0f, 0x200c])
+  .map(([hex, code]): [string, string] => [`U+${hex}`, char(code)])
+  .concat([
+    ['U+0300', char(0x0300)],
+    ['U+0300 puis U+0301', char(0x0300, 0x0301)],
+  ]);
+
 const NAME_COLUMNS: [string, string][] = [
   ['members', 'last_name'],
   ['members', 'first_name'],
@@ -60,6 +71,28 @@ describe('SEC-10 restauration : liste élargie des caractères invisibles (SEC-0
       const scotland = char(0x1f3f4, 0xe0067, 0xe0062, 0xe0073, 0xe0063, 0xe0074, 0xe007f);
       await db.execute(`UPDATE ${table} SET ${column} = ?`, [`Alix ${scotland}`]);
       expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
+    });
+
+    // Ticket 044d (porteur, 2026-11-29) : invisibles par défaut, et texte sans caractère visible.
+    it.each(ADDED_044D)(
+      'SEC-06 SEC-10 refuse U+%s au milieu du texte (INVALID_DATA, ticket 044d)',
+      async (_l, code) => {
+        await db.execute(`UPDATE ${table} SET ${column} = ?`, [`Al${char(code)}ix`]);
+        expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
+      },
+    );
+
+    it.each(NOT_VISIBLE)(
+      'SEC-06 SEC-10 refuse un texte fait seulement de %s (INVALID_DATA, ticket 044d)',
+      async (_l, value) => {
+        await db.execute(`UPDATE ${table} SET ${column} = ?`, [value]);
+        expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
+      },
+    );
+
+    it('SEC-06 SEC-10 accepte « Zoë » en NFD (marque sur une lettre, ticket 044d)', async () => {
+      await db.execute(`UPDATE ${table} SET ${column} = ?`, [`Zoe${char(0x0308)}`]);
+      expect(await checkRows(db, TODAY)).toBeNull();
     });
 
     it('SEC-06 SEC-10 accepte la famille (U+200D) et le cœur rouge (U+FE0F)', async () => {

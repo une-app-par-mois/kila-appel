@@ -1,7 +1,8 @@
 // SEC-06 (ticket 044b) : liste élargie des caractères invisibles refusés dans un nom de membre et
 // de groupe (décision du porteur du 2026-11-28). Les points de code sont écrits en clair, sans
 // importer la liste du code, et placés au milieu du nom (aucun trim() ne les retire).
-import { char } from '@/__fixtures__/codePoints';
+import { char, hexCodes } from '@/__fixtures__/codePoints';
+import { COMBINING_MARKS } from '@/domain/combiningMarks';
 import {
   hasInvisible,
   validateContact,
@@ -186,5 +187,105 @@ describe('SEC-06 lieu et nom de créneau facultatifs (ticket 044c)', () => {
   it('SEC-06 nom de saison et libellé de contact vides : NAME_REQUIRED', () => {
     expect(() => seasonName('  ')).toThrow(expect.objectContaining({ code: 'NAME_REQUIRED' }));
     expect(() => contactLabel('  ')).toThrow(expect.objectContaining({ code: 'NAME_REQUIRED' }));
+  });
+});
+
+// SEC-06 (ticket 044d, décisions du porteur du 2026-11-29) : tout `Default_Ignorable_Code_Point`
+// et U+2800 refusés, sauf U+200C, U+200D, U+FE0F ; puis (après la revue de sécurité) U+13430 à
+// U+1343F, U+16FE4, U+1D159 ; un texte sans caractère visible (marques `\p{M}` comprises) refusé.
+const ALL_TEXTS: [string, (text: string) => string | null][] = [...validators, ...texts];
+// Construites par `RegExp` : la propriété est lue par Node, pas récrite par Babel (voir csvWrite.ts).
+const property = (name: string) => new RegExp(String.raw`^\p{${name}}$`, 'u');
+const IGNORABLE = property('Default_Ignorable_Code_Point');
+const MARK = property('M');
+const CONTROL = property('Cc');
+/** Refusés hors `Default_Ignorable_Code_Point` : contrôles, demi-caractères, liste du porteur. */
+const OTHER_REFUSED = (c: number) =>
+  CONTROL.test(char(c)) ||
+  (c >= 0xd800 && c <= 0xdfff) ||
+  [0x2028, 0x2029, 0x2800, 0xfff9, 0xfffa, 0xfffb, 0x16fe4, 0x1d159].includes(c) ||
+  (c >= 0x13430 && c <= 0x1343f);
+const KEPT = [0x200c, 0x200d, 0xfe0f];
+
+describe('SEC-06 liste du 044d : invisibles par défaut (Default_Ignorable_Code_Point)', () => {
+  it('SEC-06 refusés exactement : Default_Ignorable_Code_Point et la liste, sauf les trois liants', () => {
+    const wrong: number[] = [];
+    for (let code = 0; code <= 0x10ffff; code += 1) {
+      const c = char(code);
+      const expected = (IGNORABLE.test(c) || OTHER_REFUSED(code)) && !KEPT.includes(code);
+      if (hasInvisible(`a${c}b`) !== expected) wrong.push(code);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('SEC-06 U+2800 (braille vide) est refusé, U+2801 accepté', () => {
+    expect(hasInvisible(`a${char(0x2800)}b`)).toBe(true);
+    expect(hasInvisible(`a${char(0x2801)}b`)).toBe(false);
+  });
+
+  it('SEC-06 COMBINING_MARKS couvre exactement \\p{M}, en plages croissantes et disjointes', () => {
+    const inTable = new Set<number>();
+    let previousEnd = -1;
+    for (let i = 0; i < COMBINING_MARKS.length; i += 2) {
+      const [start = 0, end = -1] = COMBINING_MARKS.slice(i, i + 2);
+      expect(start > previousEnd && start <= end).toBe(true);
+      for (let code = start; code <= end; code += 1) inTable.add(code);
+      previousEnd = end;
+    }
+    const wrong: number[] = [];
+    for (let code = 0; code <= 0x10ffff; code += 1)
+      if (MARK.test(char(code)) !== inTable.has(code)) wrong.push(code);
+    expect(wrong).toEqual([]);
+  });
+});
+
+const ADDED_044D = hexCodes([
+  0x2800, 0x17b4, 0x17b5, 0x180b, 0x180d, 0x180f, 0x2065, 0x206a, 0x206f, 0xfe00, 0xfe0e, 0xfff0,
+  0xfff8, 0x1bca0, 0x1bca3, 0x1d173, 0x1d17a, 0xe0080, 0xe0100, 0xe01ef, 0xe0fff, 0x13430, 0x1343f,
+  0x16fe4, 0x1d159,
+]);
+const NEIGHBOURS_044D = hexCodes([0x2801, 0x17b6, 0x205f, 0x2070, 0xfe10, 0x1d172, 0x1d17b]);
+
+/** Textes sans caractère visible : seulement des liants, des marques combinantes, des espaces. */
+const NOT_VISIBLE: [string, string][] = [
+  ['U+200D seul', char(0x200d)],
+  ['U+FE0F seul', char(0xfe0f)],
+  ['U+200C seul', char(0x200c)],
+  ['U+200D, U+FE0F, U+200D', char(0x200d, 0xfe0f, 0x200d)],
+  ['U+0300 seul', char(0x0300)],
+  ['U+0300 puis U+0301', char(0x0300, 0x0301)],
+  ['U+0301 et U+200D entre des espaces', ` ${char(0x0301)} ${char(0x200d)} `],
+  ['U+200D et U+FE0F entre des espaces', ` ${char(0x200d)} ${char(0xfe0f)} `],
+];
+
+/** Émojis seuls, et nom persan fictif avec U+200C : un caractère visible au moins. */
+const VISIBLE: [string, string][] = [
+  ['famille avec U+200D', char(0x1f469, 0x200d, 0x1f467)],
+  ['cœur rouge avec U+FE0F', char(0x2764, 0xfe0f)],
+  ['touche 1 avec U+FE0F', char(0x31, 0xfe0f, 0x20e3)],
+  ['« Zoë » en NFD (U+0308 sur le e)', `Zoe${char(0x0308)}`],
+  ['« é » décomposé seul', `e${char(0x0301)}`],
+  ['nom persan avec U+200C', `مهر${char(0x200c)}سا`],
+];
+
+describe.each(ALL_TEXTS)('SEC-06 %s (ticket 044d)', (_kind, validate) => {
+  it.each(ADDED_044D)('SEC-06 refuse U+%s au milieu du texte', (_hex, code) => {
+    expect(() => validate(`Al${char(code)}ix`)).toThrow(
+      expect.objectContaining({ code: 'NAME_INVALID_CHAR' }),
+    );
+  });
+
+  it.each(NEIGHBOURS_044D)('SEC-06 accepte le voisin U+%s', (_hex, code) => {
+    expect(validate(`Al${char(code)}ix`)).toBe(`Al${char(code)}ix`);
+  });
+
+  it.each(NOT_VISIBLE)('SEC-06 refuse un texte sans caractère visible : %s', (_label, text) => {
+    expect(() => validate(text)).toThrow(
+      expect.objectContaining({ message: 'Saisie invalide : NAME_INVALID_CHAR' }),
+    );
+  });
+
+  it.each(VISIBLE)('SEC-06 accepte seul : %s', (_label, text) => {
+    expect(validate(` ${text} `)).toBe(text);
   });
 });

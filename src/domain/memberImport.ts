@@ -5,7 +5,7 @@
 import type { CsvRow } from '@/domain/csvParse';
 import { foldText, isIsoDate } from '@/domain/formats';
 import { parseImportDate, parseImportPhone, readImportName } from '@/domain/importFields';
-import { InputError, validateMember, validateMemberName } from '@/domain/validation';
+import { hasVisible, InputError, validateMember, validateMemberName } from '@/domain/validation';
 
 /** Ligne lue d'un CSV : type de la lecture (ticket 031), réexporté (un seul type, ticket 034). */
 export type { CsvRow };
@@ -101,9 +101,19 @@ const readHeader = (cells: string[]) => {
   return index;
 };
 
-/** Nom comparé (doublons, groupes) : replié, espaces réduits, apostrophe ’ → '. */
+/**
+ * Nom comparé (doublons, groupes) : replié (sélecteurs de variante retirés par `foldText`), sans
+ * U+200C ni U+200D (ticket 044d, porteur, 2026-11-29), espaces réduits, apostrophe ’ → '. Le nom
+ * enregistré ne change pas.
+ */
+const KEY_JOINERS = [0x200c, 0x200d];
+const withoutJoiners = (text: string) =>
+  [...text].filter((c) => !KEY_JOINERS.includes(c.codePointAt(0) ?? 0)).join('');
 const nameKey = (name: string) =>
-  foldText(name.normalize('NFC')).trim().replace(/\s+/g, ' ').replace(/’/g, "'");
+  withoutJoiners(foldText(name.normalize('NFC')))
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/’/g, "'");
 /** Clé d'un membre, calculée une fois : nom et prénom séparés par U+0000 (refusé dans un nom). */
 const memberKey = (m: { lastName: string; firstName: string }) =>
   `${nameKey(m.lastName)}\u0000${nameKey(m.firstName)}`;
@@ -195,9 +205,12 @@ export const previewImport = (rows: CsvRow[], options: ImportOptions): PreviewRe
       continue;
     }
     const groupName = cell('group').trim();
-    const found = groupName === '' ? [] : (groups.get(nameKey(groupName)) ?? []);
+    // Cellule sans caractère visible (vide, liants, U+2800… : SEC-06, ticket 044d) : sans groupe,
+    // sans signal, jamais rapprochée d'un groupe.
+    const noGroup = !hasVisible(groupName);
+    const found = noGroup ? [] : (groups.get(nameKey(groupName)) ?? []);
     const groupId = found.length === 1 ? (found[0] ?? null) : null;
-    const unknownGroup = groupName !== '' && groupId === null ? groupName : null;
+    const unknownGroup = !noGroup && groupId === null ? groupName : null;
     const member: ImportMember = { ...fields, groupId };
     const key = memberKey(member);
     const existing = inApp.get(key)?.find((m) => sameDate(m.birthDate, member.birthDate));
