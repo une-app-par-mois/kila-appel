@@ -33,14 +33,25 @@ tags:
     element: 'Le fichier contient les noms des membres et leurs présences, en clair\. Partagez-le seulement avec qui doit le recevoir\.'
 - scrollUntilVisible:
     element: 'Créer et partager le PDF'
-- tapOn: 'Créer et partager le PDF'
+# Le bouton reste désactivé tant que la lecture de la période n'est pas prête.
+- extendedWaitUntil:
+    visible:
+      text: 'Créer et partager le PDF'
+      enabled: true
+    timeout: 20000
+- tapOn:
+    text: 'Créer et partager le PDF'
+    enabled: true
 - runFlow:
     file: sous-parcours/feuille-partage.yaml
     env:
       NOM: 'kila-rapport-2026-09-01-au-\d{4}-\d{2}-\d{2}\.pdf'
+      EXTENSION: 'pdf'
 # Feuille fermée : retour sur l'écran du rapport, bouton de nouveau prêt après le rendu.
 - extendedWaitUntil:
-    visible: 'Créer et partager le PDF'
+    visible:
+      text: 'Créer et partager le PDF'
+      enabled: true
     timeout: 30000
 - back
 - extendedWaitUntil:

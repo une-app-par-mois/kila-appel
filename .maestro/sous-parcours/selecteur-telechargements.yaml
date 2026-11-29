@@ -24,6 +24,12 @@ appId: com.jitavision.kila
     text: 'Downloads|Téléchargements'
     childOf:
       id: 'com\.(google\.)?android\.documentsui:id/roots_list'
+# Liste du dossier affichée avant d'y chercher le fichier.
+- extendedWaitUntil:
+    visible:
+      id: 'com\.(google\.)?android\.documentsui:id/dir_list'
+    timeout: 10000
+- waitForAnimationToEnd
 # Le nom est lu comme une expression régulière : un point y vaut n'importe quel caractère. Avec
 # les CSV du jalon 3 (ticket 042), le fichier peut être sous le bas de l'écran (vue en grille).
 - scrollUntilVisible:

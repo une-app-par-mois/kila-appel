@@ -16,6 +16,7 @@ import { labels } from '@/config/libelles';
 import { attendanceExportRepo } from '@/data/attendanceExportRepo';
 import { verifyBackup } from '@/data/backupCheck';
 import { importContext, importMembers } from '@/data/memberImportRepo';
+import { membersRepo } from '@/data/membersRepo';
 import { openNodeDb } from '@/data/nodeDb';
 import { seasonsRepo } from '@/data/seasonsRepo';
 import { decodeCsv } from '@/domain/csvDecode';
@@ -143,15 +144,14 @@ describe('042 fichiers fictifs de la campagne du jalon 3', () => {
         expect(labels.memberImport.resultText(outcome.result)).toBe(
           '5 membres ajoutés, dont 4 inscrits à leur groupe.',
         );
-        const names = await db.query<{ first_name: string; last_name: string }>(
-          'SELECT first_name, last_name FROM members ORDER BY id',
-        );
-        expect(names.map((m) => labels.memberForm.fullName(m.first_name, m.last_name))).toEqual([
-          'Zoé Martin',
+        // Ordre de l'écran Membres (même appel que useMembers) : le parcours les cherche ainsi.
+        const listed = await membersRepo(db).list({ today: TODAY });
+        expect(listed.map((m) => labels.memberForm.fullName(m.firstName, m.lastName))).toEqual([
+          'Chloé L’Hôte',
           'Léo Lefèvre',
+          'Zoé Martin',
           'Françoise Noël',
           'Maël Œillet',
-          'Chloé L’Hôte',
         ]);
       } finally {
         await db.close();

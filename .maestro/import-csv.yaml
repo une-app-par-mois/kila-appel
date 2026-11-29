@@ -86,14 +86,16 @@ appId: com.jitavision.kila
             - assertVisible: '5 membres ajoutés, dont 4 inscrits à leur groupe\.'
             - tapOn: 'Voir les membres'
 
-            # Accents justes, quel que soit l'encodage du fichier.
+            # Accents justes, quel que soit l'encodage du fichier. Ordre de l'écran Membres (nom
+            # puis prénom à la française, vérifié par csv-fictifs.test.ts) : chaque recherche
+            # descend depuis la précédente.
             - scrollUntilVisible:
-                element: 'Zoé Martin.*'
+                element: 'Chloé L’Hôte.*'
             - scrollUntilVisible:
                 element: 'Léo Lefèvre.*'
+            - scrollUntilVisible:
+                element: 'Zoé Martin.*'
             - scrollUntilVisible:
                 element: 'Françoise Noël.*'
             - scrollUntilVisible:
                 element: 'Maël Œillet.*'
-            - scrollUntilVisible:
-                element: 'Chloé L’Hôte.*'

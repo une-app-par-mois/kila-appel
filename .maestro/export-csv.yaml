@@ -35,11 +35,14 @@ tags:
 - scrollUntilVisible:
     element: 'Exporter \(57 lignes\)'
     timeout: 10000
-- tapOn: 'Exporter \(57 lignes\)'
+- tapOn:
+    text: 'Exporter \(57 lignes\)'
+    enabled: true
 - runFlow:
     file: sous-parcours/feuille-partage.yaml
     env:
       NOM: 'kila-presences-2026-09-01-au-\d{4}-\d{2}-\d{2}\.csv'
+      EXTENSION: 'csv'
 # Feuille fermée : retour sur l'écran d'export, bouton de nouveau prêt.
 - extendedWaitUntil:
     visible: 'Exporter \(57 lignes\)'
