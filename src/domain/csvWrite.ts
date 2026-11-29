@@ -17,13 +17,14 @@ const EOL = '\r\n';
 // U+2060 à U+2064, U+3164, U+FFA0, U+FFF9 à U+FFFB, étiquettes U+E0000 à U+E007F) et, plus large
 // (décision du porteur du 2026-11-28), des formats `\p{Cf}` (U+0600, U+1D173…) et des caractères
 // ignorables par défaut `\p{Default_Ignorable_Code_Point}` (U+17B4, sélecteurs de variante U+FE00
-// et U+E0100, qui sont des Mn). Ticket 044d (porteur, 2026-11-29) : U+2800 (braille vide), ajouté
-// à la liste SEC-06. On neutralise toujours ; rien n'est refusé ni retiré.
+// et U+E0100, qui sont des Mn). Ticket 044d (porteur, 2026-11-29) : U+2800 (braille vide), U+16FE4
+// et U+1D159, ajoutés à la liste SEC-06 (les autres ajouts y sont déjà par `\p{Cf}` ou
+// `\p{Default_Ignorable_Code_Point}`). On neutralise toujours ; rien n'est refusé ni retiré.
 // Drapeau `u` pour les étiquettes et les propriétés. Expressions construites par `RegExp`, pas
 // écrites en littéral : Babel récrit un littéral `u` pour Jest en expression sans drapeau, qui
 // manque un demi-caractère isolé placé après un séparateur ; Jest exécute ainsi l’expression
 // telle quelle, comme le moteur Hermes de l’appli (non vérifié sur le téléphone).
-const SKIPPED = String.raw`[\s\p{Cc}\p{Cs}\p{Cf}\p{Default_Ignorable_Code_Point}\u00AD\u034F\u061C\u115F\u1160\u180E\u200B-\u200F\u2028-\u202E\u2060-\u2064\u2066-\u2069\u2800\u3164\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]`;
+const SKIPPED = String.raw`[\s\p{Cc}\p{Cs}\p{Cf}\p{Default_Ignorable_Code_Point}\u00AD\u034F\u061C\u115F\u1160\u180E\u200B-\u200F\u2028-\u202E\u2060-\u2064\u2066-\u2069\u2800\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\u{16FE4}\u{1D159}\u{E0000}-\u{E007F}]`;
 
 /**
  * SEC-07 : la cellule commence par une tabulation ou un CR, ou son premier caractère visible est

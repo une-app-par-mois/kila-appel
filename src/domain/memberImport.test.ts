@@ -253,6 +253,13 @@ describe('EX-04 groupe de l’import', () => {
     expect(groupOf(`Adultes${char(0x200d)} jeudi`).groupId).toBe(3);
     expect(groupOf(`Adultes jeudi${char(0x200c)}`).groupId).toBe(3);
   });
+
+  it('EX-04 cellule groupe faite de liants seuls : sans groupe, jamais rapprochée (ticket 044d)', () => {
+    // Groupe ancien dont la clé est vide aussi (nom d'avant la règle du caractère visible).
+    const groups = [...GROUPS, { id: 9, seasonId: 1, name: char(0x200d), archivedAt: null }];
+    for (const cell of [char(0x200d), char(0x200c, 0xfe0f), ` ${char(0x200d)} `])
+      expect(groupOf(cell, { ...OPTIONS, groups })).toEqual({ groupId: null, unknown: [] });
+  });
 });
 
 describe('ABS-04 jour invalide', () => {

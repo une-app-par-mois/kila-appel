@@ -1,5 +1,6 @@
 // Validation des saisies avant la base (CLAUDE.md : toute entrée est validée). Les contraintes
 // de la base restent le dernier rempart. Une erreur porte un code, jamais la saisie (ABS-04).
+import { COMBINING_MARKS } from '@/domain/combiningMarks';
 import { isIsoDate } from '@/domain/formats';
 import { parsePhone } from '@/domain/phone';
 
@@ -61,7 +62,8 @@ export const MEMBER_NAME_MAX = 100;
 // séparateurs de ligne et de paragraphe, sens d'affichage, U+200B, U+FEFF, demi-caractères isolés
 // (que `[...name]` rend seuls), U+FFF9 à U+FFFB. Ticket 044d (porteur, 2026-11-29) : tous les
 // `Default_Ignorable_Code_Point` d'Unicode, plus U+2800 (braille vide), sauf U+200C (antiliant,
-// écritures persane et indiennes), U+200D et U+FE0F (émojis composés), qui restent acceptés.
+// écritures persane et indiennes), U+200D et U+FE0F (émojis composés), qui restent acceptés ;
+// après la revue de sécurité (porteur, 2026-11-29) : U+13430 à U+1343F, U+16FE4 et U+1D159.
 const INVISIBLE: readonly (readonly [number, number])[] = [
   [0x0000, 0x001f], // contrôles C0
   [0x007f, 0x009f], // DEL et contrôles C1
@@ -82,7 +84,10 @@ const INVISIBLE: readonly (readonly [number, number])[] = [
   [0xfeff, 0xfeff], // BOM, espace insécable sans largeur
   [0xffa0, 0xffa0], // remplissage hangul demi-chasse
   [0xfff0, 0xfffb], // non attribués, ancres d'annotation
+  [0x13430, 0x1343f], // contrôles de format hiéroglyphiques
+  [0x16fe4, 0x16fe4], // remplissage khitan
   [0x1bca0, 0x1bca3], // formats sténographiques
+  [0x1d159, 0x1d159], // tête de note nulle
   [0x1d173, 0x1d17a], // formats musicaux
   [0xe0000, 0xe0fff], // étiquettes, sélecteurs de variante supplémentaires, réservés
 ];
@@ -95,13 +100,24 @@ const isInvisible = (char: string) => {
 export const hasInvisible = (text: string): boolean => [...text].some(isInvisible);
 
 /** Acceptés mais sans rien d'affiché seuls : antiliant, liant sans chasse, forme émoji. */
-const JOINERS = [0x200c, 0x200d, 0xfe0f];
-const isVisible = (char: string) =>
-  !isInvisible(char) && !JOINERS.includes(char.codePointAt(0) ?? 0) && !/\s/.test(char);
+const ACCEPTED_INVISIBLE = [0x200c, 0x200d, 0xfe0f];
+/** Marque combinante (`\p{M}`, table de `combiningMarks.ts`) : affichée sur une lettre seulement. */
+const isCombiningMark = (c: number) => {
+  for (let i = 0; i < COMBINING_MARKS.length; i += 2)
+    if (c >= (COMBINING_MARKS[i] ?? 0) && c <= (COMBINING_MARKS[i + 1] ?? -1)) return true;
+  return false;
+};
+const isVisible = (char: string) => {
+  const c = char.codePointAt(0) ?? 0;
+  return (
+    !isInvisible(char) && !ACCEPTED_INVISIBLE.includes(c) && !isCombiningMark(c) && !/\s/.test(char)
+  );
+};
 
 /**
  * SEC-06 (ticket 044d, porteur, 2026-11-29) : vrai si le texte a au moins un caractère visible, ni
- * refusé, ni U+200C, U+200D ou U+FE0F, ni un espace.
+ * refusé, ni U+200C, U+200D ou U+FE0F, ni une marque combinante (porteur, 2026-11-29, après la
+ * revue de sécurité), ni un espace : « é » décomposé est visible, U+0301 seul ne l'est pas.
  */
 export const hasVisible = (text: string): boolean => [...text].some(isVisible);
 

@@ -106,9 +106,9 @@ const readHeader = (cells: string[]) => {
  * U+200C ni U+200D (ticket 044d, porteur, 2026-11-29), espaces réduits, apostrophe ’ → '. Le nom
  * enregistré ne change pas.
  */
-const JOINERS = [0x200c, 0x200d];
+const KEY_JOINERS = [0x200c, 0x200d];
 const withoutJoiners = (text: string) =>
-  [...text].filter((c) => !JOINERS.includes(c.codePointAt(0) ?? 0)).join('');
+  [...text].filter((c) => !KEY_JOINERS.includes(c.codePointAt(0) ?? 0)).join('');
 const nameKey = (name: string) =>
   withoutJoiners(foldText(name.normalize('NFC')))
     .trim()
@@ -205,9 +205,11 @@ export const previewImport = (rows: CsvRow[], options: ImportOptions): PreviewRe
       continue;
     }
     const groupName = cell('group').trim();
-    const found = groupName === '' ? [] : (groups.get(nameKey(groupName)) ?? []);
+    // Clé vide (cellule vide, ou faite de liants seuls, ticket 044d) : sans groupe, sans signal.
+    const groupKey = nameKey(groupName);
+    const found = groupKey === '' ? [] : (groups.get(groupKey) ?? []);
     const groupId = found.length === 1 ? (found[0] ?? null) : null;
-    const unknownGroup = groupName !== '' && groupId === null ? groupName : null;
+    const unknownGroup = groupKey !== '' && groupId === null ? groupName : null;
     const member: ImportMember = { ...fields, groupId };
     const key = memberKey(member);
     const existing = inApp.get(key)?.find((m) => sameDate(m.birthDate, member.birthDate));
