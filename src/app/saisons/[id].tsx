@@ -8,7 +8,7 @@ import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import type { SeasonDeletionImpact } from '@/data/seasonsRepo';
 import { parseDisplayDate, toDisplayDate } from '@/domain/formats';
-import { hasInvisible } from '@/domain/validation';
+import { isHiddenText } from '@/domain/validation';
 import { useSeasons } from '@/hooks/useSeasons';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
@@ -86,11 +86,12 @@ export default function SeasonForm() {
     if (saving.current) return;
     const startDate = parseDisplayDate(start);
     const endDate = parseDisplayDate(end);
-    // Nom contrôlé ici aussi, pour montrer ses erreurs avec celles des dates (SEC-06, ticket 044c).
+    // Nom contrôlé ici aussi, pour montrer ses erreurs avec celles des dates : même règle que le
+    // domaine, `isHiddenText` sur le texte nettoyé (SEC-06, tickets 044c, 044h).
     const nameError =
       name.trim() === ''
         ? E.NAME_REQUIRED
-        : hasInvisible(name.trim())
+        : isHiddenText(name.trim())
           ? E.NAME_INVALID_CHAR
           : undefined;
     if (startDate === null || endDate === null || nameError !== undefined) {

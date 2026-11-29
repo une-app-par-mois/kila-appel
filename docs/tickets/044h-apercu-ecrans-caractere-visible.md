@@ -54,11 +54,16 @@ Le 044d a élargi la liste SEC-06 (tous les `Default_Ignorable_Code_Point`, U+28
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Création du ticket (Q4 du 044d) | Aperçu dans le 044d ; ticket à part | Ticket 044h, après le 044d | Le 044d était déjà au-delà de 10 fichiers | décidée par le porteur le 2026-11-29 |
-| Périmètre (ajuste Q4) | Aperçu seul ; aperçu et écrans saison et contact | Aperçu et écrans saison et contact, par une fonction commune exportée | Le domaine refuse déjà ces noms ; seul le message à l'écran diffère, facile à défaire | en attente du porteur |
+| Périmètre (ajuste Q4) | Aperçu seul ; aperçu et écrans saison et contact | Aperçu et écrans saison et contact, par une fonction commune exportée | Le domaine refuse déjà ces noms ; seul le message à l'écran diffère, facile à défaire | décidée par le porteur le 2026-11-29 (Q1 du lot J3-10 : confirme la décision du 044d) |
+| Cellule de groupe sans caractère visible (Q2 du lot J3-10) | La signaler à l'aperçu ; suivre SEC-06 (sans groupe, sans signal) | Suivre SEC-06 : rien ne change dans `memberImport.ts` ; `hidden` de `apercu.tsx` passe quand même par la fonction commune, en défense en profondeur | Règle déjà validée au 044d | décidée par le porteur le 2026-11-29 |
+| Critère corrigé (suite de Q2) | — | Critère 1 lu ainsi : une cellule de groupe faite seulement de U+0301, de U+200D ou de U+2800 n'affiche ni le nom ni « Groupe introuvable », et le membre est compté dans le bouton d'import ; « Zoë » en NFD reste affiché et signalé introuvable | Le texte de remplacement ne s'affiche pas : la ligne n'est pas signalée (SEC-06) | décidée par le porteur le 2026-11-29 |
+| Plan (9 fichiers) et nom de la fonction | — | `isHiddenText(text)` = `hasInvisible(text) \|\| !hasVisible(text)`, exportée de `src/domain/validation.ts`, utilisée par `ensureVisible`, les écrans saison et contact (après le contrôle du vide, sur `trim()`) et l'aperçu ; tests dans `src/domain/validationVisibleText.test.ts` | Plan de zone sensible validé à la séance de lancement | décidée par le porteur le 2026-11-29 |
+| Erreur du contact « en tête du formulaire » (constat de la revue du 044d) | — | Constat de la revue non reproduit : avec U+0301 seul et un téléphone valide, l'erreur s'affiche déjà sous le libellé, annoncée (`role="alert"`), rien d'écrit ni journalisé ; test de non-régression ajouté, vert dès le départ ; `contacts/[id].tsx` non modifié sur ce point | Le contrôle local du 044c et le renvoi de `NAME_INVALID_CHAR` vers le champ couvraient déjà le cas | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
-- CHANGELOG : [une ligne]
-- Architecture : [une ligne, ou « rien »]
+- CHANGELOG : Sécurité (SEC-06) : les écrans saison et contact signalent dès le premier appui un nom sans caractère visible, et l'aperçu de l'import suit la même règle que le domaine (`isHiddenText`, ticket 044h).
+- Architecture : `src/domain/validation.ts` exporte `isHiddenText`, la règle SEC-06 du caractère visible, commune au domaine (`ensureVisible`) et aux écrans (saison, contact, aperçu de l'import).
+- `docs/SECURITE.md` : SEC-06 et sa vérification sont complétés dans ce ticket ; la ligne d'historique du lot J3-10 (« relecture du porteur ») est à ajouter à l'intégration.

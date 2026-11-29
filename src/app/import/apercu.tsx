@@ -13,7 +13,7 @@ import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { toDisplayDate } from '@/domain/formats';
 import type { DuplicateLine, ImportPreview } from '@/domain/memberImport';
-import { hasInvisible } from '@/domain/validation';
+import { isHiddenText } from '@/domain/validation';
 import { importSession } from '@/hooks/importSession';
 import { type ImportState, useMemberImport } from '@/hooks/useMemberImport';
 import { useSeasons } from '@/hooks/useSeasons';
@@ -39,7 +39,9 @@ const messageOf = (state: ImportState): string | null => {
 // SEC-06 (ticket 044e, décision du porteur du 2026-11-28) : un nom de groupe lu avec un caractère
 // invisible (U+202E renverse l'affichage) n'est jamais affiché, seul un texte de remplacement.
 // Tabulation, CR et LF n'en déclenchent pas : le libellé les réduit à une espace (revue du 044e).
-const hidden = (group: string) => hasInvisible(group.replace(/[\t\r\n]/g, ' '));
+// Même règle que le domaine (`isHiddenText`, ticket 044h) ; une cellule sans caractère visible
+// n'arrive pas ici (import : sans groupe, sans signal), le test est une défense en profondeur.
+const hidden = (group: string) => isHiddenText(group.replace(/[\t\r\n]/g, ' '));
 const unknownGroupText = (group: string) =>
   hidden(group) ? t.invisibleGroup : t.unknownGroup(group);
 const keptText = (group: string) => (hidden(group) ? t.invisibleGroup : t.keptWithoutGroup(group));

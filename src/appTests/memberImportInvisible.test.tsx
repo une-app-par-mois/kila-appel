@@ -124,4 +124,24 @@ describe('SEC-06 aperçu de l’import : nom de groupe avec un caractère invisi
     expect(await screen.findByText(INVISIBLE)).toBeTruthy();
     expect(JSON.stringify(jest.mocked(log).mock.calls)).not.toContain('idercrem');
   });
+
+  // Ticket 044h : vert avant le changement, car l'import ne retient pas une cellule sans
+  // caractère visible (Q2, porteur, 2026-11-29) ; il garde la règle de l'écran.
+  it.each([
+    ['U+0301', 0x0301],
+    ['U+200D', 0x200d],
+    ['U+2800', 0x2800],
+  ])('SEC-06 cellule groupe faite de %s seul : sans groupe, sans signal', async (_, code) => {
+    await chooseFile(file('nom;prenom;groupe', `Morel;Zoé;${char(code)}`, 'Petit;Noé;'));
+    expect(await button('Importer 2 membres')).toBeTruthy();
+    noneShown(char(code), 'introuvable', 'importé sans groupe');
+  });
+
+  it('SEC-06 groupe « Zoë » en NFD inconnu : nom affiché, signalé introuvable', async () => {
+    const nfd = `Zoe${char(0x0308)}`;
+    await chooseFile(file('nom;prenom;groupe', `Morel;Zoé;${nfd}`));
+    expect(await screen.findByText('Groupe introuvable')).toBeTruthy();
+    expect(screen.getByText(`« ${nfd} » : importé sans groupe`)).toBeTruthy();
+    expect(await button('Importer 1 membre')).toBeTruthy();
+  });
 });
