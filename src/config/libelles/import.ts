@@ -31,11 +31,16 @@ const PROBLEMS: Record<string, string> = {
 };
 /** Plafond d'affichage d'une cellule « groupe » (reporté du lot J3-1). */
 const MAX_GROUP_CHARS = 100;
+/**
+ * Partie affichée d'une cellule « groupe », sans l'ellipse : une seule ligne, 100 points de code
+ * au plus. L'aperçu de l'import la contrôle aussi (SEC-06, ticket 044h).
+ */
+export const shownGroup = (group: string) =>
+  Array.from(group.replace(/\s+/g, ' ')).slice(0, MAX_GROUP_CHARS).join('');
 /** Cellule sur une seule ligne, tronquée à 100 points de code avec une ellipse. */
 const shortGroup = (group: string) => {
-  const oneLine = group.replace(/\s+/g, ' ');
-  const chars = Array.from(oneLine);
-  return chars.length > MAX_GROUP_CHARS ? `${chars.slice(0, MAX_GROUP_CHARS).join('')}…` : oneLine;
+  const shown = shownGroup(group);
+  return shown === group.replace(/\s+/g, ' ') ? shown : `${shown}…`;
 };
 
 const NOTHING = ' Rien n’a été importé.';

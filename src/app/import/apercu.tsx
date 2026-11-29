@@ -10,10 +10,11 @@ import { usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
+import { shownGroup } from '@/config/libelles/import';
 import { theme } from '@/config/theme';
 import { toDisplayDate } from '@/domain/formats';
 import type { DuplicateLine, ImportPreview } from '@/domain/memberImport';
-import { hasInvisible } from '@/domain/validation';
+import { isHiddenText } from '@/domain/validation';
 import { importSession } from '@/hooks/importSession';
 import { type ImportState, useMemberImport } from '@/hooks/useMemberImport';
 import { useSeasons } from '@/hooks/useSeasons';
@@ -39,7 +40,11 @@ const messageOf = (state: ImportState): string | null => {
 // SEC-06 (ticket 044e, décision du porteur du 2026-11-28) : un nom de groupe lu avec un caractère
 // invisible (U+202E renverse l'affichage) n'est jamais affiché, seul un texte de remplacement.
 // Tabulation, CR et LF n'en déclenchent pas : le libellé les réduit à une espace (revue du 044e).
-const hidden = (group: string) => hasInvisible(group.replace(/[\t\r\n]/g, ' '));
+// U+0085, U+2028 et U+2029 ne sont pas remplacés : refusés, ils donnent le texte de remplacement.
+// Même règle que le domaine (`isHiddenText`, ticket 044h), sur la cellule entière et sur la partie
+// affichée (100 premiers points de code : cent U+0301 puis « A » n'affichent rien de visible).
+const hidden = (group: string) =>
+  isHiddenText(group.replace(/[\t\r\n]/g, ' ')) || isHiddenText(shownGroup(group));
 const unknownGroupText = (group: string) =>
   hidden(group) ? t.invisibleGroup : t.unknownGroup(group);
 const keptText = (group: string) => (hidden(group) ? t.invisibleGroup : t.keptWithoutGroup(group));

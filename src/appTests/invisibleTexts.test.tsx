@@ -96,6 +96,26 @@ describe('SEC-06 fiches saison, créneau, contact (ticket 044c)', () => {
     });
   });
 
+  it.each([
+    ['U+0301', 0x0301],
+    ['U+200D', 0x200d],
+  ])(
+    'SEC-06 NF-06 saison : nom fait de %s seul et fin invalide, deux erreurs au premier appui',
+    async (_, code) => {
+      await open(`/saisons/${s.seasonId}`);
+      const name = await screen.findByLabelText(t.seasonForm.name);
+      await waitFor(() => expect(name.props.value).toBe('Saison 2026-2027'));
+      await fireEvent.changeText(name, char(code));
+      await fireEvent.changeText(screen.getByLabelText(t.seasonForm.end), '31/13/2027');
+      await save();
+      await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
+      const texts = screen.getAllByRole('alert').map((a) => a.props.children);
+      expect(texts).toEqual([t.errors.NAME_INVALID_CHAR, t.errors.DATE_INVALID]);
+      expect(await count(db, 'seasons', 'name = ?', ['Saison 2026-2027'])).toBe(1);
+      expect(await count(db, 'seasons', 'name = ?', [char(code)])).toBe(0);
+    },
+  );
+
   const openSlot = async () => {
     await open(`/creneaux/${s.slotId}`);
     const place = await screen.findByLabelText(f.place);
@@ -161,5 +181,68 @@ describe('SEC-06 fiches saison, créneau, contact (ticket 044c)', () => {
     expect(
       await count(db, 'emergency_contacts', 'id = ? AND label = ?', [contact?.id ?? 0, 'Parent']),
     ).toBe(1);
+  });
+
+  it('SEC-06 NF-06 contact : libellé fait de U+200D seul et téléphone invalide, deux erreurs', async () => {
+    await open(`/contacts/nouveau?membre=${s.memberId}`);
+    const before = await count(db, 'emergency_contacts');
+    await fireEvent.changeText(await screen.findByLabelText(t.contactForm.label), char(0x200d));
+    await fireEvent.changeText(screen.getByLabelText(t.contactForm.phone), '12');
+    await save();
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
+    const texts = screen.getAllByRole('alert').map((a) => a.props.children);
+    expect(texts).toEqual([t.errors.NAME_INVALID_CHAR, t.errors.PHONE_INVALID]);
+    expect(await count(db, 'emergency_contacts')).toBe(before);
+  });
+
+  it('SEC-06 contact : U+0301 seul et téléphone valide, erreur sous le libellé, rien d’écrit', async () => {
+    await open(`/contacts/nouveau?membre=${s.memberId}`);
+    const before = await count(db, 'emergency_contacts');
+    const bad = char(0x0301);
+    await fireEvent.changeText(await screen.findByLabelText(t.contactForm.label), bad);
+    await fireEvent.changeText(screen.getByLabelText(t.contactForm.phone), '06 12 34 56 78');
+    await save();
+    await expectOnlyUnder(t.contactForm.label, t.errors.NAME_INVALID_CHAR);
+    expect(await count(db, 'emergency_contacts')).toBe(before);
+    expectNotLogged(bad);
+  });
+
+  it('SEC-06 contact : émoji composé accepté', async () => {
+    const family = `Famille ${char(0x1f469, 0x200d, 0x1f467)}`;
+    await open(`/contacts/nouveau?membre=${s.memberId}`);
+    await fireEvent.changeText(await screen.findByLabelText(t.contactForm.label), family);
+    await fireEvent.changeText(screen.getByLabelText(t.contactForm.phone), '06 12 34 56 78');
+    await save();
+    await waitFor(async () =>
+      expect(await count(db, 'emergency_contacts', 'label = ?', [family])).toBe(1),
+    );
+  });
+
+  it('SEC-06 saison : émoji composé accepté', async () => {
+    const family = `Saison ${char(0x1f469, 0x200d, 0x1f467)}`;
+    await open(`/saisons/${s.seasonId}`);
+    const name = await screen.findByLabelText(t.seasonForm.name);
+    await waitFor(() => expect(name.props.value).toBe('Saison 2026-2027'));
+    await fireEvent.changeText(name, family);
+    await save();
+    await waitFor(async () => expect(await count(db, 'seasons', 'name = ?', [family])).toBe(1));
+  });
+
+  it('SEC-06 contact : modification avec U+0301 seul, erreur sous le libellé, rien d’écrit', async () => {
+    const [contact] = await db.query<{ id: number }>(
+      'SELECT id FROM emergency_contacts WHERE member_id = ?',
+      [s.memberId],
+    );
+    await open(`/contacts/${contact?.id}`);
+    const label = await screen.findByLabelText(t.contactForm.label);
+    await waitFor(() => expect(label.props.value).toBe('Parent'));
+    const bad = char(0x0301);
+    await fireEvent.changeText(label, bad);
+    await save();
+    await expectOnlyUnder(t.contactForm.label, t.errors.NAME_INVALID_CHAR);
+    expect(
+      await count(db, 'emergency_contacts', 'id = ? AND label = ?', [contact?.id ?? 0, 'Parent']),
+    ).toBe(1);
+    expectNotLogged(bad);
   });
 });

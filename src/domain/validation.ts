@@ -121,9 +121,15 @@ const isVisible = (char: string) => {
  */
 export const hasVisible = (text: string): boolean => [...text].some(isVisible);
 
-/** SEC-06 : un caractère invisible, ou aucun caractère visible (ticket 044d), est refusé. */
+/**
+ * SEC-06 (tickets 044d, 044h) : vrai si le texte a un caractère invisible ou aucun caractère
+ * visible. Règle commune du domaine et des écrans (contrôle local, aperçu de l'import).
+ */
+export const isHiddenText = (text: string): boolean => hasInvisible(text) || !hasVisible(text);
+
+/** SEC-06 : un texte caché (`isHiddenText`) est refusé. */
 const ensureVisible = (name: string) => {
-  if (hasInvisible(name) || !hasVisible(name)) throw new InputError('NAME_INVALID_CHAR');
+  if (isHiddenText(name)) throw new InputError('NAME_INVALID_CHAR');
 };
 
 /** SEC-06 (tickets 044, 044c, 044d) : texte non vide après trim(), visible, sans invisible. */
