@@ -588,6 +588,20 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 
 **Leçon** : contrôler la partie affichée d'un texte, pas seulement le texte entier : une troncature peut ne garder que des caractères invisibles.
 
+### Lot J3-11 (042), fin du jalon 3 — 2026-11-29
+
+**Prompt clé** : onzième et dernier lot du jalon 3, la campagne Maestro (hors zone sensible) ; un agent de code sur l'émulateur seul, `/code-review`, contradicteur (aucune des 7 décisions contestée), puis intégration documentaire.
+
+**Réponses du porteur** : émulateur seul, aucune action sur l'A55 ; ouverture d'un CSV et d'un PDF sur l'ordinateur bloquante pour la fusion du jalon dans `main`, le reste du prétest sur l'A55 non bloquant ; fusion de la PR #134.
+
+**Ce que le porteur a corrigé** : rien.
+
+**Ce que l'IA a fait** :
+- **Développement** : `import-csv` (deux encodages), `export-csv`, `rapport-pdf`, sous-parcours de la feuille de partage, générateur des CSV fictifs et son test ; 10 parcours sur 10 verts sur l'émulateur ; 12 fichiers au lieu de 7 (outillage de test).
+- **Intégration** : 11 lignes ajoutées à `docs/DECISIONS.md` ; §8 de l'architecture ; jalon 3 à 27 tickets sur 27 ; bilan des décisions du jalon dans `ETAT.md`.
+
+**Leçon** : ajouter des fichiers fictifs dans Téléchargements peut casser les parcours existants (fichier poussé hors de l'écran du sélecteur) : faire défiler plutôt qu'attendre.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

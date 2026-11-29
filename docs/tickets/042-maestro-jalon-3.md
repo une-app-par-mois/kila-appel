@@ -1,6 +1,6 @@
 # 042 — Campagne Maestro du jalon 3
 
-Statut : à faire · Jalon : 3 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
+Statut : fusionné dans le groupe (PR #134) · Jalon : 3 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
 
 Dépend de : 035, 037, 041 (et 040 pour le parcours du rapport) · Fichiers touchés : `.maestro/import-csv.yaml`, `.maestro/export-csv.yaml`, `.maestro/rapport-pdf.yaml` (nouveaux), `.maestro/sous-parcours/feuille-partage.yaml` (nouveau), `scripts/e2e/csv-fictifs.mjs` et son test `scripts/e2e/csv-fictifs.test.ts` (nouveaux), `scripts/e2e.sh` — 7 fichiers
 
@@ -26,9 +26,9 @@ Parcours de bout en bout de fin de jalon (`docs/CONVENTIONS.md` §5.2), sur l'é
 
 ## Critères d'acceptation
 
-- [ ] Les trois parcours verts sur l'émulateur, puis sur l'APK de la CI de la PR du jalon.
-- [ ] Import : mêmes membres et mêmes accents pour le fichier UTF-8 et le fichier Windows-1252.
-- [ ] Les parcours des jalons 1 et 2 restent verts.
+- [ ] Les trois parcours verts sur l'émulateur, puis sur l'APK de la CI de la PR du jalon. (Émulateur : fait, 10/10 ; APK de la CI : à faire à la PR du jalon.)
+- [x] Import : mêmes membres et mêmes accents pour le fichier UTF-8 et le fichier Windows-1252.
+- [x] Les parcours des jalons 1 et 2 restent verts.
 
 ## Tests attendus
 
