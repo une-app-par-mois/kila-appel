@@ -1,6 +1,6 @@
 # 043 — Trace des groupes d'une séance : schéma, écriture et sauvegarde
 
-Statut : fusionné dans le groupe (PR #114, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (migration du schéma ; sauvegarde et restauration) · Trivial : non
+Statut : fait (PR #136 vers `main` ; PR #114 dans le groupe, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (migration du schéma ; sauvegarde et restauration) · Trivial : non
 
 Dépend de : 036 (fusionné) · Fichiers touchés : `src/data/migrations.ts` et son test, `src/data/sessionsRepo.ts` et son test, `src/data/backupRows.ts` et son test, `src/data/backupCheck.test.ts`, `src/data/backup.test.ts` — 8 fichiers
 

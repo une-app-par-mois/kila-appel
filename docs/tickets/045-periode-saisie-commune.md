@@ -1,6 +1,6 @@
 # 045 — Saisie de la période : code commun à l'export CSV et au rapport PDF
 
-Statut : fusionné dans le groupe (PR #124, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : légère (décision du porteur du 2026-11-28 : plan validé, revue de sécurité, relecture du porteur ; la saisie décide de la période exportée) · Trivial : non
+Statut : fait (PR #136 vers `main` ; PR #124 dans le groupe, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : légère (décision du porteur du 2026-11-28 : plan validé, revue de sécurité, relecture du porteur ; la saisie décide de la période exportée) · Trivial : non
 
 Dépend de : 041 (fusionné : `rapport.tsx`) · Fichiers touchés : `src/domain/statsPeriod.ts`, `src/domain/statsPeriod.test.ts`, `src/app/stats/export.tsx`, `src/app/stats/rapport.tsx` — 4 fichiers
 
