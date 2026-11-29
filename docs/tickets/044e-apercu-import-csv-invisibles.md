@@ -1,6 +1,6 @@
 # 044e — Aperçu de l'import et export CSV : caractères invisibles
 
-Statut : fusionné dans le groupe (PR #122, après la relecture du porteur du 2026-11-28 ; SEC-07 sous Hermes à vérifier au prétest) · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; neutralisation des formules de l'export CSV, SEC-07 ; import CSV) · Trivial : non
+Statut : fait (PR #136 vers `main` ; PR #122 dans le groupe, après la relecture du porteur du 2026-11-28 ; SEC-07 sous Hermes à vérifier au prétest) · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; neutralisation des formules de l'export CSV, SEC-07 ; import CSV) · Trivial : non
 
 Dépend de : 044b (fusionné : liste SEC-06 élargie) · Fichiers touchés : `src/domain/validation.ts` (`hasInvisible` exporté), `src/app/import/apercu.tsx`, `src/config/libelles/import.ts`, un test d'écran de l'aperçu (nouveau), `src/domain/csvWrite.ts`, `src/domain/csvWrite.test.ts` ou un nouveau test, `src/domain/validationInvisible.test.ts` — environ 7 fichiers
 

@@ -86,7 +86,7 @@ Un mot par notion. Le terme du code (en anglais, décision du 2026-11-26) est le
 | --- | --- | --- | --- | --- | --- |
 | Nom et prénom d'un membre (obligatoires) | Oui, souvent d'un mineur | Non | Base locale de l'appareil | 3 saisons, réglable ; purge proposée, saison active jamais purgée | Sauvegarde, export CSV, rapport PDF ; suppression réelle du membre |
 | Date de naissance d'un membre (facultative) | Oui | Non | Base locale | Idem | Idem |
-| Contacts d'urgence : nom et téléphone (facultatifs, plusieurs par membre) | Oui, d'un tiers | Non | Base locale | Idem, supprimés avec le membre | Sauvegarde ; suppression avec le membre |
+| Contacts d'urgence (facultatifs, plusieurs par membre), chacun avec un nom et un téléphone obligatoires (EX-05 ; décision du porteur du 2026-11-29) | Oui, d'un tiers | Non | Base locale | Idem, supprimés avec le membre | Sauvegarde ; suppression avec le membre |
 | Présences (statut par membre et par séance) | Oui | Non | Base locale | 3 saisons, réglable | Sauvegarde, export CSV, rapport PDF ; effacées avec le membre |
 | Commentaire de séance (pas de membre) | Non, en principe | Non | Base locale | Idem | Sauvegarde |
 | Alertes traitées : membre, longueur de la série, date (EX-26 ; décision du porteur du 2026-11-27) | Oui | Non | Base locale | Jusqu'à la suppression du membre (purge comprise) | Sauvegarde ; effacées avec le membre |

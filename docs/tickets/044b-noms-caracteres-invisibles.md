@@ -1,6 +1,6 @@
 # 044b — Noms : liste SEC-06 des caractères invisibles élargie
 
-Statut : fusionné dans le groupe (PR #113, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; restauration refusée en entier, SEC-10) · Trivial : non
+Statut : fait (PR #136 vers `main` ; PR #113 dans le groupe, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; restauration refusée en entier, SEC-10) · Trivial : non
 
 Dépend de : 044 (fusionné : `validateGroupName`, même règle `NAME_INVALID_CHAR`) · Fichiers touchés : `src/domain/validation.ts` (`isInvisible` et son commentaire), `src/domain/validationInvisible.test.ts` (nouveau), `src/data/membersRepo.test.ts`, `src/data/groupsRepo.test.ts`, `src/data/backupRowsInvisible.test.ts` (nouveau ; `src/data/backupRows.test.ts` n'est pas touché), `src/appTests/membersNameLength.test.tsx`, `src/domain/memberImport.test.ts` — 7 fichiers
 

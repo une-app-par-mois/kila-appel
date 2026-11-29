@@ -602,6 +602,27 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 
 **Leçon** : ajouter des fichiers fictifs dans Téléchargements peut casser les parcours existants (fichier poussé hors de l'écran du sélecteur) : faire défiler plutôt qu'attendre.
 
+### Clôture du jalon 3 — 2026-11-29
+
+**Prompt clé** : PR du jalon 3 vers `main`, correction de l'alerte de la CI, campagne Maestro sur l'APK de la CI, contrôle bloquant du porteur (CSV et PDF sur l'ordinateur), fusion, puis séance de clôture (questions de `docs/QUESTIONS.md`, bilan des décisions, arbitrage des jalons 4 et 5).
+
+**Ce que l'IA a fait** :
+- **CI de la PR #136** : premier passage avec Semgrep bloquant (`detect-non-literal-regexp` dans `src/domain/validationInvisible.test.ts`, fonction `property(name)`). Correctif par la branche `ticket/047-semgrep-regexp-test` (PR #137, sans fiche, sans `/code-review` : un fichier de test, motifs constants, sans `nosemgrep`). Ensuite, CI 9/9 verte sur le dernier commit (`3d1395b`).
+- **Campagne Maestro** sur l'APK de la CI (sha256 `07fa49e6…`) : 10 parcours sur 10 en 19 min 22 s sur `emulator-5554`.
+- **Contrôle bloquant** : PDF créé par l'appli sur l'émulateur, récupéré par Impression > Enregistrer en PDF, ouvert sur l'ordinateur par le porteur ; `adb logcat` sans tentative de connexion pendant la création.
+- **Fusion** de la PR #136 en squash (`main` à `4b1bddc`) ; 27 tickets passés à « fait » ; branche `groupe/jalon-4-calendrier-complet` partie de `main`.
+- **Séance de clôture** : 3 questions de la file posées (la quatrième, 044h, était déjà répondue) ; 7 lignes ajoutées en bas de `docs/DECISIONS.md`, sans toucher aux lignes d'origine ; ligne des contacts d'urgence du cadrage alignée sur EX-05.
+
+**Ce qui a été corrigé** : l'alerte Semgrep n'a été vue qu'à la CI de la PR du jalon, une fois les 27 tickets fusionnés : en mode par jalon, Semgrep ne tourne pas sur les branches de ticket, et ni les hooks ni `/code-review` ne l'avaient signalée.
+
+**Ce que j'ai corrigé ou refusé** : rien à corriger dans le code. Le porteur confirme les options appliquées (035 : « Ignorer Léo Garcia » ; 044d : U+0378 et U+E000 acceptés comme visibles) et la recommandation du 043c (cadrage aligné sur EX-05). Il accepte le PDF réimprimé de l'émulateur pour le contrôle bloquant ; l'ouverture d'un CSV et l'orientation des pages du PDF passent au prétest sur l'A55, non bloquant. Il garde les jalons 4 et 5 en version 1.0 : environ 5 semaines d'avance couvrent la marge de 30 % manquante ; à revoir à la fin du jalon 4.
+
+**Bilan des décisions du jalon 3** : 511 lignes de `docs/DECISIONS.md` (121 décidées par le porteur, 390 de l'IA) ; 47 changées après contradiction ; 13 changées après revue ; 0 contestée maintenue ; 0 annulée (2 depuis le début du projet, celles du 015b) ; 0 en attente après cette séance.
+
+**Leçons** :
+- En mode par jalon, une alerte d'analyse statique arrive à la toute fin, sur une branche qui rassemble 27 tickets : un test exhaustif écrit avec des RegExp construites aurait pu être signalé dès son ticket. Ne jamais construire de RegExp, même dans un test.
+- Un contrôle « ouvert sur l'ordinateur » dépend des applis de partage de l'appareil : l'émulateur sans compte n'a aucune cible pour un CSV ; prévoir le chemin de récupération en même temps que le critère.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

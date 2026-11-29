@@ -1,6 +1,6 @@
 # 040b — Rapport PDF : cycle du rapport (verrou, grille, plafond, orientation)
 
-Statut : fusionné dans le groupe (PR #117, après la relecture du porteur du 2026-11-28 ; pages mélangées sur Android à vérifier sur l'émulateur après le 041) · Jalon : 3 · Zone sensible : **oui** (sortie de données de mineurs ; WebView ; copies en clair dans le cache) · Trivial : non
+Statut : fait (PR #136 vers `main` ; PR #117 dans le groupe, après la relecture du porteur du 2026-11-28 ; pages mélangées sur Android à vérifier sur l'émulateur après le 041) · Jalon : 3 · Zone sensible : **oui** (sortie de données de mineurs ; WebView ; copies en clair dans le cache) · Trivial : non
 
 Dépend de : 040a (`040-rapport-production.md` : adaptateur expo-print, déplacement du PDF, nettoyage) · Fichiers touchés : `src/hooks/useReport.ts` et son test (nouveaux), `src/domain/reportHtml.ts` et son test (branchement de `reportGrids`, orientation) — 4 à 5 fichiers
 

@@ -75,6 +75,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 - Statistiques : saisie de la période (dates, date reçue, saison gardée) commune à l'export CSV et au rapport PDF, sans changement de comportement, sauf une date en double dans l'adresse, qui affiche désormais l'erreur sous le champ au lieu de planter (SEC-06) — ticket 045 (PR #124).
 - Sauvegarde : le dossier d'export est vidé au début de chaque export, sous le verrou commun, et plus à l'ouverture de l'écran (SEC-10) — ticket 014g.
+- Cadrage : contacts d'urgence facultatifs, chacun avec un nom et un téléphone obligatoires, comme EX-05 et l'appli depuis le ticket 008 ; aucun changement de l'appli (décision du porteur à la clôture du jalon 3).
 
 ### Sécurité
 
@@ -91,6 +92,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Outillage : glob forcé en 14.0.6 sur la plage vulnérable (>= 9.0.0) par `overrides`, faille GHSA-3g3m-2fjr-6pw4 levée ; garde-fou `scripts/glob.test.js` ; comparaison de versions commune (`scripts/lock-versions.js`) et échec si une dépendance déclare glob >= 15 ou minimatch >= 12 (« ajuster l'override ») — ticket 018.
 - Sécurité : nom d'auteur du registre des licences sans reste de chevron ; test sans RegExp construite (019).
 - Outillage : audit de l'APK plus strict, `allowBackup` lu sur l'élément `application` seul et exigé à `false` ; espace de noms Android comparé tel quel ; plus aucune RegExp construite dans le dépôt (SEC-02, correctif de la PR du jalon 2, PR #89).
+- Outillage : test exhaustif des caractères invisibles (`validationInvisible.test.ts`) sans RegExp construite, motifs constants, sans désactiver Semgrep (correctif de la PR du jalon 3, PR #137).
 
 ### Corrigé
 
