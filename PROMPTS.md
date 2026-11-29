@@ -574,6 +574,20 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 
 **Leçon** : une liste « refusée par défaut » se vérifie par un parcours exhaustif, mais ce parcours dépend de la version d'Unicode de l'outil de test.
 
+### Lot J3-10 (044h) — 2026-11-29
+
+**Prompt clé** : dixième lot du jalon 3, un ticket en zone sensible (SEC-06) ; un agent de code, `/code-review`, contradicteur (aucune décision contestée), revue de sécurité, puis intégration documentaire.
+
+**Réponses du porteur** : Q1 « Aperçu + saison + contact » (confirme la décision en attente du 044d) ; Q2 : suivre SEC-06 (cellule sans caractère visible sans groupe, sans signal) plutôt que le critère de la fiche, critère 1 relu en conséquence ; plan validé ; relecture et fusion de la PR #132.
+
+**Ce que le porteur a corrigé** : rien ; Q2 fait suivre SEC-06 contre le critère de la fiche.
+
+**Ce que l'IA a fait** :
+- **Développement** : `isHiddenText` exporté du domaine et utilisé par `ensureVisible`, `optionalLabel`, les écrans saison et contact et l'aperçu ; `shownGroup` exporté pour contrôler la partie affichée.
+- **Intégration** : 9 lignes ajoutées à `docs/DECISIONS.md` ; question du périmètre répondue dans `docs/QUESTIONS.md` ; historique SEC-06 ; futur ticket de nettoyage dans `docs/IDEES.md`.
+
+**Leçon** : contrôler la partie affichée d'un texte, pas seulement le texte entier : une troncature peut ne garder que des caractères invisibles.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
