@@ -5,7 +5,7 @@
 import type { CsvRow } from '@/domain/csvParse';
 import { foldText, isIsoDate } from '@/domain/formats';
 import { parseImportDate, parseImportPhone, readImportName } from '@/domain/importFields';
-import { InputError, validateMember, validateMemberName } from '@/domain/validation';
+import { hasVisible, InputError, validateMember, validateMemberName } from '@/domain/validation';
 
 /** Ligne lue d'un CSV : type de la lecture (ticket 031), réexporté (un seul type, ticket 034). */
 export type { CsvRow };
@@ -205,11 +205,12 @@ export const previewImport = (rows: CsvRow[], options: ImportOptions): PreviewRe
       continue;
     }
     const groupName = cell('group').trim();
-    // Clé vide (cellule vide, ou faite de liants seuls, ticket 044d) : sans groupe, sans signal.
-    const groupKey = nameKey(groupName);
-    const found = groupKey === '' ? [] : (groups.get(groupKey) ?? []);
+    // Cellule sans caractère visible (vide, liants, U+2800… : SEC-06, ticket 044d) : sans groupe,
+    // sans signal, jamais rapprochée d'un groupe.
+    const noGroup = !hasVisible(groupName);
+    const found = noGroup ? [] : (groups.get(nameKey(groupName)) ?? []);
     const groupId = found.length === 1 ? (found[0] ?? null) : null;
-    const unknownGroup = groupKey !== '' && groupId === null ? groupName : null;
+    const unknownGroup = !noGroup && groupId === null ? groupName : null;
     const member: ImportMember = { ...fields, groupId };
     const key = memberKey(member);
     const existing = inApp.get(key)?.find((m) => sameDate(m.birthDate, member.birthDate));
