@@ -560,6 +560,20 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Une règle de restauration doit suivre ce que l'appli écrit vraiment (ici, `record` seulement), sinon elle refuse des sauvegardes légitimes.
 - Une lecture asynchrone se compare à ce qui a été demandé (choix, jour, données), pas seulement à son état « prêt ».
 
+### Lot J3-9 (044d) — 2026-11-29
+
+**Prompt clé** : neuvième lot du jalon 3, un ticket en zone sensible (SEC-06, SEC-07, SEC-10) ; un agent de code, revues de code en deux passes, contradicteur, revue de sécurité, puis intégration documentaire.
+
+**Réponses du porteur** : plan validé (Q1 à Q4) ; relecture et fusion de la PR #130.
+
+**Ce que le porteur a corrigé** : après la revue de sécurité, il a élargi la liste : hiéroglyphes (U+13430 à U+1343F), U+16FE4, U+1D159, et refus d'un texte fait seulement de marques combinantes (table `combiningMarks.ts`).
+
+**Ce que l'IA a fait** :
+- **Développement** : `INVISIBLE` en plages numériques, `hasVisible`, `nameKey` sans liants, `SKIPPED` aligné, tests exhaustifs sous Node.
+- **Intégration** : 17 lignes ajoutées à `docs/DECISIONS.md` ; limites de SEC-06 et SEC-10 complétées ; fiche 044h créée ; 2 questions pour la file du porteur.
+
+**Leçon** : une liste « refusée par défaut » se vérifie par un parcours exhaustif, mais ce parcours dépend de la version d'Unicode de l'outil de test.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
