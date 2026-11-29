@@ -1,0 +1,99 @@
+# Import CSV des membres (ticket 042, EX-30, SEC-06) : le même tableau fictif enregistré par Excel
+# en « CSV UTF-8 » (BOM, `kila-e2e-import-utf8.csv`), puis en « CSV (séparateur : point-virgule) »
+# (Windows-1252, `kila-e2e-import-1252.csv`) ; scripts/e2e/csv-fictifs.mjs les dépose avec la
+# sauvegarde `kila-e2e-import.db` (groupes U11 et U13 de la saison du jour, aucun membre). Les deux
+# passes font la même chose (bloc commun ci-dessous, paramètre FICHIER) et doivent montrer les
+# mêmes membres, accents justes. Compteurs recalculés par scripts/e2e/csv-fictifs.test.ts.
+# La restauration n'emprunte pas sous-parcours/restaurer.yaml : sans membre, Bienvenue reste
+# affiché après la restauration (une étape reste), ce que ce sous-parcours refuse.
+appId: com.jitavision.kila
+---
+- evalScript: ${output.pass = 0}
+- repeat:
+    times: 2
+    commands:
+      - evalScript: ${output.pass = output.pass + 1}
+      - evalScript: >-
+          ${output.csvFile = output.pass === 1
+          ? 'kila-e2e-import-utf8.csv' : 'kila-e2e-import-1252.csv'}
+      - runFlow:
+          env:
+            FICHIER: ${output.csvFile}
+          commands:
+            # Appli vierge, puis restauration de la sauvegarde des groupes (EX-20).
+            - launchApp:
+                clearState: true
+            - extendedWaitUntil:
+                visible: 'Bienvenue'
+                timeout: 15000
+            - tapOn: 'Paramètres'
+            - scrollUntilVisible:
+                element: 'Sauvegarde et restauration, .*'
+            - tapOn: 'Sauvegarde et restauration, .*'
+            - scrollUntilVisible:
+                element: 'Choisir un fichier…'
+            - tapOn: 'Choisir un fichier…'
+            - runFlow:
+                file: sous-parcours/selecteur-telechargements.yaml
+                env:
+                  FICHIER: 'kila-e2e-import.db'
+            - extendedWaitUntil:
+                visible: 'Restaurer \?'
+                timeout: 20000
+            - assertVisible: '0 membre · 2 groupes · 0 séance'
+            - tapOn: 'Remplacer mes données'
+            - extendedWaitUntil:
+                notVisible: 'Restaurer \?'
+                timeout: 30000
+            - extendedWaitUntil:
+                visible: 'Bienvenue'
+                timeout: 10000
+
+            # Membres (vide), puis « Importer (CSV) » et le sélecteur du système.
+            - tapOn: 'Paramètres'
+            - scrollUntilVisible:
+                element: 'Membres, .*'
+            - tapOn: 'Membres, .*'
+            - extendedWaitUntil:
+                visible: 'Importer \(CSV\)'
+                timeout: 5000
+            - tapOn: 'Importer \(CSV\)'
+            - extendedWaitUntil:
+                visible: 'Choisir le fichier…'
+                timeout: 5000
+            - tapOn: 'Choisir le fichier…'
+            - runFlow:
+                file: sous-parcours/selecteur-telechargements.yaml
+                env:
+                  FICHIER: ${FICHIER}
+
+            # Aperçu : 5 lignes, toutes à importer (aucune invalide, aucun doublon).
+            - extendedWaitUntil:
+                visible: 'Aperçu'
+                timeout: 20000
+            - assertVisible: '5 lignes'
+            - assertVisible: '5 à importer'
+            - assertVisible: '0 invalide'
+            - assertVisible: '0 doublon'
+            - scrollUntilVisible:
+                element: 'Importer 5 membres'
+            - tapOn: 'Importer 5 membres'
+
+            # Résultat : Zoé, Léo, Maël et Chloé inscrits à U13 ou U11 ; Françoise sans groupe.
+            - extendedWaitUntil:
+                visible: '5 membres importés'
+                timeout: 20000
+            - assertVisible: '5 membres ajoutés, dont 4 inscrits à leur groupe\.'
+            - tapOn: 'Voir les membres'
+
+            # Accents justes, quel que soit l'encodage du fichier.
+            - scrollUntilVisible:
+                element: 'Zoé Martin.*'
+            - scrollUntilVisible:
+                element: 'Léo Lefèvre.*'
+            - scrollUntilVisible:
+                element: 'Françoise Noël.*'
+            - scrollUntilVisible:
+                element: 'Maël Œillet.*'
+            - scrollUntilVisible:
+                element: 'Chloé L’Hôte.*'

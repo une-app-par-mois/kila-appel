@@ -67,5 +67,14 @@ declare module 'node:path' {
   export function basename(path: string): string;
 }
 
+// node:child_process : générateur des fichiers fictifs de la campagne, lancé tel quel (ticket 042).
+declare module 'node:child_process' {
+  export function spawnSync(
+    command: string,
+    args: string[],
+    options: { encoding: 'utf8' },
+  ): { status: number | null; stdout: string; stderr: string };
+}
+
 // Variable globale de Node (CommonJS), utilisée par les tests qui lisent le dépôt.
 declare const __dirname: string;

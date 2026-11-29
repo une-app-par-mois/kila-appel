@@ -2,7 +2,8 @@
 // lancement de `scripts/e2e.sh` par `scripts/e2e/sauvegarde-fictive.mjs`, jamais versionnées
 // (SEC-13). Toutes passent par l'export (EX-19) : ce sont de vraies sauvegardes de l'appli. Une par
 // parcours : jalon 1 (`sauvegarde-restauration.yaml`), alerte (`alerte-traitee.yaml`), statistiques
-// du 023 (`statistiques.yaml`) et volume de NF-08 (`volume-nf08.yaml`). Données fictives seulement.
+// du 023 (`statistiques.yaml`) et volume de NF-08 (`volume-nf08.yaml`) ; à part, l'import CSV du
+// jalon 3 (`import-csv.yaml`, ticket 042). Données fictives seulement.
 
 import { join } from 'node:path';
 import { fillGroupCount, statsSeed, volumeSeed } from '@/__fixtures__/statsSeed';
@@ -150,6 +151,23 @@ export const writeE2eBackup = (path: string, today: string) =>
 /** Sauvegarde de l'alerte (ticket 030). */
 export const writeAlertsBackup = (path: string, today: string) =>
   writeBackup(path, today, fillSmall(ALERTS_BACKUP, today));
+
+/**
+ * Import CSV (ticket 042) : groupes U11 et U13 de la saison du jour, aucun membre, aucune séance.
+ * Écrite par `scripts/e2e/csv-fictifs.mjs`, hors de `E2E_FILES` (campagne du jalon 3).
+ */
+export const IMPORT_BACKUP_FILE = 'kila-e2e-import.db';
+const IMPORT_BACKUP: SmallBackup = {
+  groups: [
+    { name: 'U11', members: [] },
+    { name: 'U13', members: [] },
+  ],
+  sessions: [],
+};
+
+/** Sauvegarde de l'import CSV (ticket 042), à n'importe quelle date. */
+export const writeImportBackup = (path: string, today: string) =>
+  writeBackup(path, today, fillSmall(IMPORT_BACKUP, today));
 
 /** Sauvegarde du jeu du 023 tel quel ; refusée hors de `STATS_DAYS`. */
 export const writeStatsBackup = async (path: string, today: string) => {
