@@ -1,6 +1,6 @@
 # 044h — Aperçu de l'import, saison et contact : la règle du caractère visible à l'écran
 
-Statut : à faire · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; affichage d'un texte lu d'un fichier) · Trivial : non
+Statut : fusionné dans le groupe (PR #132, après la relecture du porteur du 2026-11-29) · Jalon : 3 · Zone sensible : **oui** (validation des entrées, SEC-06 ; affichage d'un texte lu d'un fichier) · Trivial : non
 
 Dépend de : 044d (fusionné, PR #130 : liste SEC-06 élargie, `hasVisible` exporté de `src/domain/validation.ts`, `ensureVisible` privée) · Fichiers touchés : `src/domain/validation.ts` (fonction commune exportée), `src/domain/validationInvisible.test.ts`, `src/app/import/apercu.tsx`, `src/appTests/memberImportInvisible.test.tsx`, `src/app/saisons/[id].tsx`, `src/app/contacts/[id].tsx`, un test d'écran (`src/appTests/invisibleTexts.test.tsx`, ou `src/appTests/seasons.test.tsx` et `src/appTests/contacts.test.tsx`) — environ 7 à 8 fichiers, à recompter à la pré-analyse
 
