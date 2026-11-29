@@ -56,57 +56,72 @@ export type MemberInput = { firstName: string; lastName: string; birthDate: stri
 
 /** SEC-06 : nom et prénom d'un membre, 100 caractères au plus (décision du porteur du 2026-11-28). */
 export const MEMBER_NAME_MAX = 100;
-// SEC-06 (décisions du porteur du 2026-11-28) : refusés dans un nom, les caractères de contrôle
-// (C0, DEL, C1), les séparateurs de ligne et de paragraphe, les caractères de sens d'affichage
-// (dont U+061C, U+200E, U+200F), l'espace sans largeur U+200B, U+FEFF, et les demi-caractères
-// (surrogates) isolés, que `[...name]` rend seuls. Liste élargie (ticket 044b) aux invisibles et
-// remplissages qui trompent l'affichage : U+00AD, U+034F, U+115F, U+1160, U+180E, U+2060 à U+2064,
-// U+3164, U+FFA0, U+FFF9 à U+FFFB et les étiquettes U+E0000 à U+E007F (drapeaux faits de tags
-// compris). U+200D et U+FE0F (émojis composés) restent acceptés.
+// SEC-06 : plages de points de code refusées dans un nom, écrites en nombres (pas de `\p{…}` : non
+// vérifié sur Hermes). Tickets 044 et 044b (porteur, 2026-11-28) : contrôles C0, DEL et C1,
+// séparateurs de ligne et de paragraphe, sens d'affichage, U+200B, U+FEFF, demi-caractères isolés
+// (que `[...name]` rend seuls), U+FFF9 à U+FFFB. Ticket 044d (porteur, 2026-11-29) : tous les
+// `Default_Ignorable_Code_Point` d'Unicode, plus U+2800 (braille vide), sauf U+200C (antiliant,
+// écritures persane et indiennes), U+200D et U+FE0F (émojis composés), qui restent acceptés.
+const INVISIBLE: readonly (readonly [number, number])[] = [
+  [0x0000, 0x001f], // contrôles C0
+  [0x007f, 0x009f], // DEL et contrôles C1
+  [0x00ad, 0x00ad], // trait d'union conditionnel
+  [0x034f, 0x034f], // graphème combinant invisible
+  [0x061c, 0x061c], // marque de lettre arabe
+  [0x115f, 0x1160], // remplissages hangul
+  [0x17b4, 0x17b5], // voyelles khmères inhérentes
+  [0x180b, 0x180f], // sélecteurs de variante et séparateur de voyelles mongols
+  [0x200b, 0x200b], // espace sans largeur (U+200C et U+200D gardés)
+  [0x200e, 0x200f], // marques de sens
+  [0x2028, 0x202e], // séparateurs de ligne et de paragraphe, plongements et forçages de sens
+  [0x2060, 0x206f], // gluon, opérateurs invisibles, isolats, formats obsolètes
+  [0x2800, 0x2800], // braille vide
+  [0x3164, 0x3164], // remplissage hangul
+  [0xd800, 0xdfff], // demi-caractères isolés
+  [0xfe00, 0xfe0e], // sélecteurs de variante (U+FE0F gardé)
+  [0xfeff, 0xfeff], // BOM, espace insécable sans largeur
+  [0xffa0, 0xffa0], // remplissage hangul demi-chasse
+  [0xfff0, 0xfffb], // non attribués, ancres d'annotation
+  [0x1bca0, 0x1bca3], // formats sténographiques
+  [0x1d173, 0x1d17a], // formats musicaux
+  [0xe0000, 0xe0fff], // étiquettes, sélecteurs de variante supplémentaires, réservés
+];
 const isInvisible = (char: string) => {
   const c = char.codePointAt(0) ?? 0;
-  return (
-    c <= 0x1f ||
-    (c >= 0x7f && c <= 0x9f) ||
-    c === 0x2028 ||
-    c === 0x2029 ||
-    (c >= 0x202a && c <= 0x202e) ||
-    (c >= 0x2066 && c <= 0x2069) ||
-    c === 0x061c ||
-    c === 0x200b ||
-    c === 0x200e ||
-    c === 0x200f ||
-    c === 0xfeff ||
-    (c >= 0xd800 && c <= 0xdfff) ||
-    c === 0x00ad ||
-    c === 0x034f ||
-    c === 0x115f ||
-    c === 0x1160 ||
-    c === 0x180e ||
-    (c >= 0x2060 && c <= 0x2064) ||
-    c === 0x3164 ||
-    c === 0xffa0 ||
-    (c >= 0xfff9 && c <= 0xfffb) ||
-    (c >= 0xe0000 && c <= 0xe007f)
-  );
+  return INVISIBLE.some(([low, high]) => c >= low && c <= high);
 };
 
 /** SEC-06 (ticket 044e) : vrai si un caractère du texte est refusé dans un nom (même liste). */
 export const hasInvisible = (text: string): boolean => [...text].some(isInvisible);
 
-/** SEC-06 (tickets 044, 044c) : texte non vide après trim(), sans caractère invisible. */
+/** Acceptés mais sans rien d'affiché seuls : antiliant, liant sans chasse, forme émoji. */
+const JOINERS = [0x200c, 0x200d, 0xfe0f];
+const isVisible = (char: string) =>
+  !isInvisible(char) && !JOINERS.includes(char.codePointAt(0) ?? 0) && !/\s/.test(char);
+
+/**
+ * SEC-06 (ticket 044d, porteur, 2026-11-29) : vrai si le texte a au moins un caractère visible, ni
+ * refusé, ni U+200C, U+200D ou U+FE0F, ni un espace.
+ */
+export const hasVisible = (text: string): boolean => [...text].some(isVisible);
+
+/** SEC-06 : un caractère invisible, ou aucun caractère visible (ticket 044d), est refusé. */
+const ensureVisible = (name: string) => {
+  if (hasInvisible(name) || !hasVisible(name)) throw new InputError('NAME_INVALID_CHAR');
+};
+
+/** SEC-06 (tickets 044, 044c, 044d) : texte non vide après trim(), visible, sans invisible. */
 const visibleName = (text: string): string => {
   const name = validateName(text);
-  if (hasInvisible(name)) throw new InputError('NAME_INVALID_CHAR');
+  ensureVisible(name);
   return name;
 };
 
-/** SEC-06 : nom non vide, 100 points de code au plus, sans caractère invisible, après trim(). */
+/** SEC-06 : nom non vide, 100 points de code au plus, visible, sans invisible, après trim(). */
 export const validateMemberName = (text: string): string => {
   const name = validateName(text);
-  const chars = [...name];
-  if (chars.length > MEMBER_NAME_MAX) throw new InputError('NAME_TOO_LONG');
-  if (chars.some(isInvisible)) throw new InputError('NAME_INVALID_CHAR');
+  if ([...name].length > MEMBER_NAME_MAX) throw new InputError('NAME_TOO_LONG');
+  ensureVisible(name);
   return name;
 };
 
@@ -158,10 +173,13 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const isTime = (text: string) => HHMM.test(text);
 const optional = (text: string | null) =>
   text === null || text.trim() === '' ? null : text.trim();
-/** SEC-06 (ticket 044c) : comme `optional`, et refuse un caractère invisible. */
+/**
+ * SEC-06 (tickets 044c, 044d) : comme `optional`, et refuse un caractère invisible ou un texte
+ * sans caractère visible (refusé, pas vidé : Q2, porteur, 2026-11-29).
+ */
 const optionalVisible = (text: string | null) => {
   const value = optional(text);
-  if (value !== null && hasInvisible(value)) throw new InputError('NAME_INVALID_CHAR');
+  if (value !== null) ensureVisible(value);
   return value;
 };
 

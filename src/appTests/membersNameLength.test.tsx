@@ -122,6 +122,23 @@ describe('Nom et prénom de 100 caractères au plus, sans caractère invisible (
     },
   );
 
+  // Ticket 044d (porteur, 2026-11-29) : un nom sans caractère visible, et U+2800.
+  it.each([
+    ['fait seulement de U+200D et U+FE0F', String.fromCodePoint(0x200d, 0xfe0f)],
+    ['avec U+2800', `Co${String.fromCodePoint(0x2800)}lin`],
+  ])(
+    'SEC-06 NF-06 création et fiche : Nom %s → message annoncé, rien d’écrit',
+    async (_label, name) => {
+      await fillNew('Yanis', name);
+      expect(await fieldAlert(t.errors.NAME_INVALID_CHAR)).toBeTruthy();
+      expect(await count(db, 'members')).toBe(2);
+      await open(`/membres/${s.memberId}`);
+      await editField(t.memberForm.lastName, name);
+      expect(await fieldAlert(t.errors.NAME_INVALID_CHAR)).toBeTruthy();
+      expect(await count(db, 'members', "last_name = 'Exemple' AND id = ?", [s.memberId])).toBe(1);
+    },
+  );
+
   it('SEC-06 création : la famille (U+200D) et le cœur rouge (U+FE0F) dans Nom → enregistré', async () => {
     const name = `Co${String.fromCodePoint(0x1f469, 0x200d, 0x1f467, 0x2764, 0xfe0f)}lin`;
     await fillNew('Yanis', name);

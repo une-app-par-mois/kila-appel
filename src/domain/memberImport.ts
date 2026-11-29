@@ -101,9 +101,19 @@ const readHeader = (cells: string[]) => {
   return index;
 };
 
-/** Nom comparé (doublons, groupes) : replié, espaces réduits, apostrophe ’ → '. */
+/**
+ * Nom comparé (doublons, groupes) : replié (sélecteurs de variante retirés par `foldText`), sans
+ * U+200C ni U+200D (ticket 044d, porteur, 2026-11-29), espaces réduits, apostrophe ’ → '. Le nom
+ * enregistré ne change pas.
+ */
+const JOINERS = [0x200c, 0x200d];
+const withoutJoiners = (text: string) =>
+  [...text].filter((c) => !JOINERS.includes(c.codePointAt(0) ?? 0)).join('');
 const nameKey = (name: string) =>
-  foldText(name.normalize('NFC')).trim().replace(/\s+/g, ' ').replace(/’/g, "'");
+  withoutJoiners(foldText(name.normalize('NFC')))
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/’/g, "'");
 /** Clé d'un membre, calculée une fois : nom et prénom séparés par U+0000 (refusé dans un nom). */
 const memberKey = (m: { lastName: string; firstName: string }) =>
   `${nameKey(m.lastName)}\u0000${nameKey(m.firstName)}`;

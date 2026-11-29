@@ -1,5 +1,5 @@
 // EX-30 : aperçu d'un import CSV calculé avant toute écriture (ticket 032).
-import { hexCodes } from '@/__fixtures__/codePoints';
+import { char, hexCodes } from '@/__fixtures__/codePoints';
 import { EXISTING, GROUPS, MOCKUP_ROWS, numbered, OPTIONS } from '@/__fixtures__/importRows';
 import { type ImportPreview, membersToWrite, previewImport } from '@/domain/memberImport';
 
@@ -90,6 +90,14 @@ describe('EX-30 SEC-06 lignes invalides', () => {
     },
   );
 
+  it.each([
+    ['U+200D', char(0x200d)],
+    ['U+FE0F et U+200D', char(0xfe0f, 0x200d)],
+  ])('SEC-06 prénom fait seulement de %s : ligne refusée (ticket 044d)', (_label, firstName) => {
+    const result = lines(['Exemple', firstName]);
+    expect(result.invalid).toEqual([{ line: 2, field: 'firstName', code: 'NAME_INVALID_CHAR' }]);
+  });
+
   it('SEC-06 accepte un prénom avec la famille (U+200D) et le cœur rouge (U+FE0F)', () => {
     const firstName = `Al${String.fromCodePoint(0x1f469, 0x200d, 0x1f467, 0x2764, 0xfe0f)}ix`;
     expect(membersToWrite(lines(['Exemple', firstName]))[0]?.firstName).toBe(firstName);
@@ -138,6 +146,26 @@ describe('EX-30 doublons', () => {
       options,
     );
     expect(result.counts).toMatchObject({ duplicates: 3, toImport: 0 });
+  });
+
+  // Ticket 044d (Q3, porteur, 2026-11-29) : U+200D et U+200C retirés de la clé, nom gardé.
+  it.each(hexCodes([0x200d, 0x200c]))(
+    'EX-30 « Garcia » et « Garcia » suivi de U+%s : doublon, nom du fichier gardé',
+    (_hex, code) => {
+      const lastName = `Garcia${char(code)}`;
+      const result = lines([lastName, `Lé${char(code)}o`, '14/03/2017']);
+      expect(sources(result)).toEqual([[2, 'app']]);
+      expect(result.duplicates[0]?.member.lastName).toBe(lastName);
+    },
+  );
+
+  it('EX-30 non-régression : U+FE0F (sélecteur de variante) déjà retiré de la clé', () => {
+    expect(sources(lines([`Garcia${char(0xfe0f)}`, 'Léo', '14/03/2017']))).toEqual([[2, 'app']]);
+  });
+
+  it('EX-30 doublon interne au fichier avec U+200D en plus', () => {
+    const result = lines(['Exemple', 'Alix'], [`Exemple${char(0x200d)}`, 'Alix']);
+    expect(sources(result)).toEqual([[3, 'file']]);
   });
 
   it('EX-30 un doublon de l’appli porte l’identifiant du membre et son archivage', () => {
@@ -219,6 +247,11 @@ describe('EX-04 groupe de l’import', () => {
     const groups = [...GROUPS, { id: 8, seasonId: 1, name: "Groupe d'Alix", archivedAt: null }];
     expect(groupOf(' Adultes   jeudi ').groupId).toBe(3);
     expect(groupOf('groupe d’alix', { ...OPTIONS, groups }).groupId).toBe(8);
+  });
+
+  it('EX-04 groupe du fichier écrit avec U+200D ou U+200C en plus : trouvé (ticket 044d)', () => {
+    expect(groupOf(`Adultes${char(0x200d)} jeudi`).groupId).toBe(3);
+    expect(groupOf(`Adultes jeudi${char(0x200c)}`).groupId).toBe(3);
   });
 });
 

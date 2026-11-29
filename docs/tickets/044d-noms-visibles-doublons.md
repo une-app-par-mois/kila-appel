@@ -63,7 +63,23 @@ Reporté du lot J3-6 (2026-11-28, fiche 044e, PR #122) :
 | --- | --- | --- | --- | --- |
 | Constats de la revue de sécurité du 044b | Corriger dans le 044b ; ticket à part | Ticket 044d, après le 044c : nom sans caractère visible refusé ; U+200D et sélecteurs de variante retirés de la clé des doublons ; autres invisibles refusés par défaut, sauf U+200C, U+200D, U+FE0F | Le 044b reste dans son périmètre validé | décidée par le porteur le 2026-11-28 |
 | Dépendance au 044e | — | Dépend aussi du 044e (`validation.ts`, `hasInvisible` ; SEC-07 de `csvWrite.ts`) | Deux tickets sur `validation.ts` : un à la fois | décidée par le porteur le 2026-11-28 |
+| Q1 : liste refusée par `isInvisible` | Liste fermée de points connus ; tout `Default_Ignorable_Code_Point` | Tout `Default_Ignorable_Code_Point` plus U+2800, sauf U+200C, U+200D, U+FE0F, écrit en plages numériques sans `\p{…}` (Hermes non vérifié) ; étiquettes jusqu'à U+E0FFF ; test Node qui parcourt toute la propriété | Refus par défaut des invisibles, sans dépendre des propriétés Unicode du moteur | décidée par le porteur le 2026-11-29 |
+| Code d'un nom sans caractère visible | `NAME_INVALID_CHAR` ; `NAME_REQUIRED` | `NAME_INVALID_CHAR` ; visible = ni refusé, ni U+200C, U+200D, U+FE0F, ni espace (`\s`), après `trim()` ; dans `visibleName`, `validateMemberName` | Le nom n'est pas vide, il contient des caractères invisibles : le message commun convient | décidée par le porteur le 2026-11-29 |
+| Q2 : lieu et nom du créneau sans caractère visible | Refusé ; vidé (NULL) | Refusé (`optionalVisible`), et même règle à la restauration (`optionalLabel`) | Une saisie n'est jamais changée en silence | décidée par le porteur le 2026-11-29 |
+| Q3 : clé des doublons (`nameKey`) | Retirer U+200D seul ; U+200D et U+200C | U+200D et U+200C retirés avant `trim()` et la réduction des espaces ; nom enregistré inchangé ; sélecteurs déjà retirés par `foldText` (test de non-régression) | « Dupont » suivi d'un liant est le même nom à l'écran | décidée par le porteur le 2026-11-29 |
+| SEC-07 | — | U+2800 ajouté à `SKIPPED` (`csvWrite.ts`) ; test de cohérence du 044e inchangé et vert | Seul caractère ajouté hors de `\p{Default_Ignorable_Code_Point}` | décidée par le porteur le 2026-11-29 |
+| Ancien test de `validation.test.ts` | — | U+2065 et U+206A passent des acceptés aux refusés ; U+205F et U+2070 deviennent les voisins acceptés | Conséquence de la décision Q1 (les deux sont `Default_Ignorable_Code_Point`), pas un contrôle affaibli | décidée par le porteur le 2026-11-29 |
+| Q4 : aperçu de l'import (`apercu.tsx`) | Dans ce ticket ; ticket à part | Hors du ticket, ticket 044h à créer à l'intégration | Fichiers bornés à 10 | décidée par le porteur le 2026-11-29 |
+| Retrait des liants dans `nameKey` | Expression avec `‌` ; filtre par numéro de point de code | Filtre par numéro (`JOINERS`) | Le formateur Biome récrit les échappements d'un littéral d'expression en caractères bruts, interdits dans les sources | à relire |
+| Contrôle de `optionalLabel` | Garder `value !== ''` ; le retirer | Retiré : `hasVisible` refuse déjà le texte vide | Pas de condition redondante | à relire |
 
 ## Questions pour le porteur
 
+Aucune.
+
 ## À reporter
+
+- CHANGELOG : « Validation : un nom, une saison, un contact, un lieu ou un nom de créneau sans caractère visible est refusé ; tous les caractères invisibles par défaut d'Unicode et U+2800 sont refusés, sauf U+200C, U+200D et U+FE0F ; à l'import, un nom suivi de U+200C ou U+200D est reconnu comme doublon (ticket 044d). »
+- ARCHITECTURE : « `src/domain/validation.ts` : `isInvisible` lit une table de plages numériques (`INVISIBLE`, `Default_Ignorable_Code_Point` et U+2800, sans `\p{…}`) ; `hasVisible` (exporté, utilisé par `backupRows.ts`) exige un caractère visible ; `nameKey` de `memberImport.ts` retire U+200C et U+200D. »
+- Ticket 044h à créer (Q4, décision du porteur du 2026-11-29) : aperçu de l'import (`src/app/import/apercu.tsx`) pour les noms touchés par la liste élargie et la règle du caractère visible.
+- Prétest du jalon 3 sur l'A55 : saisir un nom fait seulement d'un émoji composé (famille) et d'un nom persan avec U+200C ; vérifier qu'ils passent sous Hermes.
