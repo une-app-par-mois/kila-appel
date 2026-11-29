@@ -195,10 +195,13 @@ describe('SEC-06 lieu et nom de créneau facultatifs (ticket 044c)', () => {
 // U+1343F, U+16FE4, U+1D159 ; un texte sans caractère visible (marques `\p{M}` comprises) refusé.
 const ALL_TEXTS: [string, (text: string) => string | null][] = [...validators, ...texts];
 // Construites par `RegExp` : la propriété est lue par Node, pas récrite par Babel (voir csvWrite.ts).
-const property = (name: string) => new RegExp(String.raw`^\p{${name}}$`, 'u');
-const IGNORABLE = property('Default_Ignorable_Code_Point');
-const MARK = property('M');
-const CONTROL = property('Cc');
+// Motifs constants, sans argument de fonction : Semgrep (detect-non-literal-regexp) le vérifie.
+const IGNORABLE_SOURCE = String.raw`^\p{Default_Ignorable_Code_Point}$`;
+const MARK_SOURCE = String.raw`^\p{M}$`;
+const CONTROL_SOURCE = String.raw`^\p{Cc}$`;
+const IGNORABLE = new RegExp(IGNORABLE_SOURCE, 'u');
+const MARK = new RegExp(MARK_SOURCE, 'u');
+const CONTROL = new RegExp(CONTROL_SOURCE, 'u');
 /** Refusés hors `Default_Ignorable_Code_Point` : contrôles, demi-caractères, liste du porteur. */
 const OTHER_REFUSED = (c: number) =>
   CONTROL.test(char(c)) ||
