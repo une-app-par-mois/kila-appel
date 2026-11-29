@@ -1,0 +1,59 @@
+# Rapport PDF (ticket 042, EX-32, SEC-09) sur le jeu fictif du 023 (`statsSeed`, sauvegarde
+# `kila-e2e-statistiques.db`), période « Saison » : avertissement entier, puis le PDF va jusqu'à
+# la feuille de partage, reconnue par son nom. Le rendu prend du temps (délais longs). Le contenu
+# du PDF est vérifié par les tests Jest (039, 040) et à la main, sur l'ordinateur.
+appId: com.jitavision.kila
+# scripts/e2e.sh exclut ce tag quand le jour de l'appareil est hors du jeu du 023.
+tags:
+  - statistiques
+---
+- runFlow:
+    file: sous-parcours/restaurer.yaml
+    env:
+      FICHIER: 'kila-e2e-statistiques.db'
+      RESUME: '8 membres · 5 groupes · 22 séances'
+
+- tapOn: 'Stats'
+- extendedWaitUntil:
+    visible: 'Saison'
+    timeout: 10000
+- tapOn: 'Saison'
+- extendedWaitUntil:
+    visible: 'Du 01/09/2026 au \d\d/\d\d/\d{4}'
+    timeout: 5000
+- scrollUntilVisible:
+    element: 'Rapport PDF'
+- tapOn: 'Rapport PDF'
+- extendedWaitUntil:
+    visible: 'Créer et partager le PDF'
+    timeout: 10000
+
+# SEC-09 : l'avertissement entier, « en clair » compris, avant le bouton.
+- scrollUntilVisible:
+    element: 'Le fichier contient les noms des membres et leurs présences, en clair\. Partagez-le seulement avec qui doit le recevoir\.'
+- scrollUntilVisible:
+    element: 'Créer et partager le PDF'
+# Le bouton reste désactivé tant que la lecture de la période n'est pas prête.
+- extendedWaitUntil:
+    visible:
+      text: 'Créer et partager le PDF'
+      enabled: true
+    timeout: 20000
+- tapOn:
+    text: 'Créer et partager le PDF'
+    enabled: true
+- runFlow:
+    file: sous-parcours/feuille-partage.yaml
+    env:
+      NOM: 'kila-rapport-2026-09-01-au-\d{4}-\d{2}-\d{2}\.pdf'
+      EXTENSION: 'pdf'
+# Feuille fermée : retour sur l'écran du rapport, bouton de nouveau prêt après le rendu.
+- extendedWaitUntil:
+    visible:
+      text: 'Créer et partager le PDF'
+      enabled: true
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible: 'Exporter \(CSV\)'
+    timeout: 5000
