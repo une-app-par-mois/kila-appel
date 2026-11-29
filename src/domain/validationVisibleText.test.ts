@@ -3,21 +3,23 @@
 import { char } from '@/__fixtures__/codePoints';
 import { isHiddenText, validateGroupName } from '@/domain/validation';
 
-/** Vrai si le domaine refuse ce nom de groupe (même règle, après trim()). */
-const refusedByDomain = (text: string) => {
+/** Code d'erreur du domaine pour ce nom de groupe, ou `null` s'il est accepté. */
+const domainCode = (text: string): string | null => {
   try {
     validateGroupName(text);
-    return false;
-  } catch {
-    return true;
+    return null;
+  } catch (e) {
+    return (e as { code?: string }).code ?? 'AUTRE';
   }
 };
 
-const hidden: [string, string][] = [
+const hiddenNotEmpty: [string, string][] = [
   ['U+0301 seul', char(0x0301)],
   ['U+200D seul', char(0x200d)],
   ['U+2800 seul', char(0x2800)],
   ['U+202E dans un texte', `Poussins${char(0x202e)}mardi`],
+];
+const empty: [string, string][] = [
   ['des espaces', '   '],
   ['un texte vide', ''],
 ];
@@ -32,7 +34,7 @@ const visible: [string, string][] = [
 ];
 
 describe('isHiddenText (SEC-06, ticket 044h)', () => {
-  it.each(hidden)('SEC-06 vrai pour %s', (_, text) => {
+  it.each([...hiddenNotEmpty, ...empty])('SEC-06 vrai pour %s', (_, text) => {
     expect(isHiddenText(text)).toBe(true);
   });
 
@@ -40,7 +42,16 @@ describe('isHiddenText (SEC-06, ticket 044h)', () => {
     expect(isHiddenText(text)).toBe(false);
   });
 
-  it.each([...hidden, ...visible])('SEC-06 même résultat que validateGroupName : %s', (_, text) => {
-    expect(isHiddenText(text.trim())).toBe(refusedByDomain(text));
+  it.each(hiddenNotEmpty)('SEC-06 %s : validateGroupName rend NAME_INVALID_CHAR', (_, text) => {
+    expect(domainCode(text)).toBe('NAME_INVALID_CHAR');
+  });
+
+  it.each(visible)('SEC-06 %s : validateGroupName accepte', (_, text) => {
+    expect(domainCode(text)).toBeNull();
+  });
+
+  // Le vide est contrôlé avant `isHiddenText`, par les écrans comme par le domaine.
+  it.each(empty)('EX-02 %s : validateGroupName rend NAME_REQUIRED', (_, text) => {
+    expect(domainCode(text)).toBe('NAME_REQUIRED');
   });
 });

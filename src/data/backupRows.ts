@@ -10,9 +10,8 @@ import { isValidSetting } from '@/data/settingsRepo';
 import { isIsoDate } from '@/domain/formats';
 import { isSessionState } from '@/domain/reminders';
 import {
-  hasInvisible,
-  hasVisible,
   isAttendanceStatus,
+  isHiddenText,
   isId,
   isTime,
   validateComment,
@@ -52,12 +51,10 @@ const stamp = (value: Cell) => {
 const same = (written: string | null, stored: Cell) => ensure(written === stored);
 /**
  * Lieu ou nom de créneau (EX-07) : texte nettoyé non vide, sans invisible et avec un caractère
- * visible (SEC-06, ticket 044d), ou NULL.
+ * visible (SEC-06, tickets 044d, 044h : `isHiddenText`, règle commune), ou NULL.
  */
 const optionalLabel = (value: Cell) =>
-  ensure(
-    value === null || (text(value).trim() === value && !hasInvisible(value) && hasVisible(value)),
-  );
+  ensure(value === null || (text(value).trim() === value && !isHiddenText(value)));
 /** Commentaire (EX-13) : nettoyé et borné ; vide ou fait d'espaces, l'appli écrit NULL. */
 const comment = (value: Cell) => same(validateComment(optionalText(value)), value);
 const status = (value: Cell) => ensure(isAttendanceStatus(text(value)));

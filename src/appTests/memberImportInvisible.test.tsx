@@ -144,4 +144,20 @@ describe('SEC-06 aperçu de l’import : nom de groupe avec un caractère invisi
     expect(screen.getByText(`« ${nfd} » : importé sans groupe`)).toBeTruthy();
     expect(await button('Importer 1 membre')).toBeTruthy();
   });
+
+  // Revue du 044h : la cellule entière a un caractère visible, mais pas la partie affichée
+  // (100 premiers points de code) : texte de remplacement.
+  it.each([
+    ['U+0301', 0x0301],
+    ['U+200D', 0x200d],
+  ])(
+    'SEC-06 cent %s puis « A » : partie affichée sans caractère visible, nom masqué',
+    async (_, code) => {
+      const group = `${char(code).repeat(100)}A`;
+      await chooseFile(file('nom;prenom;groupe', `Morel;Zoé;${group}`));
+      expect(await screen.findByText(INVISIBLE)).toBeTruthy();
+      noneShown(char(code));
+      expect(await button('Importer 1 membre')).toBeTruthy();
+    },
+  );
 });

@@ -227,4 +227,22 @@ describe('SEC-06 fiches saison, créneau, contact (ticket 044c)', () => {
     await save();
     await waitFor(async () => expect(await count(db, 'seasons', 'name = ?', [family])).toBe(1));
   });
+
+  it('SEC-06 contact : modification avec U+0301 seul, erreur sous le libellé, rien d’écrit', async () => {
+    const [contact] = await db.query<{ id: number }>(
+      'SELECT id FROM emergency_contacts WHERE member_id = ?',
+      [s.memberId],
+    );
+    await open(`/contacts/${contact?.id}`);
+    const label = await screen.findByLabelText(t.contactForm.label);
+    await waitFor(() => expect(label.props.value).toBe('Parent'));
+    const bad = char(0x0301);
+    await fireEvent.changeText(label, bad);
+    await save();
+    await expectOnlyUnder(t.contactForm.label, t.errors.NAME_INVALID_CHAR);
+    expect(
+      await count(db, 'emergency_contacts', 'id = ? AND label = ?', [contact?.id ?? 0, 'Parent']),
+    ).toBe(1);
+    expectNotLogged(bad);
+  });
 });
