@@ -248,10 +248,10 @@ describe('Appel à plusieurs groupes : sections et titre (EX-34, ticket 052c)', 
     expect(await row('Lou Essai', st.present)).toBeTruthy();
     expect(header('élite et Poussins')).toHaveLength(1);
     expect(namesIn(ainesId)).toEqual(['Lou Essai', 'Alix Exemple']);
-    // « Ajouter un membre » : premier groupe des sections (choix du groupe au 052d).
+    // « Ajouter un membre » : groupes à choisir dans l'ordre des sections (Q8, ticket 052d).
     await fireEvent.press(screen.getByRole('button', { name: t.addMember }));
     await waitFor(() => expect(screenRouter.getPathname()).toBe('/membres/nouveau'));
-    expect(screenRouter.getSearchParams()).toMatchObject({ groupe: String(ainesId) });
+    expect(screenRouter.getSearchParams()).toMatchObject({ groupes: `${ainesId},${s.groupId}` });
   });
 
   it('EX-09 EX-17 accueil : « Maintenant » et appels manquants dans l’ordre des sections (« élite » avant « Poussins »)', async () => {

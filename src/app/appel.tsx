@@ -170,9 +170,12 @@ export default function RollCallScreen() {
     if (!target) return;
     // Le nouveau membre doit apparaître au retour : la recherche est vidée.
     setQuery('');
+    // Q8 (ticket 052d) : à plusieurs groupes, ceux des sections, à choisir ; sinon celui de l'appel.
+    const ids = sortGroups(target.groups).map((g) => g.id);
+    const group = ids.length > 1 ? { groupes: ids.join(',') } : { groupe: target.group.id };
     router.push({
       pathname: '/membres/nouveau',
-      params: { groupe: target.group.id, debut: target.date, retour: '1', appel: '1' },
+      params: { ...group, debut: target.date, retour: '1', appel: '1' },
     });
   };
 

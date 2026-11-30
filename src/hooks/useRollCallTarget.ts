@@ -21,8 +21,9 @@ const copy = (list: Group[]) => list.map(({ id, name }) => ({ id, name }));
 export type RollCallTarget = {
   slotId: number | null;
   /**
-   * Groupe de « Ajouter un membre » (EX-12) : le premier appelé actif et lié dans l'ordre des
-   * sections (`sortGroups`), sinon le premier actif ; choix du groupe au 052d.
+   * Groupe de « Ajouter un membre » (EX-12) d'un appel à un groupe : le premier appelé actif et lié
+   * dans l'ordre des sections (`sortGroups`), sinon le premier actif. À plusieurs groupes, le
+   * nouveau membre choisit parmi `groups` (Q8, ticket 052d).
    */
   group: Group;
   /** Nom du créneau (titre de l'écran, EX-34), `null` sans nom ou sans créneau. */

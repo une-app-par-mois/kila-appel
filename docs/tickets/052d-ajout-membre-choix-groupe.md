@@ -44,10 +44,28 @@ Aucune connue (Q8 décidée par le porteur).
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Groupe d'un membre ajouté pendant un appel commun (Q8) | Choix seulement à plusieurs groupes ; toujours ; premier groupe | Choix seulement quand l'appel a plusieurs groupes | Choix du porteur | décidée par le porteur le 2026-11-30 |
-| Groupe choisi d'avance à l'ajout | Le premier ; aucun | Aucun, « Ajouter » désactivé jusqu'au choix | Éviter une inscription au mauvais groupe | prévue, à relire |
+| Groupe choisi d'avance à l'ajout | Le premier ; aucun | Aucun, « Ajouter » désactivé jusqu'au choix | Éviter une inscription au mauvais groupe | décidée par le porteur le 2026-11-30 (Q8) |
+| Ordre des pastilles | Ordre de la maquette ; ordre des sections | Ordre des sections (`sortGroups`, alphabétique) ; maquette « ajout-multi » à corriger à l'intégration | Choix du porteur | décidée par le porteur le 2026-11-30 (séance de lancement du lot J4-6) |
+| Bouton « Ajouter un membre » d'un appel à plusieurs groupes | Un par section ; un seul sous les sections | Un seul, sous les sections (maquette « appel-multi ») | Maquette | prévue, à relire |
+| Passage des groupes à l'écran Nouveau membre | `groupe` répété ; `groupes=<id>,<id>` | `groupes=<id>,<id>` dans l'ordre des sections quand l'appel a plusieurs groupes, `groupe=<id>` sinon (`src/app/appel.tsx`) | Un seul paramètre, facile à valider | prévue, à relire |
+| Validation de `groupes` | Tolérante ; stricte | Stricte : `^\d+(,\d+)*$`, au plus 50 identifiants (`ROLL_CALL_GROUPS_MAX`), une seule valeur (paramètre répété refusé) ; invalide → aucun groupe proposable et l'erreur existante (`NOT_FOUND`) | Toute entrée est validée | prévue, à relire |
+| Groupes proposés | Tous ceux reçus ; reçus, actifs et de la saison active | Reçus, actifs et de la saison active (un groupe archivé pendant l'appel, encore dans ses sections, n'est pas proposé) | On n'inscrit pas à un groupe archivé | prévue, à relire |
+| Un seul groupe proposable | Une pastille ; écran à un groupe | Écran à un groupe, sans pastille, groupe pris d'office avec son texte d'aide | Q8 : choix seulement s'il y a à choisir | prévue, à relire |
+| Erreur « introuvable » | Tant qu'aucun choix ; seulement sans groupe proposable | Seulement quand aucun groupe n'est proposable | Ne pas afficher d'erreur avant le choix | prévue, à relire |
+| Texte d'aide (`rollCallNote`) | Toujours ; après le choix | Après le choix seulement (maquette : « montré ici après le choix ») | Maquette | prévue, à relire |
+| Pastilles | Composant nouveau ; `FilterChip` | `FilterChip` (état sélectionné annoncé, 44 pt, NF-06), sous le libellé « Groupe » (`memberForm.group`), espacement de `SlotForm` | Réutilisation | prévue, à relire |
+| Groupe choisi archivé pendant la saisie | Choix d'un autre d'office ; pastille retirée | Pastille retirée, bouton désactivé ; s'il ne reste qu'une pastille, elle reste à choisir (le mode « pastilles » est fixé au premier chargement), jamais choisie d'office | Éviter une inscription à un groupe que l'encadrant n'a pas choisi | à relire |
+| Après l'ajout | Fiche du membre ; retour à l'appel | Retour à l'appel, membre dans la section de son groupe | Comportement existant (EX-12) | prévue, à relire |
+| Test « un groupe lié pendant l'appel » | Garder dans `rollCallMultiGroup.test.tsx` ; déménager | Déménagé dans `rollCallAddMember.test.tsx`, adapté au choix (le premier fichier passe de 299 à 277 lignes) | Fichiers ≤ 300 lignes | à relire |
+| Attente de `rollCallSections.test.tsx` (« élite ») | — | `groupe=<id>` remplacé par `groupes=<élite>,<Poussins>` : changement voulu | Q8 | à relire |
 
 ## Questions pour le porteur
+
+Aucune.
 
 ## À reporter
 
 - CHANGELOG : Appel : à l'ajout d'un membre dans un appel commun, choix de son groupe (F-11, EX-12).
+- ARCHITECTURE : `src/app/membres/nouveau.tsx` reçoit `groupes=<id>,<id>` depuis un appel à plusieurs groupes (pastilles `FilterChip` des groupes reçus, actifs, de la saison active, ordre `sortGroups`) ; `appel.tsx` l'envoie, `groupe=` sinon ; `RollCallTarget.group` ne sert plus qu'à l'appel d'un groupe.
+- Maquette « ajout-multi » (`scripts/maquettes.mjs`) : pastilles dans l'ordre des sections, « Benjamins lundi » avant « Poussins mercredi » (décision du porteur du 2026-11-30) ; l'exemple montre « Poussins mercredi » choisi.
+- Non vérifié : rendu sur téléphone et tablette (retour à la ligne des pastilles, TalkBack et VoiceOver sur l'état sélectionné) ; parcours Maestro non lancé ; écran comparé à la maquette seulement par le code (pas de capture).
