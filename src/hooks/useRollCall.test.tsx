@@ -153,4 +153,28 @@ describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
     expect(await result.current.isRecorded(3, '2026-12-02')).toBe(true);
     stop();
   });
+  it('EX-17 appel manquant qui nomme les deux groupes actifs du créneau (ticket 051)', async () => {
+    const shared = {
+      ...slot,
+      groups: [
+        { id: 4, name: 'Aînés' },
+        { id: 5, name: 'Benjamins' },
+        { id: 2, name: 'Poussins' },
+      ],
+    };
+    mockSeasons.getActive.mockResolvedValue(season);
+    mockSlots.listBySeason.mockResolvedValue([shared]);
+    // Benjamins archivé : absent de la liste des groupes actifs.
+    mockGroups.listBySeason.mockResolvedValue([{ id: 2 }, { id: 4 }]);
+    const now = { date: '2026-11-26', time: '10:00' };
+    const [last] = await loadMissingRollCalls(mockDb as never, now, { keepShown: true });
+    expect(last).toEqual({
+      slotId: 3,
+      date: '2026-11-25',
+      startTime: '17:30',
+      groupId: 4,
+      groupIds: [4, 2],
+      groupName: 'Aînés et Poussins',
+    });
+  });
 });

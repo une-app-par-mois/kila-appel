@@ -1,7 +1,9 @@
 // Brouillon d'appel (EX-14, ADR-006, zone sensible) : un seul à la fois (id = 1), né au premier
-// changement, écrit à chaque appui, effacé à l'enregistrement (sessionsRepo) ou à l'abandon.
+// changement, écrit à chaque appui, effacé à l'enregistrement (sessionRecord) ou à l'abandon.
 // Seul ce dépôt le lit (contrôle de staticChecks) : jamais les statistiques ni l'historique.
 // Requêtes paramétrées seulement ; aucun nom dans les erreurs (ABS-04).
+
+import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
 import { DataError } from '@/data/errors';
 import {
@@ -23,9 +25,11 @@ export type DraftTarget = {
 };
 
 /**
- * `groupId` nul : groupe supprimé depuis (le brouillon reste, pour pouvoir l'abandonner).
- * `resumable` faux : groupe supprimé ou archivé, retiré du créneau, ou saison plus active ; le
- * brouillon ne peut plus qu'être abandonné (revues du ticket 011).
+ * `groupId` : plus petit identifiant des groupes du brouillon ; nul s'ils ont tous été supprimés
+ * depuis (le brouillon reste, pour pouvoir l'abandonner). `groupName` : leurs noms joints, triés
+ * par nom puis identifiant (ticket 051). `resumable` faux : saison plus active, ou aucun groupe du
+ * brouillon encore actif (et, pour un créneau, encore lié à lui) ; le brouillon ne peut plus
+ * qu'être abandonné (revues du ticket 011).
  */
 export type RollCallDraft = {
   slotId: number | null;
@@ -43,33 +47,65 @@ type DraftRow = {
   date: string;
   started_at: string;
   comment: string | null;
-  group_id: number | null;
-  group_name: string | null;
-  resumable: number;
+  season_active: number;
 };
+type DraftGroupRow = { id: number; name: string; usable: number };
 
-/** Même appel : même créneau (ou aucun), même date, même groupe. */
+/**
+ * Même appel : même créneau et même date ; tous les groupes d'un créneau font un seul appel
+ * (F-11, ticket 051). Sans créneau (EX-39) : même date et même groupe.
+ */
 export const sameCall = (
   draft: { slotId: number | null; groupId: number | null; date: string },
   target: { slotId: number | null; groupId: number; date: string },
 ) =>
-  draft.slotId === target.slotId && draft.date === target.date && draft.groupId === target.groupId;
+  draft.slotId === target.slotId &&
+  draft.date === target.date &&
+  (target.slotId !== null || draft.groupId === target.groupId);
+
+/** Sans créneau (EX-39) : le groupe choisi et sa saison. */
+const freeGroup = async (tx: Db, groupId: number) => {
+  const [group] = await tx.query<{ season_id: number }>(
+    'SELECT season_id FROM groups WHERE id = ?',
+    [groupId],
+  );
+  if (!group) throw new DataError('NOT_FOUND');
+  return { seasonId: group.season_id, groupIds: [groupId] };
+};
+
+/** Créneau (F-11, ticket 051) : tous ses groupes actifs ; celui de l'appel doit en être un. */
+const slotGroups = async (tx: Db, target: DraftTarget) => {
+  const rows = await tx.query<{ id: number; season_id: number }>(
+    `SELECT g.id, s.season_id FROM slots s
+     JOIN slot_groups sg ON sg.slot_id = s.id JOIN groups g ON g.id = sg.group_id
+     WHERE s.id = ? AND g.archived_at IS NULL ORDER BY g.id`,
+    [target.slotId],
+  );
+  const seasonId = rows[0]?.season_id;
+  if (seasonId === undefined || !rows.some((g) => g.id === target.groupId))
+    throw new DataError('NOT_FOUND');
+  return { seasonId, groupIds: rows.map((g) => g.id) };
+};
 
 export const draftsRepo = (db: Db) => {
   const read = async (tx: Db): Promise<RollCallDraft | null> => {
     const [row] = await tx.query<DraftRow>(
-      `SELECT d.slot_id, d.date, d.started_at, d.comment, g.id AS group_id, g.name AS group_name,
-         (g.id IS NOT NULL AND g.archived_at IS NULL
-          AND EXISTS (SELECT 1 FROM seasons se WHERE se.id = d.season_id AND se.is_active = 1)
-          AND (d.slot_id IS NULL OR EXISTS (
-            SELECT 1 FROM slot_groups sg WHERE sg.slot_id = d.slot_id AND sg.group_id = g.id
-          ))) AS resumable
-       FROM roll_call_drafts d
-       LEFT JOIN roll_call_draft_groups dg ON dg.draft_id = d.id
-       LEFT JOIN groups g ON g.id = dg.group_id
-       WHERE d.id = 1 ORDER BY g.id LIMIT 1`,
+      `SELECT d.slot_id, d.date, d.started_at, d.comment,
+         EXISTS (SELECT 1 FROM seasons se WHERE se.id = d.season_id AND se.is_active = 1)
+           AS season_active
+       FROM roll_call_drafts d WHERE d.id = 1`,
     );
     if (!row) return null;
+    // Groupes du brouillon : ceux écrits à sa création ; `usable` : actif, et lié au créneau.
+    const groups = await tx.query<DraftGroupRow>(
+      `SELECT g.id, g.name, (g.archived_at IS NULL AND (d.slot_id IS NULL OR EXISTS (
+           SELECT 1 FROM slot_groups sg WHERE sg.slot_id = d.slot_id AND sg.group_id = g.id
+         ))) AS usable
+       FROM roll_call_drafts d
+       JOIN roll_call_draft_groups dg ON dg.draft_id = d.id
+       JOIN groups g ON g.id = dg.group_id
+       WHERE d.id = 1 ORDER BY g.name, g.id`,
+    );
     const statuses: Record<number, AttendanceStatus> = {};
     for (const { member_id, status } of await tx.query<{ member_id: number; status: string }>(
       'SELECT member_id, status FROM roll_call_draft_statuses WHERE draft_id = 1',
@@ -78,13 +114,13 @@ export const draftsRepo = (db: Db) => {
     }
     return {
       slotId: row.slot_id,
-      groupId: row.group_id,
-      groupName: row.group_name,
+      groupId: groups.length > 0 ? Math.min(...groups.map((g) => g.id)) : null,
+      groupName: groups.length > 0 ? joinFr(groups.map((g) => g.name)) : null,
       date: row.date,
       startedAt: row.started_at,
       comment: row.comment,
       statuses,
-      resumable: row.resumable === 1,
+      resumable: row.season_active === 1 && groups.some((g) => g.usable === 1),
     };
   };
 
@@ -100,19 +136,17 @@ export const draftsRepo = (db: Db) => {
       await tx.execute('UPDATE roll_call_drafts SET updated_at = ? WHERE id = 1', [now]);
       return;
     }
-    const [group] = await tx.query<{ season_id: number }>(
-      'SELECT season_id FROM groups WHERE id = ?',
-      [target.groupId],
-    );
-    if (!group) throw new DataError('NOT_FOUND');
+    const { seasonId, groupIds } =
+      target.slotId === null ? await freeGroup(tx, target.groupId) : await slotGroups(tx, target);
     await tx.execute(
       `INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at)
        VALUES (1, ?, ?, ?, ?, ?)`,
-      [group.season_id, target.slotId, target.date, target.startedAt, now],
+      [seasonId, target.slotId, target.date, target.startedAt, now],
     );
-    await tx.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
-      target.groupId,
-    ]);
+    for (const groupId of groupIds)
+      await tx.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+        groupId,
+      ]);
   };
 
   return {

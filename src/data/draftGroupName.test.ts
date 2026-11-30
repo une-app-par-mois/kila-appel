@@ -66,13 +66,13 @@ describe('EX-14 draftGroupName : nom du groupe de l’appel en cours', () => {
     expect(exported.sort()).toEqual(['DraftGroup', 'draftGroupName']);
   });
 
-  it('plusieurs groupes : le premier, comme l’appel', async () => {
+  it('plusieurs groupes (ticket 051) : leurs noms joints, triés par nom', async () => {
     await db.execute(
       "INSERT INTO groups (season_id, name) VALUES ((SELECT season_id FROM roll_call_drafts), 'Aînés')",
     );
     await db.execute(
       "INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, (SELECT id FROM groups WHERE name = 'Aînés'))",
     );
-    expect(await draftGroupName(db)).toEqual({ groupName: 'Poussins' });
+    expect(await draftGroupName(db)).toEqual({ groupName: 'Aînés et Poussins' });
   });
 });
