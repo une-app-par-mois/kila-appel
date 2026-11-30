@@ -1,0 +1,60 @@
+# 055 — Écran : préparation d'un appel
+
+Statut : à faire · Jalon : 4 · Zone sensible : non (écran ; écritures au 054) · Trivial : non
+
+Dépend de : **052** (`RollCallList.tsx`, cible à plusieurs groupes), **054** (`useSessionState`) · Fichiers touchés : `src/app/appel.tsx` (mode préparation), `src/ui/RollCallList.tsx` (Attendu ↔ Excusé), `src/ui/Attendance.tsx` (pastille « Attendu »), `src/config/theme.ts` (jeton `preparedPresent`, depuis `design/jetons.json` l. 17), `src/hooks/useRollCallTarget.ts` (mode selon l'heure, état de la séance), `src/config/libelles/appel.ts`, `src/appTests/rollCallPreparation.test.tsx` (nouveau) — 7 fichiers
+
+Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot prévu : J4-4.
+
+## Contexte
+
+Maquette « Préparation d'un appel » : avant la séance, l'encadrant note les excusés ; le jour venu, l'appel reprend la préparation. Le porteur a précisé le 2026-11-30 (Q3) que la préparation vaut aussi le jour même, avant l'heure de début.
+
+## À lire
+
+- `design/maquettes/` : « Préparation d'un appel », « Appel » ; `design/CHARTE.md` l. 47-49 et 105 (pastille « Attendu », fond blanc à contour) ; `design/jetons.json` l. 17
+- Fiches 048 (règles), 052, 054 ; `docs/PRD.md` EX-10, EX-36, NF-06
+
+## Ce qui change
+
+- Ouvrir l'appel d'une séance **avant son heure de début** (même le jour même, Q3 ; au plus 7 jours avant) l'ouvre **en préparation** : sous-titre « Jeu. 27/11/2026 · 20:00 · **préparation** », carte d'explication « La séance n'a pas commencé : notez les excusés à l'avance. Elle ne compte nulle part avant d'être enregistrée le jour venu. », deux statuts **Attendu ↔ Excusé** (un appui bascule), pastille « Attendu » à fond blanc et contour (charte), bouton « **Enregistrer la préparation** ».
+- La préparation n'est écrite qu'à l'appui sur « Enregistrer la préparation » (Q12, file du porteur) ; **aucun brouillon** n'est écrit pendant une préparation (le brouillon est l'appel en cours, EX-14).
+- Pas de commentaire ni d'ajout de membre en préparation (absents de la maquette).
+- À partir de l'heure de début : l'appel reprend la préparation (Attendu → Présent, Excusé gardé), inscrits ajoutés depuis à « Présent », partis retirés ; enregistrer passe la séance à `recorded` (054).
+- Séance annulée ou non planifiée : l'appel ne s'ouvre pas ; texte « Cette séance est annulée. » ou « Cette séance n'est pas planifiée. », sans bouton, comme « L'appel de cette séance est déjà enregistré. » (rétablir se fait depuis l'historique, 057, ou la frise, 060).
+
+## Critères d'acceptation
+
+- [ ] EX-36, Q3 : à 19:59 le jour même d'une séance de 20:00, l'appel s'ouvre en préparation ; à 20:00, en appel normal avec la préparation reprise.
+- [ ] EX-36 : seuls Attendu et Excusé proposés ; « Attendu » enregistré comme Présent ; la séance préparée n'apparaît ni dans l'historique ni dans les statistiques.
+- [ ] Q12 : rien n'est écrit avant l'appui sur « Enregistrer la préparation » ; aucun brouillon.
+- [ ] NF-06 : « Attendu » se distingue de « Présent » sans la couleur (libellé, icône ○, contour) ; lecteur d'écran.
+- [ ] Écran comparé à la maquette, écarts listés dans la PR.
+
+## Tests attendus
+
+- `src/appTests/rollCallPreparation.test.tsx` (heure simulée) : préparation avant l'heure, bascule Attendu ↔ Excusé, enregistrement, reprise à l'heure de début, séance à plus de 7 jours non préparable, séance annulée, aucun brouillon écrit.
+
+## Hors périmètre
+
+- Entrée depuis la frise (060) ; annulation (056).
+
+## Questions prévues
+
+Séance de découpage du jalon 4 (2026-11-30) : Q3 reportée ; Q12 appliquée, en attente du porteur.
+
+## Décisions
+
+| Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- |
+| Préparation le jour même (Q3) | Jours suivants seulement ; avant l'heure de début, même le jour même | Avant l'heure de début, même le jour même ; enregistrement à partir du début | Choix du porteur | décidée par le porteur le 2026-11-30 |
+| Moment d'écriture de la préparation (Q12) | À l'appui sur « Enregistrer la préparation » ; à chaque appui | À l'appui sur « Enregistrer la préparation » | Recommandation (bouton de la maquette) ; file du porteur | en attente du porteur |
+| Brouillon pendant une préparation | Oui ; non | Non : la préparation n'est pas un appel en cours | Glossaire : « brouillon » n'est pas une séance préparée ; suit Q12 | prévue, à relire |
+| Appel d'une séance annulée ou non planifiée | S'ouvre ; ne s'ouvre pas | Ne s'ouvre pas, texte sans bouton ; rétablir depuis l'historique (057) ou la frise (060) | EX-38 : une séance annulée ne réclame pas d'appel | prévue, à relire |
+
+## Questions pour le porteur
+
+## À reporter
+
+- CHANGELOG : Appel : préparer l'appel d'une séance à venir (Attendu, Excusé), repris tel quel le jour venu (F-13, EX-36).
+- Architecture : rien de nouveau (mode préparation dans `appel.tsx` et `RollCallList.tsx`).

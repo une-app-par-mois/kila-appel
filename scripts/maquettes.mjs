@@ -59,10 +59,11 @@ ${carte(`
 `)}
 ${section('Appels manquants')}
 ${carte(`
-${ligne('<span class="rouge">●</span> Benjamins lundi', 'Lundi 24 nov. · 18:00', 'data-go="appel"')}
+<div class="rang"><div data-go="appel"><div class="l-titre"><span class="rouge">●</span> Benjamins lundi</div><div class="l-sous">Lundi 24 nov. · 18:00</div></div><button class="btn-mini" data-go="annuler">Annuler</button></div>
 `)}
 ${carte(`<div class="l-titre">Pas de sauvegarde depuis 34 jours</div><div class="l-sous">Vos données ne vivent que sur cet appareil.</div>${go('donnees', 'Sauvegarder maintenant', 'btn-s')}`, 'bandeau')}
-<p class="note">Version finale avec frise et alertes : <a class="lien" data-go="accueil-complet">Accueil complet</a> (lot 2). Ticket 012 (décisions du 2026-11-27) : sans « Annuler » (jalon 2) ni bandeau de sauvegarde (ticket 014) ; appels manquants : 5 au plus, puis « et N autres » ; séance déjà faite : « Appel enregistré », sans bouton ; onglets Accueil, Nouvel appel, Paramètres jusqu'au ticket 013.</p>`);
+<p class="note">Version finale avec frise et alertes : <a class="lien" data-go="accueil-complet">Accueil complet</a> (lot 2). Ticket 012 (décisions du 2026-11-27) : sans « Annuler » (jalon 2) ni bandeau de sauvegarde (ticket 014) ; appels manquants : 5 au plus, puis « et N autres » ; séance déjà faite : « Appel enregistré », sans bouton ; onglets Accueil, Nouvel appel, Paramètres jusqu'au ticket 013.</p>
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q5, ticket 056) : « Annuler » sur la carte « Maintenant » et sur la ligne d'un appel manquant, tant qu'aucun appel n'est enregistré, même pour une séance passée ; un appui sur le reste de la ligne ouvre l'appel.</p>`);
 
 // 03 — Recherche contact d'urgence
 ecran('urgence', 1, "Recherche d'un contact d'urgence", 'EX-06, EX-05', 'accueil', `
@@ -113,14 +114,15 @@ ecran('historique', 1, 'Historique', 'EX-16, EX-17', 'historique', `
 ${titre('Historique')}
 <div class="filtres"><span class="filtre on">Tous les groupes</span><span class="filtre">30 derniers jours</span></div>
 ${carte(`
-${ligne('<span class="rouge">● Appel manquant</span> · Benjamins lundi', 'Lun. 24/11 · 18:00', 'data-go="appel"')}
+<div class="rang"><div data-go="appel"><div class="l-titre"><span class="rouge">● Appel manquant</span> · Benjamins lundi</div><div class="l-sous">Lun. 24/11 · 18:00</div></div><button class="btn-mini" data-go="annuler">Annuler</button></div>
 ${ligne('Poussins mercredi', 'Mer. 19/11 · <span class="mono">19/22</span> présents', 'data-go="seance"')}
 ${ligne('Adultes jeudi', 'Jeu. 20/11 · <span class="mono">21/25</span> présents', 'data-go="seance"')}
 ${ligne('Benjamins lundi', 'Lun. 17/11 · <span class="mono">16/18</span> présents', 'data-go="seance"')}
-${ligne('<span class="gris">Annulée</span> · Poussins mercredi', 'Mer. 12/11', '')}
-${ligne('<span class="gris">Non planifiée</span> · Adultes jeudi', 'Jeu. 30/10 · vacances', '')}
+${ligne('<span class="gris">Annulée</span> · Poussins mercredi', 'Mer. 12/11', 'data-go="seance-annulee"')}
+${ligne('<span class="gris">Non planifiée</span> · Adultes jeudi', 'Jeu. 30/10', 'data-go="seance-annulee"')}
 `)}
-<p class="note">Annulée et Non planifiée viennent du lot 2 (F-13) : montrées ici pour le rendu. Décision du porteur du 2026-11-27 : la période propose aussi « Toutes les saisons », pour consulter les saisons passées.</p>`);
+<p class="note">Annulée et Non planifiée viennent du lot 2 (F-13) : montrées ici pour le rendu. Décision du porteur du 2026-11-27 : la période propose aussi « Toutes les saisons », pour consulter les saisons passées.</p>
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30) : aucun motif pour une séance non planifiée (Q7, ABS-03) ; « Annuler » sur la ligne d'un appel manquant, comme l'accueil (Q5) ; une ligne annulée ou non planifiée ouvre « Rétablir la séance » (ticket 057).</p>`);
 
 // 08 — Détail et correction d'une séance (EX-18)
 ecran('seance', 1, "Détail d'une séance", 'EX-18, EX-13', 'historique', `
@@ -190,9 +192,10 @@ ${carte(membres.slice(0, 7).map((p, i) => ligne(`${p.prenom} ${p.nom}`, ['Poussi
 ecran('creneaux', 1, 'Créneaux', 'EX-07', 'parametres', `
 ${titre('Créneaux', 'parametres')}
 ${carte(`${ligne('Mercredi 14:00 – 15:30', 'Poussins mercredi · Gymnase Jean-Moulin', 'data-go="creneau-modif"')}${ligne('Lundi 18:00 – 19:30', 'Benjamins lundi · Dojo municipal', 'data-go="creneau"')}${ligne('Jeudi 20:00 – 21:30', 'Adultes jeudi · Dojo municipal', 'data-go="creneau"')}`)}
-<div class="duo">${go('creneau', 'Chaque semaine', 'btn-s tiers')}${go('creneau-ponctuel', 'Nouveau créneau', 'btn-p deuxtiers')}</div>
 ${carte(ligne('Stage de Noël', '27, 28 et 29/12 · Poussins et Benjamins', 'data-go="creneau-ponctuel"'))}
-<p class="note">Lot 1 : un seul bouton « Nouveau créneau », vers le créneau hebdomadaire ; « Chaque semaine » et les ponctuels arrivent au lot 2 (décision du 2026-11-27).</p>`);
+${go('creneau', 'Nouveau créneau')}
+<p class="note">Lot 1 : un seul bouton « Nouveau créneau », vers le créneau hebdomadaire (décision du 2026-11-27).</p>
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q6, ticket 050) : un seul bouton « Nouveau créneau » ; le formulaire s'ouvre sur la bascule « Chaque semaine / À des dates précises », « Chaque semaine » par défaut. Ponctuels après les hebdomadaires ; groupes joints par « et ».</p>`);
 
 // 12 — Fiche membre (EX-03, EX-04, EX-05)
 ecran('membre', 1, 'Fiche membre', 'EX-03, EX-04, EX-05', 'parametres', `
@@ -216,13 +219,14 @@ ${carte(`<p>Seront effacés <b>définitivement</b> :</p><ul><li>sa fiche et sa d
 // 14 — Créneau (EX-07)
 ecran('creneau', 1, 'Créneau récurrent', 'EX-07', 'parametres', `
 ${titre('Nouveau créneau', 'creneaux')}
+<div class="bascule"><span class="on">Chaque semaine</span><span data-go="creneau-ponctuel">À des dates précises</span></div>
 <label>Jour</label><div class="jours">${['L', 'M', 'Me', 'J', 'V', 'S', 'D'].map((d) => `<span class="jour ${d === 'Me' ? 'on' : ''}">${d}</span>`).join('')}</div>
 <div class="deux"><div><label>Début</label><div class="champ mono">14:00</div></div><div><label>Durée</label><div class="champ mono">1 h 30</div></div></div>
-<label>Groupe</label><div class="champ">Poussins mercredi ▾</div>
+<label>Groupes</label><div class="filtres"><span class="filtre on">Poussins mercredi</span><span class="filtre">Benjamins lundi</span><span class="filtre">Adultes jeudi</span></div>
 <label>Lieu <span class="facultatif">facultatif</span></label><div class="champ">Gymnase Jean-Moulin</div>
 <label>Nom <span class="facultatif">facultatif</span></label><div class="champ vide">Par exemple « Technique »</div>
 ${go('creneaux', 'Enregistrer le créneau')}
-<p class="note">Lot 2 : créneaux ponctuels (F-10) et plusieurs groupes (F-11) s'ajouteront à ce formulaire.</p>`);
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q6, tickets 049 et 050) : bascule en tête du formulaire, « Chaque semaine » par défaut ; un groupe au moins, plusieurs possibles (pastilles).</p>`);
 
 // 15 — Données : sauvegarde, restauration, conservation, tout effacer
 ecran('donnees', 1, 'Sauvegarde et données', 'EX-19, EX-20, EX-23, EX-24, ABS-06', 'parametres', `
@@ -319,16 +323,17 @@ ecran('creneau-modif', 1, "Modification d'un créneau", 'EX-07', 'parametres', `
 ${titre('Mercredi 14:00', 'creneaux')}
 <label>Jour</label><div class="jours">${['L', 'M', 'Me', 'J', 'V', 'S', 'D'].map((d) => `<span class="jour ${d === 'Me' ? 'on' : ''}">${d}</span>`).join('')}</div>
 <div class="deux"><div><label>Début</label><div class="champ mono">14:00</div></div><div><label>Durée</label><div class="champ mono">1 h 30</div></div></div>
-<label>Groupe</label><div class="champ">Poussins mercredi ▾</div>
+<label>Groupes</label><div class="filtres"><span class="filtre on">Poussins mercredi</span><span class="filtre">Benjamins lundi</span><span class="filtre">Adultes jeudi</span></div>
 <label>Lieu <span class="facultatif">facultatif</span></label><div class="champ">Gymnase Jean-Moulin</div>
 <label>Nom <span class="facultatif">facultatif</span></label><div class="champ vide">Par exemple « Technique »</div>
 ${go('creneaux', 'Enregistrer')}
 ${go('suppression-creneau', 'Supprimer le créneau', 'btn-s danger')}
-<p class="note">Modifier ou supprimer un créneau ne touche à aucune séance déjà enregistrée (EX-07). Lieu et nom modifiables (décision du 2026-11-27).</p>`);
+<p class="note">Modifier ou supprimer un créneau ne touche à aucune séance déjà enregistrée (EX-07). Lieu et nom modifiables (décision du 2026-11-27).</p>
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30) : type fixé à la création, pas de bascule en modification (Q6) ; si la modification efface des séances préparées ou annulées qui ne tombent plus sur le créneau, une confirmation le dit avant (Q4, ticket 058).</p>`);
 
 ecran('suppression-creneau', 1, "Suppression d'un créneau", 'EX-07', 'parametres', confirmer('Supprimer ce créneau ?', 'creneau-modif',
-  `<p>Le créneau sera supprimé. L'appel interrompu sur ce créneau sera effacé.</p><p class="l-sous">Les séances déjà enregistrées sont conservées.</p>`, 'Supprimer', 'creneaux') + `
-<p class="note">La phrase sur l'appel interrompu n'apparaît que s'il y en a un (décision du 2026-11-27).</p>`);
+  `<p>Le créneau sera supprimé. L'appel interrompu sur ce créneau sera effacé.</p><p>2 séances préparées ou annulées de ce créneau seront effacées.</p><p class="l-sous">Les séances déjà enregistrées sont conservées.</p>`, 'Supprimer', 'creneaux') + `
+<p class="note">La phrase sur l'appel interrompu n'apparaît que s'il y en a un (décision du 2026-11-27). Celle des séances préparées ou annulées aussi (décision du porteur du 2026-11-30, Q4, ticket 058).</p>`);
 
 ecran('suppression-seance', 1, "Suppression d'une séance", 'EX-18', 'historique', confirmer('Supprimer cette séance ?', 'seance',
   `<p>L'appel de <b>Poussins mercredi</b> du <span class="mono">19/11/2026</span> et ses <span class="mono">22</span> présences seront effacés définitivement.</p><p class="l-sous">La date réapparaîtra comme appel manquant.</p>`, 'Supprimer définitivement', 'historique'));
@@ -556,13 +561,15 @@ ${go('rapport', 'Créer et partager le PDF')}
 // F-10, F-11 — Créneau ponctuel et plusieurs groupes
 ecran('creneau-ponctuel', 2, 'Créneau ponctuel (plusieurs groupes)', 'EX-33, EX-34', 'parametres', `
 ${titre('Nouveau créneau', 'creneaux')}
-<div class="bascule"><span>Chaque semaine</span><span class="on">À des dates précises</span></div>
+<div class="bascule"><span data-go="creneau">Chaque semaine</span><span class="on">À des dates précises</span></div>
 <label>Dates</label><div class="filtres"><span class="filtre on mono">27/12</span><span class="filtre on mono">28/12</span><span class="filtre on mono">29/12</span><span class="filtre">+ date</span></div>
 <div class="deux"><div><label>Début</label><div class="champ mono">10:00</div></div><div><label>Durée</label><div class="champ mono">3 h</div></div></div>
 <label>Groupes</label><div class="filtres"><span class="filtre on">Poussins mercredi</span><span class="filtre on">Benjamins lundi</span><span class="filtre">Adultes jeudi</span></div>
+<label>Lieu <span class="facultatif">facultatif</span></label><div class="champ">Gymnase Jean-Moulin</div>
 <label>Nom <span class="facultatif">facultatif</span></label><div class="champ">Stage de Noël</div>
 ${go('creneaux', 'Enregistrer le créneau')}
-<p class="note">Récurrent ou ponctuel : un seul formulaire ; plusieurs groupes possibles dans les deux cas. Un ponctuel réclame un appel pour chacune de ses dates passées (EX-33).</p>`);
+<p class="note">Récurrent ou ponctuel : un seul formulaire ; plusieurs groupes possibles dans les deux cas. Un ponctuel réclame un appel pour chacune de ses dates passées (EX-33).</p>
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q6, ticket 050) : Lieu dans les deux types ; type fixé à la création. Dates saisies en JJ/MM/AAAA puis ajoutées en pastilles (« + date »), un appui retire une date ; dates dans la saison, passées acceptées ; au plus 60 (Q14, en attente du porteur).</p>`);
 
 ecran('appel-multi', 2, 'Appel de plusieurs groupes', 'EX-34', 'appel', `
 ${titre('Stage de Noël', 'accueil-complet')}
@@ -571,8 +578,20 @@ ${section('Poussins mercredi')}
 ${carte(membres.slice(0, 3).map((p) => `<div class="rang"><span class="nom">${p.prenom} ${p.nom}</span>${pastille('present')}</div>`).join(''))}
 ${section('Benjamins lundi')}
 ${carte(membres.slice(3, 6).map((p, i) => `<div class="rang"><span class="nom">${p.prenom} ${p.nom}</span>${pastille(i === 1 ? 'absent' : 'present')}</div>`).join(''))}
+<button class="btn-s" data-go="ajout-multi">+ Ajouter un membre</button>
 ${go('historique', "Enregistrer l'appel")}
-<p class="note">Chaque présence compte pour le groupe du membre (RM-03).</p>`);
+<p class="note">Chaque présence compte pour le groupe du membre (RM-03).</p>
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, tickets 051 et 052) : titre = nom du créneau, sinon les groupes joints ; recherche sur toutes les sections ; un membre inscrit aux deux groupes n'apparaît qu'une fois, dans le premier groupe par ordre alphabétique (Q13, en attente du porteur).</p>`);
+
+ecran('ajout-multi', 2, "Ajout d'un membre dans un appel à plusieurs groupes", 'EX-12, EX-34', 'appel', `
+${titre('Nouveau membre', 'appel-multi')}
+<label>Prénom</label><div class="champ">Yanis</div>
+<label>Nom</label><div class="champ">Colin</div>
+<label>Date de naissance <span class="facultatif">facultative</span></label><div class="champ vide">JJ/MM/AAAA</div>
+<label>Groupe</label><div class="filtres"><span class="filtre on">Poussins mercredi</span><span class="filtre">Benjamins lundi</span></div>
+<p class="aide">Il sera inscrit à « Poussins mercredi » à partir du 27/12/2026.</p>
+${go('appel-multi', "Ajouter et revenir à l'appel")}
+<p class="note">Choix du groupe seulement quand l'appel a plusieurs groupes (décision du porteur du 2026-11-30, Q8, ticket 052) : aucun choisi d'avance, « Ajouter » désactivé tant qu'aucun groupe n'est choisi ; montré ici après le choix. Un seul groupe : écran « Ajout d'un membre pendant l'appel » inchangé.</p>`);
 
 // F-13 — Préparer, annuler, rétablir
 ecran('preparation', 2, "Préparation d'un appel", 'EX-36', 'appel', `
@@ -581,7 +600,8 @@ ${titre('Adultes jeudi', 'accueil-complet')}
 ${carte(`<p class="l-sous">La séance n'a pas commencé : notez les excusés à l'avance. Elle ne compte nulle part avant d'être enregistrée le jour venu.</p>`)}
 ${carte(membres.slice(0, 5).map((p, i) => `<div class="rang"><span class="nom">${p.prenom} ${p.nom}</span>${pastille(i === 2 ? 'excused' : 'preparedPresent')}</div>`).join(''))}
 ${go('accueil-complet', 'Enregistrer la préparation')}
-<p class="note">Deux statuts seulement : Attendu ↔ Excusé. La relance part quand même.</p>`);
+<p class="note">Deux statuts seulement : Attendu ↔ Excusé. La relance part quand même.</p>
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q3, ticket 055) : avant l'heure de début, même le jour même, ouvrir l'appel le prépare (au plus 7 jours avant) ; l'appel ne s'enregistre qu'à partir de l'heure de début. Préparation écrite seulement à l'appui sur « Enregistrer la préparation », sans brouillon (Q12, en attente du porteur).</p>`);
 
 ecran('annuler', 2, 'Annuler une séance', 'EX-38', 'accueil', `
 ${titre("Que s'est-il passé ?", 'accueil-complet')}
@@ -590,14 +610,15 @@ ${go('accueil-complet', 'La séance a été annulée', 'btn-s choix')}
 ${go('accueil-complet', 'Aucune séance prévue ce jour-là', 'btn-s choix')}
 <p class="l-sous">Vacances, salle fermée…</p>
 ${go('accueil-complet', 'Garder la séance')}
-<p class="note">Annulée et non planifiée : pas de relance, rien dans les statistiques, distinguées dans l'historique. Possible tant que la séance n'a pas commencé.</p>`);
+<p class="note">Annulée et non planifiée : pas de relance, rien dans les statistiques, distinguées dans l'historique. Possible tant qu'aucun appel n'est enregistré, même pour une séance passée, depuis la carte « Maintenant » et depuis un appel manquant (décision du porteur du 2026-11-30, Q5) ; aucun motif (Q7). Après une annulation, la carte « Maintenant » montre la séance suivante (Q11, en attente du porteur).</p>`);
 
 ecran('seance-annulee', 2, "Séance annulée : rétablir", 'EX-38', 'historique', `
 ${titre('Poussins mercredi', 'historique')}
 <div class="l-sous sous-titre">Mer. 03/12/2026 · <span class="gris">Annulée</span></div>
 ${carte(`<p>Cette séance est marquée annulée. Elle ne réclame pas d'appel et ne compte pas dans les statistiques.</p>`)}
 ${go('accueil-complet', 'Rétablir la séance', 'btn-s')}
-<p class="note">Une préparation déjà posée revient intacte.</p>`);
+<p class="note">Une préparation déjà posée revient intacte.</p>
+<p class="note">Séance non planifiée : même écran, « Non planifiée » et « Cette séance est marquée non planifiée. » ; ouvert depuis l'historique et la frise (décision du porteur du 2026-11-30, tickets 057 et 060).</p>`);
 
 ecran('vides-lot2', 2, 'États vides du lot 2', 'EX-25, EX-27', null, `
 ${titre('États vides')}
