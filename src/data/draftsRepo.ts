@@ -1,6 +1,7 @@
 // Brouillon d'appel (EX-14, ADR-006, zone sensible) : un seul à la fois (id = 1), né au premier
 // changement, écrit à chaque appui, effacé à l'enregistrement (sessionRecord) ou à l'abandon.
-// Seul ce dépôt le lit (contrôle de staticChecks) : jamais les statistiques ni l'historique.
+// Ce dépôt l'écrit ; sessionRecord lit aussi ses groupes et s'il peut être repris (ticket 052a) ;
+// jamais les statistiques ni l'historique (contrôle EX-14 de staticChecks).
 // Requêtes paramétrées seulement ; aucun nom dans les erreurs (ABS-04).
 
 import { joinFr } from '@/config/libelles/outils';
@@ -12,29 +13,33 @@ import {
   isAttendanceStatus,
   isId,
   isTime,
+  ROLL_CALL_GROUPS_MAX,
   validateComment,
   validateDate,
 } from '@/domain/validation';
 
-/** L'appel auquel appartient le brouillon ; `startedAt` : ouverture de l'appel (HH:MM). */
+/**
+ * L'appel auquel appartient le brouillon ; `groupIds` : groupes appelés, fixés à l'ouverture de
+ * l'appel (ticket 052b1) ; `startedAt` : ouverture de l'appel (HH:MM).
+ */
 export type DraftTarget = {
   slotId: number | null;
-  groupId: number;
+  groupIds: readonly number[];
   date: string;
   startedAt: string;
 };
 
 /**
- * `groupId` : premier groupe utilisable du brouillon (actif, et lié au créneau pour un appel de
- * créneau) par nom puis identifiant, sinon le premier ; nul si ses groupes ont tous été supprimés
- * depuis (le brouillon reste, pour pouvoir l'abandonner). `groupName` : leurs noms joints, dans
- * le même ordre (ticket 051). `resumable` faux : saison plus active, ou plus aucun groupe du
- * brouillon utilisable ; le brouillon ne peut plus qu'être abandonné, même si un autre groupe du
- * créneau est actif (ses statuts seraient perdus ; revues des tickets 011 et 051).
+ * `groups` : groupes appelés du brouillon par nom puis identifiant, archivés ou retirés du créneau
+ * depuis compris ; vide si tous ont été supprimés (le brouillon reste, pour pouvoir l'abandonner).
+ * `groupName` : leurs noms joints, dans le même ordre (ticket 051). `resumable` faux : saison plus
+ * active, ou plus aucun groupe du brouillon utilisable (actif, et lié au créneau pour un appel de
+ * créneau) ; le brouillon ne peut plus qu'être abandonné, même si un autre groupe du créneau est
+ * actif (ses statuts seraient perdus ; revues des tickets 011 et 051).
  */
 export type RollCallDraft = {
   slotId: number | null;
-  groupId: number | null;
+  groups: { id: number; name: string }[];
   groupName: string | null;
   date: string;
   startedAt: string;
@@ -54,43 +59,65 @@ type DraftGroupRow = { id: number; name: string; usable: number };
 
 /**
  * Même appel : même créneau et même date ; tous les groupes d'un créneau font un seul appel
- * (F-11, ticket 051). Sans créneau (EX-39) : même date et même groupe. Un brouillon qui ne peut
- * plus être repris n'est le même appel que rien : il bloque (DRAFT_IN_PROGRESS) jusqu'à l'abandon.
+ * (F-11, ticket 051) ; les groupes reçus ne sont pas revérifiés : ceux du brouillon font foi (ticket
+ * 052b1). Sans créneau (EX-39) : même date et même groupe. Un brouillon qui ne peut plus être repris n'est le
+ * même appel que rien : il bloque (DRAFT_IN_PROGRESS) jusqu'à l'abandon.
  */
 export const sameCall = (
-  draft: { slotId: number | null; groupId: number | null; date: string; resumable: boolean },
-  target: { slotId: number | null; groupId: number; date: string },
+  draft: { slotId: number | null; groups: { id: number }[]; date: string; resumable: boolean },
+  target: { slotId: number | null; groupIds: readonly number[]; date: string },
 ) =>
   draft.resumable &&
   draft.slotId === target.slotId &&
   draft.date === target.date &&
-  (target.slotId !== null || draft.groupId === target.groupId);
-
-/** Sans créneau (EX-39) : le groupe choisi et sa saison. */
-const freeGroup = async (tx: Db, groupId: number) => {
-  const [group] = await tx.query<{ season_id: number }>(
-    'SELECT season_id FROM groups WHERE id = ?',
-    [groupId],
-  );
-  if (!group) throw new DataError('NOT_FOUND');
-  return { seasonId: group.season_id, groupIds: [groupId] };
-};
+  (target.slotId !== null || draft.groups[0]?.id === target.groupIds[0]);
 
 /**
- * Créneau (F-11, ticket 051) : tous ses groupes actifs de sa saison (RM-03 : un lien forgé vers
- * une autre saison est ignoré) ; celui de l'appel doit en être un.
+ * Groupes appelés reçus : 1 à 50 identifiants sans doublon ni case vide, un seul sans créneau
+ * (EX-39) ; sinon NOT_FOUND. Longueur lue avant les cases : un tableau creux énorme n'est jamais
+ * parcouru ; `Array.from` rend `undefined` pour une case vide (revue de sécurité du 052a).
  */
-const slotGroups = async (tx: Db, target: DraftTarget) => {
-  const rows = await tx.query<{ id: number; season_id: number }>(
-    `SELECT g.id, s.season_id FROM slots s
-     JOIN slot_groups sg ON sg.slot_id = s.id JOIN groups g ON g.id = sg.group_id
-     WHERE s.id = ? AND g.archived_at IS NULL AND g.season_id = s.season_id ORDER BY g.id`,
-    [target.slotId],
-  );
-  const seasonId = rows[0]?.season_id;
-  if (seasonId === undefined || !rows.some((g) => g.id === target.groupId))
+const calledIds = (target: DraftTarget): number[] => {
+  const { groupIds } = target;
+  const max = target.slotId === null ? 1 : ROLL_CALL_GROUPS_MAX;
+  if (!Array.isArray(groupIds) || groupIds.length === 0 || groupIds.length > max)
     throw new DataError('NOT_FOUND');
-  return { seasonId, groupIds: rows.map((g) => g.id) };
+  const ids: unknown[] = Array.from(groupIds);
+  if (!ids.every((id) => typeof id === 'number' && isId(id)) || new Set(ids).size !== ids.length)
+    throw new DataError('NOT_FOUND');
+  return ids as number[];
+};
+
+type Group = { id: number; name: string };
+
+/**
+ * Saison active et groupes appelés (par nom puis identifiant), chacun actif (RM-03) : sans
+ * créneau (EX-39), le groupe et sa saison ; créneau (F-11), chacun lié au créneau et de sa saison
+ * (un lien forgé vers une autre saison est ignoré). Sinon NOT_FOUND.
+ */
+const calledGroups = async (tx: Db, slotId: number | null, ids: number[]) => {
+  type Row = Group & { season_id: number };
+  const rows =
+    slotId === null
+      ? await tx.query<Row>(
+          `SELECT g.id, g.name, g.season_id FROM groups g
+           JOIN seasons se ON se.id = g.season_id AND se.is_active = 1
+           WHERE g.id = ? AND g.archived_at IS NULL`,
+          [ids[0] ?? 0],
+        )
+      : await tx.query<Row>(
+          `SELECT g.id, g.name, s.season_id FROM slots s
+           JOIN seasons se ON se.id = s.season_id AND se.is_active = 1
+           JOIN slot_groups sg ON sg.slot_id = s.id JOIN groups g ON g.id = sg.group_id
+           WHERE s.id = ? AND g.archived_at IS NULL AND g.season_id = s.season_id
+           ORDER BY g.name, g.id`,
+          [slotId],
+        );
+  const seasonId = rows[0]?.season_id;
+  if (seasonId === undefined || !ids.every((id) => rows.some((g) => g.id === id)))
+    throw new DataError('NOT_FOUND');
+  const groups = rows.filter((g) => ids.includes(g.id)).map(({ id, name }) => ({ id, name }));
+  return { seasonId, groups };
 };
 
 // Lien d'un créneau à un groupe actif de sa saison (F-11, RM-03).
@@ -125,8 +152,7 @@ export const draftsRepo = (db: Db) => {
     }
     return {
       slotId: row.slot_id,
-      // Premier groupe utilisable par nom puis identifiant, comme l'appel manquant (EX-17).
-      groupId: (groups.find((g) => g.usable === 1) ?? groups[0])?.id ?? null,
+      groups: groups.map(({ id, name }) => ({ id, name })),
       groupName: groups.length > 0 ? joinFr(groups.map((g) => g.name)) : null,
       date: row.date,
       startedAt: row.started_at,
@@ -136,60 +162,72 @@ export const draftsRepo = (db: Db) => {
     };
   };
 
-  /** Le brouillon de cet appel, créé s'il n'existe pas ; celui d'un autre appel est refusé. */
-  const ensure = async (tx: Db, target: DraftTarget, now: string) => {
+  /**
+   * Le brouillon de cet appel, créé s'il n'existe pas, avec exactement ses groupes appelés ; celui
+   * d'un autre appel est refusé. Rend les groupes du brouillon : l'écran les reprend aussitôt, le
+   * brouillon en base est la seule source (ticket 052b1).
+   */
+  const ensure = async (tx: Db, target: DraftTarget, now: string): Promise<Group[]> => {
     validateDate(target.date);
     if (!isTime(target.startedAt)) throw new InputError('TIME_INVALID');
-    if (!isId(target.groupId) || (target.slotId !== null && !isId(target.slotId)))
-      throw new DataError('NOT_FOUND');
+    if (target.slotId !== null && !isId(target.slotId)) throw new DataError('NOT_FOUND');
+    const ids = calledIds(target);
     const existing = await read(tx);
     if (existing) {
       if (!sameCall(existing, target)) throw new DataError('DRAFT_IN_PROGRESS');
       await tx.execute('UPDATE roll_call_drafts SET updated_at = ? WHERE id = 1', [now]);
-      return;
+      return existing.groups;
     }
-    const { seasonId, groupIds } =
-      target.slotId === null ? await freeGroup(tx, target.groupId) : await slotGroups(tx, target);
+    const { seasonId, groups } = await calledGroups(tx, target.slotId, ids);
     await tx.execute(
       `INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at)
        VALUES (1, ?, ?, ?, ?, ?)`,
       [seasonId, target.slotId, target.date, target.startedAt, now],
     );
-    for (const groupId of groupIds)
+    for (const groupId of ids)
       await tx.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
         groupId,
       ]);
+    return groups;
   };
 
   return {
     get: (): Promise<RollCallDraft | null> => read(db),
 
-    /** EX-14 : statut d'un membre, écrit aussitôt (le brouillon naît au premier changement). */
+    /**
+     * EX-14 : statut d'un membre, écrit aussitôt (le brouillon naît au premier changement) ; rend
+     * les groupes du brouillon.
+     */
     setStatus: async (
       target: DraftTarget,
       memberId: number,
       status: AttendanceStatus,
       now: string,
-    ): Promise<void> => {
+    ): Promise<Group[]> => {
       if (!isId(memberId) || !isAttendanceStatus(status)) throw new InputError('STATUS_INVALID');
-      await db.transaction(async (tx) => {
-        await ensure(tx, target, now);
+      return db.transaction(async (tx) => {
+        const groups = await ensure(tx, target, now);
         await tx.execute(
           `INSERT INTO roll_call_draft_statuses (draft_id, member_id, status) VALUES (1, ?, ?)
            ON CONFLICT (draft_id, member_id) DO UPDATE SET status = excluded.status`,
           [memberId, status],
         );
+        return groups;
       });
     },
 
-    /** EX-13 EX-14 : commentaire de la séance, écrit aussitôt (nettoyé, 500 caractères au plus). */
-    setComment: async (target: DraftTarget, text: string, now: string): Promise<void> => {
+    /**
+     * EX-13 EX-14 : commentaire de la séance, écrit aussitôt (nettoyé, 500 caractères au plus) ;
+     * rend les groupes du brouillon, `null` si aucun brouillon n'existe ni ne naît.
+     */
+    setComment: async (target: DraftTarget, text: string, now: string): Promise<Group[] | null> => {
       const comment = validateComment(text);
-      await db.transaction(async (tx) => {
+      return db.transaction(async (tx) => {
         // Un commentaire vide ne fait pas naître de brouillon (revue du ticket 011).
-        if (comment === null && !(await read(tx))) return;
-        await ensure(tx, target, now);
+        if (comment === null && !(await read(tx))) return null;
+        const groups = await ensure(tx, target, now);
         await tx.execute('UPDATE roll_call_drafts SET comment = ? WHERE id = 1', [comment]);
+        return groups;
       });
     },
 
