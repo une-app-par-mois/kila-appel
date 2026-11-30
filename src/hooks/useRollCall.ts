@@ -115,9 +115,11 @@ export const useProposedSession = (now: LocalNow) => {
             const group = groups[0];
             if (!found || !slot || !group) return null;
             // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé. Même
-            // règle que l'écran d'appel (isRecorded) : toute séance en base, préparée comprise ;
-            // le ticket 054 passe la carte et l'écran ensemble à state = 'recorded'.
-            const recorded = sessions.some((s) => s.slotId === slot.id && s.date === found.date);
+            // règle que l'écran d'appel (isRecorded) : séance enregistrée seulement ; une séance
+            // préparée s'ouvre pour être reprise (EX-36, 054b).
+            const recorded = sessions.some(
+              (s) => s.slotId === slot.id && s.date === found.date && s.state === 'recorded',
+            );
             return { slot, group, groups, date: found.date, startTime: found.startTime, recorded };
           }
         : null,

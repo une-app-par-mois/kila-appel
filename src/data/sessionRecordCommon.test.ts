@@ -161,7 +161,8 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     const { noa } = await addedGroup();
     const statuses = [...call().statuses, { memberId: noa, status: 'present' as const }];
     await refused(call({ statuses }), 'NOT_ENROLLED');
-    // Lou n'est inscrit qu'aux Aînés, non appelés ici.
+    // Lou n'est inscrit qu'aux Aînés, non appelés ici (retirés du brouillon : 052b1, 054b).
+    await db.execute('DELETE FROM roll_call_draft_groups WHERE group_id = ?', [ainesId]);
     await refused(call({ groupIds: [s.groupId] }), 'NOT_ENROLLED');
   });
 
