@@ -131,7 +131,7 @@ const fillSmall = (data: SmallBackup, today: string) => async (db: Db) => {
     if (!group) throw new Error('Groupe fictif absent');
     await sessionsRepo(db, today).record({
       slotId: null,
-      groupId: group.id,
+      groupIds: [group.id],
       // Jamais avant le début de la saison (lancement en tout début de saison).
       date: startInSeason(daysBefore(today, session.daysAgo), season),
       startTime: '18:00',
