@@ -81,6 +81,12 @@ export const commun = {
     SLOT_INVALID: 'Créneau introuvable.',
     NOT_A_SLOT_SESSION: 'Ce créneau n’a pas lieu à cette date et à cette heure.',
     DRAFT_IN_PROGRESS: 'Un autre appel est en cours.',
+    SESSION_CANCELLED: 'Cette séance est annulée.',
+    SESSION_UNSCHEDULED: 'Cette séance n’est pas planifiée.',
+    SESSION_NOT_PREPARABLE:
+      'Cette séance ne se prépare pas : elle a commencé ou a lieu dans plus de 7 jours.',
+    SESSION_NOT_STARTED:
+      'La séance n’a pas commencé : l’appel s’enregistre à partir de son heure de début.',
     NOT_ENROLLED: 'Un membre de la liste n’est pas inscrit au groupe à cette date.',
     PHONE_INVALID: 'Numéro à 10 chiffres commençant par 0, ou +33 suivi de 9 chiffres.',
     ALREADY_ENROLLED: 'Un des membres est déjà inscrit à ce groupe.',

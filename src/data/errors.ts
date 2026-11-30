@@ -8,6 +8,11 @@ export type DataErrorCode =
   | 'NOT_ENROLLED'
   | 'NOT_A_SLOT_SESSION'
   | 'DRAFT_IN_PROGRESS'
+  // F-13 (ticket 054a) : état de la séance ; SESSION_NOT_STARTED sert à l'enregistrement (054c).
+  | 'SESSION_CANCELLED'
+  | 'SESSION_UNSCHEDULED'
+  | 'SESSION_NOT_PREPARABLE'
+  | 'SESSION_NOT_STARTED'
   | 'DB_NOT_READY'
   | 'RESTORE_FAILED'
   | 'ACTIVE_SEASON'
