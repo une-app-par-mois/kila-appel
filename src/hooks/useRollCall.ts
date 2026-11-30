@@ -67,11 +67,10 @@ export const useProposedSession = (now: LocalNow) => {
             const slot = slots.find((s) => s.id === found?.slotId);
             const group = slot?.groups.find((g) => active.has(g.id));
             if (!found || !slot || !group) return null;
-            // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé ;
-            // une séance seulement préparée n'est pas un appel fait (EX-36).
-            const recorded = sessions.some(
-              (s) => s.slotId === slot.id && s.date === found.date && s.state === 'recorded',
-            );
+            // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé. Même
+            // règle que l'écran d'appel (isRecorded) : toute séance en base, préparée comprise ;
+            // le ticket 054 passe la carte et l'écran ensemble à state = 'recorded'.
+            const recorded = sessions.some((s) => s.slotId === slot.id && s.date === found.date);
             return { slot, group, date: found.date, startTime: found.startTime, recorded };
           }
         : null,

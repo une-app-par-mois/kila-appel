@@ -150,8 +150,8 @@ const closest = (all: Timed[], now: LocalNow): Timed | undefined => {
 
 /**
  * EX-09 : la séance de `closest`. Une séance annulée ou non planifiée n'est jamais proposée
- * (EX-38) ; une enregistrée, si. Q11 reformulée : à la place d'une annulée, une séance qui vient
- * après elle peut être proposée, jamais une séance antérieure (alors rien).
+ * (EX-38) ; une enregistrée, si. Q11 reformulée : à la place d'une annulée, une séance en cours
+ * ou qui vient après elle peut être proposée, jamais une séance antérieure finie (alors rien).
  */
 export const proposedSession = (
   slots: SlotSchedule[],
@@ -170,7 +170,11 @@ export const proposedSession = (
     all.filter((o) => !off.has(key(o.slotId, o.date))),
     now,
   );
-  if (!best || (withOff && byTime(best, withOff) < 0)) return null;
+  if (!best) return null;
+  // Une séance en cours reste proposée même si une séance chevauchante plus tardive est annulée.
+  const t = nowMinutes(now);
+  const live = best.start <= t && t < best.end;
+  if (!live && withOff && byTime(best, withOff) < 0) return null;
   return plain(best);
 };
 

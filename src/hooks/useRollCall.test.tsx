@@ -76,7 +76,7 @@ describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
     expect(mockSessions.reminderSessions).toHaveBeenCalledWith(1);
   });
 
-  it('EX-36, EX-38 séances avec leur état : préparée ni faite ni retirée, annulée retirée', async () => {
+  it('EX-36, EX-38 séances avec leur état : préparée due, annulée retirée', async () => {
     mockSeasons.getActive.mockResolvedValue(season);
     mockSlots.listBySeason.mockResolvedValue([slot]);
     mockGroups.listBySeason.mockResolvedValue([{ id: 2, name: 'Poussins' }]);
@@ -88,19 +88,19 @@ describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
     const now = { date: '2026-12-02', time: '18:00' };
     const { result } = await renderHook(() => useProposedSession(now));
     await waitFor(() => expect(result.current.loaded).toBe(true));
-    // Une séance préparée n'est pas un appel fait (EX-36).
-    expect(result.current.session?.recorded).toBe(false);
+    // Jusqu'au 054, la carte suit la règle de l'écran d'appel (isRecorded, record()) : toute
+    // séance en base, préparée comprise, compte comme appel fait. Le 054 les passe ensemble à
+    // state = 'recorded'.
+    expect(result.current.session?.recorded).toBe(true);
     expect(mockSessions.isRecorded).not.toHaveBeenCalled();
     const missing = await loadMissingRollCalls(mockDb as never, now, { keepShown: true });
     const dates = missing.map((m) => m.date);
     expect(dates).toContain('2026-11-25');
     expect(dates).not.toContain('2026-11-18');
-    mockSessions.reminderSessions.mockResolvedValue([
-      { slotId: 3, date: '2026-12-02', state: 'recorded' },
-    ]);
-    const { result: done } = await renderHook(() => useProposedSession(now));
-    await waitFor(() => expect(done.current.loaded).toBe(true));
-    expect(done.current.session?.recorded).toBe(true);
+    mockSessions.reminderSessions.mockResolvedValue([]);
+    const { result: none } = await renderHook(() => useProposedSession(now));
+    await waitFor(() => expect(none.current.loaded).toBe(true));
+    expect(none.current.session?.recorded).toBe(false);
   });
 
   it('EX-09 un créneau dont le groupe est archivé n’est pas proposé (l’enregistrement le refuserait)', async () => {

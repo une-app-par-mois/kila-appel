@@ -136,6 +136,15 @@ describe('F-10 créneau ponctuel : slotDates, missingRollCalls, proposedSession'
     expect(proposedSession([early, morning], SEASON, cancelled, now)).toBeNull();
   });
 
+  it('EX-38 Q11 séance en cours proposée quand une séance chevauchante plus tardive est annulée', () => {
+    const long: WeeklySlot = { ...wednesday, id: 6, startTime: '10:00', durationMin: 120 };
+    const short: WeeklySlot = { ...wednesday, id: 7, startTime: '11:00', durationMin: 30 };
+    const cancelled = [{ slotId: 7, date: '2026-11-18', state: 'cancelled' as const }];
+    expect(proposedSession([long, short], SEASON, cancelled, at('2026-11-18', '11:15'))).toEqual(
+      occ(6, '2026-11-18', '10:00'),
+    );
+  });
+
   it('EX-17 isSlotDate d’un ponctuel', () => {
     expect(isSlotDate(stage, '2026-11-07', '2026-11-30')).toBe(true);
     expect(isSlotDate(stage, '2026-11-08', '2026-11-30')).toBe(false);
