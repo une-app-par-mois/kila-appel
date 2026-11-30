@@ -1,7 +1,6 @@
 // Créneau hebdomadaire (EX-07) ou ponctuel (EX-33), à un ou plusieurs groupes (EX-34) : le
-// formulaire est dans SlotForm (ticket 050) ; l'écran charge, enregistre et supprime. `nouveau` en
-// crée un dans la saison active ; en modification, « Supprimer le créneau » après confirmation
-// (décisions du 2026-11-27).
+// formulaire est dans SlotForm (050) ; l'écran charge, enregistre et supprime. `nouveau` en crée
+// un dans la saison active ; « Supprimer le créneau » après confirmation (décisions du 2026-11-27).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
