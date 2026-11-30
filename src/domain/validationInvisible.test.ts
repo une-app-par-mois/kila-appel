@@ -3,13 +3,13 @@
 // importer la liste du code, et placés au milieu du nom (aucun trim() ne les retire).
 import { char, hexCodes } from '@/__fixtures__/codePoints';
 import { COMBINING_MARKS } from '@/domain/combiningMarks';
+import { validateSlot } from '@/domain/slotRules';
 import {
   hasInvisible,
   validateContact,
   validateGroupName,
   validateMemberName,
   validateSeason,
-  validateSlot,
 } from '@/domain/validation';
 
 /** Caractères ajoutés par le 044b : chaque point isolé, les bornes des plages, et U+E0061. */
@@ -131,7 +131,7 @@ const SLOT = {
   durationMin: 90,
   place: null,
   name: null,
-  groupId: 1,
+  groupIds: [1],
 };
 const seasonName = (t: string) =>
   validateSeason({ name: t, startDate: '2026-09-01', endDate: '2027-07-31' }).name;

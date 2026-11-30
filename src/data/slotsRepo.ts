@@ -4,7 +4,8 @@
 // et leurs groupes ; supprimer vide leur créneau (ON DELETE SET NULL). Hors périmètre : ponctuels.
 import type { Db } from '@/data/db';
 import { DataError, expectChanged, expectFound } from '@/data/errors';
-import { type SlotInput, validateDate, validateSlot } from '@/domain/validation';
+import { type SlotInput, validateSlot } from '@/domain/slotRules';
+import { validateDate } from '@/domain/validation';
 
 export type Slot = {
   id: number;
@@ -55,7 +56,7 @@ const withGroups = async (db: Db, rows: SlotRow[]): Promise<Slot[]> => {
 };
 
 /** Le groupe est de la saison ; non archivé, sauf s'il est déjà lié au créneau. */
-const expectGroup = async (tx: Db, seasonId: number, groupId: number, linked: number[] = []) => {
+const expectGroup = async (tx: Db, seasonId: number, groupId: number, linked: number[]) => {
   const [group] = await tx.query<{ archived_at: string | null }>(
     'SELECT archived_at FROM groups WHERE id = ? AND season_id = ?',
     [groupId, seasonId],
@@ -63,6 +64,29 @@ const expectGroup = async (tx: Db, seasonId: number, groupId: number, linked: nu
   if (!group || (group.archived_at !== null && !linked.includes(groupId)))
     throw new DataError('NOT_FOUND');
 };
+
+/** EX-34 : chaque groupe vérifié avant tout écrit ; le premier refusé arrête tout (`NOT_FOUND`). */
+const expectGroups = async (
+  tx: Db,
+  seasonId: number,
+  groupIds: number[],
+  linked: number[] = [],
+) => {
+  for (const groupId of groupIds) await expectGroup(tx, seasonId, groupId, linked);
+};
+
+/** EX-34 : lie le créneau à chacun des groupes. */
+const linkGroups = async (tx: Db, slotId: number, groupIds: number[]) => {
+  for (const groupId of groupIds)
+    await tx.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      slotId,
+      groupId,
+    ]);
+};
+
+/** EX-34 : même ensemble de groupes, quel que soit l'ordre (les deux listes sont sans doublon). */
+const sameGroups = (a: number[], b: number[]) =>
+  a.length === b.length && a.every((id) => b.includes(id));
 
 export const slotsRepo = (db: Db) => ({
   /** EX-07 : créneaux hebdomadaires de la saison, par jour puis par heure. */
@@ -80,29 +104,27 @@ export const slotsRepo = (db: Db) => ({
     return (await withGroups(db, rows))[0] ?? null;
   },
 
-  /** EX-07 : l'horaire prend effet le jour de la création (`today`, CONV-11). */
+  /** EX-07, EX-34 : l'horaire prend effet le jour de la création (`today`, CONV-11). */
   create: async (seasonId: number, input: SlotInput, today: string): Promise<number> => {
     const s = validateSlot(input);
     validateDate(today);
     return db.transaction(async (tx) => {
-      await expectGroup(tx, seasonId, s.groupId);
+      await expectGroups(tx, seasonId, s.groupIds);
       const { lastInsertRowId: id } = await tx.execute(
         `INSERT INTO slots (season_id, weekday, start_time, duration_min, place, name, schedule_from)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [seasonId, s.weekday, s.startTime, s.durationMin, s.place, s.name, today],
       );
-      await tx.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
-        id,
-        s.groupId,
-      ]);
+      await linkGroups(tx, id, s.groupIds);
       return id;
     });
   },
 
   /**
-   * EX-07 : un nouveau jour, une nouvelle heure ou un autre groupe prennent effet `today` (date d'effet avancée,
-   * jamais reculée : le passé n'est pas recalculé avec le nouvel horaire, ticket 005). Un appel
-   * interrompu sur ce créneau est gardé tel quel (décision du porteur du 2026-11-27).
+   * EX-07 : un nouveau jour, une nouvelle heure ou un autre ensemble de groupes (EX-34, ticket 049)
+   * prennent effet `today` (date d'effet avancée, jamais reculée : le passé n'est pas recalculé
+   * avec le nouvel horaire, ticket 005). Un appel interrompu sur ce créneau est gardé tel quel
+   * (décision du porteur du 2026-11-27).
    */
   update: async (id: number, input: SlotInput, today: string): Promise<void> => {
     const s = validateSlot(input);
@@ -112,16 +134,16 @@ export const slotsRepo = (db: Db) => ({
         id,
       ]);
       if (!current) throw new DataError('NOT_FOUND');
-      // Tous les groupes liés (F-11 : le schéma en permet plusieurs) ; le lot 1 en garde un.
+      // Tous les groupes liés (F-11, EX-34) : un groupe archivé déjà lié peut rester.
       const linked = (
         await tx.query<{ group_id: number }>('SELECT group_id FROM slot_groups WHERE slot_id = ?', [
           id,
         ])
       ).map((r) => r.group_id);
-      await expectGroup(tx, current.season_id, s.groupId, linked);
-      // Changer de groupe compte comme changer d'horaire (décision du porteur du 2026-11-27) :
-      // les séances d'avant ne sont pas rattachées au nouveau groupe.
-      const regrouped = linked.length !== 1 || linked[0] !== s.groupId;
+      await expectGroups(tx, current.season_id, s.groupIds, linked);
+      // Changer l'ensemble des groupes compte comme changer d'horaire (décision du porteur du
+      // 2026-11-27, étendue au ticket 049) : les séances d'avant ne sont pas rattachées.
+      const regrouped = !sameGroups(linked, s.groupIds);
       const moved =
         s.weekday !== current.weekday || s.startTime !== current.start_time || regrouped;
       const scheduleFrom = moved && today > current.schedule_from ? today : current.schedule_from;
@@ -134,10 +156,7 @@ export const slotsRepo = (db: Db) => ({
       );
       if (regrouped) {
         await tx.execute('DELETE FROM slot_groups WHERE slot_id = ?', [id]);
-        await tx.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
-          id,
-          s.groupId,
-        ]);
+        await linkGroups(tx, id, s.groupIds);
       }
     });
   },

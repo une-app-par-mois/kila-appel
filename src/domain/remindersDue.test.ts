@@ -1,6 +1,6 @@
 // EX-28 : séances encore dues (ticket 028b) : une relance affichée n'est retirée que si sa séance
 // ne l'est plus. Même règle que plannedReminders (EX-17, EX-36, EX-38). Domaine pur.
-import type { LocalNow, Season } from '@/domain/occurrences';
+import type { LocalNow, Season, Weekday } from '@/domain/occurrences';
 import { type DueInput, dueSessions, type ReminderSlot } from '@/domain/reminders';
 
 const SEASON: Season = { startDate: '2026-09-01', endDate: '2027-07-31' };
@@ -10,7 +10,8 @@ const POUSSINS = { id: 1, name: 'Poussins mercredi' };
 const TODAY = { slotId: 10, date: '2026-12-02' };
 const LAST_WEEK = { slotId: 10, date: '2026-11-25' };
 
-const slot = (over: Partial<ReminderSlot> = {}): ReminderSlot => ({
+// Créneau hebdomadaire (D1 : type à deux cas).
+const slot = (over: Partial<Extract<ReminderSlot, { weekday: Weekday }>> = {}): ReminderSlot => ({
   id: 10,
   weekday: 3,
   startTime: '14:00',

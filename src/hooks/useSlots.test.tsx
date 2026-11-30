@@ -23,7 +23,7 @@ const input = {
   durationMin: 90,
   place: null,
   name: null,
-  groupId: 2,
+  groupIds: [2],
 };
 
 describe('useSlots, useSlot (EX-07, CONV-10)', () => {
