@@ -239,9 +239,10 @@ describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)'
 
     it('EX-14 heure changée le jour de l’appel : acceptée, l’appel reste enregistrable', async () => {
       const today = '2026-12-02';
+      const now = { date: today, time: '18:00' }; // à la nouvelle heure de début (F-13 Q3)
       await draftOn(today);
       await repo.update(s.slotId, weekly({ startTime: '18:00' }), today);
-      await recordSession(db, today, {
+      await recordSession(db, now, {
         slotId: s.slotId,
         groupIds: [s.groupId],
         date: today,

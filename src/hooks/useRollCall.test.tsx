@@ -1,11 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { onDataChanged } from '@/hooks/dataChanged';
-import {
-  loadMissingRollCalls,
-  useProposedSession,
-  useRollCall,
-  useRoster,
-} from '@/hooks/useRollCall';
+import { loadMissingRollCalls, useProposedSession, useRoster } from '@/hooks/useRollCall';
 
 // La base et les dépôts sont simulés : les dépôts sont testés sur node:sqlite.
 const mockDb = { fake: true };
@@ -16,7 +10,7 @@ const mockEnrollments = { listByGroup: jest.fn() };
 const mockSeasons = { getActive: jest.fn() };
 const mockSlots = { listBySeason: jest.fn() };
 const mockGroups = { listBySeason: jest.fn() };
-const mockSessions = { record: jest.fn(), isRecorded: jest.fn(), reminderSessions: jest.fn() };
+const mockSessions = { isRecorded: jest.fn(), reminderSessions: jest.fn() };
 jest.mock('@/data/enrollmentsRepo', () => ({ enrollmentsRepo: () => mockEnrollments }));
 jest.mock('@/data/seasonsRepo', () => ({ seasonsRepo: () => mockSeasons }));
 jest.mock('@/data/slotsRepo', () => ({ slotsRepo: () => mockSlots }));
@@ -53,7 +47,8 @@ const shown = (memberId: number, lastName: string, firstName: string, groupIds: 
   groupIds,
 });
 
-describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
+// EX-15 enregistrer : useRollCallRecord.test.tsx (ticket 054c).
+describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockSessions.reminderSessions.mockResolvedValue([]);
@@ -247,30 +242,6 @@ describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
     expect(mockSlots.listBySeason).not.toHaveBeenCalled();
   });
 
-  it('EX-15 enregistrer prévient les écrans ouverts ; « déjà enregistrée » lu dans le dépôt', async () => {
-    mockSessions.record.mockResolvedValue(9);
-    mockSessions.isRecorded.mockResolvedValue(true);
-    const changed = jest.fn();
-    const stop = onDataChanged(changed);
-    const { result } = await renderHook(() => useRollCall());
-    const call = {
-      slotId: 3,
-      groupIds: [2],
-      date: '2026-12-02',
-      startTime: '17:30',
-      statuses: [],
-      comment: null,
-    };
-    let id = 0;
-    await act(async () => {
-      id = await result.current.record(call);
-    });
-    expect(id).toBe(9);
-    expect(mockSessions.record).toHaveBeenCalledWith(call);
-    expect(changed).toHaveBeenCalled();
-    expect(await result.current.isRecorded(3, '2026-12-02')).toBe(true);
-    stop();
-  });
   it('EX-17 appel manquant qui nomme les deux groupes actifs du créneau (ticket 051)', async () => {
     const shared = {
       ...slot,

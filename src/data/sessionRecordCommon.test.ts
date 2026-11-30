@@ -23,6 +23,7 @@ const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 
 // Mercredi : jour du créneau hebdomadaire du jeu fictif (mercredi 17:30).
 const TODAY = '2026-12-02';
+const NOW = { date: TODAY, time: '18:00' }; // après 17:30 : F-13 Q3 (054c)
 const NAMES = ['Alix', 'Exemple', 'Sam', 'Fictif', 'Lou', 'Essai', 'Poussins', 'Aînés', 'Noa'];
 
 describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
@@ -93,7 +94,7 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
 
   it('RM-03 séance commune lue par les statistiques, l’export CSV et le rapport : une séance, présences par groupe', async () => {
     await enroll(s.memberId, ainesId); // Alix compte pour les deux groupes (Q13).
-    await recordSession(db, TODAY, call());
+    await recordSession(db, NOW, call());
     const period = customPeriod(TODAY, TODAY);
     const perGroup = (groups: { name: string; sessions: number; counts: object }[]) =>
       groups
@@ -145,13 +146,13 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     }
   };
   const refused = async (input: RollCallInput, code: string) => {
-    await expect(recordSession(db, TODAY, input)).rejects.toMatchObject({ code });
+    await expect(recordSession(db, NOW, input)).rejects.toMatchObject({ code });
     await nothingWritten();
   };
 
   it('RM-03 groupe ajouté au créneau pendant l’appel non crédité : seuls les groupes appelés', async () => {
     await addedGroup();
-    const id = await recordSession(db, TODAY, call());
+    const id = await recordSession(db, NOW, call());
     expect(await groupsOf(id)).toEqual(both());
     expect(await groupCount(id)).toBe(2);
   });
@@ -169,7 +170,7 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     // Seul, sans un groupe appelé encore actif et lié au créneau : refusé (resumable, 051).
     const louLate = { memberId: louId, status: 'late' as const };
     await refused(call({ groupIds: [ainesId], statuses: [louLate] }), 'NOT_FOUND');
-    const id = await recordSession(db, TODAY, call());
+    const id = await recordSession(db, NOW, call());
     expect(await groupsOf(id)).toEqual(both());
     expect(await groupCount(id)).toBe(2);
     expect(await count(db, 'roll_call_drafts')).toBe(0);
@@ -181,7 +182,7 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
       s.slotId,
       ainesId,
     ]);
-    const id = await recordSession(db, TODAY, call());
+    const id = await recordSession(db, NOW, call());
     expect(await groupsOf(id)).toEqual(both());
     expect(await groupCount(id)).toBe(2);
     const stats = await statsRepo(db).overview(customPeriod(TODAY, TODAY));
@@ -219,7 +220,7 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
        VALUES (?, ?, ?, '17:30', 'recorded')`,
       [s.seasonId, s.slotId, TODAY],
     );
-    await expect(recordSession(db, TODAY, call())).rejects.toMatchObject({
+    await expect(recordSession(db, NOW, call())).rejects.toMatchObject({
       code: 'ALREADY_RECORDED',
     });
   });
@@ -282,12 +283,12 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     const { noa } = await addedGroup();
     const errors: unknown[] = [];
     const noaPresent = { memberId: noa, status: 'present' as const };
-    await recordSession(db, TODAY, call({ statuses: [noaPresent] })).catch((e: unknown) =>
+    await recordSession(db, NOW, call({ statuses: [noaPresent] })).catch((e: unknown) =>
       errors.push(e),
     );
     await db.execute('DELETE FROM roll_call_drafts');
     await archiveAines();
-    await recordSession(db, TODAY, call()).catch((e: unknown) => errors.push(e));
+    await recordSession(db, NOW, call()).catch((e: unknown) => errors.push(e));
     expect(errors).toHaveLength(2);
     const seen = JSON.stringify(
       errors.map((e) => ({ ...(e as object), message: (e as Error).message })),
