@@ -94,10 +94,17 @@ describe('F-13 Q3 : pas d’enregistrement avant l’heure de début (ticket 054
     expect(await count(db, 'sessions', 'id = ?', [id])).toBe(1);
   });
 
-  it('Q3 F-13 ordre des refus : RM-05 et NOT_A_SLOT_SESSION passent avant SESSION_NOT_STARTED', async () => {
+  it('Q3 F-13 ordre des refus : saison, NOT_A_SLOT_SESSION, RM-05 et brouillon passent avant SESSION_NOT_STARTED', async () => {
     const early = at('09:00');
+    const outside = recordSession(db, at('09:00', '2027-08-04'), call({ date: '2027-08-04' }));
+    await expect(outside).rejects.toMatchObject({ code: 'DATE_OUTSIDE_SEASON' });
     await expect(recordSession(db, early, call({ startTime: '18:00' }))).rejects.toMatchObject({
       code: 'NOT_A_SLOT_SESSION',
+    });
+    // Brouillon de cet appel qui ne peut plus être repris (son seul groupe est archivé, 051).
+    await db.execute("UPDATE groups SET archived_at = '2026-11-30' WHERE id = ?", [s.groupId]);
+    await expect(recordSession(db, early, call())).rejects.toMatchObject({
+      code: 'DRAFT_IN_PROGRESS',
     });
     await db.execute(
       "INSERT INTO sessions (season_id, slot_id, date, start_time, state) VALUES (?, ?, ?, '17:30', 'cancelled')",
@@ -119,19 +126,25 @@ describe('F-13 Q3 : pas d’enregistrement avant l’heure de début (ticket 054
     expect(await count(db, 'sessions', 'slot_id = ?', [slotId])).toBe(1);
   });
 
-  it('Q3 F-13 EX-39 appel sans créneau : l’heure d’ouverture sert d’heure de début', async () => {
-    const free = call({ slotId: null, startTime: '09:00', statuses: [] });
-    await expect(recordSession(db, at('08:59'), free)).rejects.toMatchObject({
-      code: 'SESSION_NOT_STARTED',
-    });
-    expect(await written()).toEqual({ sessions: 0, groups: 0, attendances: 0 });
-    await recordSession(db, at('09:00'), free);
+  it('EX-39 appel sans créneau : pas de refus d’heure (recul d’horloge), borné par DATE_IN_FUTURE', async () => {
+    // Décision du porteur du 2026-11-30 : ouvert à 02:40, enregistré à 02:10 (heure d'hiver).
+    const free = call({ slotId: null, startTime: '02:40', statuses: [] });
+    await recordSession(db, at('02:10'), free);
     expect(await count(db, 'sessions', 'slot_id IS NULL AND date = ?', [TODAY])).toBe(1);
+    const future = call({ slotId: null, date: '2026-12-03', statuses: [] });
+    await expect(recordSession(db, at('23:59'), future)).rejects.toMatchObject({
+      code: 'DATE_IN_FUTURE',
+    });
   });
 
   it('RM-04 heure de l’appareil invalide : refusée avant toute lecture', async () => {
-    for (const bad of [at('25:00'), at('17:30', '2026-02-30'), at('')])
-      await expect(recordSession(db, bad, call())).rejects.toThrow();
+    const cases = [
+      [at('25:00'), 'TIME_INVALID'],
+      [at(''), 'TIME_INVALID'],
+      [at('17:30', '2026-02-30'), 'DATE_INVALID'],
+    ] as const;
+    for (const [bad, code] of cases)
+      await expect(recordSession(db, bad, call())).rejects.toMatchObject({ code });
     expect(await written()).toEqual({ sessions: 0, groups: 0, attendances: 0 });
   });
 

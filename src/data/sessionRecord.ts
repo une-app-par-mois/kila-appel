@@ -3,13 +3,18 @@
 // appelés, seuls crédités (F-11, EX-34, RM-03 ; décision du porteur du 2026-11-30). Appel sans
 // créneau (EX-39) : un groupe. Une transaction ; requêtes paramétrées seulement (SEC-05) ; aucun
 // nom dans les erreurs (ABS-04). Efface le brouillon de l'appel enregistré, jamais un autre (EX-14).
-// F-13 Q3 (054c) : jamais avant l'heure de début (canRecord).
+// F-13 Q3 (054c) : un appel de créneau jamais avant l'heure de début (canRecord).
 import type { Db } from '@/data/db';
 import { current } from '@/data/enrollmentsRepo';
 import { DataError } from '@/data/errors';
-import { checkNow, isSlotDate, type LocalNow } from '@/domain/occurrences';
+import { isSlotDate, type LocalNow, TIME } from '@/domain/occurrences';
 import { canRecord } from '@/domain/sessionStates';
-import { InputError, type RollCallInput, validateRollCall } from '@/domain/validation';
+import {
+  InputError,
+  type RollCallInput,
+  validateDate,
+  validateRollCall,
+} from '@/domain/validation';
 
 type Bounds = { season_id: number; start_date: string; end_date: string };
 type Call = ReturnType<typeof validateRollCall>;
@@ -59,13 +64,13 @@ const expectAll = async (tx: Db, call: Call, sql: string, params: (number | stri
 };
 
 /**
- * F-13 EX-36 Q3 (054c) : refus avant l'heure de début, la dernière règle de l'appel, avant RM-03
- * (checkEnrolled). L'état de la séance (préparée, annulée) est contrôlé ailleurs : RM-05, puis 054b.
- * Sans créneau (EX-39), l'heure de début est l'heure d'ouverture de l'appel ; `slotId` est ignoré.
+ * F-13 EX-36 Q3 (054c) : refus avant l'heure de début, la dernière règle d'un appel de créneau,
+ * avant RM-03 (checkEnrolled). L'état de la séance (préparée, annulée) est contrôlé ailleurs : RM-05,
+ * puis 054b. Jamais pour un appel sans créneau (EX-39) : son heure est celle de l'ouverture, un recul
+ * d'horloge le bloquerait à tort (décision du porteur du 2026-11-30).
  */
-const checkStarted = (call: Call, now: LocalNow) => {
-  const occurrence = { slotId: call.slotId ?? 0, date: call.date, startTime: call.startTime };
-  if (!canRecord(occurrence, null, now)) throw new DataError('SESSION_NOT_STARTED');
+const checkStarted = (call: Call & { slotId: number }, now: LocalNow) => {
+  if (!canRecord(call, null, now)) throw new DataError('SESSION_NOT_STARTED');
 };
 
 /**
@@ -128,7 +133,7 @@ const slotCall = async (tx: Db, call: Call & { slotId: number }, now: LocalNow) 
 };
 
 /** Saison d'un appel sans créneau (EX-39) : groupe actif de la saison active, jamais futur. */
-const freeCall = async (tx: Db, call: Call, now: LocalNow) => {
+const freeCall = async (tx: Db, call: Call, today: string) => {
   const [group] = await tx.query<Bounds>(
     `SELECT g.season_id, s.start_date, s.end_date FROM groups g
      JOIN seasons s ON s.id = g.season_id
@@ -138,8 +143,7 @@ const freeCall = async (tx: Db, call: Call, now: LocalNow) => {
   if (!group) throw new DataError('NOT_FOUND');
   if (call.date < group.start_date || call.date > group.end_date)
     throw new InputError('DATE_OUTSIDE_SEASON');
-  if (call.date > now.date) throw new InputError('DATE_IN_FUTURE');
-  checkStarted(call, now);
+  if (call.date > today) throw new InputError('DATE_IN_FUTURE');
   return { seasonId: group.season_id, groupIds: call.groupIds };
 };
 
@@ -172,12 +176,14 @@ export const recordSession = async (
   input: RollCallInput,
 ): Promise<number> => {
   const call = validateRollCall(input);
-  checkNow(now);
+  // RM-04 : horloge de l'appareil lisible, avec le code de son champ.
+  validateDate(now.date);
+  if (!TIME.test(now.time)) throw new InputError('TIME_INVALID');
   return db.transaction(async (tx) => {
     const { slotId } = call;
     const { seasonId, groupIds } =
       slotId === null
-        ? await freeCall(tx, call, now)
+        ? await freeCall(tx, call, now.date)
         : await slotCall(tx, { ...call, slotId }, now);
     await checkEnrolled(tx, call, groupIds);
     const { lastInsertRowId: id } = await tx.execute(

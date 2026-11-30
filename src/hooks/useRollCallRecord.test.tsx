@@ -23,11 +23,15 @@ const call = {
 };
 
 describe('useRollCall : enregistrer (EX-15, F-13)', () => {
+  // Abonnement aux changements de données, toujours retiré, même si le test échoue.
+  let stop = () => {};
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
   });
   afterEach(() => {
+    stop();
+    stop = () => {};
     jest.useRealTimers();
   });
 
@@ -36,7 +40,7 @@ describe('useRollCall : enregistrer (EX-15, F-13)', () => {
     mockSessions.record.mockResolvedValue(9);
     mockSessions.isRecorded.mockResolvedValue(true);
     const changed = jest.fn();
-    const stop = onDataChanged(changed);
+    stop = onDataChanged(changed);
     const { result } = await renderHook(() => useRollCall());
     let id = 0;
     await act(async () => {
@@ -46,7 +50,6 @@ describe('useRollCall : enregistrer (EX-15, F-13)', () => {
     expect(mockSessions.record).toHaveBeenCalledWith(call, '18:00');
     expect(changed).toHaveBeenCalled();
     expect(await result.current.isRecorded(3, '2026-12-02')).toBe(true);
-    stop();
   });
 
   it('F-13 Q3 CONV-11 l’heure passée est celle de l’appui, pas celle de l’ouverture de l’écran', async () => {
@@ -75,12 +78,11 @@ describe('useRollCall : enregistrer (EX-15, F-13)', () => {
     });
     mockSessions.record.mockRejectedValue(refusal);
     const changed = jest.fn();
-    const stop = onDataChanged(changed);
+    stop = onDataChanged(changed);
     const { result } = await renderHook(() => useRollCall());
     await act(async () => {
       await expect(result.current.record(call)).rejects.toBe(refusal);
     });
     expect(changed).not.toHaveBeenCalled();
-    stop();
   });
 });
