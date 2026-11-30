@@ -98,8 +98,8 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
       code: 'ALREADY_RECORDED',
     });
     expect(await sessionsOn('2026-11-25')).toBe(1);
-    expect(await repo.isRecorded(s.slotId, '2026-11-25')).toBe(true);
-    expect(await repo.isRecorded(s.slotId, '2026-12-02')).toBe(false);
+    expect(await repo.sessionState(s.slotId, '2026-11-25')).toBe('recorded');
+    expect(await repo.sessionState(s.slotId, '2026-12-02')).toBeNull();
     await repo.record(call({ slotId: null, date: '2026-11-25', startTime: '10:05' }), TIME);
     await repo.record(call({ slotId: null, date: '2026-11-25', startTime: '18:40' }), TIME);
     expect(await sessionsOn('2026-11-25')).toBe(3);
@@ -217,17 +217,18 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
     expect(await repo.isGroupRecorded(s.groupId, '2026-11-24')).toBe(true);
   });
 
-  it('EX-36 EX-38 RM-05 isRecorded : seule une séance enregistrée compte, pas préparée ni annulée', async () => {
-    // Ticket 054b : une séance préparée s'ouvre pour être reprise ; annulée, l'écran la refuse
-    // à l'enregistrement (SESSION_CANCELLED).
+  it('EX-36 EX-38 RM-05 SEC-05 sessionState : l’état de la séance du créneau, null sans séance', async () => {
+    // Ticket 054b4 : l'écran d'appel refuse à l'ouverture une séance annulée ou non planifiée ;
+    // préparée, elle s'ouvre pour être reprise (054b).
     const repo = sessionsRepo(db, TODAY);
     const states = sessionStatesRepo(db, { date: TODAY, time: TIME });
     await states.prepare(s.slotId, '2026-12-09', [{ memberId: s.memberId, status: 'excused' }]);
     await states.cancel(s.slotId, '2026-12-16');
     await states.unschedule(s.slotId, '2026-12-23');
-    for (const date of ['2026-12-09', '2026-12-16', '2026-12-23', '2026-12-30'])
-      expect(await repo.isRecorded(s.slotId, date)).toBe(false);
-    expect(await repo.isRecorded(s.slotId, '2026-11-25')).toBe(true);
+    // SEC-05 : une date forgée est un paramètre, jamais du SQL.
+    const dates = ['2026-12-09', '2026-12-16', '2026-12-23', '2026-12-30', "x' OR '1'='1"];
+    const found = await Promise.all(dates.map((d) => repo.sessionState(s.slotId, d)));
+    expect(found).toEqual(['prepared', 'cancelled', 'unscheduled', null, null]);
   });
 
   it('EX-28 EX-36 EX-38 séances des créneaux avec leur état, futures comprises (relances)', async () => {
