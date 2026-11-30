@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react';
 import { DataError } from '@/data/errors';
 import { type Slot, slotsRepo } from '@/data/slotsRepo';
-import type { SlotInput } from '@/domain/validation';
+import type { SlotInput } from '@/domain/slotRules';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';

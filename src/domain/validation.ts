@@ -17,6 +17,7 @@ export type InputErrorCode =
   | 'TIME_INVALID'
   | 'DURATION_INVALID'
   | 'GROUP_REQUIRED'
+  | 'GROUP_DUPLICATE'
   | 'STATUS_INVALID'
   | 'SLOT_INVALID'
   | 'COMMENT_TOO_LONG';
@@ -180,16 +181,6 @@ export const validateContact = (input: ContactInput): ContactInput => {
   return { label, phone };
 };
 
-/** EX-07 : créneau hebdomadaire ; un groupe (lot 1) ; lieu et nom facultatifs. */
-export type SlotInput = {
-  weekday: number; // 1 = lundi … 7 = dimanche
-  startTime: string; // HH:MM
-  durationMin: number;
-  place: string | null;
-  name: string | null;
-  groupId: number;
-};
-
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** RM-04 : heure HH:MM de 00:00 à 23:59. */
 export const isTime = (text: string) => HHMM.test(text);
@@ -197,33 +188,13 @@ const optional = (text: string | null) =>
   text === null || text.trim() === '' ? null : text.trim();
 /**
  * SEC-06 (tickets 044c, 044d) : comme `optional`, et refuse un caractère invisible ou un texte
- * sans caractère visible (refusé, pas vidé : Q2, porteur, 2026-11-29).
+ * sans caractère visible (refusé, pas vidé : Q2, porteur, 2026-11-29). Lieu et nom d'un créneau
+ * (`slotRules.ts`, ticket 049).
  */
-const optionalVisible = (text: string | null) => {
+export const optionalVisible = (text: string | null) => {
   const value = optional(text);
   if (value !== null) ensureVisible(value);
   return value;
-};
-
-/**
- * EX-07 : jour 1 à 7, heure HH:MM, durée de 1 min à 24 h, un groupe ; lieu et nom vides → aucun ;
- * SEC-06 (ticket 044c) : lieu et nom sans caractère invisible.
- */
-export const validateSlot = (input: SlotInput): SlotInput => {
-  if (!Number.isInteger(input.weekday) || input.weekday < 1 || input.weekday > 7)
-    throw new InputError('WEEKDAY_INVALID');
-  if (!HHMM.test(input.startTime)) throw new InputError('TIME_INVALID');
-  if (!Number.isInteger(input.durationMin) || input.durationMin < 1 || input.durationMin > 1440)
-    throw new InputError('DURATION_INVALID');
-  if (!Number.isInteger(input.groupId) || input.groupId < 1) throw new InputError('GROUP_REQUIRED');
-  return {
-    weekday: input.weekday,
-    startTime: input.startTime,
-    durationMin: input.durationMin,
-    place: optionalVisible(input.place),
-    name: optionalVisible(input.name),
-    groupId: input.groupId,
-  };
 };
 
 /** EX-10 : statuts d'une présence enregistrée. */

@@ -8,6 +8,8 @@ import { prepareDatabase } from '@/data/open';
 import { slotsRepo } from '@/data/slotsRepo';
 
 const TODAY = '2026-11-27';
+/** Jour et heure du créneau du jeu fictif : les garder ne déplace pas l'horaire. */
+const SAME = { weekday: 3, startTime: '17:30' };
 
 describe('Dépôt des créneaux (EX-07)', () => {
   let db: Db;
@@ -26,7 +28,7 @@ describe('Dépôt des créneaux (EX-07)', () => {
     durationMin: 90,
     place: 'Dojo municipal',
     name: null,
-    groupId: s.groupId,
+    groupIds: [s.groupId],
     ...overrides,
   });
   const session = async () =>
@@ -62,7 +64,9 @@ describe('Dépôt des créneaux (EX-07)', () => {
       s.otherSeasonId,
     ]);
     for (const groupId of [other?.id ?? 0, 9999]) {
-      await expect(repo.create(s.seasonId, input({ groupId }), TODAY)).rejects.toMatchObject({
+      await expect(
+        repo.create(s.seasonId, input({ groupIds: [groupId] }), TODAY),
+      ).rejects.toMatchObject({
         code: 'NOT_FOUND',
       });
     }
@@ -85,7 +89,7 @@ describe('Dépôt des créneaux (EX-07)', () => {
     const before = await session();
     await repo.update(
       s.slotId,
-      input({ weekday: 3, startTime: '17:30', durationMin: 60, place: null, groupId: lundi }),
+      input({ weekday: 3, startTime: '17:30', durationMin: 60, place: null, groupIds: [lundi] }),
       TODAY,
     );
     expect(await repo.get(s.slotId)).toMatchObject({
@@ -160,7 +164,7 @@ describe('Dépôt des créneaux (EX-07)', () => {
       s.otherSeasonId,
     ]);
     await expect(
-      repo.update(s.slotId, input({ groupId: other?.id ?? 0 }), TODAY),
+      repo.update(s.slotId, input({ groupIds: [other?.id ?? 0] }), TODAY),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await repo.get(s.slotId))?.groups).toEqual([{ id: s.groupId, name: 'Poussins' }]);
     // Son groupe archivé depuis : le créneau se modifie encore sans en changer.
@@ -180,8 +184,108 @@ describe('Dépôt des créneaux (EX-07)', () => {
       lundi,
     ]);
     // Un groupe archivé déjà lié reste choisissable, quel que soit l'ordre des liens.
-    await repo.update(s.slotId, input({ weekday: 3, startTime: '17:30', groupId: lundi }), TODAY);
+    await repo.update(
+      s.slotId,
+      input({ weekday: 3, startTime: '17:30', groupIds: [lundi] }),
+      TODAY,
+    );
     expect((await repo.get(s.slotId))?.groups).toEqual([{ id: lundi, name: 'Benjamins lundi' }]);
+  });
+
+  const addGroup = async (name: string, archivedAt: string | null = null) =>
+    (
+      await db.execute('INSERT INTO groups (season_id, name, archived_at) VALUES (?, ?, ?)', [
+        s.seasonId,
+        name,
+        archivedAt,
+      ])
+    ).lastInsertRowId;
+
+  it('EX-34 créneau à deux groupes : les deux sont relus, triés par nom', async () => {
+    const repo = slotsRepo(db);
+    const benjamins = await addGroup('Benjamins');
+    const id = await repo.create(s.seasonId, input({ groupIds: [s.groupId, benjamins] }), TODAY);
+    const both = [
+      { id: benjamins, name: 'Benjamins' },
+      { id: s.groupId, name: 'Poussins' },
+    ];
+    expect((await repo.get(id))?.groups).toEqual(both);
+    expect((await repo.listBySeason(s.seasonId)).find((x) => x.id === id)?.groups).toEqual(both);
+  });
+
+  it('EX-34 un groupe d’une autre saison, archivé ou inconnu parmi d’autres : refusé, rien n’est écrit', async () => {
+    const repo = slotsRepo(db);
+    const [other] = await db.query<{ id: number }>('SELECT id FROM groups WHERE season_id = ?', [
+      s.otherSeasonId,
+    ]);
+    const archived = await addGroup('Anciens', TODAY);
+    for (const bad of [other?.id ?? 0, archived, 9999]) {
+      const groupIds = [s.groupId, bad];
+      await expect(repo.create(s.seasonId, input({ groupIds }), TODAY)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+      await expect(
+        repo.update(s.slotId, input({ weekday: 5, place: 'Dojo', groupIds }), TODAY),
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    }
+    expect(await count(db, 'slots')).toBe(1);
+    expect(await count(db, 'slot_groups')).toBe(1);
+    expect(await repo.get(s.slotId)).toMatchObject({
+      weekday: 3,
+      scheduleFrom: '2025-09-01',
+      groups: [{ id: s.groupId, name: 'Poussins' }],
+    });
+  });
+
+  it('EX-07 EX-34 changer les groupes avance la date d’effet ; séances intactes', async () => {
+    const repo = slotsRepo(db);
+    const benjamins = await addGroup('Benjamins');
+    const before = await session();
+    await repo.update(s.slotId, input({ ...SAME, groupIds: [s.groupId, benjamins] }), TODAY);
+    expect(await repo.get(s.slotId)).toMatchObject({
+      scheduleFrom: TODAY,
+      groups: [{ id: benjamins }, { id: s.groupId }],
+    });
+    await repo.update(s.slotId, input({ ...SAME, groupIds: [benjamins] }), '2026-12-01');
+    expect(await repo.get(s.slotId)).toMatchObject({
+      scheduleFrom: '2026-12-01',
+      groups: [{ id: benjamins }],
+    });
+    expect(await session()).toEqual(before);
+    expect(await count(db, 'session_groups', 'group_id = ?', [s.groupId])).toBe(1);
+  });
+
+  it('EX-07 EX-34 même ensemble de groupes, dans un autre ordre, avec un autre lieu ou nom : date d’effet gardée', async () => {
+    const repo = slotsRepo(db);
+    const benjamins = await addGroup('Benjamins');
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      benjamins,
+    ]);
+    await repo.update(
+      s.slotId,
+      input({ ...SAME, place: 'Dojo', name: 'Technique', groupIds: [benjamins, s.groupId] }),
+      TODAY,
+    );
+    expect(await repo.get(s.slotId)).toMatchObject({
+      place: 'Dojo',
+      name: 'Technique',
+      scheduleFrom: '2025-09-01',
+      groups: [{ id: benjamins }, { id: s.groupId }],
+    });
+  });
+
+  it('EX-34 groupe archivé déjà lié : gardé avec un autre ; une fois retiré, il ne revient pas', async () => {
+    const repo = slotsRepo(db);
+    const benjamins = await addGroup('Benjamins');
+    await db.execute('UPDATE groups SET archived_at = ? WHERE id = ?', [TODAY, s.groupId]);
+    await repo.update(s.slotId, input({ ...SAME, groupIds: [s.groupId, benjamins] }), TODAY);
+    expect((await repo.get(s.slotId))?.groups.map((g) => g.id)).toEqual([benjamins, s.groupId]);
+    await repo.update(s.slotId, input({ ...SAME, groupIds: [benjamins] }), TODAY);
+    await expect(
+      repo.update(s.slotId, input({ ...SAME, groupIds: [benjamins, s.groupId] }), TODAY),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect((await repo.get(s.slotId))?.groups.map((g) => g.id)).toEqual([benjamins]);
   });
 
   it('EX-07 ce que la suppression effacera : l’appel interrompu sur ce créneau, s’il y en a un', async () => {
