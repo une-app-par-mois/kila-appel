@@ -3,7 +3,7 @@
  */
 // Statistiques (ticket 023, EX-27, RM-01, RM-03) sur le jeu fictif vérifié à la main
 // (`statsSeed.ts`, tableaux en tête du fichier). Taux attendus écrits en clair.
-import { STATS_TODAY, type StatsSeeded, statsSeed } from '@/__fixtures__/statsSeed';
+import { forceState, STATS_TODAY, type StatsSeeded, statsSeed } from '@/__fixtures__/statsSeed';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
@@ -94,7 +94,7 @@ describe('Statistiques (EX-27, RM-01, RM-03)', () => {
   });
 
   it('EX-27 seules les séances enregistrées comptent (préparée, annulée, non planifiée : jamais)', async () => {
-    await db.execute("UPDATE sessions SET state = 'unscheduled' WHERE date = '2026-11-06'");
+    await forceState(db, "UPDATE sessions SET state = 'unscheduled' WHERE date = '2026-11-06'");
     const o = await repo().overview(customPeriod('2026-11-06', '2026-11-20'));
     // Poussins 11/11 et 18/11, Benjamins 09/11 et 16/11 ; ni le 06/11, ni le 13/11, ni le 20/11.
     expect(o.sessions).toBe(4);
@@ -102,7 +102,7 @@ describe('Statistiques (EX-27, RM-01, RM-03)', () => {
   });
 
   it('EX-27 état vide : aucune séance enregistrée, toutes périodes confondues', async () => {
-    await db.execute("UPDATE sessions SET state = 'cancelled'");
+    await forceState(db, "UPDATE sessions SET state = 'cancelled'");
     const o = await repo().overview(SEASON);
     expect(o).toMatchObject({ anyRecorded: false, sessions: 0, counts: c(0, 0, 0, 0) });
     expect(rate(o.counts)).toBe('—');

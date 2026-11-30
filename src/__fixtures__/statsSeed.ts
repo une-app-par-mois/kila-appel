@@ -4,6 +4,8 @@
 import { freezeGroupCount } from '@/__fixtures__/seed';
 import type { Db } from '@/data/db';
 
+export { forceState } from '@/__fixtures__/seed';
+
 /** Jour de référence du jeu : vendredi 27/11/2026. */
 export const STATS_TODAY = '2026-11-27';
 

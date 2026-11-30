@@ -3,7 +3,7 @@
  */
 // Historique, correction et suppression d'une séance (ticket 013, EX-16 à EX-18), sur le jeu
 // fictif : séance du mercredi 25/11 17:30 (Poussins), Alix Présent, Sam Retard.
-import { count, type Seeded, seed } from '@/__fixtures__/seed';
+import { count, forceState, type Seeded, seed } from '@/__fixtures__/seed';
 import type { Db } from '@/data/db';
 import { groupsRepo } from '@/data/groupsRepo';
 import { openNodeDb } from '@/data/nodeDb';
@@ -129,7 +129,7 @@ describe('Historique des séances (EX-16 à EX-18)', () => {
 
   it('EX-16 savoir si un appel a déjà été enregistré (état vide de l’Historique)', async () => {
     expect(await repo().hasRecorded()).toBe(true);
-    await db.execute("UPDATE sessions SET state = 'cancelled'");
+    await forceState(db, "UPDATE sessions SET state = 'cancelled'");
     expect(await repo().hasRecorded()).toBe(false);
   });
 
@@ -203,7 +203,7 @@ describe('Historique des séances (EX-16 à EX-18)', () => {
     expect(await repo().get(9999)).toBeNull();
     // Adresse mal formée (« /seances/abc ») : introuvable, sans requête.
     expect(await repo().get(Number.NaN)).toBeNull();
-    await db.execute("UPDATE sessions SET state = 'cancelled'");
+    await forceState(db, "UPDATE sessions SET state = 'cancelled'");
     expect(await repo().get(s.sessionId)).toBeNull();
   });
 

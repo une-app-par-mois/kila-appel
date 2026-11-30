@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 // EX-20, SEC-10 : chaque ligne d'une sauvegarde rejouée contre les règles de l'appli (ticket 014).
-import { seed } from '@/__fixtures__/seed';
+import { forceState, seed } from '@/__fixtures__/seed';
 import { checkRows } from '@/data/backupRows';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
@@ -176,7 +176,7 @@ describe('checkRows : toute ligne de la copie passe les règles de l’appli', (
       "UPDATE roll_call_drafts SET comment = ' Note'",
     ],
   ])('refuse : %s (INVALID_DATA)', async (_rule, sql) => {
-    await db.execute(sql);
+    await forceState(db, sql);
     expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
   });
 
@@ -226,7 +226,7 @@ describe('checkRows : toute ligne de la copie passe les règles de l’appli', (
   it.each(['prepared', 'cancelled', 'unscheduled'])(
     'SEC-10 RM-03 accepte une séance %s à groupes et group_count NULL, pas un nombre nul',
     async (state) => {
-      await db.execute('UPDATE sessions SET state = ?, group_count = NULL', [state]);
+      await forceState(db, 'UPDATE sessions SET state = ?, group_count = NULL', [state]);
       expect(await checkRows(db, TODAY)).toBeNull();
       // Les autres contrôles restent pour tous les états.
       await db.execute('UPDATE sessions SET group_count = 0');

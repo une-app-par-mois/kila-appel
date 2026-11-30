@@ -3,7 +3,7 @@
 // Taux attendus écrits en clair, avec l'espace insécable `NBSP` avant « % ».
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
-import { STATS_TODAY, statsSeed } from '@/__fixtures__/statsSeed';
+import { forceState, STATS_TODAY, statsSeed } from '@/__fixtures__/statsSeed';
 import FreeRollCall from '@/app/appel-libre';
 import PeriodScreen from '@/app/stats/periode';
 import ReportScreen from '@/app/stats/rapport';
@@ -276,7 +276,7 @@ describe('Onglet Statistiques (ticket 024, EX-27, RM-01)', () => {
   });
 
   it('EX-27 état vide : aucune séance enregistrée, carte et « Faire l’appel » seulement', async () => {
-    await db.execute("UPDATE sessions SET state = 'cancelled'");
+    await forceState(db, "UPDATE sessions SET state = 'cancelled'");
     const router = await open();
     expect(await screen.findByText(t.empty)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.periods.month })).toBeNull();

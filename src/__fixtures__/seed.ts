@@ -43,6 +43,23 @@ export const freezeGroupCount = async (db: Db, sessionId: number) => {
   );
 };
 
+/**
+ * EX-38, RM-03 (ticket 053) : écrit un état de séance que la base refuse depuis la migration 3, comme
+ * une ligne d'avant cette migration ou une copie modifiée hors de l'appli. Les déclencheurs de
+ * `sessions` sont retirés le temps de l'instruction, puis recréés à l'identique (même schéma).
+ */
+export const forceState = async (db: Db, sql: string, params: (string | number | null)[] = []) => {
+  const triggers = await db.query<{ name: string; sql: string }>(
+    "SELECT name, sql FROM sqlite_schema WHERE type = 'trigger' AND tbl_name = 'sessions'",
+  );
+  for (const { name } of triggers) await db.execute(`DROP TRIGGER "${name}"`);
+  try {
+    await db.execute(sql, params);
+  } finally {
+    for (const trigger of triggers) await db.execute(trigger.sql);
+  }
+};
+
 /** Une saison complète (groupe, deux membres, créneau, séance, présences) et une autre saison. */
 export const seed = async (db: Db): Promise<Seeded> => {
   const seasonId = await insert(
