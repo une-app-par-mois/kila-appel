@@ -623,6 +623,18 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - En mode par jalon, une alerte d'analyse statique arrive à la toute fin, sur une branche qui rassemble 27 tickets : un test exhaustif écrit avec des RegExp construites aurait pu être signalé dès son ticket. Ne jamais construire de RegExp, même dans un test.
 - Un contrôle « ouvert sur l'ordinateur » dépend des applis de partage de l'appareil : l'émulateur sans compte n'a aucune cible pour un CSV ; prévoir le chemin de récupération en même temps que le critère.
 
+### Découpage du jalon 4 — 2026-11-30
+
+**Prompt clé** : séance de découpage du jalon 4 (Calendrier complet : F-10, F-11, F-13) : analyse du code existant (schéma déjà prêt, code qui suppose partout un créneau hebdomadaire à un groupe), 14 questions en QCM, puis rédaction des fiches par un agent, sans code applicatif.
+
+**Ce que l'IA a fait** :
+- **Fiches** 048 à 061, avec 049b : le 049 du découpage validé touchait 17 fichiers (changer `SlotInput` fait bouger 7 tests), coupé en 049 (plusieurs groupes) et 049b (ponctuels) ; 6 fiches en zone sensible, plans à valider aux séances de lancement ; fichiers pleins (`sessionsRepo.ts` 299 lignes, `validation.ts` 288, `appel.tsx` 283, `creneaux/[id].tsx` 298, `staticChecks.test.ts` 300) contournés par de nouveaux fichiers.
+- **Documents** : PRD (EX-07, EX-36, EX-38 précisées), PLAN (jalon 4 à 15 tickets et 24 h, jalon 5 réduit à F-14, totaux recomptés), README des tickets (ligne 047 ajoutée), maquette (un seul bouton « Nouveau créneau », Lieu sur le ponctuel, « Annuler » sur un appel manquant, ajout d'un membre dans un appel commun, phrase des séances effacées), 42 lignes ajoutées à `docs/DECISIONS.md`, Q11 à Q14 dans `docs/QUESTIONS.md`.
+
+**Ce que j'ai corrigé ou refusé** : frise F-12 avancée au jalon 4 (Q1) ; migration 3 simple (Q2) ; préparation même le jour même (Q3) ; séances non enregistrées d'un créneau modifié effacées (Q4) ; annulation tant qu'aucun appel n'est enregistré, même depuis un appel manquant (Q5) ; un seul bouton « Nouveau créneau » (Q6) ; pas de motif (Q7) ; choix du groupe à l'ajout seulement à plusieurs groupes (Q8) ; ABS-08 sans changement (Q9) ; découpage validé (Q10).
+
+**Leçon** : changer la forme d'une entrée partagée (`SlotInput`) fait bouger tous les tests qui la construisent ; compter ces fichiers dès le découpage, ou garder l'entrée compatible (choix fait pour `record` au 051).
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
