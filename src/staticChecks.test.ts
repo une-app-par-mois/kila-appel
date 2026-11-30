@@ -246,7 +246,7 @@ describe('Le code du dépôt respecte les contrôles', () => {
     const allowed = [
       'src/data/migrations.ts',
       'src/data/draftsRepo.ts',
-      'src/data/sessionsRepo.ts',
+      'src/data/sessionRecord.ts',
       'src/data/seasonsRepo.ts',
       'src/data/slotsRepo.ts',
       'src/data/groupsRepo.ts',

@@ -1,6 +1,7 @@
 // Appel pour les écrans (EX-09, EX-15, CONV-10) : liste de l'appel, séance proposée,
 // enregistrement. Même contrat que les autres hooks de données.
 import { useCallback, useMemo } from 'react';
+import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
 import { type DraftTarget, draftsRepo, type RollCallDraft } from '@/data/draftsRepo';
 import { enrollmentsRepo, type GroupEnrollment } from '@/data/enrollmentsRepo';
@@ -15,7 +16,6 @@ import {
   missingRollCalls,
   type Occurrence,
   proposedSession,
-  type WeeklySlot,
 } from '@/domain/occurrences';
 import type { AttendanceStatus } from '@/domain/validation';
 import { notifyDataChanged } from '@/hooks/dataChanged';
@@ -63,7 +63,7 @@ export const useProposedSession = (now: LocalNow) => {
             );
             // EX-38 (Q11) : une séance annulée ou non planifiée n'est pas proposée.
             const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
-            const found = proposedSession(slots as WeeklySlot[], season, sessions, { date, time });
+            const found = proposedSession(slots, season, sessions, { date, time });
             const slot = slots.find((s) => s.id === found?.slotId);
             const group = slot?.groups.find((g) => active.has(g.id));
             if (!found || !slot || !group) return null;
@@ -158,8 +158,15 @@ export const useDraft = () => {
   return { draft, loaded, loadFailed, setStatus, setComment, discard };
 };
 
-/** Appel manquant : séance passée d'un créneau, son groupe actif (EX-17). */
-export type MissingRollCall = Occurrence & { groupId: number; groupName: string };
+/**
+ * Appel manquant : séance passée d'un créneau (EX-17) et ses groupes actifs, par nom puis
+ * identifiant (ticket 051) : `groupIds`, `groupName` leurs noms joints, `groupId` le premier.
+ */
+export type MissingRollCall = Occurrence & {
+  groupId: number;
+  groupIds: number[];
+  groupName: string;
+};
 
 /**
  * EX-17 : séances finies sans appel de la saison active, les plus récentes d'abord ; créneaux sans
@@ -175,22 +182,27 @@ export const loadMissingRollCalls = async (
   if (!season) return [];
   const active = new Set((await groupsRepo(db).listBySeason(season.id)).map((g) => g.id));
   const slots = await slotsRepo(db).listBySeason(season.id);
-  const groupOf = new Map(
+  const groupsOf = new Map(
     slots.flatMap((s) => {
-      const g = s.groups.find((x) => active.has(x.id));
-      return g ? [[s.id, g] as const] : [];
+      const groups = s.groups.filter((x) => active.has(x.id));
+      return groups.length > 0 ? [[s.id, groups] as const] : [];
     }),
   );
   // EX-36, EX-38 : séances avec leur état ; la même liste pour la carte « Maintenant ».
   const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
-  const usable = slots.filter((s) => groupOf.has(s.id)) as WeeklySlot[];
+  const usable = slots.filter((s) => groupsOf.has(s.id));
   const shown = keepShown ? null : proposedSession(usable, season, sessions, { date, time });
   return missingRollCalls(usable, season, sessions, { date, time })
     .filter((o) => !(o.slotId === shown?.slotId && o.date === shown.date))
     .reverse()
     .map((o) => {
-      const group = groupOf.get(o.slotId);
-      return { ...o, groupId: group?.id ?? 0, groupName: group?.name ?? '' };
+      const groups = groupsOf.get(o.slotId) ?? [];
+      return {
+        ...o,
+        groupId: groups[0]?.id ?? 0,
+        groupIds: groups.map((g) => g.id),
+        groupName: joinFr(groups.map((g) => g.name)),
+      };
     });
 };
 

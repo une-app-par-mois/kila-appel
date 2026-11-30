@@ -72,11 +72,46 @@ Plan à valider à la séance de lancement du lot J4-2 (zone sensible).
 | Entrée de `record` | Liste de groupes passée par l'écran ; groupes lus en base | `groupId` gardé (EX-39, ou un groupe du créneau en contrôle) ; groupes écrits lus en base | Le dépôt décide des groupes crédités (RM-03), aucun appelant changé | prévue, à relire |
 | Idée « figer les groupes crédités d'une séance » (IDEES, 2026-11-27) | Ticket à part ; réglée | Réglée par `group_count` (043, 043b) et l'écriture de tous les groupes ici | Le cas de secours de RM-03 ne s'applique plus à une séance commune | prévue, à relire |
 | Fichier plein (`sessionsRepo.ts`, 299 lignes) | Ajouter ; sortir `record` | `src/data/sessionRecord.ts` | Fichiers de 300 lignes au plus | prévue, à relire |
+| Plan de la zone sensible (10 fichiers), lot J4-2 en parallèle avec le 049b fusionné en premier ; 11e fichier (`sessionRecordCommon.test.ts`) seulement si `sessionRecord.test.ts` dépasse 300 lignes ; supprimer un groupe efface toujours l'appel en cours qui le contient (`groupsRepo.ts` hors ticket) | — | Plan appliqué ; `sessionRecord.test.ts` à 300 lignes : 10 fichiers, pas de 11e | Séance de lancement du lot J4-2 | décidé par le porteur (2026-11-30) |
+| `joinNames` dans `commun.ts` (fiche) | Nouveau `joinNames` ; reprendre `joinFr` de `src/config/libelles/outils.ts` | `joinFr` repris, `commun.ts` non touché ; fiches 050 et 052 à corriger à l'intégration | Même règle « A », « A et B », « A, B et C » déjà en place ; un mot par notion | à relire |
+| Ordre des noms joints (brouillon, restauration, appel manquant) | Par nom puis identifiant ; par identifiant | Par nom puis identifiant (`ORDER BY g.name, g.id`, comme `slotsRepo`) | Même ordre que les groupes d'un créneau à l'écran | à relire |
+| Noms d'un brouillon | Groupes enregistrés à sa création ; groupes actuels du créneau | Ceux enregistrés à sa création (`roll_call_draft_groups`), archivés compris | Le brouillon est repris tel quel (EX-14) ; un groupe supprimé part en cascade | à relire |
+| Groupes écrits à l'enregistrement | Ceux du brouillon ; ceux du créneau lus en base | Groupes actifs du créneau lus en base dans la transaction | Le dépôt décide des groupes crédités (RM-03) | à relire |
+| Brouillon existant à un seul groupe d'un créneau devenu commun | Repris ; refusé ; migré | Repris (même créneau et date) ; l'enregistrement écrit tous les groupes actifs ; aucune migration | Facile à défaire, aucune donnée réécrite | à relire |
+| `canRecord` (048, D15) dans `sessionRecord.ts` | Appliqué ici ; au 054 | Non appliqué : reste au 054 | Hors plan validé ; à noter pour le 054 | à relire |
+| `MissingRollCall` | Remplacer `groupId` par `groupIds` ; garder `groupId` et ajouter `groupIds` | `groupId` (premier groupe actif) gardé, `groupIds` ajouté, `groupName` joint | Aucun appelant changé ; le filtre de `useHistory.ts` passe à `groupIds` au 057 (À reporter) | à relire |
+| Créneaux ponctuels des tests | Par `slotsRepo` ; en SQL | Insérés en SQL dans les tests | `slotsRepo` ne crée pas encore de ponctuel (049b) | à relire |
+| Cas limites | — | Saison inactive : `NOT_FOUND` ; membre archivé : `NOT_ENROLLED` ; liste vide enregistrée ; date future ou ponctuel sans date : `NOT_A_SLOT_SESSION` | Même règles qu'aujourd'hui, testées dans `sessionRecord.test.ts` | à relire |
+| `resumable` d'un brouillon de créneau | Un groupe du brouillon actif et lié au créneau ; un groupe actif quelconque du créneau | Saison active et au moins un groupe **du brouillon** (`roll_call_draft_groups`) encore actif, de la saison et lié au créneau ; `sameCall` rend faux pour un brouillon qui ne peut plus être repris (`DRAFT_IN_PROGRESS`, abandon depuis l'accueil), et `ensure` ne le réutilise pas | 1re passe : aligné sur `sameCall` (groupe quelconque du créneau) ; 2e passe : un brouillon dont tous les groupes sont archivés se rouvrait sur la liste d'un autre groupe et ses statuts étaient perdus | changée après revue (2e passe) : groupes du brouillon ; sameCall aligné |
+| Groupes crédités d'un appel de créneau | Groupes actifs du créneau à l'enregistrement (plan) ; groupes appelés (ceux du brouillon ou de l'écran) | Plan gardé au 051 : groupes actifs du créneau à l'enregistrement | Règle « groupes crédités = groupes appelés » tranchée au 052 | décidée par le porteur le 2026-11-30 : règle « groupes crédités = groupes appelés » tranchée au 052 |
+| `groupId` d'un brouillon à plusieurs groupes | Plus petit identifiant ; premier groupe utilisable par nom puis identifiant | Premier groupe utilisable (actif, et lié au créneau) par nom puis identifiant, sinon le premier | Revue et contradicteur : un seul « premier groupe » partout, le même que `MissingRollCall.groupId` | changée après revue |
+| Groupes d'une autre saison liés au créneau (lien forgé, sauvegarde modifiée) | Écrits ; ignorés | Ignorés à l'enregistrement et dans le brouillon (`g.season_id = sl.season_id`) ; leur membre est refusé (`NOT_ENROLLED`) | Revue de sécurité M1 (RM-03) : l'ancien `record` contrôlait la saison du groupe | changée après revue |
+| Brouillon d'un créneau : groupe de l'appel hors du créneau ou archivé | Accepté comme avant ; refusé | Refusé (`NOT_FOUND`) à la création | Plan validé (« groupId groupe actif du créneau sinon NOT_FOUND ») ; l'écran ne passe que des groupes actifs du créneau | à relire |
+| `group_count` | Nombre de groupes de la liste ; `count(*)` des lignes `session_groups` écrites | `count(*)` des lignes écrites, comme avant | Garde verts sans changement les tests du 043 (`sessionsRepo.test.ts`) | à relire |
+| Casts `as WeeklySlot[]` de `useRollCall.ts` (fiche : retirés) | Retirés ici ; après la fusion du 049b | Retirés tous les deux, avec l'import de `WeeklySlot` : le type `Slot` à deux cas du 049b suffit ; `slot_dates` non lues dans le hook | Consigne de l'IA principale (lot J4-2) ; test « EX-33 EX-17 appel manquant d'un ponctuel créé par slotsRepo » | faite au second tour, après la fusion du 049b |
 
 ## Questions pour le porteur
+
+Aucune nouvelle : aucun test existant hors des fichiers du plan n'a dû changer ; Q13 reste en attente du porteur (ligne ci-dessus).
 
 ## À reporter
 
 - CHANGELOG : Appel : un seul appel pour un créneau à plusieurs groupes ou pour une date d'un créneau ponctuel ; chaque présence compte pour le groupe du membre (F-10, F-11, EX-33, EX-34, RM-03).
 - Architecture : `src/data/sessionRecord.ts` (enregistrement d'un appel) ; brouillon identifié par créneau et date ; liste EX-14 de `staticChecks.test.ts`.
 - `docs/IDEES.md` : lignes du 2026-11-27 « figer les groupes crédités » et « l'appel manquant doit nommer tous les groupes » marquées faites (051) à l'intégration.
+- Fiches 050 et 052 : `joinNames` de `commun.ts` remplacé par `joinFr` (`src/config/libelles/outils.ts`).
+- Fiche 057 : le filtre des appels manquants de `useHistory.ts` passe de `groupId` à `groupIds` (`MissingRollCall.groupIds`, ticket 051).
+- Fiche 054 : `canRecord` toujours pas appliqué dans `recordSession` (`src/data/sessionRecord.ts`).
+- `src/hooks/useHistory.ts` (l. 113) garde un `slot as WeeklySlot` (hors des fichiers du 051) : à retirer sur le type `Slot` du 049b, au 057 ou sur un ticket.
+- `docs/ARCHITECTURE.md` §4.2 : la liste EX-14 cite `sessionRecord.ts` à la place de `sessionsRepo.ts`.
+- Fiche 052 : l'écran actuel n'envoie que la liste d'un groupe alors que `recordSession` crédite tous les groupes actifs du créneau (inatteignable avant le 050 : aucun créneau à plusieurs groupes ne se crée depuis l'écran ; le jalon ne part pas vers `main` sans 050 et 052) ; texte « Ce groupe n'est plus actif » à mettre au pluriel possible (`src/config/libelles/appel.ts`) ; filtrer les statuts sur la liste de l'appel avant `record` (F1).
+- Fiche 052 : la carte « Maintenant » et le titre de l'écran d'appel nomment encore un seul groupe d'un créneau commun (`useProposedSession`, `useRollCallTarget`) : passer à `joinFr` des groupes actifs.
+- Fiche 052 (décision du porteur du 2026-11-30) : appliquer de bout en bout la règle « groupes crédités = groupes appelés » (écran, listes envoyées, `record`) ; aujourd'hui `recordSession` écrit les groupes actifs du créneau à l'enregistrement, qui peuvent différer de ceux du brouillon si le créneau change pendant l'appel.
+- Fiche 057 : le filtre de `useHistory.ts` sur `groupIds`, et `recentGroups`.
+- `docs/IDEES.md` : tri des noms de groupes avec accents (`ORDER BY g.name` binaire : « Zèbres et Élite »), à traiter partout ensemble, `slotsRepo` compris ; plafond du nombre de statuts d'un appel (F3) ; contrôle croisé de saison de `slot_groups` dans `checkRows` (059).
+
+## Non vérifié
+
+- Écran de l'appel d'un créneau à plusieurs groupes (052) : non construit ; le brouillon et l'enregistrement ne sont vérifiés que par les tests de dépôt et les tests d'écran existants (`draft.test.tsx`, `rollCall.test.tsx`, verts).
+- Créneau ponctuel venu de `slotsRepo` (049b) : un seul test de bout en bout (appel manquant puis enregistrement) ; les autres ponctuels des tests sont insérés en SQL.
+- Pas d'essai sur appareil ni sous Hermes.
