@@ -29,10 +29,9 @@ export default function RollCallScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ creneau?: string; groupe?: string; date?: string }>();
   const { target, groupName, problem, blockingDraft, loadFailed } = useRollCallTarget(params);
-  const { roster, loadFailed: rosterFailed } = useRoster(
-    target?.group.id ?? null,
-    target?.date ?? '',
-  );
+  // RM-03 (ticket 052b1) : liste des groupes appelés, fixés à l'ouverture de l'appel.
+  const calledIds = target?.groups.map((g) => g.id) ?? null;
+  const { roster, loadFailed: rosterFailed } = useRoster(calledIds, target?.date ?? '');
   const { record } = useRollCall();
   const draft = useDraft();
 
@@ -47,7 +46,7 @@ export default function RollCallScreen() {
 
   // EX-14 : un brouillon de cet appel est repris tel quel, une seule fois par appel.
   const resumed = useRef<string | null>(null);
-  const targetKey = target && `${target.slotId}|${target.group.id}|${target.date}`;
+  const targetKey = target && `${target.slotId}|${calledIds?.join(',')}|${target.date}`;
   const ownDraft = target?.draft ?? null;
   useEffect(() => {
     if (targetKey === null || resumed.current === targetKey) return;
@@ -62,7 +61,7 @@ export default function RollCallScreen() {
 
   const draftTarget = target && {
     slotId: target.slotId,
-    groupId: target.group.id,
+    groupIds: calledIds ?? [],
     date: target.date,
     startedAt: target.startedAt,
   };
@@ -96,7 +95,7 @@ export default function RollCallScreen() {
     try {
       await record({
         slotId: target.slotId,
-        groupIds: [target.group.id],
+        groupIds: calledIds ?? [],
         date: target.date,
         startTime: target.startTime,
         statuses: members.map((m) => ({ memberId: m.memberId, status: statusOf(m.memberId) })),

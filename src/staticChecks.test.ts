@@ -239,8 +239,8 @@ describe('Le code du dépôt respecte les contrôles', () => {
   });
 
   // EX-14 (ticket 011) : aucune requête de statistiques ou d'historique ne lit le brouillon. Seuls
-  // ces fichiers de l'appli nomment ses tables : schéma, dépôt du brouillon, effacement à
-  // l'enregistrement, suppressions qui annoncent l'appel en cours (011b), et (054a, porteur,
+  // ces fichiers nomment ses tables : schéma, dépôt du brouillon, enregistrement (groupes appelés
+  // lus, 052a ; effacement), suppressions qui annoncent l'appel en cours (011b), et (054a, porteur,
   // 2026-11-30) sessionStatesRepo, qui lit son existence pour refuser d'annuler, sans y écrire.
   it('EX-14 seuls les fichiers autorisés nomment les tables du brouillon', () => {
     const allowed = [

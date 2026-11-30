@@ -10,6 +10,7 @@ import { groupsRepo } from '@/data/groupsRepo';
 import { seasonsRepo } from '@/data/seasonsRepo';
 import { type RollCall, sessionsRepo } from '@/data/sessionsRepo';
 import { type Slot, slotsRepo } from '@/data/slotsRepo';
+import { byName } from '@/data/statsSql';
 import { toIsoDate, toLocalTime } from '@/domain/formats';
 import {
   type LocalNow,
@@ -31,18 +32,39 @@ export type ProposedSession = {
   recorded: boolean;
 };
 
-/** EX-09 : membres inscrits au groupe à la date de la séance, triés par nom. */
-export const useRoster = (groupId: number | null, date: string) => {
+/** Membres des groupes appelés, chacun une fois (inscription du premier groupe), triés par nom. */
+const loadRoster = async (db: Db, groupIds: number[], date: string) => {
+  const repo = enrollmentsRepo(db);
+  const seen = new Set<number>();
+  const roster: GroupEnrollment[] = [];
+  for (const groupId of groupIds)
+    for (const e of await repo.listByGroup(groupId, date))
+      if (!seen.has(e.memberId)) {
+        seen.add(e.memberId);
+        roster.push(e);
+      }
+  return roster.sort(byName);
+};
+
+/**
+ * EX-09, RM-03 (ticket 052b1) : membres inscrits aux groupes appelés à la date de la séance.
+ * Lecture rejouée quand le contenu de la liste change, pas à chaque nouveau tableau (clé texte).
+ */
+export const useRoster = (groupIds: readonly number[] | null, date: string) => {
   const db = useDatabase();
-  const load = useMemo(
-    () => (db && groupId !== null ? () => enrollmentsRepo(db).listByGroup(groupId, date) : null),
-    [db, groupId, date],
-  );
+  const key = groupIds === null ? null : groupIds.join(',');
+  const load = useMemo(() => {
+    const ids = key === null ? [] : key.split(',').map(Number);
+    return db && ids.length > 0 ? () => loadRoster(db, ids, date) : null;
+  }, [db, key, date]);
   const {
     value: roster,
     loaded,
     loadFailed,
-  } = useLoaded<GroupEnrollment[]>(load, 'ROSTER_LOAD_FAILED', { groupId: groupId ?? 0 });
+  } = useLoaded<GroupEnrollment[]>(load, 'ROSTER_LOAD_FAILED', {
+    groupId: groupIds?.[0] ?? 0,
+    groupCount: groupIds?.length ?? 0,
+  });
   return { roster, loaded, loadFailed };
 };
 
@@ -121,7 +143,7 @@ export const draftRoute = (draft: RollCallDraft) => ({
   params:
     draft.slotId !== null
       ? { creneau: draft.slotId, date: draft.date }
-      : { groupe: draft.groupId ?? 0, date: draft.date },
+      : { groupe: draft.groups[0]?.id ?? 0, date: draft.date },
 });
 
 /** Instant local pour `updated_at` du brouillon (AAAA-MM-JJTHH:MM). */

@@ -28,7 +28,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
   const proposed = useProposedSession(now);
   const { draft, loaded: draftLoaded, loadFailed: draftFailed, discard } = useDraft();
   const call = proposed.session;
-  const { roster } = useRoster(call?.group.id ?? null, call?.date ?? '');
+  const { roster } = useRoster(call ? [call.group.id] : null, call?.date ?? '');
   const [confirm, setConfirm] = useState(false);
   const failed = proposed.loadFailed || draftFailed;
   useEffect(() => onError(failed ? labels.common.loadFailed : undefined), [failed, onError]);

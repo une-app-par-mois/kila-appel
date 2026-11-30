@@ -54,7 +54,33 @@ Le 052a fait créditer à l'enregistrement les groupes reçus (« groupes crédi
 | --- | --- | --- | --- | --- |
 | Borne du nombre de groupes | Borne de l'appel seule ; même borne partout | Même borne partout (50) | Choix du porteur | décidée par le porteur le 2026-11-30 |
 | Commentaire EX-14 de `staticChecks.test.ts` | 052b ; 054b | 052b | Même constat que l'en-tête de `draftsRepo.ts` | à relire (intégration du lot J4-3) |
+| 052b1 : découpage et plan | 052b entier ; 052b1 (brouillon, cible, liste) et 052b2 (borne de 50 du créneau, aide partagée, `TOO_MANY_GROUPS`, lot J4-5) | 052b1 et 052b2 ; plan validé tel quel ; liste plate, titre au nom du premier groupe jusqu'au 052c | Choix du porteur | décidée par le porteur le 2026-11-30 |
+| 052b1 : forme du brouillon lu | `groupId` gardé ; `groups` | `RollCallDraft.groups` (`{ id, name }[]`, par nom puis identifiant, archivés et retirés compris) à la place de `groupId` ; `groupName` joint gardé | Un mot par notion ; la cible reprend ces groupes | à relire |
+| 052b1 : brouillon antérieur d'un créneau devenu commun | Repris avec ses seuls groupes ; étendu aux groupes du créneau | Repris avec ses seuls groupes | Groupes crédités = groupes appelés | à relire |
+| 052b1 : groupe de la cible archivé avant le premier appui | Brouillon écrit sans lui ; `NOT_FOUND` | `NOT_FOUND`, rien d'écrit (message d'écriture du brouillon à l'écran ; l'enregistrement refuse aussi) | Le brouillon écrit exactement la cible ; rien n'est perdu | à relire |
+| 052b1 : `sameCall` et `target.groupIds` | Revérifier ; ne pas revérifier | Pas revérifiés (même créneau et même date suffisent) ; la forme (1 à 50, sans doublon ni case vide) est contrôlée à chaque écriture | Les groupes du brouillon font foi ; `sessionRecord` les vérifie (052a) | à relire |
+| 052b1 : refus de forme dans `ensure` | `GROUP_REQUIRED` de `validation.ts` ; `NOT_FOUND` local | `NOT_FOUND` local (`calledIds`), `validation.ts` non touché (052b2) | Plan validé ; cas inatteignables depuis l'écran | à relire |
+| 052b1 : appel sans créneau sur un groupe archivé | Accepté (avant : existence seule) ; `NOT_FOUND` | `NOT_FOUND` | Plan : « chaque groupe actif » ; inatteignable depuis l'écran (groupes actifs seulement) | à relire |
+| 052b1 : journal d'une liste en échec | `{ groupId }` ; `{ groupId, groupCount }` | `ROSTER_LOAD_FAILED { groupId: premier, groupCount: n }` | ABS-04 : identifiants et compteurs seulement (liste blanche de `log.ts`) | à relire |
+| 052b1 : membre inscrit à plusieurs groupes appelés | Une fois ; une fois par groupe | Une fois, rattaché au premier groupe de la cible ; tri par nom puis prénom (`byName` de `statsSql.ts`), égalité dans l'ordre des groupes | Q13 en attente ; écran à sections au 052c | à relire |
+| 052b1 : groupe affiché (`target.group`) | Retiré ; gardé à côté de `target.groups` | Gardé : premier groupe appelé actif (titre, liste vide, ajout d'un membre) ; il peut changer si ce groupe est archivé pendant l'appel | Écart provisoire accepté jusqu'au 052c et au 052d | à relire |
+| 052b1 : tests du 051 dans `draftsRepo.test.ts` (299 lignes) | Garder ; déplacer | Déplacés dans `draftsRepoCalled.test.ts`, attentes `groupId` remplacées par `groups` ; deux attentes changent de sens : le brouillon n'écrit plus tous les groupes actifs du créneau, et un brouillon à deux groupes dont un archivé garde les deux | Plan validé (fichier plein) | à relire |
 
 ## Questions pour le porteur
 
+Aucune pour le 052b1.
+
 ## À reporter
+
+- CHANGELOG : Appel : un créneau à plusieurs groupes appelle et crédite tous ses groupes actifs, fixés à l'ouverture ; le brouillon les garde et les reprend (RM-03, EX-14, EX-34, F-11).
+- Architecture : §4.2, `useRollCallTarget` fixe `target.groups` une fois par appel (brouillon repris, sinon groupes actifs du créneau, sinon groupe choisi) ; `draftsRepo` écrit exactement `DraftTarget.groupIds` et rend `RollCallDraft.groups` ; `useRoster(groupIds, date)` fusionne les listes.
+- 052b2 : borne de 50 à la création du créneau, aide de validation partagée (le contrôle `calledIds` de `draftsRepo.ts` pourra la reprendre), `TOO_MANY_GROUPS`.
+- 052c : titre et sections (aujourd'hui liste plate, titre au premier groupe appelé actif, qui peut changer si ce groupe est archivé pendant l'appel) ; liste vide d'un appel à plusieurs groupes (« Ajouter des membres » vise le premier groupe).
+- 052d : « Ajouter un membre » inscrit au premier groupe appelé actif.
+
+### Non vérifié
+
+- Aucun écran vu sur un appareil (liste fusionnée, reprise, TalkBack) ; tests Jest et `node:sqlite` seulement, jamais expo-sqlite ni Hermes.
+- Durée de la liste d'un appel à beaucoup de groupes (une lecture `listByGroup` par groupe, jusqu'à 50) non mesurée ; NF-01 vérifié seulement par les tests d'un groupe inchangés.
+- Écriture d'une référence (`useRef`) pendant le rendu dans `useRollCallTarget` : sans effet de bord hors du composant, mais non vérifiée en mode strict de React sur un appareil.
+

@@ -2,6 +2,7 @@
 // `?groupe=&date=` (appel sans créneau, à l'heure d'ouverture : décision du porteur du 2026-11-27).
 // Ce qui ne peut pas s'enregistrer est refusé dès l'ouverture, pas après l'appel. Un brouillon
 // (EX-14) de cet appel est repris ; celui d'un autre appel bloque (décision du 2026-11-27).
+// Groupes appelés (RM-03, ticket 052b1) : fixés une fois par appel, quand tout est chargé.
 import { useEffect, useRef, useState } from 'react';
 import { type RollCallDraft, sameCall } from '@/data/draftsRepo';
 import { isIsoDate, toIsoDate, toLocalTime } from '@/domain/formats';
@@ -11,9 +12,18 @@ import { useDraft, useRollCall } from '@/hooks/useRollCall';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSlot } from '@/hooks/useSlots';
 
+type Group = { id: number; name: string };
+
 export type RollCallTarget = {
   slotId: number | null;
-  group: { id: number; name: string };
+  /** Groupe affiché (titre, ajout d'un membre) : le premier groupe appelé actif. */
+  group: Group;
+  /**
+   * Groupes appelés, fixés à l'ouverture : ceux du brouillon repris (archivés ou retirés du créneau
+   * depuis compris), sinon les groupes actifs du créneau par nom puis identifiant, sinon le groupe
+   * choisi. Les rechargements pendant l'appel ne les changent pas.
+   */
+  groups: Group[];
   date: string;
   startTime: string;
   place: string | null;
@@ -54,13 +64,15 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   // Groupe actif : celui du créneau (un groupe archivé refuserait l'enregistrement) ou le choisi.
   // Créneau à plusieurs groupes : celui du brouillon de cette séance s'il y est encore actif.
   const active = (gid: number) => groups?.find((g) => g.id === gid);
-  const draftGroup =
-    slot && draft?.slotId === slot.id && draft.date === date && draft.groupId !== null
-      ? slot.groups.find((g) => g.id === draft.groupId && active(g.id))
-      : undefined;
+  const inDraft = (gid: number) =>
+    !!slot &&
+    draft?.slotId === slot.id &&
+    draft.date === date &&
+    draft.groups.some((g) => g.id === gid);
+  const draftGroup = slot?.groups.find((g) => inDraft(g.id) && active(g.id));
   const group = slot ? (draftGroup ?? slot.groups.find((g) => active(g.id))) : active(groupId);
 
-  const call = group && { slotId: slot ? slot.id : null, groupId: group.id, date };
+  const call = group && { slotId: slot ? slot.id : null, groupIds: [group.id], date };
   const ownDraft = draft && call && sameCall(draft, call) ? draft : null;
 
   let problem: TargetProblem | undefined;
@@ -95,12 +107,26 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     isRecorded(checkId, date).then(setRecorded, () => setCheckFailed(true));
   }, [checkId, date, isRecorded]);
 
+  // Groupes appelés : calculés une fois par appel (créneau ou groupe choisi, date).
+  const fixed = useRef<{ key: string; groups: Group[] } | null>(null);
+  const callKey = `${slotId}|${groupId}|${date}`;
+  if (!problem && !pending && group && fixed.current?.key !== callKey) {
+    const called = ownDraft
+      ? ownDraft.groups
+      : slot
+        ? slot.groups.filter((g) => active(g.id))
+        : [group];
+    fixed.current = { key: callKey, groups: called.map(({ id, name }) => ({ id, name })) };
+  }
+  const calledGroups = fixed.current?.key === callKey ? fixed.current.groups : null;
+
   const startedAt = ownDraft ? ownDraft.startedAt : openedAt;
   const target: RollCallTarget | null =
-    !problem && !pending && group
+    !problem && !pending && group && calledGroups
       ? {
           slotId: slot ? slot.id : null,
           group: { id: group.id, name: group.name },
+          groups: calledGroups,
           date,
           startTime: slot ? slot.startTime : startedAt,
           place: slot ? slot.place : null,
