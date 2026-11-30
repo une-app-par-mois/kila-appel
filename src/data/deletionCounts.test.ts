@@ -112,6 +112,26 @@ describe('Comptes des confirmations et dates de saison (ticket 058b, EX-01, ABS-
     expect(await count(db, 'slot_dates')).toBe(1);
   });
 
+  it('EX-01 une date de ponctuel déjà hors de la saison (sauvegarde, 059 D10) ne bloque rien', async () => {
+    await addSlotDate(db, s, null, '2027-08-15');
+    const repo = seasonsRepo(db);
+    await repo.update(s.seasonId, season('2026-09-01', '2027-08-10'));
+    await repo.update(s.seasonId, season('2026-09-01', '2027-07-30'));
+    expect(await count(db, 'seasons', "end_date = '2027-07-30'")).toBe(1);
+    // Une date dans les bornes qui en sortirait refuse toujours.
+    await addSlotDate(db, s, null, '2027-07-01');
+    await expect(repo.update(s.seasonId, season('2026-09-01', '2027-06-30'))).rejects.toThrow(
+      'SLOT_DATES_OUTSIDE_SEASON',
+    );
+    expect(await count(db, 'seasons', "end_date = '2027-07-30'")).toBe(1);
+  });
+
+  it('EX-01 une saison inconnue reste introuvable', async () => {
+    await expect(seasonsRepo(db).update(42, season('2026-09-01', '2027-06-30'))).rejects.toThrow(
+      new DataError('NOT_FOUND'),
+    );
+  });
+
   it('EX-01 ordre des refus : séances, puis dates de ponctuel, puis inscriptions', async () => {
     await addSlotDate(db, s, null, '2026-09-02');
     // Les inscriptions du jeu commencent le 2026-09-01 : hors des nouvelles dates aussi.

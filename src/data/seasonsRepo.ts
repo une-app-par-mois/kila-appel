@@ -40,11 +40,20 @@ const toSeason = (row: SeasonRow): Season => ({
 
 const SELECT = 'SELECT id, name, start_date, end_date, is_active FROM seasons';
 
+type Bounds = { start_date: string; end_date: string };
+
 /**
  * Séances (tout état), dates des créneaux ponctuels (ticket 058b) et débuts d'inscription de la
- * saison dans les nouvelles dates (EX-01, EX-04). Les `slot_dates` d'un hebdomadaire sont ignorées.
+ * saison dans les nouvelles dates (EX-01, EX-04). Les `slot_dates` d'un hebdomadaire sont ignorées ;
+ * une date de ponctuel déjà hors des anciennes dates (sauvegarde restaurée, 059 D10) ne bloque pas.
  */
-const expectDatesFit = async (tx: Db, id: number, startDate: string, endDate: string) => {
+const expectDatesFit = async (
+  tx: Db,
+  id: number,
+  old: Bounds,
+  startDate: string,
+  endDate: string,
+) => {
   const [outside] = await tx.query<{ n: number }>(
     'SELECT COUNT(*) AS n FROM sessions WHERE season_id = ? AND (date < ? OR date > ?)',
     [id, startDate, endDate],
@@ -52,8 +61,9 @@ const expectDatesFit = async (tx: Db, id: number, startDate: string, endDate: st
   if ((outside?.n ?? 0) > 0) throw new DataError('SESSIONS_OUTSIDE_SEASON');
   const [dated] = await tx.query<{ n: number }>(
     `SELECT COUNT(*) AS n FROM slot_dates d JOIN slots s ON s.id = d.slot_id
-     WHERE s.season_id = ? AND s.weekday IS NULL AND (d.date < ? OR d.date > ?)`,
-    [id, startDate, endDate],
+     WHERE s.season_id = ? AND s.weekday IS NULL AND d.date BETWEEN ? AND ?
+       AND (d.date < ? OR d.date > ?)`,
+    [id, old.start_date, old.end_date, startDate, endDate],
   );
   if ((dated?.n ?? 0) > 0) throw new DataError('SLOT_DATES_OUTSIDE_SEASON');
   const [enrolled] = await tx.query<{ n: number }>(
@@ -146,20 +156,19 @@ export const seasonsRepo = (db: Db) => ({
 
   /**
    * EX-01 : refusé si des séances (tout état) ou des dates de créneau ponctuel (ticket 058b)
-   * tomberaient hors des nouvelles dates, ou si une inscription à l'un
-   * de ses groupes y commencerait (EX-04, ticket 006f) ; membres et groupes archivés compris, période
-   * vide exclue (décisions du porteur du 2026-11-26).
+   * tomberaient hors des nouvelles dates, ou si une inscription à l'un de ses groupes y
+   * commencerait (EX-04, ticket 006f) ; membres et groupes archivés compris, période vide exclue
+   * (décisions du porteur du 2026-11-26).
    */
   update: (id: number, input: SeasonInput): Promise<void> => {
     const s = validateSeason(input);
     return db.transaction(async (tx) => {
-      const [current] = await tx.query<{ start_date: string; end_date: string }>(
-        'SELECT start_date, end_date FROM seasons WHERE id = ?',
-        [id],
+      const current = expectFound(
+        (await tx.query<Bounds>('SELECT start_date, end_date FROM seasons WHERE id = ?', [id]))[0],
       );
       // Dates inchangées (renommage) : rien à contrôler.
-      if (current?.start_date !== s.startDate || current?.end_date !== s.endDate)
-        await expectDatesFit(tx, id, s.startDate, s.endDate);
+      if (current.start_date !== s.startDate || current.end_date !== s.endDate)
+        await expectDatesFit(tx, id, current, s.startDate, s.endDate);
       expectChanged(
         await tx.execute('UPDATE seasons SET name = ?, start_date = ?, end_date = ? WHERE id = ?', [
           s.name,
