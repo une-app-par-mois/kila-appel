@@ -27,24 +27,48 @@ const LINKED = `g.archived_at IS NULL AND EXISTS (SELECT 1 FROM slot_groups sg
   WHERE sg.slot_id = sl.id AND sg.group_id = g.id)`;
 
 /**
- * Groupes appelables (052a, décision du porteur du 2026-11-30), parmi ceux reçus : de la saison
- * du créneau, et actifs liés au créneau, ou dans le brouillon de CET appel (même créneau, même
- * date, même saison), s'il peut encore être repris (un de ses groupes actif et lié, règle
- * `resumable` du brouillon, 051) : un groupe archivé ou retiré du créneau pendant l'appel reste
- * crédité.
+ * Brouillon de CET appel (même créneau ?1, même date ?2), s'il existe. `resumable` : sa saison est
+ * active et un de ses groupes est actif, lié au créneau et de sa saison (règle du 051).
  */
-const callable = (n: number) => `SELECT g.id FROM groups g JOIN slots sl ON sl.id = ?1
-  WHERE g.id IN (${inList(n, 3)}) AND g.season_id = sl.season_id AND ((${LINKED}) OR EXISTS (
-    SELECT 1 FROM roll_call_drafts d JOIN roll_call_draft_groups dg ON dg.draft_id = d.id
-    WHERE d.id = 1 AND d.slot_id = sl.id AND d.date = ?2 AND d.season_id = sl.season_id
-      AND dg.group_id = g.id AND EXISTS (
-        SELECT 1 FROM roll_call_draft_groups du JOIN groups gu ON gu.id = du.group_id
-        JOIN slot_groups su ON su.slot_id = sl.id AND su.group_id = gu.id
-        WHERE du.draft_id = d.id AND gu.archived_at IS NULL AND gu.season_id = sl.season_id)))`;
+const DRAFT_OF_CALL = `SELECT (
+    EXISTS (SELECT 1 FROM seasons se WHERE se.id = d.season_id AND se.is_active = 1)
+    AND EXISTS (SELECT 1 FROM roll_call_draft_groups dg JOIN groups g ON g.id = dg.group_id
+      WHERE dg.draft_id = d.id AND g.season_id = sl.season_id AND ${LINKED})
+  ) AS resumable
+  FROM roll_call_drafts d JOIN slots sl ON sl.id = d.slot_id
+  WHERE d.id = 1 AND d.slot_id = ?1 AND d.date = ?2`;
 
-/** Au moins un groupe appelé est encore actif et lié au créneau (051, `resumable`). */
-const linked = (n: number) => `SELECT g.id FROM groups g JOIN slots sl ON sl.id = ?1
-  WHERE g.id IN (${inList(n, 2)}) AND g.season_id = sl.season_id AND ${LINKED} LIMIT 1`;
+/** Groupes reçus actifs et liés au créneau ?1, de sa saison. */
+const linkedGroups = (n: number) => `SELECT g.id FROM groups g JOIN slots sl ON sl.id = ?1
+  WHERE g.id IN (${inList(n, 2)}) AND g.season_id = sl.season_id AND ${LINKED}`;
+
+/** Groupes reçus inscrits au brouillon de l'appel, de la saison du créneau ?1. */
+const draftGroups = (n: number) => `SELECT g.id FROM roll_call_draft_groups dg
+  JOIN groups g ON g.id = dg.group_id JOIN slots sl ON sl.id = ?1
+  WHERE dg.draft_id = 1 AND g.id IN (${inList(n, 2)}) AND g.season_id = sl.season_id`;
+
+/**
+ * F-11 RM-03 (052a) : groupes crédités = groupes appelés (décision du porteur du 2026-11-30).
+ * Avec un brouillon repris, les groupes reçus sont des groupes du brouillon (un groupe archivé ou
+ * retiré du créneau pendant l'appel reste crédité ; un groupe ajouté au créneau ne l'est pas), dont
+ * un au moins est encore actif et lié. Sans brouillon : des groupes actifs liés au créneau. Sinon
+ * NOT_FOUND. Un brouillon qui ne peut plus être repris bloque l'appel (DRAFT_IN_PROGRESS, 051) :
+ * il ne s'abandonne qu'à l'écran, ses statuts ne sont jamais effacés ici.
+ */
+const checkCalledGroups = async (tx: Db, call: Call & { slotId: number }) => {
+  const [draft] = await tx.query<{ resumable: number }>(DRAFT_OF_CALL, [call.slotId, call.date]);
+  if (draft && draft.resumable !== 1) throw new DataError('DRAFT_IN_PROGRESS');
+  const n = call.groupIds.length;
+  const params = [call.slotId, ...call.groupIds];
+  const allowed = new Set(
+    (await tx.query<{ id: number }>(draft ? draftGroups(n) : linkedGroups(n), params)).map(
+      (g) => g.id,
+    ),
+  );
+  if (!call.groupIds.every((id) => allowed.has(id))) throw new DataError('NOT_FOUND');
+  if (draft && (await tx.query(`${linkedGroups(n)} LIMIT 1`, params)).length === 0)
+    throw new DataError('NOT_FOUND');
+};
 
 /** Groupes écrits et saison d'un appel de créneau ; contrôle de son jour et de son heure. */
 const slotCall = async (tx: Db, call: Call & { slotId: number }, today: string) => {
@@ -57,19 +81,7 @@ const slotCall = async (tx: Db, call: Call & { slotId: number }, today: string) 
     [call.slotId],
   );
   if (!slot) throw new DataError('NOT_FOUND');
-  // F-11 RM-03 (052a) : chaque groupe appelé doit pouvoir l'être, sinon rien n'est écrit.
-  const allowed = new Set(
-    (
-      await tx.query<{ id: number }>(callable(call.groupIds.length), [
-        call.slotId,
-        call.date,
-        ...call.groupIds,
-      ])
-    ).map((g) => g.id),
-  );
-  if (!call.groupIds.every((id) => allowed.has(id))) throw new DataError('NOT_FOUND');
-  if (!(await tx.query(linked(call.groupIds.length), [call.slotId, ...call.groupIds])).length)
-    throw new DataError('NOT_FOUND');
+  await checkCalledGroups(tx, call);
   if (call.date < slot.start_date || call.date > slot.end_date)
     throw new InputError('DATE_OUTSIDE_SEASON');
   // EX-33 : les dates d'un ponctuel ne sont lues que pour lui.

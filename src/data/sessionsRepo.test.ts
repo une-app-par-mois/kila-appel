@@ -138,6 +138,8 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
         code: 'NOT_FOUND',
       });
     }
+    // Sans brouillon de l'appel : un brouillon qui ne peut plus être repris bloquerait (052a).
+    await db.execute('DELETE FROM roll_call_drafts');
     await db.execute("UPDATE groups SET archived_at = '2026-11-01' WHERE id = ?", [s.groupId]);
     await expect(repo.record(call())).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(await count(db, 'sessions')).toBe(1);

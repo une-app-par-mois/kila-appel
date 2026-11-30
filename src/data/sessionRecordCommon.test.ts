@@ -45,6 +45,10 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
       await db.execute("INSERT INTO members (last_name, first_name) VALUES ('Essai', 'Lou')")
     ).lastInsertRowId;
     await enroll(louId, ainesId);
+    // Le brouillon du jeu fictif (créneau, 02/12) porte les deux groupes appelés.
+    await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+      ainesId,
+    ]);
   });
   afterEach(async () => {
     await db.close();
@@ -80,9 +84,6 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     (await db.query<{ n: number }>('SELECT group_count AS n FROM sessions WHERE id = ?', [id]))[0]
       ?.n;
   const both = () => [s.groupId, ainesId].sort((a, b) => a - b);
-  /** Le brouillon du jeu fictif (créneau, 02/12) porte les deux groupes appelés. */
-  const draftBoth = () =>
-    db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [ainesId]);
   const archiveAines = () =>
     db.execute("UPDATE groups SET archived_at = '2026-12-02' WHERE id = ?", [ainesId]);
   const nothingWritten = async () => {
@@ -152,7 +153,6 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
   });
 
   it('RM-03 groupe archivé pendant l’appel, dans le brouillon : crédité, group_count = 2, verifyBackup accepte', async () => {
-    await draftBoth();
     await archiveAines();
     // Seul, sans un groupe appelé encore actif et lié au créneau : refusé (resumable, 051).
     const louLate = { memberId: louId, status: 'late' as const };
@@ -177,7 +177,6 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
   });
 
   it('RM-03 groupe retiré du créneau pendant l’appel, dans le brouillon : crédité, group_count = 2', async () => {
-    await draftBoth();
     await db.execute('DELETE FROM slot_groups WHERE slot_id = ? AND group_id = ?', [
       s.slotId,
       ainesId,
@@ -193,41 +192,56 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     await refused(call(), 'NOT_FOUND');
   });
 
-  it('RM-03 brouillon qui ne peut plus être repris (aucun groupe actif) : NOT_FOUND, brouillon gardé', async () => {
-    await draftBoth();
+  it('RM-03 brouillon qui ne peut plus être repris (aucun groupe actif) : DRAFT_IN_PROGRESS, brouillon gardé', async () => {
     await archiveAines();
     // Poussins retiré du créneau : plus aucun groupe du brouillon utilisable (resumable, 051).
     await db.execute('DELETE FROM slot_groups WHERE slot_id = ? AND group_id = ?', [
       s.slotId,
       s.groupId,
     ]);
-    await refused(call(), 'NOT_FOUND');
-    // Même avec un groupe ajouté au créneau depuis : le brouillon ne rend pas ses groupes appelables.
+    await refused(call(), 'DRAFT_IN_PROGRESS');
+    // Même avec un groupe ajouté au créneau depuis : l'appel en cours bloque (051).
     const { id: added } = await addedGroup();
-    await refused(call({ groupIds: [added, ainesId], statuses: [] }), 'NOT_FOUND');
+    await refused(call({ groupIds: [added, ainesId], statuses: [] }), 'DRAFT_IN_PROGRESS');
     expect(await count(db, 'roll_call_drafts')).toBe(1);
   });
 
-  it('RM-03 groupe d’un autre brouillon (autre date, autre créneau, sans créneau, autre saison) : NOT_FOUND', async () => {
-    await draftBoth();
+  it('EX-14 brouillon sur un groupe archivé, groupe lié ensuite : DRAFT_IN_PROGRESS, statuts gardés', async () => {
+    // Revue de sécurité du 052a (F2) : l'envoi d'un groupe nouvellement lié effaçait le brouillon.
+    await db.execute('DELETE FROM roll_call_draft_groups WHERE group_id = ?', [ainesId]);
+    await db.execute("UPDATE groups SET archived_at = '2026-12-02' WHERE id = ?", [s.groupId]);
+    const { id: added } = await addedGroup();
+    await refused(call({ groupIds: [added], statuses: [] }), 'DRAFT_IN_PROGRESS');
+    expect(await count(db, 'roll_call_drafts')).toBe(1);
+    expect(await count(db, 'roll_call_draft_statuses')).toBe(2);
+  });
+
+  it('RM-03 brouillon repris : un groupe ajouté au créneau pendant l’appel, hors du brouillon, NOT_FOUND', async () => {
+    const { id: added } = await addedGroup();
+    await refused(call({ groupIds: [s.groupId, ainesId, added] }), 'NOT_FOUND');
+    expect(await count(db, 'roll_call_drafts')).toBe(1);
+  });
+
+  it('RM-03 groupe d’un autre brouillon (autre date, autre créneau, sans créneau) : NOT_FOUND', async () => {
     await archiveAines();
     const { lastInsertRowId: otherSlot } = await db.execute(
       `INSERT INTO slots (season_id, weekday, start_time, duration_min, schedule_from)
        VALUES (?, 3, '17:30', 60, '2026-09-01')`,
       [s.seasonId],
     );
-    for (const [slotId, date, seasonId] of [
-      [s.slotId, '2026-11-25', s.seasonId],
-      [otherSlot, TODAY, s.seasonId],
-      [null, TODAY, s.seasonId],
-      [s.slotId, TODAY, s.otherSeasonId],
+    for (const [slotId, date, seasonId, code] of [
+      [s.slotId, '2026-11-25', s.seasonId, 'NOT_FOUND'],
+      [otherSlot, TODAY, s.seasonId, 'NOT_FOUND'],
+      [null, TODAY, s.seasonId, 'NOT_FOUND'],
+      // Brouillon de ce créneau à cette date, d'une saison inactive : ne peut être repris (051).
+      [s.slotId, TODAY, s.otherSeasonId, 'DRAFT_IN_PROGRESS'],
     ]) {
       await db.execute('UPDATE roll_call_drafts SET slot_id = ?, date = ?, season_id = ?', [
         slotId ?? null,
         date ?? null,
         seasonId ?? null,
       ]);
-      await refused(call(), 'NOT_FOUND');
+      await refused(call(), String(code));
     }
   });
 

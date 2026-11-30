@@ -255,20 +255,22 @@ export type CalledGroups = [number, ...number[]];
 
 /**
  * EX-15 : groupes appelés : une liste d'identifiants valides, 1 à 50 (sinon `GROUP_REQUIRED`), sans
- * doublon (`GROUP_DUPLICATE`) ; appel sans créneau (EX-39) : exactement un groupe.
+ * doublon (`GROUP_DUPLICATE`) ; appel sans créneau (EX-39) : exactement un groupe (l'écran n'en
+ * envoie qu'un : refus inatteignable depuis l'appli, garde-fou du dépôt). `Array.from` rend
+ * `undefined` pour une case vide (`[, 5]`), que `every` sauterait (revue de sécurité du 052a).
  */
 const validateCalledGroups = (groupIds: unknown, slotId: number | null): CalledGroups => {
+  const ids: unknown[] = Array.isArray(groupIds) ? Array.from(groupIds) : [];
   if (
-    !Array.isArray(groupIds) ||
-    groupIds.length === 0 ||
-    groupIds.length > ROLL_CALL_GROUPS_MAX ||
-    !groupIds.every(isId) ||
-    (slotId === null && groupIds.length !== 1)
+    ids.length === 0 ||
+    ids.length > ROLL_CALL_GROUPS_MAX ||
+    !ids.every((id) => typeof id === 'number' && isId(id)) ||
+    (slotId === null && ids.length !== 1)
   )
     throw new InputError('GROUP_REQUIRED');
-  if (new Set(groupIds).size !== groupIds.length) throw new InputError('GROUP_DUPLICATE');
-  const [first, ...rest] = groupIds;
-  return [first, ...rest];
+  if (new Set(ids).size !== ids.length) throw new InputError('GROUP_DUPLICATE');
+  const [first, ...rest] = ids as number[];
+  return [first as number, ...rest];
 };
 
 /** EX-15 : date RM-04, heure HH:MM, groupes appelés, statuts connus sans doublon, commentaire borné. */
