@@ -13,6 +13,7 @@ import { checkRows } from '@/data/backupRows';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
+import { sessionStatesRepo } from '@/data/sessionStatesRepo';
 
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 
@@ -125,7 +126,7 @@ const ACCEPTED: [string, string[]][] = [
     [`UPDATE sessions SET date = '2026-12-24' WHERE id = ${PREPARED}`],
   ],
   [
-    'EX-33 date de ponctuel hors des dates de sa saison (058b)',
+    'EX-33 date de ponctuel hors des dates de sa saison (058b, découpage du 058)',
     ["INSERT INTO slot_dates VALUES (10, '2028-01-01')"],
   ],
 ];
@@ -156,6 +157,23 @@ describe('SEC-10 checkRows : lignes du calendrier (ticket 059)', () => {
     for (const statement of statements) await db.execute(statement);
     expect(await checkRows(db, TODAY)).toBeNull();
   });
+
+  // F3 (revue de sécurité du 059) : statuts permis par checkRows = statuts que `prepare` écrit.
+  it.each(['present', 'absent', 'late', 'excused'] as const)(
+    'SEC-10 EX-36 statut %s sur une séance préparée : checkRows et prepare d’accord',
+    async (status) => {
+      const repo = sessionStatesRepo(db, { date: '2026-12-15', time: '12:00' });
+      const written = await repo.prepare(ONE_OFF, '2026-12-19', [{ memberId: 1, status }]).then(
+        () => true,
+        () => false,
+      );
+      await db.execute(`UPDATE attendances SET status = ? WHERE session_id = ${PREPARED}`, [
+        status,
+      ]);
+      expect((await checkRows(db, TODAY)) === null).toBe(written);
+      expect(written).toBe(status === 'present' || status === 'excused');
+    },
+  );
 
   // Ticket 043d, venu de backupRows.test.ts : NULL admis hors d'une séance enregistrée.
   it.each(['prepared', 'cancelled', 'unscheduled'])(
@@ -216,7 +234,14 @@ describe('SEC-10 recontrôle de la restauration : lignes du calendrier (ticket 0
     return result.backup;
   };
 
-  it.each(REFUSED)('SEC-10 recontrôle refuse, base inchangée : %s', async (_cas, statements) => {
+  // F1 (revue de sécurité du 059) : les jours 0 et 8 sont aussi arrêtés par le CHECK de la base
+  // de l'appli à l'insertion : au recontrôle, ce ne sont que des témoins.
+  const RECHECKED = REFUSED.map(([cas, statements]): [string, string[]] => [
+    cas.startsWith('EX-07 jour') ? `${cas} (témoin : aussi arrêté par le CHECK)` : cas,
+    statements,
+  ]);
+
+  it.each(RECHECKED)('SEC-10 recontrôle refuse, base inchangée : %s', async (_cas, statements) => {
     const backup = await verifiedThenAltered(statements);
     const before = await snapshot(target);
     await expect(restoreBackup(target, backup)).rejects.toMatchObject({

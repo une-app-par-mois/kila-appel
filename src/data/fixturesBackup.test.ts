@@ -16,6 +16,7 @@ import { exportBackup, restoreBackup } from '@/data/backup';
 import { verifyBackup } from '@/data/backupCheck';
 import { checkRows } from '@/data/backupRows';
 import type { Db } from '@/data/db';
+import { groupsRepo } from '@/data/groupsRepo';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import { recordSession } from '@/data/sessionRecord';
@@ -39,9 +40,10 @@ const alertsSet = async (db: Db) => {
 };
 
 /**
- * Jeu du jalon 4 (ticket 059), écrit par les dépôts : un stage ponctuel sur trois dates à deux
- * groupes (F-10, F-11), sa séance commune enregistrée, une séance préparée (Excusé) et une séance
- * préparée puis annulée (EX-36, EX-38). Heure de l'appareil injectée.
+ * Jeu du jalon 4 (ticket 059), écrit par les dépôts : un stage ponctuel à deux groupes (F-10,
+ * F-11), sa séance commune enregistrée, des séances préparée, annulée, non planifiée, et annulée
+ * puis rétablie (EX-36, EX-38) ; un tournoi préparé puis supprimé (séance sans créneau, EX-07) ;
+ * un groupe archivé encore lié au stage (EX-02). Heure de l'appareil injectée.
  */
 const calendarSet = async (db: Db) => {
   const s = await seed(db);
@@ -59,7 +61,7 @@ const calendarSet = async (db: Db) => {
       place: 'Dojo',
       name: 'Stage',
       groupIds,
-      dates: ['2026-11-21', '2026-11-29', '2026-12-01'],
+      dates: ['2026-11-21', '2026-11-29', '2026-12-01', '2026-12-02', '2026-12-03'],
     },
     '2026-11-20',
   );
@@ -78,6 +80,29 @@ const calendarSet = async (db: Db) => {
   await states.prepare(stage, '2026-11-29', [{ memberId: s.memberId, status: 'excused' }]);
   await states.prepare(stage, '2026-12-01', [{ memberId: s.otherMemberId, status: 'present' }]);
   await states.cancel(stage, '2026-12-01');
+  await states.unschedule(stage, '2026-12-02');
+  await states.prepare(stage, '2026-12-03', [{ memberId: s.memberId, status: 'excused' }]);
+  await states.cancel(stage, '2026-12-03');
+  await states.restore(stage, '2026-12-03');
+  const tournament = await slotsRepo(db).create(
+    s.seasonId,
+    {
+      weekday: null,
+      startTime: '14:00',
+      durationMin: 60,
+      place: null,
+      name: 'Tournoi',
+      groupIds,
+      dates: ['2026-11-30'],
+    },
+    '2026-11-20',
+  );
+  await states.prepare(tournament, '2026-11-30', [
+    { memberId: s.memberId, status: 'present' },
+    { memberId: s.otherMemberId, status: 'excused' },
+  ]);
+  await slotsRepo(db).remove(tournament);
+  await groupsRepo(db).archive(benjamins, '2026-11-27');
 };
 
 const SETS: [string, string, (db: Db) => Promise<unknown>][] = [
@@ -105,22 +130,78 @@ const withGroupsAndNull = (db: Db) =>
   );
 
 /** Le jeu du jalon 4 a bien ses trois états et son ponctuel (ticket 059). */
-it('SEC-10 F-10 EX-38 jeu du jalon 4 : ponctuel à 3 dates, séances des trois états', async () => {
+it('SEC-10 F-10 EX-38 jeu du jalon 4 : ponctuels, séances des quatre états, créneau supprimé, groupe archivé', async () => {
   const db = await prepareDatabase(openNodeDb());
   await calendarSet(db);
   expect(
     await db.query(
-      `SELECT s.date, s.state, s.group_count, (SELECT count(*) FROM session_groups g
-         WHERE g.session_id = s.id) AS groups FROM sessions s WHERE s.slot_id = 2 ORDER BY s.date`,
+      `SELECT s.date, s.slot_id AS slot, s.state, s.group_count, (SELECT count(*)
+         FROM session_groups g WHERE g.session_id = s.id) AS groups,
+         (SELECT group_concat(a.status) FROM attendances a WHERE a.session_id = s.id) AS statuses
+       FROM sessions s WHERE s.id > 1 ORDER BY s.date`,
     ),
   ).toEqual([
-    { date: '2026-11-21', state: 'recorded', group_count: 2, groups: 2 },
-    { date: '2026-11-29', state: 'prepared', group_count: null, groups: 2 },
-    { date: '2026-12-01', state: 'cancelled', group_count: null, groups: 2 },
+    {
+      date: '2026-11-21',
+      slot: 2,
+      state: 'recorded',
+      group_count: 2,
+      groups: 2,
+      statuses: 'present,absent',
+    },
+    {
+      date: '2026-11-29',
+      slot: 2,
+      state: 'prepared',
+      group_count: null,
+      groups: 2,
+      statuses: 'excused',
+    },
+    // Créneau supprimé après la préparation : la séance reste, sans créneau (EX-07, avant le 058a).
+    {
+      date: '2026-11-30',
+      slot: null,
+      state: 'prepared',
+      group_count: null,
+      groups: 2,
+      statuses: 'present,excused',
+    },
+    {
+      date: '2026-12-01',
+      slot: 2,
+      state: 'cancelled',
+      group_count: null,
+      groups: 2,
+      statuses: 'present',
+    },
+    {
+      date: '2026-12-02',
+      slot: 2,
+      state: 'unscheduled',
+      group_count: null,
+      groups: 2,
+      statuses: null,
+    },
+    // Préparée, annulée puis rétablie (EX-38) : préparée à nouveau, ses statuts gardés.
+    {
+      date: '2026-12-03',
+      slot: 2,
+      state: 'prepared',
+      group_count: null,
+      groups: 2,
+      statuses: 'excused',
+    },
   ]);
   expect(await db.query('SELECT count(*) AS n FROM slot_dates WHERE slot_id = 2')).toEqual([
-    { n: 3 },
+    { n: 5 },
   ]);
+  // EX-02 : un groupe archivé reste lié au créneau.
+  expect(
+    await db.query(
+      `SELECT count(*) AS n FROM slot_groups sg JOIN groups g ON g.id = sg.group_id
+       WHERE sg.slot_id = 2 AND g.archived_at IS NOT NULL`,
+    ),
+  ).toEqual([{ n: 1 }]);
   await db.close();
 });
 

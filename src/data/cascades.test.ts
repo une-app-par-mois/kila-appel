@@ -18,6 +18,15 @@ describe('Suppressions en cascade (SEC-11, ABS-05)', () => {
     await db.close();
   });
 
+  /** Un créneau ponctuel daté de la saison : `seed` n'a qu'un hebdomadaire (ticket 059). */
+  const oneOff = async () => {
+    await db.execute(
+      "INSERT INTO slots (id, season_id, start_time, duration_min, schedule_from) VALUES (9, ?, '10:00', 60, '2026-11-27')",
+      [s.seasonId],
+    );
+    await db.execute("INSERT INTO slot_dates (slot_id, date) VALUES (9, '2026-12-05')");
+  };
+
   it('SEC-11 supprimer un membre efface ses présences (brouillon compris), contacts, inscriptions et alertes traitées', async () => {
     const own = 'member_id = ?';
     expect(await count(db, 'attendances', own, [s.memberId])).toBe(1);
@@ -41,6 +50,9 @@ describe('Suppressions en cascade (SEC-11, ABS-05)', () => {
   });
 
   it('EX-01 supprimer une saison efface ses groupes, créneaux, séances et présences, pas les membres', async () => {
+    await oneOff();
+    // Précondition : la suppression a des dates à effacer.
+    expect(await count(db, 'slot_dates')).toBeGreaterThan(0);
     await db.execute('DELETE FROM seasons WHERE id = ?', [s.seasonId]);
 
     expect(await count(db, 'groups', 'season_id = ?', [s.seasonId])).toBe(0);
@@ -69,7 +81,10 @@ describe('Suppressions en cascade (SEC-11, ABS-05)', () => {
   });
 
   it('EX-07 supprimer un créneau garde ses séances et leurs présences, sans lien vers le créneau', async () => {
-    await db.execute('DELETE FROM slots WHERE id = ?', [s.slotId]);
+    await oneOff();
+    // Précondition : le créneau supprimé a des dates (le ponctuel ajouté).
+    expect(await count(db, 'slot_dates', 'slot_id = 9')).toBe(1);
+    await db.execute('DELETE FROM slots WHERE id IN (?, 9)', [s.slotId]);
 
     expect(await count(db, 'sessions', 'id = ? AND slot_id IS NULL', [s.sessionId])).toBe(1);
     expect(await count(db, 'attendances', 'session_id = ?', [s.sessionId])).toBe(2);

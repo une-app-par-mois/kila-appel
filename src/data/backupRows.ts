@@ -166,7 +166,7 @@ const RULES: Rule[] = [
               Number(r.weekday) <= 7 &&
               dates === 0,
       );
-      ensure(Number(r.group_rows) <= ROLL_CALL_GROUPS_MAX && r.foreign_groups === 0);
+      ensure(Number(r.group_rows) <= ROLL_CALL_GROUPS_MAX && Number(r.foreign_groups) === 0);
     },
   },
   { table: 'slot_dates', columns: 'slot_id, date', check: (r) => date(r.date) },
@@ -200,7 +200,7 @@ const RULES: Rule[] = [
           ? n === null
             ? groupRows === 0
             : typeof n === 'number' && isId(n) && Number.isSafeInteger(n) && n >= groupRows
-          : n === null && r.marked === 0,
+          : n === null && Number(r.marked) === 0,
       );
       ensure(groupRows <= ROLL_CALL_GROUPS_MAX);
       ensure(r.slot_id === null || r.slot_season === r.season_id);
