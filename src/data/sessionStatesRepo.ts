@@ -145,10 +145,12 @@ const writeState = async (
   if (found) {
     id = found.id;
     // Garde d'état dans le SQL : l'état lu doit être encore celui de la ligne (jamais `recorded`).
+    // Une seule heure de début : celle du créneau à l'écriture (la saison ne change pas).
     expectChanged(
       await tx.execute(
-        "UPDATE sessions SET state = ?1 WHERE id = ?2 AND state = ?3 AND state <> 'recorded'",
-        [state, id, found.state],
+        `UPDATE sessions SET state = ?1, start_time = ?4
+         WHERE id = ?2 AND state = ?3 AND state <> 'recorded'`,
+        [state, id, found.state, t.startTime],
       ),
     );
     await tx.execute('DELETE FROM session_groups WHERE session_id = ?', [id]);
@@ -187,8 +189,6 @@ const kept = (a: string) => `EXISTS (SELECT 1 FROM members m
   WHERE e.member_id = ${a}.member_id AND sg.slot_id = ?3 AND g.archived_at IS NULL
     AND g.season_id = sl.season_id AND ${current(1)})`;
 const CLOSED = "state IN ('cancelled', 'unscheduled')";
-const ACTIVE_SLOT = `SELECT 1 FROM slots sl JOIN seasons se ON se.id = sl.season_id
-  WHERE sl.id = ? AND se.is_active = 1`;
 
 const checkKey = (slotId: number, date: string) => {
   if (!isId(slotId)) throw new DataError('NOT_FOUND');
@@ -213,14 +213,16 @@ export const sessionStatesRepo = (db: Db, now: LocalNow) => {
   };
 
   return {
-    /** État et statuts des membres encore inscrits à la date dans un groupe actif du créneau. */
+    /** État et statuts des membres encore inscrits (tous ceux d'une séance enregistrée, EX-18). */
     get: async (slotId: number, date: string): Promise<SessionStateView> => {
       checkKey(slotId, date);
       const found = await existing(db, slotId, date);
       if (!found) return { state: null, statuses: [] };
       const statuses = await db.query<MemberStatus>(
         `SELECT a.member_id AS memberId, a.status FROM attendances a
-         WHERE a.session_id = ?2 AND ${kept('a')} ORDER BY a.member_id`,
+         WHERE a.session_id = ?2 AND (${kept('a')}
+           OR EXISTS (SELECT 1 FROM sessions s WHERE s.id = ?2 AND s.state = 'recorded'))
+         ORDER BY a.member_id`,
         [date, found.id, slotId],
       );
       return { state: found.state, statuses };
@@ -263,9 +265,9 @@ export const sessionStatesRepo = (db: Db, now: LocalNow) => {
     unschedule: (slotId: number, date: string): Promise<void> => close(slotId, date, 'unscheduled'),
 
     /**
-     * EX-38 : une séance annulée ou non planifiée de la saison active redevient préparée si elle
-     * garde des statuts (membres encore inscrits, comme `get`) ; les autres présences sont
-     * effacées (ABS-05). Sans statut gardé, sa ligne est supprimée (groupes en cascade).
+     * EX-38 : une séance annulée ou non planifiée, encore due (créneau, saison active, groupe
+     * actif), redevient préparée si elle garde des statuts (membres encore inscrits, comme `get`) ;
+     * les autres présences sont effacées (ABS-05). Sinon sa ligne est supprimée (cascade).
      */
     restore: async (slotId: number, date: string): Promise<void> => {
       checkKey(slotId, date);
@@ -274,25 +276,24 @@ export const sessionStatesRepo = (db: Db, now: LocalNow) => {
         if (found?.state === 'recorded') throw new DataError('ALREADY_RECORDED');
         if (!found || !canRestore({ slotId, date, startTime: found.startTime }, found.state, now))
           throw new DataError('NOT_FOUND');
-        if ((await tx.query(ACTIVE_SLOT, [slotId])).length === 0) throw new DataError('NOT_FOUND');
-        const params = [date, found.id, slotId];
+        // Revérifiée comme les autres écritures (target), jamais pendant l'appel (EX-14).
+        const t = await target(tx, slotId, date);
+        await draftBusy(tx, slotId, date);
         await tx.execute(
           `DELETE FROM attendances WHERE session_id = ?2 AND NOT (${kept('attendances')})
              AND EXISTS (SELECT 1 FROM sessions WHERE id = ?2 AND ${CLOSED})`,
-          params,
+          [date, found.id, slotId],
         );
         const [marks] = await tx.query<{ n: number }>(
           'SELECT COUNT(*) AS n FROM attendances WHERE session_id = ?',
           [found.id],
         );
-        expectChanged(
-          (marks?.n ?? 0) > 0
-            ? await tx.execute(
-                `UPDATE sessions SET state = 'prepared' WHERE id = ? AND ${CLOSED}`,
-                [found.id],
-              )
-            : await tx.execute(`DELETE FROM sessions WHERE id = ? AND ${CLOSED}`, [found.id]),
-        );
+        // Préparée à nouveau : état, heure et groupes réécrits (writeState, gardé dans le SQL).
+        if ((marks?.n ?? 0) > 0) await writeState(tx, t, found, 'prepared');
+        else
+          expectChanged(
+            await tx.execute(`DELETE FROM sessions WHERE id = ? AND ${CLOSED}`, [found.id]),
+          );
       });
     },
   };

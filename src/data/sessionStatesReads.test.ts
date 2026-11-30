@@ -247,4 +247,52 @@ describe('Séances préparées et annulées dans les lectures (ticket 054a)', ()
       await expect(attempt()).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(await count(db, 'sessions', 'date = ? AND group_count = 1', [WED])).toBe(1);
   });
+  const rowAt = async (date: string) =>
+    (
+      await db.query<{ id: number; state: string; start_time: string }>(
+        'SELECT id, state, start_time FROM sessions WHERE slot_id = ? AND date = ?',
+        [s.slotId, date],
+      )
+    )[0];
+
+  it('EX-38 EX-14 rétablir revérifie la séance : date du créneau, appel en cours ; groupes réécrits', async () => {
+    await repo().prepare(s.slotId, WED, statuses());
+    await repo().cancel(s.slotId, WED);
+    const id = (await rowAt(WED))?.id;
+    await db.execute('UPDATE roll_call_drafts SET date = ?', [WED]);
+    await expect(repo().restore(s.slotId, WED)).rejects.toMatchObject({
+      code: 'DRAFT_IN_PROGRESS',
+    });
+    expect((await rowAt(WED))?.state).toBe('cancelled');
+    await db.execute('DELETE FROM roll_call_drafts');
+    const aines = (
+      await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Aînés')", [s.seasonId])
+    ).lastInsertRowId;
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      aines,
+    ]);
+    await repo().restore(s.slotId, WED);
+    expect((await rowAt(WED))?.state).toBe('prepared');
+    const groups = await db.query('SELECT group_id FROM session_groups WHERE session_id = ?', [
+      id ?? 0,
+    ]);
+    expect(groups).toEqual([{ group_id: s.groupId }, { group_id: aines }]);
+    await repo().cancel(s.slotId, WED);
+    await db.execute("UPDATE slots SET schedule_from = '2026-12-03' WHERE id = ?", [s.slotId]);
+    await expect(repo().restore(s.slotId, WED)).rejects.toMatchObject({
+      code: 'NOT_A_SLOT_SESSION',
+    });
+    expect((await rowAt(WED))?.state).toBe('cancelled');
+    expect(await count(db, 'attendances', 'session_id = ?', [id ?? 0])).toBe(2);
+  });
+
+  it('EX-36 une séance garde une seule heure de début : celle du créneau à la dernière écriture', async () => {
+    await db.execute("UPDATE slots SET start_time = '18:00' WHERE id = ?", [s.slotId]);
+    await repo().prepare(s.slotId, WED, statuses());
+    expect((await rowAt(WED))?.start_time).toBe('18:00');
+    await db.execute("UPDATE slots SET start_time = '20:00' WHERE id = ?", [s.slotId]);
+    await sessionStatesRepo(db, { date: WED, time: '19:00' }).prepare(s.slotId, WED, []);
+    expect((await rowAt(WED))?.start_time).toBe('20:00');
+  });
 });

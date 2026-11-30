@@ -282,4 +282,17 @@ describe('Dépôt des états de séance (ticket 054a, F-13)', () => {
     await repo().unschedule(s.slotId, WED);
     expect(await count(db, 'sessions', 'slot_id = ? AND date = ?', [s.slotId, WED])).toBe(1);
   });
+
+  it('EX-18 RM-03 get d’une séance enregistrée : tous ses statuts, membre archivé compris', async () => {
+    await db.execute("UPDATE members SET archived_at = '2026-11-30' WHERE id = ?", [
+      s.otherMemberId,
+    ]);
+    expect(await repo().get(s.slotId, '2026-11-25')).toEqual({
+      state: 'recorded',
+      statuses: [
+        { memberId: s.memberId, status: 'present' },
+        { memberId: s.otherMemberId, status: 'late' },
+      ],
+    });
+  });
 });
