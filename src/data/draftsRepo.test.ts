@@ -117,7 +117,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     await repo.setStatus(target, s.memberId, 'absent', NOW);
     const call = {
       slotId: s.slotId,
-      groupId: s.groupId,
+      groupIds: [s.groupId],
       date: '2026-11-18',
       startTime: '17:30',
       statuses: [{ memberId: s.memberId, status: 'absent' as const }],

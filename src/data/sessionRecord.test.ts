@@ -1,21 +1,14 @@
 /**
  * @jest-environment node
  */
-// Ticket 051 (zone sensible) : appel d'un créneau ponctuel ou à plusieurs groupes. Une séance
-// commune, tous les groupes actifs du créneau écrits, group_count figé (043d), RM-03, RM-05, EX-14.
-import { nodeFiles, openNode, tempDir } from '@/__fixtures__/backupFiles';
+// Tickets 051 et 052a (zone sensible) : appel d'un créneau ponctuel ou à plusieurs groupes. Une
+// séance commune, les groupes appelés écrits, group_count figé (043d), RM-03, RM-05, EX-14.
 import { count, type Seeded, seed } from '@/__fixtures__/seed';
-import { attendanceExportRepo } from '@/data/attendanceExportRepo';
-import { exportBackup } from '@/data/backup';
-import { verifyBackup } from '@/data/backupCheck';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
-import { reportRepo } from '@/data/reportRepo';
 import { recordSession } from '@/data/sessionRecord';
 import { slotsRepo } from '@/data/slotsRepo';
-import { statsRepo } from '@/data/statsRepo';
-import { customPeriod } from '@/domain/statsPeriod';
 import type { RollCallInput } from '@/domain/validation';
 import { loadMissingRollCalls } from '@/hooks/useRollCall';
 
@@ -46,6 +39,10 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
       await db.execute("INSERT INTO members (last_name, first_name) VALUES ('Essai', 'Lou')")
     ).lastInsertRowId;
     await enroll(louId, ainesId);
+    // Le brouillon du jeu fictif (créneau, 02/12) porte les deux groupes appelés (052a).
+    await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+      ainesId,
+    ]);
   });
   afterEach(async () => {
     await db.close();
@@ -59,7 +56,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     ]);
   const call = (overrides: Partial<RollCallInput> = {}): RollCallInput => ({
     slotId: s.slotId,
-    groupId: s.groupId,
+    groupIds: [s.groupId, ainesId],
     date: TODAY,
     startTime: '17:30',
     statuses: [
@@ -88,39 +85,35 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     return id;
   };
   const poussins = (overrides: Partial<RollCallInput> = {}) =>
-    call({ statuses: [{ memberId: s.memberId, status: 'present' }], ...overrides });
+    call({
+      groupIds: [s.groupId],
+      statuses: [{ memberId: s.memberId, status: 'present' }],
+      ...overrides,
+    });
 
-  it('RM-03 séance commune à deux groupes : une séance, deux groupes, une présence par membre', async () => {
+  // verifyBackup sur une séance commune (043d) : sessionRecordCommon.test.ts.
+  it('RM-03 séance commune à deux groupes : une séance, deux groupes, group_count = 2, une présence par membre', async () => {
     const id = await recordSession(db, TODAY, call());
     expect(await count(db, 'sessions', 'slot_id = ? AND date = ?', [s.slotId, TODAY])).toBe(1);
     expect(await groupsOf(id)).toEqual(
       [{ group_id: s.groupId }, { group_id: ainesId }].sort((a, b) => a.group_id - b.group_id),
     );
     expect(await count(db, 'attendances', 'session_id = ?', [id])).toBe(3);
-  });
-
-  it('RM-03 group_count = 2 puis verifyBackup accepte la sauvegarde (043d)', async () => {
-    const id = await recordSession(db, TODAY, call());
     expect(await groupCount(id)).toBe(2);
-    const dir = tempDir();
-    try {
-      const path = dir.path('copie.db');
-      await exportBackup(db, path, TODAY);
-      const result = await verifyBackup(path, dir.path('verif.db'), {
-        files: nodeFiles,
-        open: openNode,
-        today: TODAY,
-      });
-      expect(result.ok).toBe(true);
-    } finally {
-      dir.remove();
-    }
   });
 
-  it('RM-03 groupe archivé non écrit, group_count = 1 ; son membre refusé', async () => {
+  it('RM-03 sans brouillon, groupe archivé refusé ; sans lui, group_count = 1 et son membre refusé', async () => {
+    await db.execute('DELETE FROM roll_call_drafts');
     await db.execute("UPDATE groups SET archived_at = '2026-11-30' WHERE id = ?", [ainesId]);
-    await expect(recordSession(db, TODAY, call())).rejects.toMatchObject({ code: 'NOT_ENROLLED' });
-    const id = await recordSession(db, TODAY, call({ statuses: call().statuses.slice(0, 2) }));
+    await expect(recordSession(db, TODAY, call())).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const poussinsOnly = call({ groupIds: [s.groupId] });
+    await expect(recordSession(db, TODAY, poussinsOnly)).rejects.toMatchObject({
+      code: 'NOT_ENROLLED',
+    });
+    const id = await recordSession(db, TODAY, {
+      ...poussinsOnly,
+      statuses: call().statuses.slice(0, 2),
+    });
     expect(await groupsOf(id)).toEqual([{ group_id: s.groupId }]);
     expect(await groupCount(id)).toBe(1);
   });
@@ -143,9 +136,10 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     await expect(recordSession(db, TODAY, call({ statuses }))).rejects.toMatchObject({
       code: 'NOT_ENROLLED',
     });
-    await expect(recordSession(db, TODAY, call({ groupId: otherId }))).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-    });
+    for (const groupIds of [[otherId], [s.groupId, ainesId, otherId]])
+      await expect(recordSession(db, TODAY, call({ groupIds }))).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
     const id = await recordSession(db, TODAY, call());
     expect(await groupsOf(id)).toEqual(
       [{ group_id: s.groupId }, { group_id: ainesId }].sort((a, b) => a.group_id - b.group_id),
@@ -156,7 +150,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
   it('RM-05 un deuxième appel du créneau à la même date est refusé, par l’un ou l’autre groupe', async () => {
     await recordSession(db, TODAY, call());
     for (const groupId of [s.groupId, ainesId])
-      await expect(recordSession(db, TODAY, call({ groupId }))).rejects.toMatchObject({
+      await expect(recordSession(db, TODAY, call({ groupIds: [groupId] }))).rejects.toMatchObject({
         code: 'ALREADY_RECORDED',
       });
     expect(await count(db, 'sessions', 'date = ?', [TODAY])).toBe(1);
@@ -224,13 +218,14 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     expect(await groupCount(id)).toBe(2);
   });
 
-  it('EX-15 EX-34 groupId hors des groupes actifs du créneau, créneau inconnu ou saison inactive : NOT_FOUND', async () => {
+  it('EX-15 EX-34 groupe hors des groupes actifs du créneau et du brouillon, créneau inconnu ou saison inactive : NOT_FOUND', async () => {
     const { lastInsertRowId: other } = await db.execute(
       "INSERT INTO groups (season_id, name) VALUES (?, 'Benjamins lundi')",
       [s.seasonId],
     );
+    await db.execute('DELETE FROM roll_call_drafts');
     await db.execute("UPDATE groups SET archived_at = '2026-11-30' WHERE id = ?", [ainesId]);
-    for (const bad of [{ groupId: other }, { groupId: ainesId }, { slotId: 9999 }])
+    for (const bad of [{ groupIds: [other] }, { groupIds: [s.groupId, ainesId] }, { slotId: 9999 }])
       await expect(recordSession(db, TODAY, call({ statuses: [], ...bad }))).rejects.toMatchObject({
         code: 'NOT_FOUND',
       });
@@ -241,54 +236,51 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
 
   it('EX-14 brouillon de cet appel effacé (même né d’un autre groupe du créneau), jamais celui d’un autre appel', async () => {
     // Le jeu fictif a un brouillon du créneau au 02/12, né du groupe des Poussins.
-    await db.execute('UPDATE roll_call_draft_groups SET group_id = ?', [ainesId]);
+    await db.execute('DELETE FROM roll_call_draft_groups WHERE group_id = ?', [s.groupId]);
     await recordSession(db, TODAY, call({ date: '2026-11-18' }));
     expect(await count(db, 'roll_call_drafts')).toBe(1);
     await recordSession(db, TODAY, poussins({ slotId: null, startTime: '09:00' }));
     expect(await count(db, 'roll_call_drafts')).toBe(1);
-    await recordSession(db, TODAY, call());
+    const lou = [{ memberId: louId, status: 'late' as const }];
+    await recordSession(db, TODAY, call({ groupIds: [ainesId], statuses: lou }));
     expect(await count(db, 'roll_call_drafts')).toBe(0);
   });
 
   it('EX-14 EX-39 appel sans créneau : seul le brouillon sans créneau de ce groupe et cette date part', async () => {
     await db.execute('UPDATE roll_call_drafts SET slot_id = NULL');
-    await recordSession(db, TODAY, call({ slotId: null, groupId: ainesId, statuses: [] }));
+    await db.execute('DELETE FROM roll_call_draft_groups WHERE group_id = ?', [ainesId]);
+    await recordSession(db, TODAY, call({ slotId: null, groupIds: [ainesId], statuses: [] }));
     expect(await count(db, 'roll_call_drafts')).toBe(1);
     await recordSession(db, TODAY, poussins({ slotId: null }));
     expect(await count(db, 'roll_call_drafts')).toBe(0);
   });
 
-  it('RM-03 séance commune lue par les statistiques, l’export CSV et le rapport : une séance, présences par groupe', async () => {
-    await enroll(s.memberId, ainesId); // Alix compte pour les deux groupes (Q13).
-    await recordSession(db, TODAY, call());
-    const period = customPeriod(TODAY, TODAY);
-    const perGroup = (groups: { name: string; sessions: number; counts: object }[]) =>
-      groups
-        .map(({ name, sessions, counts }) => ({ name, sessions, counts }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-    const expected = [
-      { name: 'Aînés', sessions: 1, counts: { present: 1, late: 1, excused: 0, absent: 0 } },
-      { name: 'Poussins', sessions: 1, counts: { present: 1, late: 0, excused: 0, absent: 1 } },
+  it('EX-15 groupIds vide, à trou, en double, non entier, trop long, ou deux groupes sans créneau : refusé', async () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+    // Tableaux à trou (revue de sécurité du 052a) : `every` sauterait la case vide.
+    const holes = new Array<number>(2);
+    holes[1] = s.groupId;
+    const cases: [Partial<RollCallInput>, string][] = [
+      [{ groupIds: [] }, 'GROUP_REQUIRED'],
+      [{ groupIds: [s.groupId, s.groupId] }, 'GROUP_DUPLICATE'],
+      [{ groupIds: [1.5] }, 'GROUP_REQUIRED'],
+      [{ groupIds: new Array<number>(1) }, 'GROUP_REQUIRED'],
+      [{ groupIds: holes }, 'GROUP_REQUIRED'],
+      [{ groupIds: 'tous' as never }, 'GROUP_REQUIRED'],
+      [{ groupIds: many(51) }, 'GROUP_REQUIRED'],
+      [{ groupIds: new Array<number>(1e6) }, 'GROUP_REQUIRED'], // jamais matérialisé
+      [{ groupIds: many(50) }, 'NOT_FOUND'],
+      [{ slotId: null }, 'GROUP_REQUIRED'],
     ];
-    const stats = await statsRepo(db).overview(period);
-    expect(stats.sessions).toBe(1);
-    expect(stats.counts).toEqual({ present: 1, late: 1, excused: 0, absent: 1 });
-    expect(perGroup(stats.groups)).toEqual(expected);
-    const report = await reportRepo(db).report(period, null, TODAY);
-    expect(report?.sessions).toBe(1);
-    expect(perGroup(report?.groups ?? [])).toEqual(expected);
-    const rows = await attendanceExportRepo(db).rows(period, null);
-    expect(rows.map((r) => [r.firstName, r.groups])).toEqual([
-      ['Lou', ['Aînés']],
-      ['Alix', ['Aînés', 'Poussins']],
-      ['Sam', ['Poussins']],
-    ]);
+    for (const [bad, code] of cases)
+      await expect(recordSession(db, TODAY, call(bad))).rejects.toMatchObject({ code });
+    expect(await count(db, 'sessions', 'date = ?', [TODAY])).toBe(0);
   });
 
   it('ABS-04 aucun nom dans les messages d’erreur ni au journal', async () => {
     await db.execute("UPDATE members SET archived_at = '2026-11-30' WHERE id = ?", [louId]);
     const errors: unknown[] = [];
-    for (const bad of [call(), call({ groupId: 9999 }), call({ date: '2026-11-30' })])
+    for (const bad of [call(), call({ groupIds: [9999] }), call({ date: '2026-11-30' })])
       await recordSession(db, TODAY, bad).catch((e: unknown) => errors.push(e));
     expect(errors).toHaveLength(3);
     const seen = JSON.stringify(

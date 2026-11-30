@@ -234,27 +234,60 @@ export const validateStatuses = (statuses: MemberStatus[]): MemberStatus[] => {
   return statuses.map(({ memberId, status }) => ({ memberId, status }));
 };
 
-/** EX-15 : un appel à enregistrer ; `slotId` nul : appel sans créneau (EX-39). */
+/**
+ * EX-15 : un appel à enregistrer ; `slotId` nul : appel sans créneau (EX-39). `groupIds` : les
+ * groupes appelés, seuls crédités (ticket 052a, décision du porteur du 2026-11-30).
+ */
 export type RollCallInput = {
   slotId: number | null;
-  groupId: number;
+  groupIds: number[];
   date: string;
   startTime: string;
   statuses: MemberStatus[];
   comment: string | null;
 };
 
-/** EX-15 : date RM-04, heure HH:MM, un groupe, statuts connus sans membre en double, commentaire borné. */
-export const validateRollCall = (input: RollCallInput): RollCallInput => {
+/** F-11 (ticket 052a) : groupes d'un appel au plus ; pas de borne dans validateSlot (049). */
+export const ROLL_CALL_GROUPS_MAX = 50;
+
+/** Groupes appelés validés : un au moins. */
+export type CalledGroups = [number, ...number[]];
+
+/**
+ * EX-15 : groupes appelés : une liste d'identifiants valides, 1 à 50 (sinon `GROUP_REQUIRED`), sans
+ * doublon (`GROUP_DUPLICATE`) ; appel sans créneau (EX-39) : exactement un groupe (l'écran n'en
+ * envoie qu'un : refus inatteignable depuis l'appli, garde-fou du dépôt). `Array.from` rend
+ * `undefined` pour une case vide (`[, 5]`), que `every` sauterait (revue de sécurité du 052a).
+ */
+const validateCalledGroups = (groupIds: unknown, slotId: number | null): CalledGroups => {
+  // Longueur bornée avant Array.from : un tableau creux énorme n'est jamais matérialisé.
+  if (!Array.isArray(groupIds) || groupIds.length > ROLL_CALL_GROUPS_MAX)
+    throw new InputError('GROUP_REQUIRED');
+  const ids: unknown[] = Array.from(groupIds);
+  if (
+    ids.length === 0 ||
+    !ids.every((id) => typeof id === 'number' && isId(id)) ||
+    (slotId === null && ids.length !== 1)
+  )
+    throw new InputError('GROUP_REQUIRED');
+  if (new Set(ids).size !== ids.length) throw new InputError('GROUP_DUPLICATE');
+  const [first, ...rest] = ids as number[];
+  return [first as number, ...rest];
+};
+
+/** EX-15 : date RM-04, heure HH:MM, groupes appelés, statuts connus sans doublon, commentaire borné. */
+export const validateRollCall = (
+  input: RollCallInput,
+): RollCallInput & { groupIds: CalledGroups } => {
   validateDate(input.date);
   if (!HHMM.test(input.startTime)) throw new InputError('TIME_INVALID');
-  if (!isId(input.groupId)) throw new InputError('GROUP_REQUIRED');
+  const groupIds = validateCalledGroups(input.groupIds, input.slotId);
   if (input.slotId !== null && !isId(input.slotId)) throw new InputError('SLOT_INVALID');
   const statuses = validateStatuses(input.statuses);
   const comment = validateComment(input.comment);
   return {
     slotId: input.slotId,
-    groupId: input.groupId,
+    groupIds,
     date: input.date,
     startTime: input.startTime,
     statuses,

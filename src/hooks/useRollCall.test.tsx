@@ -137,7 +137,7 @@ describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
     const { result } = await renderHook(() => useRollCall());
     const call = {
       slotId: 3,
-      groupId: 2,
+      groupIds: [2],
       date: '2026-12-02',
       startTime: '17:30',
       statuses: [],
