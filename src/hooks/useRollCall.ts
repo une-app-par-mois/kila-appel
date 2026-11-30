@@ -114,9 +114,9 @@ export const useProposedSession = (now: LocalNow) => {
             const groups = slot?.groups.filter((g) => active.has(g.id)) ?? [];
             const group = groups[0];
             if (!found || !slot || !group) return null;
-            // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé. Même
-            // règle que l'écran d'appel (sessionState) : séance enregistrée seulement ; une séance
-            // préparée s'ouvre pour être reprise (EX-36, 054b).
+            // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé. Annulée
+            // et non planifiée sont écartées avant (proposedSession, Q11) ; l'écran les refuse aussi
+            // (054b4). Une séance préparée s'ouvre pour être reprise (EX-36, 054b).
             const recorded = sessions.some(
               (s) => s.slotId === slot.id && s.date === found.date && s.state === 'recorded',
             );

@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { joinFr } from '@/config/libelles/outils';
 import { type RollCallDraft, sameCall } from '@/data/draftsRepo';
+import { log } from '@/data/log';
 import { sortGroups } from '@/domain/attendance';
 import { isIsoDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import { isSlotDate } from '@/domain/occurrences';
@@ -113,6 +114,9 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   const group =
     ordered.find((g) => active(g.id) && linked(g.id)) ?? ordered.find((g) => active(g.id));
 
+  // Sans brouillon de cet appel (lu) : un brouillon commencé se reprend ou s'abandonne (054b4).
+  const fresh = draftLoaded && !ownDraft;
+  const refused = state && (state === 'recorded' || fresh) ? REFUSED[state] : undefined;
   let problem: TargetProblem | undefined;
   let pending = false;
   if (!date || (slotId === 0 && groupId === 0)) problem = 'NOT_FOUND';
@@ -120,13 +124,15 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     if (slotLoaded && slot === null) problem = 'NOT_FOUND';
     // L'enregistrement exige la saison active : refusé ici plutôt qu'après l'appel.
     else if (slot && seasons !== null && slot.seasonId !== season?.id) problem = 'NOT_FOUND';
-    // Même ordre que l'enregistrement (054b4) : saison, date du créneau, puis état de la séance.
-    else if (slot && season && (date < season.startDate || date > season.endDate))
+    // Saisons lues avant tout autre refus : aucun refus ne s'affiche puis ne change. Ordre de
+    // l'enregistrement (054b4), sauf les groupes (après les bornes de la saison) et SEC-10 (non
+    // contrôlé ici). Avec le brouillon de cet appel, seul « déjà enregistrée » le refuse (Q18).
+    else if (slot && season && fresh && (date < season.startDate || date > season.endDate))
       problem = 'DATE_OUTSIDE_SEASON';
     else if (slot && seasons !== null && !isSlotDate(slot, date, today))
       problem = 'NOT_A_SLOT_SESSION';
-    else if (slot && groups !== null && !group) problem = 'NOT_FOUND';
-    else if (state && REFUSED[state]) problem = REFUSED[state];
+    else if (slot && seasons !== null && groups !== null && !group) problem = 'NOT_FOUND';
+    else if (seasons !== null && refused) problem = refused;
     // Plus de groupes que l'appel n'en écrit : refusé dès l'ouverture (052b2 : code propre), une
     // fois l'état de la séance écarté.
     else if (state !== undefined && groups !== null && called.length > ROLL_CALL_GROUPS_MAX)
@@ -150,7 +156,11 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     if (checkId === null || checked.current === key) return;
     checked.current = key;
     setState(undefined);
-    sessionState(checkId, date).then(setState, () => setCheckFailed(true));
+    setCheckFailed(false);
+    sessionState(checkId, date).then(setState, () => {
+      log('SESSION_STATE_FAILED', { slotId: checkId });
+      setCheckFailed(true);
+    });
   }, [checkId, date, sessionState]);
 
   // État dérivé pendant le rendu (clé de l'appel) : figé dès que l'appel peut se faire.

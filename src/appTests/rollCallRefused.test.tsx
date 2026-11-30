@@ -2,12 +2,13 @@
 // est refusé dès l'ouverture, comme une séance déjà enregistrée : séance annulée, non planifiée,
 // date du créneau hors de la saison. Vraie base node:sqlite et jeu fictif (créneau du mercredi
 // 17:30, groupe Poussins, saison du 2026-09-01 au 2027-07-31).
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { count, type Seeded, seed } from '@/__fixtures__/seed';
 import RollCall from '@/app/appel';
 import { tabRoutes } from '@/appTests/tabRoutes';
 import { labels } from '@/config/libelles';
-import type { Db } from '@/data/db';
+import type { Db, SqlValue } from '@/data/db';
 import { log } from '@/data/log';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
@@ -95,12 +96,79 @@ describe('Écran d’appel : refus à l’ouverture (054b4)', () => {
     expect(screen.queryByText(labels.errors.ALREADY_RECORDED)).toBeNull();
   });
 
-  it('ABS-04 aucun nom de membre ni de groupe dans les journaux des refus', async () => {
-    await states().cancel(s.slotId, DATE);
+  /** Fait échouer une fois la lecture de l'état de la séance (sessionState). */
+  const failStateOnce = () => {
+    const query = db.query.bind(db);
+    let failed = false;
+    jest.spyOn(db, 'query').mockImplementation((sql: string, params?: readonly SqlValue[]) => {
+      if (failed || !sql.startsWith('SELECT state FROM sessions')) return query(sql, params);
+      failed = true;
+      return Promise.reject(new Error('Alix Exemple'));
+    });
+  };
+
+  it('ABS-04 lecture de l’état en échec : journalisée sans aucun nom de membre ni de groupe', async () => {
+    failStateOnce();
     await open(DATE);
-    await screen.findByText(labels.errors.SESSION_CANCELLED);
+    expect(await screen.findByText(labels.common.loadFailed)).toBeTruthy();
+    expect(log).toHaveBeenCalledWith('SESSION_STATE_FAILED', { slotId: s.slotId });
     const logged = JSON.stringify(jest.mocked(log).mock.calls);
     for (const name of ['Alix', 'Sam', 'Exemple', 'Fictif', 'Poussins'])
       expect(logged).not.toContain(name);
+  });
+
+  it('RM-05 lecture en échec puis autre date : l’échec est oublié, l’appel s’ouvre', async () => {
+    failStateOnce();
+    await open(DATE);
+    expect(await screen.findByText(labels.common.loadFailed)).toBeTruthy();
+    await act(() => router.setParams({ date: '2026-11-18' }));
+    expect(await screen.findByRole('button', { name: t.save })).toBeTruthy();
+    expect(screen.queryByText(labels.common.loadFailed)).toBeNull();
+  });
+
+  it('RM-05 saisons pas encore lues : aucun refus d’état avant NOT_FOUND (saison non active)', async () => {
+    // Créneau, groupe et séance annulée dans la saison non active du jeu fictif.
+    await db.execute('UPDATE groups SET season_id = ? WHERE id = ?', [s.otherSeasonId, s.groupId]);
+    await db.execute('UPDATE slots SET season_id = ? WHERE id = ?', [s.otherSeasonId, s.slotId]);
+    await db.execute(
+      "INSERT INTO sessions (season_id, slot_id, date, start_time, state) VALUES (?, ?, ?, '17:30', 'cancelled')",
+      [s.otherSeasonId, s.slotId, DATE],
+    );
+    let release = () => {};
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    const query = db.query.bind(db);
+    const spy = jest
+      .spyOn(db, 'query')
+      .mockImplementation(async (sql: string, params?: readonly SqlValue[]) => {
+        if (sql.startsWith('SELECT id, name, start_date, end_date, is_active FROM seasons'))
+          await held;
+        return query(sql, params);
+      });
+    await open(DATE);
+    const read = (sql: string) => spy.mock.calls.some(([q]) => q.startsWith(sql));
+    await waitFor(() => expect(read('SELECT state FROM sessions')).toBe(true));
+    // L'état lu est rendu, les saisons toujours pas.
+    await act(() => jest.advanceTimersByTimeAsync(50));
+    expect(screen.queryByText(labels.errors.SESSION_CANCELLED)).toBeNull();
+    expect(screen.queryByText(labels.errors.NOT_FOUND)).toBeNull();
+    release();
+    expect(await screen.findByText(labels.errors.NOT_FOUND)).toBeTruthy();
+    expect(screen.queryByText(labels.errors.SESSION_CANCELLED)).toBeNull();
+  });
+
+  it('EX-14 Q18 brouillon de cet appel sorti de la saison : l’écran s’ouvre pour la reprise', async () => {
+    await db.execute(
+      'INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, ?, ?, ?)',
+      [s.seasonId, s.slotId, '2026-09-02', '17:32', '2026-09-02T17:35:00'],
+    );
+    await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+      s.groupId,
+    ]);
+    await db.execute("UPDATE seasons SET start_date = '2026-09-05' WHERE id = ?", [s.seasonId]);
+    await open('2026-09-02');
+    expect(await screen.findByRole('button', { name: t.save })).toBeTruthy();
+    expect(screen.queryByText(labels.errors.DATE_OUTSIDE_SEASON)).toBeNull();
   });
 });
