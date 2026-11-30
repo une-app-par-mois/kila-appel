@@ -1,5 +1,5 @@
-// Règles d'un créneau (EX-07, EX-34), sorties de validation.test.ts au ticket 049.
-import { keptGroupIds, validateSlot } from '@/domain/slotRules';
+// Règles d'un créneau (EX-07, EX-33, EX-34), sorties de validation.test.ts au ticket 049.
+import { keptGroupIds, type SlotInput, validateSlot } from '@/domain/slotRules';
 
 describe('EX-07 créneau hebdomadaire', () => {
   const slot = {
@@ -126,5 +126,86 @@ describe('EX-34 groupes envoyés par l’écran à un seul choix (avant le 050)'
   it('EX-34 rend une copie des groupes du créneau', () => {
     const current = [2, 5];
     expect(keptGroupIds(2, current)).not.toBe(current);
+  });
+});
+
+describe('EX-33 dates d’un ponctuel (F-10)', () => {
+  const oneOff = (dates: string[]): SlotInput => ({
+    weekday: null,
+    startTime: '10:00',
+    durationMin: 120,
+    place: null,
+    name: 'Stage',
+    groupIds: [4, 2],
+    dates,
+  });
+  /** `n` dates distinctes (n ≤ 62) : octobre puis novembre 2026. */
+  const many = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      i < 31
+        ? `2026-10-${String(i + 1).padStart(2, '0')}`
+        : `2026-11-${String(i - 30).padStart(2, '0')}`,
+    );
+
+  it('EX-33 une date : acceptée, aucun jour', () => {
+    expect(validateSlot(oneOff(['2026-10-24']))).toEqual({
+      weekday: null,
+      startTime: '10:00',
+      durationMin: 120,
+      place: null,
+      name: 'Stage',
+      groupIds: [4, 2],
+      dates: ['2026-10-24'],
+    });
+  });
+
+  it('EX-33 dates triées, sur une copie', () => {
+    const dates = ['2026-10-26', '2026-10-24', '2026-10-25'];
+    const valid = validateSlot(oneOff(dates));
+    expect(valid.dates).toEqual(['2026-10-24', '2026-10-25', '2026-10-26']);
+    expect(valid.dates).not.toBe(dates);
+    expect(dates[0]).toBe('2026-10-26');
+  });
+
+  it('EX-33 Q14 60 dates acceptées, 61 refusées (TOO_MANY_DATES)', () => {
+    expect(validateSlot(oneOff(many(60))).dates).toHaveLength(60);
+    expect(() => validateSlot(oneOff(many(61)))).toThrow(
+      expect.objectContaining({ code: 'TOO_MANY_DATES' }),
+    );
+  });
+
+  it('EX-33 trop de dates refusées avant d’en lire une seule', () => {
+    expect(() => validateSlot(oneOff(Array.from({ length: 61 }, () => 'x')))).toThrow(
+      expect.objectContaining({ code: 'TOO_MANY_DATES' }),
+    );
+  });
+
+  it('EX-33 aucune date ou pas de liste : DATES_REQUIRED', () => {
+    expect(() => validateSlot(oneOff([]))).toThrow(
+      expect.objectContaining({ code: 'DATES_REQUIRED' }),
+    );
+    expect(() => validateSlot(oneOff(undefined as unknown as string[]))).toThrow(
+      expect.objectContaining({ code: 'DATES_REQUIRED' }),
+    );
+  });
+
+  it('EX-33 date en double : DATE_DUPLICATE', () => {
+    expect(() => validateSlot(oneOff(['2026-10-24', '2026-10-25', '2026-10-24']))).toThrow(
+      expect.objectContaining({ code: 'DATE_DUPLICATE' }),
+    );
+  });
+
+  it.each(['24/10/2026', '2026-02-30', '2026-10-24 ', '', 20261024])(
+    'EX-33 RM-04 date mal formée %j : DATE_INVALID',
+    (date) => {
+      expect(() => validateSlot(oneOff(['2026-10-24', date as string]))).toThrow(
+        expect.objectContaining({ code: 'DATE_INVALID' }),
+      );
+    },
+  );
+
+  it('EX-33 un hebdomadaire ne garde aucune date reçue', () => {
+    const weekly: unknown = { ...oneOff(['2026-10-24']), weekday: 6 };
+    expect(validateSlot(weekly as SlotInput)).not.toHaveProperty('dates');
   });
 });

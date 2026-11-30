@@ -163,7 +163,7 @@ export default function SlotScreen() {
   // Aucun groupe à proposer : le formulaire ne pourrait pas être enregistré.
   const noGroup = groups !== null && options.length === 0;
   const title = slot
-    ? t.editTitle(labels.weekdays[slot.weekday - 1] ?? '', slot.startTime)
+    ? t.editTitle(labels.weekdays[(slot.weekday ?? 0) - 1] ?? '', slot.startTime)
     : t.createTitle;
 
   return (
