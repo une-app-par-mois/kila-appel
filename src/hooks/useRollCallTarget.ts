@@ -3,7 +3,7 @@
 // Ce qui ne peut pas s'enregistrer est refusé dès l'ouverture, pas après l'appel. Un brouillon
 // (EX-14) de cet appel est repris ; celui d'un autre appel bloque (décision du 2026-11-27).
 // Groupes appelés (RM-03, ticket 052b1) : fixés une fois par appel, quand tout est chargé.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type RollCallDraft, sameCall } from '@/data/draftsRepo';
 import { isIsoDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import { isSlotDate } from '@/domain/occurrences';
@@ -17,12 +17,14 @@ type Group = { id: number; name: string };
 
 export type RollCallTarget = {
   slotId: number | null;
-  /** Groupe affiché (titre, ajout d'un membre) : le premier groupe appelé actif. */
+  /** Groupe affiché (titre, ajout d'un membre) : premier appelé actif et lié, sinon actif. */
   group: Group;
   /**
    * Groupes appelés, figés à l'ouverture (groupes actifs du créneau par nom puis identifiant, ou le
-   * groupe choisi) : ceux du brouillon dès qu'il existe (archivés ou retirés depuis compris) ; avant,
-   * ceux encore actifs. Un groupe lié au créneau pendant l'appel n'y entre jamais.
+   * groupe choisi) ; tant qu'aucun brouillon n'existe, ceux encore actifs et liés. Dès qu'un
+   * brouillon de cet appel existe (repris, ou écrit par l'écran : `lockToDraft`), ses groupes,
+   * archivés ou retirés compris, jusqu'à la sortie de l'écran, enregistrement compris. Un groupe lié
+   * au créneau pendant l'appel n'y entre jamais.
    */
   groups: Group[];
   date: string;
@@ -63,9 +65,11 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   const [checkFailed, setCheckFailed] = useState(false);
 
   // Groupes appelés (RM-03, ticket 052b1), figés une fois par appel (créneau ou groupe, date).
-  const [fixed, setFixed] = useState<{ key: string; groups: Group[] } | null>(null);
+  type Fixed = { key: string; groups: Group[]; locked: boolean };
+  const [fixed, setFixed] = useState<Fixed | null>(null);
   const callKey = `${slotId}|${groupId}|${date}`;
   const frozen = fixed?.key === callKey ? fixed.groups : null;
+  const locked = frozen !== null && fixed?.locked === true;
   const active = (gid: number) => groups?.some((g) => g.id === gid) ?? false;
   const linked = (gid: number) => !slot || slot.groups.some((g) => g.id === gid);
   const call =
@@ -73,15 +77,19 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
       ? slot && { slotId: slot.id, groupIds: [], date }
       : { slotId: null, groupIds: [groupId], date };
   const ownDraft = draft && call && sameCall(draft, call) ? draft : null;
-  // Brouillon repris : ses groupes, archivés ou retirés depuis compris. Sinon les groupes figés à
-  // l'ouverture encore actifs et liés (un groupe lié ensuite n'entre pas, un groupe archivé sort) ;
-  // avant le figeage, ceux du créneau ou le groupe choisi.
+  // Brouillon de cet appel : ses groupes, archivés ou retirés depuis compris, puis verrouillés.
+  // Sans brouillon : les groupes figés à l'ouverture encore actifs et liés (un groupe lié ensuite
+  // n'entre pas, un groupe archivé sort) ; avant le figeage, ceux du créneau ou le groupe choisi.
   const opening = slot ? slot.groups : (groups?.filter((g) => g.id === groupId) ?? []);
-  const called = ownDraft
-    ? ownDraft.groups
-    : (frozen ?? opening).filter((g) => active(g.id) && linked(g.id));
-  // Groupe affiché (titre, ajout d'un membre) : le premier groupe appelé actif, sinon introuvable.
-  const group = called.find((g) => active(g.id));
+  const called =
+    locked && frozen
+      ? frozen
+      : ownDraft
+        ? ownDraft.groups
+        : (frozen ?? opening).filter((g) => active(g.id) && linked(g.id));
+  // Groupe affiché : le premier groupe appelé actif et lié, à défaut actif ; sinon introuvable.
+  const group =
+    called.find((g) => active(g.id) && linked(g.id)) ?? called.find((g) => active(g.id));
 
   let problem: TargetProblem | undefined;
   let pending = false;
@@ -117,9 +125,22 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     isRecorded(checkId, date).then(setRecorded, () => setCheckFailed(true));
   }, [checkId, date, isRecorded]);
 
-  // État dérivé pendant le rendu (clé de l'appel) : figé dès que l'appel peut se faire.
-  if (!problem && !pending && group && frozen === null)
-    setFixed({ key: callKey, groups: called.map(({ id, name }) => ({ id, name })) });
+  // État dérivé pendant le rendu (clé de l'appel) : verrouillé sur le brouillon repris, sinon figé
+  // dès que l'appel peut se faire.
+  const copy = (list: Group[]) => list.map(({ id, name }) => ({ id, name }));
+  if (ownDraft && !locked) setFixed({ key: callKey, groups: copy(ownDraft.groups), locked: true });
+  else if (!problem && !pending && group && frozen === null)
+    setFixed({ key: callKey, groups: copy(called), locked: false });
+  /** Brouillon créé par l'écran avec ces groupes (écriture réussie) : ils sont verrouillés. */
+  const lockToDraft = useCallback(
+    (ids: readonly number[]) =>
+      setFixed((f) =>
+        f && f.key === callKey && !f.locked
+          ? { key: f.key, groups: f.groups.filter((g) => ids.includes(g.id)), locked: true }
+          : f,
+      ),
+    [callKey],
+  );
 
   const startedAt = ownDraft ? ownDraft.startedAt : openedAt;
   const target: RollCallTarget | null =
@@ -127,7 +148,7 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
       ? {
           slotId: slot ? slot.id : null,
           group: { id: group.id, name: group.name },
-          groups: called.map(({ id, name }) => ({ id, name })),
+          groups: copy(called),
           date,
           startTime: slot ? slot.startTime : startedAt,
           place: slot ? slot.place : null,
@@ -143,5 +164,6 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     /** Le brouillon d'un autre appel, quand il bloque celui-ci (« Reprendre l'appel »). */
     blockingDraft: problem === 'DRAFT_IN_PROGRESS' ? draft : null,
     loadFailed: slotFailed || seasonsFailed || groupsFailed || checkFailed || draftFailed,
+    lockToDraft,
   };
 };

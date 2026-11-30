@@ -188,7 +188,7 @@ describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
     expect(mockEnrollments.listByGroup).not.toHaveBeenCalled();
   });
 
-  it('liste de l’appel sans aucun groupe appelé : rien à charger', async () => {
+  it('EX-09 liste de l’appel sans aucun groupe appelé : rien à charger', async () => {
     const { result } = await renderHook(() => useRoster([], '2026-12-02'));
     expect(result.current.roster).toBeNull();
     expect(mockEnrollments.listByGroup).not.toHaveBeenCalled();

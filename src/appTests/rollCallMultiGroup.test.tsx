@@ -64,12 +64,17 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
     await enroll(memberId, id);
     return id;
   };
+  let loui = 0;
+  const louId = () => loui;
   beforeEach(async () => {
     db = await prepareDatabase(openNodeDb());
     s = await seed(db);
     await db.execute('DELETE FROM roll_call_drafts');
     await db.execute("INSERT INTO settings (key, value) VALUES ('backup_invite_seen', '1')");
     ainesId = await linkedGroup('Aînés', ['Essai', 'Lou']);
+    loui =
+      (await db.query<{ id: number }>("SELECT id FROM members WHERE first_name = 'Lou'"))[0]?.id ??
+      0;
     await enroll(s.memberId, ainesId);
     mockDb = db;
     // Horloge figée : mercredi 18/11/2026 18:00, pendant la séance du jeu fictif.
@@ -151,15 +156,60 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
     expect(await save()).toEqual({ groupIds: both(), groupCount: 2 });
   });
 
-  it('RM-03 un groupe appelé archivé pendant l’appel reste listé et crédité', async () => {
+  it('RM-03 un groupe appelé archivé après le premier appui reste listé, l’appui suivant s’écrit, crédité', async () => {
     await openCall();
     await fireEvent.press(await row('Lou Essai', st.present));
     await eventually(draftGroups, both());
     await db.execute("UPDATE groups SET archived_at = '2026-11-18' WHERE id = ?", [ainesId]);
     await act(async () => notifyDataChanged());
     await fireEvent.press(await row('Sam Fictif', st.present));
+    await eventually(
+      () => db.query('SELECT member_id FROM roll_call_draft_statuses ORDER BY member_id'),
+      [{ member_id: s.otherMemberId }, { member_id: louId() }].sort(
+        (a, b) => a.member_id - b.member_id,
+      ),
+    );
+    expect(screen.queryByText(labels.draft.writeFailed)).toBeNull();
     expect(await row('Lou Essai', st.absent)).toBeTruthy();
     expect(await save()).toEqual({ groupIds: both(), groupCount: 2 });
+  });
+
+  /** Brouillon de la séance sur ces groupes, Lou absente (appel fermé en plein milieu). */
+  const resumedDraft = async (groupIds: number[]) => {
+    await db.execute(
+      "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, ?, '18:00', '2026-11-18T18:01')",
+      [s.seasonId, s.slotId, DATE],
+    );
+    for (const id of groupIds)
+      await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+        id,
+      ]);
+    await db.execute("INSERT INTO roll_call_draft_statuses VALUES (1, ?, 'absent')", [louId()]);
+  };
+
+  it('EX-14 EX-15 appel repris avec un groupe archivé : après « Enregistrer », message et liste restent', async () => {
+    await resumedDraft(both());
+    await db.execute("UPDATE groups SET archived_at = '2026-11-18' WHERE id = ?", [ainesId]);
+    await openCall();
+    expect(await row('Lou Essai', st.absent)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t.save }));
+    expect(await screen.findByText(t.saved)).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(600);
+    });
+    expect(screen.getByText(t.saved)).toBeTruthy();
+    expect(names()).toEqual(['Lou Essai', 'Alix Exemple', 'Sam Fictif']);
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+  });
+
+  it('EX-12 groupe affiché : premier groupe appelé actif et lié au créneau, sinon actif seulement', async () => {
+    await resumedDraft(both());
+    await db.execute('DELETE FROM slot_groups WHERE group_id = ?', [ainesId]);
+    await openCall();
+    expect(await screen.findByRole('header', { name: 'Poussins' })).toBeTruthy();
+    expect(await row('Lou Essai', st.absent)).toBeTruthy();
   });
 
   it('EX-12 le retour de « Nouveau membre » ne change pas les groupes appelés', async () => {

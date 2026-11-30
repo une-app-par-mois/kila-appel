@@ -28,7 +28,8 @@ const t = labels.rollCall;
 export default function RollCallScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ creneau?: string; groupe?: string; date?: string }>();
-  const { target, groupName, problem, blockingDraft, loadFailed } = useRollCallTarget(params);
+  const { target, groupName, problem, blockingDraft, loadFailed, lockToDraft } =
+    useRollCallTarget(params);
   // RM-03 (ticket 052b1) : liste des groupes appelés, fixés à l'ouverture de l'appel.
   const calledIds = target?.groups.map((g) => g.id) ?? null;
   const { roster, loadFailed: rosterFailed } = useRoster(calledIds, target?.date ?? '');
@@ -68,12 +69,19 @@ export default function RollCallScreen() {
     date: target.date,
     startedAt: target.startedAt,
   };
-  /** Une écriture du brouillon qui échoue est dite ; l'appel continue à l'écran. */
-  const writeDraft = (write: () => Promise<void>) => {
+  /**
+   * Une écriture du brouillon qui échoue est dite ; l'appel continue à l'écran. Une écriture qui
+   * crée le brouillon (`creates`) verrouille les groupes appelés sur ceux écrits (ticket 052b1).
+   */
+  const writeDraft = (write: () => Promise<void>, creates: boolean) => {
     // Rien après « Enregistrer » : l'enregistrement efface le brouillon, il ne doit pas renaître.
-    if (saving.current) return;
+    if (saving.current || !draftTarget) return;
+    const { groupIds } = draftTarget;
     write().then(
-      () => setFormError((f) => (f === labels.draft.writeFailed ? undefined : f)),
+      () => {
+        if (creates) lockToDraft(groupIds);
+        setFormError((f) => (f === labels.draft.writeFailed ? undefined : f));
+      },
       (e) => {
         if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
           setCommentError(errorMessage(e));
@@ -196,7 +204,7 @@ export default function RollCallScreen() {
                     const next = nextStatus(status);
                     setStatuses((s) => ({ ...s, [m.memberId]: next }));
                     if (draftTarget)
-                      writeDraft(() => draft.setStatus(draftTarget, m.memberId, next));
+                      writeDraft(() => draft.setStatus(draftTarget, m.memberId, next), true);
                   }}
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}
                 >
@@ -238,7 +246,7 @@ export default function RollCallScreen() {
             onChangeText={(v) => {
               setComment(v);
               setCommentError(undefined);
-              if (draftTarget) writeDraft(() => draft.setComment(draftTarget, v));
+              if (draftTarget) writeDraft(() => draft.setComment(draftTarget, v), v.trim() !== '');
             }}
             error={commentError}
           />

@@ -52,7 +52,8 @@ const loadRoster = async (db: Db, groupIds: number[], date: string) => {
 
 /**
  * EX-09, RM-03 (ticket 052b1) : membres inscrits aux groupes appelés à la date de la séance.
- * Lecture rejouée quand le contenu de la liste change, pas à chaque nouveau tableau (clé texte).
+ * Lecture rejouée quand le contenu de la liste change, pas à chaque nouveau tableau (clé texte) ;
+ * la liste précédente reste affichée pendant la relecture.
  */
 export const useRoster = (groupIds: readonly number[] | null, date: string) => {
   const db = useDatabase();
@@ -65,10 +66,13 @@ export const useRoster = (groupIds: readonly number[] | null, date: string) => {
     value: roster,
     loaded,
     loadFailed,
-  } = useLoaded<GroupEnrollment[]>(load, 'ROSTER_LOAD_FAILED', {
-    groupId: groupIds?.[0] ?? 0,
-    groupCount: groupIds?.length ?? 0,
-  });
+  } = useLoaded<GroupEnrollment[]>(
+    load,
+    'ROSTER_LOAD_FAILED',
+    { groupId: groupIds?.[0] ?? 0, groupCount: groupIds?.length ?? 0 },
+    // Un groupe qui sort de l'appel ne démonte pas la liste pendant la relecture (052b1).
+    true,
+  );
   return { roster, loaded, loadFailed };
 };
 
