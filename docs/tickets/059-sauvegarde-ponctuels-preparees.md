@@ -22,6 +22,7 @@ Plan à valider à la séance de lancement du lot J4-4 (zone sensible).
 - Contrôles ajoutés (refus en entier, `INVALID_DATA`, sans dire quelle ligne) :
   - `slot_dates` seulement pour un créneau ponctuel (`weekday` NULL) ; un ponctuel a **au moins une date** ; dates RM-04 ; au plus 60 dates (Q14) ; c'est aussi le contrôle croisé reporté du 048 (D2 : le domaine traite un créneau à jour et à dates comme hebdomadaire et ignore ses dates ; une sauvegarde fabriquée ne doit pas l'introduire) ;
   - séance **non enregistrée** (préparée, annulée, non planifiée) : statuts **Présent ou Excusé seulement** ;
+  - report du lot J4-2 (constat M1 de la revue de sécurité du 051) : contrôle croisé de saison de `slot_groups` dans `checkRows` (un groupe lié à un créneau doit être de la saison du créneau) ; `recordSession` et le brouillon ignorent déjà un tel groupe (`g.season_id = sl.season_id`), la sauvegarde ne doit pas l'introduire ;
   - le reste inchangé (`group_count` du 043d, déjà admis NULL sur une séance non enregistrée).
 - Les sauvegardes existantes (versions 1 et 2, sans ponctuel ni préparation) restent acceptées.
 - Jeu fictif (`backupFiles.ts`) : un stage sur trois dates à deux groupes, une séance commune enregistrée, une séance préparée, une séance annulée ; restauré à l'identique.

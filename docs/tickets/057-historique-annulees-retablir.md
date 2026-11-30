@@ -22,11 +22,14 @@ Maquettes « Historique » (lignes grises « Annulée », « Non planifiée ») 
 - Appel manquant de l'historique : bouton « Annuler » sur la ligne, comme l'accueil (056, Q5).
 - Appui sur une ligne annulée ou non planifiée : écran « Rétablir la séance » (`src/ui/ClosedSession.tsx` dans `seances/[id].tsx`) : « Cette séance est marquée annulée. Elle ne réclame pas d'appel et ne compte pas dans les statistiques. » (ou « non planifiée »), bouton « Rétablir la séance » ; après rétablissement, retour à l'historique : la date redevient un appel manquant ou à venir, une préparation revient intacte (054).
 
+- Reports du lot J4-2 (051, fusionné) : `src/hooks/useHistory.ts` filtre les appels manquants sur `m.groupId` (premier groupe actif seulement) : passer à `m.groupIds` (`MissingRollCall.groupIds`, 051), pour le filtre par groupe **et** pour `recentGroups` (groupes proposés dans le filtre) ; retirer le `slot as WeeklySlot` de `useHistory.ts` (l. 113) sur le type `Slot` à deux cas du 049b.
+
 ## Critères d'acceptation
 
 - [ ] EX-16, EX-38 : séances annulées et non planifiées distinguées dans l'historique, sans motif ; jamais dans les statistiques.
 - [ ] EX-38 : rétablir depuis l'historique ; une séance passée rétablie redevient un appel manquant.
 - [ ] Séance commune nommée par tous ses groupes.
+- [ ] Report du lot J4-2 : un appel manquant d'un créneau commun apparaît sous le filtre de chacun de ses groupes.
 - [ ] NF-05, NF-06 (« Annulée » écrit, pas seulement gris) ; écran comparé à la maquette, écarts listés dans la PR.
 
 ## Tests attendus

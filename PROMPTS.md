@@ -656,6 +656,25 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Un déclencheur ajouté fait échouer les tests qui préparaient leurs données par une mise à jour interdite : inventorier ces tests avant d'estimer le nombre de fichiers.
 - La base et le contrôle des copies doivent dire la même règle, sinon une sauvegarde valide devient impossible à reproduire dans l'appli.
 
+### Lot J4-2 (049b, 051) — 2026-11-30
+
+**Prompt clé** : deuxième lot du jalon 4, un ticket hors zone (049b créneaux ponctuels, règles et dépôt) et un en zone sensible (051 séance commune et brouillon) ; deux agents de code en parallèle, 049b fusionné en premier, puis second tour du 051 sur la branche du groupe ; `/code-review`, contradicteur, revue de sécurité du 051, puis intégration documentaire.
+
+**Réponses du porteur** : plan du 051 validé (10 fichiers ; 11e seulement si `sessionRecord.test.ts` dépassait 300 lignes, non utilisé) ; supprimer un groupe efface toujours l'appel en cours qui le contient ; « groupes crédités = groupes appelés » tranché au 052, le 051 écrit les groupes actifs du créneau à l'enregistrement ; relecture et fusion du 051 validées.
+
+**Ce que l'IA a fait** :
+- **Développement** : `SlotInput` et `Slot` à deux cas, 1 à 60 dates dans la saison du créneau, type fixé, `slot_dates` lu et écrit pour un ponctuel (049b) ; `src/data/sessionRecord.ts` (`recordSession`), brouillon identifié par créneau et date, noms joints par `joinFr`, appels manquants qui nomment tous les groupes, casts retirés au second tour (051).
+- **Intégration** : 40 lignes ajoutées à `docs/DECISIONS.md` ; Q15 ajoutée ; CONFORMITE §3 (note ABS-08, Q9) ; ARCHITECTURE §4.1, §4.2 et journal ; SECURITE (M1) ; reports dans les fiches 050, 052 (à découper), 054, 057, 058, 059 ; deux idées.
+
+**Ce qui a été corrigé** :
+- 049b : 3 constats importants de `/code-review` : 2 reportés au 050 (l'écran d'édition ouvre un ponctuel sans pouvoir l'enregistrer ; liste et titre à jour vide), 1 en file du porteur (Q15 : nouveaux groupes ou nouvelle heure d'un ponctuel) ; le refus d'un ponctuel à l'enregistrement, signalé aussi, est levé par le 051 fusionné juste après.
+- 051 : revue de sécurité sans constat grave, **M1 corrigé** (groupes du créneau d'une autre saison écrits) ; 4 défauts importants en deux passes de `/code-review`, dont un introduit par une correction de la 1re passe (`resumable` aligné sur `sameCall` : un brouillon dont tous les groupes sont archivés se rouvrait sur un autre groupe, statuts perdus) ; 1 décision changée après contradiction (`groupId` du brouillon par nom, plus `Math.min`) ; 2 constats reportés au 052.
+
+**Leçons** :
+- Une correction de revue peut créer un défaut : refaire une passe de revue sur la correction elle-même, surtout en zone sensible.
+- Deux tickets d'un lot qui partagent un contrat de type (`Slot`) : fusionner le fournisseur d'abord, puis un second tour court du consommateur, plutôt que des casts temporaires.
+- Les reports d'un ticket de données vers l'écran qui suit font grossir sa fiche (052 : environ 12 fichiers) : compter ces reports à l'intégration et les découper au lancement.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
