@@ -1,5 +1,5 @@
 // EX-28 : relances des 7 jours à venir (ticket 027, ADR-007). Domaine pur, dates et heures locales.
-import type { LocalNow, Season } from '@/domain/occurrences';
+import type { LocalNow, Season, Weekday } from '@/domain/occurrences';
 import {
   MAX_REMINDERS,
   plannedReminders,
@@ -12,7 +12,8 @@ const SEASON: Season = { startDate: '2026-09-01', endDate: '2027-07-31' };
 const NOW: LocalNow = { date: '2026-11-30', time: '08:00' };
 const POUSSINS = { id: 1, name: 'Poussins mercredi' };
 
-const slot = (over: Partial<ReminderSlot> = {}): ReminderSlot => ({
+// Créneau hebdomadaire (D1 : type à deux cas).
+const slot = (over: Partial<Extract<ReminderSlot, { weekday: Weekday }>> = {}): ReminderSlot => ({
   id: 10,
   weekday: 3,
   startTime: '14:00',
@@ -137,7 +138,7 @@ describe('EX-28 plannedReminders : relances des 7 jours à venir', () => {
 
   it('EX-28 7 jours : une occurrence par jour, la suivante au-delà de maintenant + 7 jours', () => {
     const slots = [1, 2, 3, 4, 5, 6, 7].map((weekday) =>
-      slot({ id: weekday, weekday: weekday as ReminderSlot['weekday'], startTime: '20:00' }),
+      slot({ id: weekday, weekday: weekday as Weekday, startTime: '20:00' }),
     );
     expect(plannedReminders(input({ slots })).map((r) => r.date)).toEqual([
       '2026-11-30',
