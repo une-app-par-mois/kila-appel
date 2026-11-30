@@ -131,7 +131,7 @@ describe('Appel à plusieurs groupes : ajout d’un membre avec choix du groupe 
     const screenRouter = await openCall();
     expect(await row('Lou Essai', st.present)).toBeTruthy();
     // « Abeilles » passerait avant « Aînés » par son nom.
-    await linkedGroup('Abeilles', ['Témoin', 'Noa']);
+    const abeillesId = await linkedGroup('Abeilles', ['Témoin', 'Noa']);
     await act(async () => notifyDataChanged());
     expect(screen.getByRole('header', { name: 'Aînés et Poussins' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t.addMember }));
@@ -144,6 +144,42 @@ describe('Appel à plusieurs groupes : ajout d’un membre avec choix du groupe 
     expect(sectionNames(ainesId)).toContain('Yanis Colin');
     expect(screen.queryByText('Noa Témoin')).toBeNull();
     expect(await enrolledGroups()).toEqual([ainesId]);
+    // RM-03 : la séance n'est créditée qu'aux groupes appelés, sans le groupe lié ensuite.
+    await fireEvent.press(screen.getByRole('button', { name: t.save }));
+    expect(await screen.findByText(t.saved)).toBeTruthy();
+    const credited = await db.query<{ group_id: number }>(
+      'SELECT sg.group_id FROM session_groups sg JOIN sessions se ON se.id = sg.session_id WHERE se.slot_id = ? AND se.date = ? ORDER BY sg.group_id',
+      [s.slotId, DATE],
+    );
+    const ids = credited.map((r) => r.group_id);
+    expect(ids).not.toContain(abeillesId);
+    expect(ids).toEqual([s.groupId, ainesId].sort((a, b) => a - b));
+  });
+
+  it('EX-12 groupe délié du créneau pendant l’appel : jamais proposé, ni pris d’office si l’autre est archivé', async () => {
+    const screenRouter = await openCall();
+    // Brouillon écrit sur les deux groupes appelés (RM-03 : ils restent dans ses sections).
+    await fireEvent.press(await row('Lou Essai', st.present));
+    const draftGroups = () => db.query('SELECT group_id FROM roll_call_draft_groups');
+    for (let n = 0; n < 100 && (await draftGroups()).length < 2; n++)
+      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(await draftGroups()).toHaveLength(2);
+    await db.execute('DELETE FROM slot_groups WHERE group_id = ?', [ainesId]);
+    await act(async () => notifyDataChanged());
+    expect(await row('Lou Essai', st.absent)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t.addMember }));
+    await waitFor(() => expect(screenRouter.getPathname()).toBe('/membres/nouveau'));
+    expect(screenRouter.getSearchParams()).toMatchObject({ groupes: String(s.groupId) });
+    expect(await screen.findByText(f.rollCallNote('Poussins', null))).toBeTruthy();
+    expect(chip('Aînés')).toBeNull();
+    // Poussins archivé pendant la saisie : rien de proposable, Aînés jamais pris d'office.
+    await archive(s.groupId);
+    await act(async () => notifyDataChanged());
+    await waitFor(() => expect(screen.queryByText(f.rollCallNote('Poussins', null))).toBeNull());
+    expect(screen.queryByText(f.rollCallNote('Aînés', null))).toBeNull();
+    expect(chip('Aînés')).toBeNull();
+    await fillName();
+    expect(addButton().props.accessibilityState.disabled).toBe(true);
   });
 
   it('EX-12 NF-01 un seul groupe : paramètre `groupe`, aucune pastille, aide du groupe', async () => {
@@ -165,6 +201,47 @@ describe('Appel à plusieurs groupes : ajout d’un membre avec choix du groupe 
     expect(chip('Aînés')).toBeNull();
     await fillName();
     expect(addButton().props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('EX-12 un seul groupe proposable, figé : l’autre désarchivé n’est pas pris, lui archivé désactive', async () => {
+    await archive(ainesId);
+    await openForm(`${ainesId},${s.groupId}`);
+    expect(await screen.findByText(f.rollCallNote('Poussins', null))).toBeTruthy();
+    await db.execute('UPDATE groups SET archived_at = NULL WHERE id = ?', [ainesId]);
+    await act(async () => notifyDataChanged());
+    expect(screen.getByText(f.rollCallNote('Poussins', null))).toBeTruthy();
+    expect(screen.queryByText(f.rollCallNote('Aînés', null))).toBeNull();
+    expect(chip('Aînés')).toBeNull();
+    await archive(s.groupId);
+    await act(async () => notifyDataChanged());
+    await waitFor(() => expect(screen.queryByText(f.rollCallNote('Poussins', null))).toBeNull());
+    expect(screen.queryByText(f.rollCallNote('Aînés', null))).toBeNull();
+    await fillName();
+    expect(addButton().props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('Q8 `groupes` présent : `groupe` ignoré, aucune pastille choisie d’avance', async () => {
+    await open(
+      `/membres/nouveau?appel=1&retour=1&debut=${DATE}&groupe=${s.groupId}&groupes=${ainesId},${s.groupId}`,
+    );
+    expect(
+      (await screen.findByRole('button', { name: 'Poussins' })).props.accessibilityState,
+    ).toEqual({
+      selected: false,
+    });
+    expect(screen.queryByText(f.rollCallNote('Poussins', null))).toBeNull();
+  });
+
+  it('EX-12 appui sur une pastille : l’erreur de l’enregistrement précédent s’efface', async () => {
+    await open(
+      `/membres/nouveau?appel=1&retour=1&debut=2020-01-01&groupes=${ainesId},${s.groupId}`,
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Aînés' }));
+    await fillName();
+    await fireEvent.press(addButton());
+    expect(await screen.findByText(labels.errors.DATE_OUTSIDE_SEASON)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Poussins' }));
+    expect(screen.queryByText(labels.errors.DATE_OUTSIDE_SEASON)).toBeNull();
   });
 
   it('EX-12 groupe choisi archivé pendant la saisie : pastille retirée, « Ajouter » désactivé', async () => {

@@ -78,22 +78,21 @@ export default function NewMember() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [birth, setBirth] = useState('');
-  const [chosen, setGroupId] = useState<number | null>(presetGroup);
+  // À choisir parmi `groupes` : `groupe` est ignoré, rien n'est choisi d'avance (Q8).
+  const [chosen, setGroupId] = useState(params.groupes === undefined ? presetGroup : null);
   // Groupes de l'appel encore proposables : reçus, actifs, de la saison active (Q8).
   const offered = fromRollCall ? offeredIds(params.groupes) : null;
   const proposable = offered && groups && sortGroups(groups.filter((g) => offered.includes(g.id)));
-  // Pastilles ou non : fixé au premier chargement ; un groupe archivé ensuite n'en fait pas choisir
-  // un d'office.
+  // Pastilles ou non, fixé au premier chargement ; sans pastille, le seul groupe proposable est
+  // figé aussi : un groupe archivé ou désarchivé ensuite n'en fait jamais prendre un autre d'office.
   const [picking, setPicking] = useState<boolean | null>(null);
-  if (picking === null && proposable) setPicking(proposable.length > 1);
+  if (picking === null && proposable) {
+    setPicking(proposable.length > 1);
+    if (proposable.length === 1) setGroupId(proposable[0]?.id ?? null);
+  }
   // Un groupe qui n'est plus proposé (archivé, autre saison) n'est ni affiché ni utilisé.
-  const groupId =
-    proposable && !picking
-      ? (proposable[0]?.id ?? null)
-      : (proposable ?? groups)?.some((g) => g.id === chosen)
-        ? chosen
-        : null;
-  const missing = groups !== null && (proposable ? proposable.length === 0 : groupId === null);
+  const groupId = (proposable ?? groups)?.some((g) => g.id === chosen) ? chosen : null;
+  const missing = groups !== null && (picking ? proposable?.length === 0 : groupId === null);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | undefined>();
   const saving = useRef(false);
@@ -164,7 +163,11 @@ export default function NewMember() {
                     key={g.id}
                     label={g.name}
                     selected={g.id === groupId}
-                    onPress={() => setGroupId(g.id)}
+                    onPress={() => {
+                      if (busy) return;
+                      setGroupId(g.id);
+                      setFormError(undefined);
+                    }}
                   />
                 ))}
               </View>

@@ -16,6 +16,7 @@ import { notifyDataChanged } from '@/hooks/dataChanged';
 import { draftRoute, useDraft, useRollCall, useRoster } from '@/hooks/useRollCall';
 import { useRollCallTarget } from '@/hooks/useRollCallTarget';
 import { useSavedReturn } from '@/hooks/useSavedReturn';
+import { useSlot } from '@/hooks/useSlots';
 import { AttendanceCounter } from '@/ui/Attendance';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -42,6 +43,8 @@ export default function RollCallScreen() {
     targetKey ?? '',
   );
   const { record } = useRollCall();
+  // Liens du créneau, relus à chaque changement : un groupe délié n'est pas proposé à l'ajout (Q8).
+  const { slot } = useSlot(target?.slotId ?? 0);
   const draft = useDraft();
 
   const [statuses, setStatuses] = useState<Record<number, AttendanceStatus>>({});
@@ -170,9 +173,15 @@ export default function RollCallScreen() {
     if (!target) return;
     // Le nouveau membre doit apparaître au retour : la recherche est vidée.
     setQuery('');
-    // Q8 (ticket 052d) : à plusieurs groupes, ceux des sections, à choisir ; sinon celui de l'appel.
-    const ids = sortGroups(target.groups).map((g) => g.id);
-    const group = ids.length > 1 ? { groupes: ids.join(',') } : { groupe: target.group.id };
+    // Q8 (ticket 052d) : à plusieurs groupes, ceux des sections encore liés au créneau, à choisir
+    // (Nouveau membre ne garde que les actifs) ; sinon celui de l'appel.
+    const linked = (id: number) =>
+      target.slotId === null || (slot?.groups.some((g) => g.id === id) ?? false);
+    const ids = sortGroups(target.groups)
+      .map((g) => g.id)
+      .filter(linked);
+    const group =
+      target.groups.length > 1 ? { groupes: ids.join(',') } : { groupe: target.group.id };
     router.push({
       pathname: '/membres/nouveau',
       params: { ...group, debut: target.date, retour: '1', appel: '1' },
