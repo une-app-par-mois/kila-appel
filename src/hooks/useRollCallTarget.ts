@@ -4,7 +4,9 @@
 // (EX-14) de cet appel est repris ; celui d'un autre appel bloque (décision du 2026-11-27).
 // Groupes appelés (RM-03, ticket 052b1) : fixés une fois par appel, quand tout est chargé.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { joinFr } from '@/config/libelles/outils';
 import { type RollCallDraft, sameCall } from '@/data/draftsRepo';
+import { sortGroups } from '@/domain/attendance';
 import { isIsoDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import { isSlotDate } from '@/domain/occurrences';
 import { ROLL_CALL_GROUPS_MAX } from '@/domain/validation';
@@ -18,8 +20,13 @@ const copy = (list: Group[]) => list.map(({ id, name }) => ({ id, name }));
 
 export type RollCallTarget = {
   slotId: number | null;
-  /** Groupe affiché (titre, ajout d'un membre) : premier appelé actif et lié, sinon actif. */
+  /**
+   * Groupe de « Ajouter un membre » (EX-12) : le premier appelé actif et lié dans l'ordre des
+   * sections (`sortGroups`), sinon le premier actif ; choix du groupe au 052d.
+   */
   group: Group;
+  /** Nom du créneau (titre de l'écran, EX-34), `null` sans nom ou sans créneau. */
+  slotName: string | null;
   /**
    * Groupes appelés. Une seule source, le brouillon en base : s'il existe pour cet appel, ses
    * groupes (un groupe archivé y reste, un groupe supprimé en sort), lus ou rendus par la dernière
@@ -88,9 +95,11 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     fromWrite ??
     ownDraft?.groups ??
     (frozen ?? opening).filter((g) => active(g.id) && linked(g.id));
-  // Groupe affiché : le premier groupe appelé actif et lié, à défaut actif ; sinon introuvable.
+  // Groupe de l'ajout : le premier appelé actif et lié dans l'ordre des sections, à défaut actif ;
+  // sinon introuvable.
+  const ordered = sortGroups(called);
   const group =
-    called.find((g) => active(g.id) && linked(g.id)) ?? called.find((g) => active(g.id));
+    ordered.find((g) => active(g.id) && linked(g.id)) ?? ordered.find((g) => active(g.id));
 
   let problem: TargetProblem | undefined;
   let pending = false;
@@ -147,6 +156,7 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
       ? {
           slotId: slot ? slot.id : null,
           group: { id: group.id, name: group.name },
+          slotName: slot?.name || null,
           groups: copy(called),
           date,
           startTime: slot ? slot.startTime : startedAt,
@@ -155,10 +165,15 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
           draft: ownDraft,
         }
       : null;
+  // Titre (EX-34, ticket 052c) : nom du créneau, sinon les groupes appelés joints, ceux des
+  // sections. L'écran le recalcule sur les groupes affichés dès que l'appel est prêt.
+  const titled = target ? target.groups : (frozen ?? called);
+  const title =
+    slot?.name || (titled.length > 0 ? joinFr(sortGroups(titled).map((g) => g.name)) : null);
   return {
     target,
-    /** Nom du groupe dès qu'il est connu (titre de l'écran, même en cas de refus). */
-    groupName: group?.name ?? null,
+    /** Titre de l'écran dès qu'il est connu, même en cas de refus (avant que l'appel soit prêt). */
+    title,
     problem,
     /** Le brouillon d'un autre appel, quand il bloque celui-ci (« Reprendre l'appel »). */
     blockingDraft: problem === 'DRAFT_IN_PROGRESS' ? draft : null,

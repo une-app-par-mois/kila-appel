@@ -1,4 +1,5 @@
-// Présences de l'appel (EX-10, EX-11) : cycle des statuts, compteur, recherche d'un membre.
+// Présences de l'appel (EX-10, EX-11, EX-34) : cycle des statuts, compteur, recherche d'un membre,
+// ordre des groupes appelés.
 import { foldText } from '@/domain/formats';
 import type { AttendanceStatus } from '@/domain/validation';
 
@@ -29,3 +30,12 @@ export const matchesName = (
     foldText(`${member.lastName} ${member.firstName}`).includes(wanted)
   );
 };
+
+const collator = new Intl.Collator('fr', { sensitivity: 'base' });
+
+/**
+ * EX-34 (ticket 052c) : groupes par nom, avec le comparateur des listes de l'appli (`byGroup` de
+ * `statsSql.ts`), puis identifiant : sections et titre de l'appel, cartes de l'accueil.
+ */
+export const sortGroups = <G extends { id: number; name: string }>(list: readonly G[]): G[] =>
+  [...list].sort((a, b) => collator.compare(a.name, b.name) || a.id - b.id);

@@ -11,6 +11,7 @@ import { seasonsRepo } from '@/data/seasonsRepo';
 import { type RollCall, sessionsRepo } from '@/data/sessionsRepo';
 import { type Slot, slotsRepo } from '@/data/slotsRepo';
 import { byName } from '@/data/statsSql';
+import { sortGroups } from '@/domain/attendance';
 import { toIsoDate, toLocalTime } from '@/domain/formats';
 import {
   type LocalNow,
@@ -254,7 +255,8 @@ export const loadMissingRollCalls = async (
         ...o,
         groupId: groups[0]?.id ?? 0,
         groupIds: groups.map((g) => g.id),
-        groupName: joinFr(groups.map((g) => g.name)),
+        // Même ordre que les sections de l'appel (ticket 052c).
+        groupName: joinFr(sortGroups(groups).map((g) => g.name)),
       };
     });
 };
