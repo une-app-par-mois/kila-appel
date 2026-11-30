@@ -28,6 +28,10 @@ Plan à valider à la séance de lancement du lot J4-5 (zone sensible, effacemen
 - Confirmations de suppression d'un membre et d'une saison : « ses N présences » ne compte que les présences des **séances enregistrées** (les statuts d'une préparation sont effacés aussi, sans être comptés comme présences).
 - Changer les dates d'une saison : le refus compte toutes les séances, quel que soit leur état (inchangé, vérifié par un test).
 
+- Reports du lot J4-2 (049b, fusionné) :
+  - changer l'heure d'un ponctuel pendant un appel en cours fait refuser l'enregistrement du brouillon (`NOT_A_SLOT_SESSION` : l'heure du brouillon ne tombe plus sur le créneau) ; décider à la confirmation de la modification (annoncer l'appel en cours, ou l'effacer comme pour un groupe supprimé) ;
+  - des dates de saison réduites après coup laissent des `slot_dates` hors saison (non contrôlé au 049b, qui ne vérifie la saison qu'à l'écriture du créneau) : les traiter avec les séances non enregistrées hors saison, ou les refuser au changement de saison.
+
 ## Critères d'acceptation
 
 - [ ] Q4 : supprimer un créneau efface ses séances préparées, annulées, non planifiées et leurs statuts ; ses séances enregistrées restent, sans créneau ; la confirmation le dit avec le nombre.

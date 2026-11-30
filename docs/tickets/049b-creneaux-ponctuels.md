@@ -1,8 +1,8 @@
 # 049b — Créneaux ponctuels : règles et dépôt
 
-Statut : à faire · Jalon : 4 · Zone sensible : non (créneaux : aucune séance écrite ni effacée) · Trivial : non
+Statut : fusionné dans le groupe (PR #144) · Jalon : 4 · Zone sensible : non (créneaux : aucune séance écrite ni effacée) · Trivial : non
 
-Dépend de : **048** (type commun `SlotSchedule`), **049** (`slotRules.ts`, plusieurs groupes) · Fichiers touchés : `src/domain/slotRules.ts`, `src/domain/slotRules.test.ts`, `src/domain/validation.ts` (codes d'erreur), `src/data/slotsRepo.ts` (lectures sans `weekday IS NOT NULL`, l. 73, 79, 111, 149, 157 ; `slot_dates`), `src/data/slotsOneOff.test.ts` (nouveau), `src/data/slotsScheduleFrom.test.ts` (date d'effet d'un ponctuel), `src/hooks/useSlots.ts` (types) — 7 fichiers
+Dépend de : **048** (type commun `SlotSchedule`), **049** (`slotRules.ts`, plusieurs groupes) · Fichiers touchés (réels, corrigés à l'intégration du lot J4-2) : `src/domain/slotRules.ts`, `src/domain/slotRules.test.ts`, `src/domain/validation.ts` (codes d'erreur), `src/data/slotsRepo.ts` (lectures des deux types ; `slot_dates`), `src/data/slotsRepo.test.ts`, `src/data/slotsOneOff.test.ts` (nouveau ; date d'effet d'un ponctuel comprise), `src/config/libelles/commun.ts` (libellés des nouveaux codes), `src/app/creneaux/index.tsx` et `src/app/creneaux/[id].tsx` (typage d'une ligne) — 9 fichiers ; `src/hooks/useSlots.ts` et `src/data/slotsScheduleFrom.test.ts`, prévus, non touchés
 
 Découpé le 2026-11-30 du 049 (voir la fiche 049). Lot prévu : J4-2.
 
@@ -29,12 +29,14 @@ F-10 : un créneau sans jour de semaine, avec une ou plusieurs dates (stage, rat
 
 ## Critères d'acceptation
 
-- [ ] EX-33 : un ponctuel de trois dates à deux groupes s'enregistre et se relit (dates triées, aucun jour).
-- [ ] Date hors saison, en double, mal formée, aucune date, 61 dates : refus, rien d'écrit.
-- [ ] Q6 : changer le type d'un créneau existant est refusé.
-- [ ] EX-07 : retirer d'un ponctuel une date qui a une séance enregistrée garde la séance ; modifier un ponctuel ne touche à aucune séance enregistrée.
-- [ ] Un hebdomadaire n'a jamais de ligne `slot_dates` ; un ponctuel en a au moins une.
-- [ ] SEC-05 : requêtes paramétrées ; `slotsRepo.ts` reste sous 300 lignes.
+Vérifiés par Jest et `node:sqlite` (`slotRules.test.ts`, `slotsOneOff.test.ts`), aucun écran ni appareil.
+
+- [x] EX-33 : un ponctuel de trois dates à deux groupes s'enregistre et se relit (dates triées, aucun jour).
+- [x] Date hors saison, en double, mal formée, aucune date, 61 dates : refus, rien d'écrit.
+- [x] Q6 : changer le type d'un créneau existant est refusé.
+- [x] EX-07 : retirer d'un ponctuel une date qui a une séance enregistrée garde la séance ; modifier un ponctuel ne touche à aucune séance enregistrée.
+- [x] Un hebdomadaire n'a jamais de ligne `slot_dates` ; un ponctuel en a au moins une.
+- [x] SEC-05 : requêtes paramétrées ; `slotsRepo.ts` reste sous 300 lignes.
 
 ## Tests attendus
 
