@@ -19,6 +19,7 @@ EX-12 : ajouter un membre pendant l'appel. Maquette « Ajout d'un membre dans un
 
 - À plusieurs groupes : pastilles des groupes de l'appel, aucune choisie d'avance, « Ajouter » désactivé tant qu'aucun groupe n'est choisi ; le membre ajouté apparaît dans sa section.
 - Un seul groupe : écran inchangé.
+- Report du lot J4-4 (052b1, fusionné) : aujourd'hui « Ajouter un membre » inscrit au premier groupe appelé actif et lié (`target.group`) ; avec ce ticket, il vise le groupe choisi.
 
 ## Critères d'acceptation
 

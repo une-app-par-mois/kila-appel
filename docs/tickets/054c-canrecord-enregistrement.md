@@ -19,6 +19,7 @@ Fichiers touchés (estimation, à préciser à la séance de lancement) : `src/d
 - `recordSession(db, now, input)` reçoit l'heure locale (date et heure), lue au moment de l'action par le hook (comme `useSessionState` au 054a).
 - Appel de créneau : `canRecord` vérifié dans la transaction ; avant l'heure de début, refus `SESSION_NOT_STARTED`, rien d'écrit, brouillon gardé.
 - La part « état de la séance » de `canRecord` (préparée reprise, annulée ou non planifiée refusée avec son propre code) reste au 054b ; à préciser à la séance de lancement.
+- Reports du lot J4-4 (052b1, fusionné) : `src/app/appel.tsx` sérialise les écritures du brouillon et « Enregistrer » attend la file avant d'enregistrer : l'heure de `canRecord` est lue au moment de l'enregistrement, après cette attente ; `useRoster(groupIds, date, callKey)` ; `appel.tsx` à 300 lignes ; fichiers communs avec le 052c (`src/hooks/useRollCall.ts`, `useRollCall.test.tsx`), ordre de fusion à fixer au lancement du lot J4-5.
 
 ## Critères d'acceptation
 

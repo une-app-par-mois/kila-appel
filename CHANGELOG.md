@@ -6,6 +6,10 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Sauvegarde : créneaux ponctuels, créneaux à plusieurs groupes et séances préparées, annulées ou non planifiées vérifiés avant toute restauration ; une sauvegarde qui contient ce que l'appli n'écrit pas est refusée en entier (SEC-10, F-10, F-13) — ticket 059 (PR #154).
+- Créneaux : supprimer un créneau, ou le modifier, efface ses séances préparées, annulées ou non planifiées qui ne tombent plus sur lui, statuts compris, et le dit avant ; les séances enregistrées restent ; une modification qui empêcherait d'enregistrer l'appel en cours est refusée (F-13, EX-07, EX-14, ABS-05) — ticket 058a (PR #153).
+- Appel : un créneau à plusieurs groupes appelle et crédite tous ses groupes actifs, fixés à l'ouverture ; le brouillon les garde et les reprend (RM-03, EX-14, EX-34, F-11) — ticket 052b1 (PR #152).
+- Créneaux : 50 groupes au plus, comme pour un appel (`TOO_MANY_GROUPS`, « 50 groupes au plus. ») (F-11, EX-34) — ticket 052b2 (PR #151).
 - Séances : préparer, annuler, non planifier et rétablir une séance, côté données (écrans aux 055 à 057) ; garde-fous contre `REPLACE INTO`, les imports de fixtures et l'écriture de `group_count` hors de l'enregistrement (F-13, EX-36, EX-38) — ticket 054a (PR #149).
 - Créneaux : créer un créneau ponctuel (stage, rattrapage) à une ou plusieurs dates, et un créneau à plusieurs groupes, depuis l'écran (F-10, F-11, EX-33, EX-34) — ticket 050 (PR #148).
 - Appel : l'enregistrement crédite les groupes appelés ; un groupe ajouté au créneau pendant l'appel n'est pas crédité, un groupe archivé ou retiré pendant l'appel l'est s'il est dans le brouillon (RM-03, F-11) — ticket 052a (PR #147).
