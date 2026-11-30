@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 4 · Zone sensible : non (lecture seule ; les états viennent des règles du 048 et des données du 054) · Trivial : non
 
-Dépend de : **054** (états en base), **055** (appel en préparation), **056** (accueil, carte « Maintenant »), **057** (écran « Rétablir la séance ») · Fichiers touchés : `src/domain/strip.ts` (nouveau : séances de la frise et leur état), `src/domain/strip.test.ts` (nouveau), `src/hooks/useStrip.ts` (nouveau), `src/ui/SessionStrip.tsx` (nouveau), `src/app/(tabs)/index.tsx` (frise en haut de l'accueil), `src/config/libelles/accueil.ts`, `src/config/theme.ts` (jetons des états de la frise, si absents), `src/appTests/homeStrip.test.tsx` (nouveau) — 8 fichiers
+Dépend de : **054b** (états en base et séance préparée reprise ; 054 découpé le 2026-11-30), **055** (appel en préparation), **056** (accueil, carte « Maintenant »), **057** (écran « Rétablir la séance ») · Fichiers touchés : `src/domain/strip.ts` (nouveau : séances de la frise et leur état), `src/domain/strip.test.ts` (nouveau), `src/hooks/useStrip.ts` (nouveau), `src/ui/SessionStrip.tsx` (nouveau), `src/app/(tabs)/index.tsx` (frise en haut de l'accueil), `src/config/libelles/accueil.ts`, `src/config/theme.ts` (jetons des états de la frise, si absents), `src/appTests/homeStrip.test.tsx` (nouveau) — 8 fichiers
 
 Découpé le 2026-11-30 (séance de découpage du jalon 4). F-12 était au jalon 5 ; le porteur l'a avancé au jalon 4 le 2026-11-30 (Q1) : c'est l'entrée vers la préparation et vers les séances annulées à venir. Un seul ticket suffit (8 fichiers, aucune écriture) : pas de 060b. Lot prévu : J4-6.
 

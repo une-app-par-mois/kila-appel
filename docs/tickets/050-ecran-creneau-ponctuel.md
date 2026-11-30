@@ -1,10 +1,10 @@
 # 050 — Écran : créneau ponctuel et plusieurs groupes
 
-Statut : à faire · Jalon : 4 · Zone sensible : non (écran ; règles et données aux 049 et 049b) · Trivial : non
+Statut : fusionné dans le groupe (PR #148, 2026-11-30) · Jalon : 4 · Zone sensible : non (écran ; règles et données aux 049 et 049b) · Trivial : non
 
-Dépend de : **049b** (ponctuels dans le dépôt), **051** (fusionné ; noms de groupes joints par `joinFr`, `src/config/libelles/outils.ts`) · Fichiers touchés : `src/app/creneaux/[id].tsx` (298 lignes : le formulaire sort dans un composant), `src/ui/SlotForm.tsx` (nouveau : bascule, jour ou dates, groupes), `src/ui/DateChips.tsx` (nouveau : saisie JJ/MM/AAAA puis pastilles), `src/app/creneaux/index.tsx` (ligne d'un ponctuel, groupes joints), `src/config/libelles/creneaux.ts`, `src/appTests/slots.test.tsx` (173 lignes), `src/appTests/slotsOneOff.test.tsx` (nouveau) — 7 fichiers
+Dépend de : **049b** (ponctuels dans le dépôt), **051** (fusionné ; noms de groupes joints par `joinFr`, `src/config/libelles/outils.ts`) · Fichiers touchés : `src/app/creneaux/[id].tsx` (298 lignes : le formulaire sort dans un composant), `src/ui/SlotForm.tsx` (nouveau : bascule, jour ou dates, groupes), `src/ui/DateChips.tsx` (nouveau : saisie JJ/MM/AAAA puis pastilles), `src/app/creneaux/index.tsx` (ligne d'un ponctuel, groupes joints), `src/config/libelles/creneaux.ts`, `src/appTests/slots.test.tsx` (173 lignes), `src/appTests/slotsOneOff.test.tsx` (nouveau) — 7 fichiers prévus ; **9 fichiers réels** : `src/domain/slotRules.ts` et `src/domain/slotRules.test.ts` en plus (tableau à trou refusé, après la revue de sécurité du 052a)
 
-Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot prévu : J4-3.
+Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot J4-3 (050, 052a, 054a), fusionné en deuxième.
 
 ## Contexte
 
@@ -31,14 +31,16 @@ Maquette « Créneau ponctuel (plusieurs groupes) » et « Créneaux » : un seu
 
 ## Critères d'acceptation
 
-- [ ] Q6 : un seul bouton « Nouveau créneau » ; bascule dans le formulaire, « Chaque semaine » par défaut ; Lieu dans les deux types ; pas de bascule en modification.
-- [ ] EX-33 : créer un ponctuel de trois dates à deux groupes depuis l'écran ; il apparaît dans la liste avec ses dates et ses groupes joints.
-- [ ] EX-34 : un hebdomadaire à deux groupes se crée et se modifie.
-- [ ] EX-34 : modifier le lieu d'un créneau lié à un groupe archivé garde ce groupe (report du lot J4-1).
-- [ ] Erreurs de date et de groupe affichées sous le bon champ, annoncées au lecteur d'écran (NF-06).
-- [ ] NF-05, NF-06 (zones d'appui de 44 points, pastilles avec libellé) ; écran comparé à la maquette, écarts listés dans la PR.
-- [ ] Report du lot J4-2 : un ponctuel s'ouvre, se modifie et s'enregistre depuis l'écran d'édition ; liste et titre montrent ses dates, jamais un jour vide ; une date hors saison est nommée dans l'erreur.
-- [ ] `creneaux/[id].tsx` sous 300 lignes.
+- [x] Q6 : un seul bouton « Nouveau créneau » ; bascule dans le formulaire, « Chaque semaine » par défaut ; Lieu dans les deux types ; pas de bascule en modification.
+- [x] EX-33 : créer un ponctuel de trois dates à deux groupes depuis l'écran ; il apparaît dans la liste avec ses dates et ses groupes joints.
+- [x] EX-34 : un hebdomadaire à deux groupes se crée et se modifie.
+- [x] EX-34 : modifier le lieu d'un créneau lié à un groupe archivé garde ce groupe (report du lot J4-1).
+- [x] Erreurs de date et de groupe affichées sous le bon champ, annoncées au lecteur d'écran (NF-06).
+- [x] NF-05, NF-06 (zones d'appui de 44 points, pastilles avec libellé) ; écran comparé à la maquette, écarts listés dans la PR.
+- [x] Report du lot J4-2 : un ponctuel s'ouvre, se modifie et s'enregistre depuis l'écran d'édition ; liste et titre montrent ses dates, jamais un jour vide ; une date hors saison est nommée dans l'erreur.
+- [x] `creneaux/[id].tsx` sous 300 lignes.
+
+Critères vérifiés par Jest (`slotsOneOff.test.tsx`, `slots.test.tsx`, `slotRules.test.ts`) ; lecteur d'écran, zones d'appui et rendu réel jamais vus sur un appareil (« Non vérifié »).
 
 ## Tests attendus
 

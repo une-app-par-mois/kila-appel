@@ -6,6 +6,9 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Séances : préparer, annuler, non planifier et rétablir une séance, côté données (écrans aux 055 à 057) ; garde-fous contre `REPLACE INTO`, les imports de fixtures et l'écriture de `group_count` hors de l'enregistrement (F-13, EX-36, EX-38) — ticket 054a (PR #149).
+- Créneaux : créer un créneau ponctuel (stage, rattrapage) à une ou plusieurs dates, et un créneau à plusieurs groupes, depuis l'écran (F-10, F-11, EX-33, EX-34) — ticket 050 (PR #148).
+- Appel : l'enregistrement crédite les groupes appelés ; un groupe ajouté au créneau pendant l'appel n'est pas crédité, un groupe archivé ou retiré pendant l'appel l'est s'il est dans le brouillon (RM-03, F-11) — ticket 052a (PR #147).
 - Appel : un seul appel pour un créneau à plusieurs groupes ou pour une date d'un créneau ponctuel ; chaque présence compte pour le groupe du membre ; un appel manquant nomme tous les groupes (données ; écran au 052) (F-10, F-11, EX-33, EX-34, RM-03) — ticket 051 (PR #145).
 - Créneaux : créneau ponctuel à une ou plusieurs dates, dans la saison (règles et données ; écran au 050) (F-10, EX-33) — ticket 049b (PR #144).
 - Données : la base refuse d'annuler une séance dont l'appel est enregistré, et d'enregistrer une séance sans son nombre de groupes (migration 3) (F-13, EX-38, RM-03) — ticket 053 (PR #142).

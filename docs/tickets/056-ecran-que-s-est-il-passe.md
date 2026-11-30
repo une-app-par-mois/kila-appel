@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 4 · Zone sensible : non (écran ; écritures au 054) · Trivial : non
 
-Dépend de : **052** (`RollCallEntry.tsx` nomme tous les groupes), **054** (`useSessionState`) · Fichiers touchés : `src/app/seances/annuler.tsx` (nouveau), `src/ui/RollCallEntry.tsx` (bouton « Annuler » sur un tiers de la carte « Maintenant »), `src/ui/MissingCalls.tsx` (« Annuler » sur la ligne d'un appel manquant), `src/app/(tabs)/index.tsx` (si les routes passent par l'accueil), `src/config/libelles/accueil.ts`, `src/appTests/cancelSession.test.tsx` (nouveau), `src/appTests/home.test.tsx` (172 lignes) — 7 fichiers
+Dépend de : **052c** (`RollCallEntry.tsx` nomme tous les groupes ; 052 découpé le 2026-11-30), **054b** (`useSessionState` vient du 054a ; aucun écran du 055 au 057 avant le 054b) · Fichiers touchés : `src/app/seances/annuler.tsx` (nouveau), `src/ui/RollCallEntry.tsx` (bouton « Annuler » sur un tiers de la carte « Maintenant »), `src/ui/MissingCalls.tsx` (« Annuler » sur la ligne d'un appel manquant), `src/app/(tabs)/index.tsx` (si les routes passent par l'accueil), `src/config/libelles/accueil.ts`, `src/appTests/cancelSession.test.tsx` (nouveau), `src/appTests/home.test.tsx` (172 lignes) — 7 fichiers
 
 Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot prévu : J4-4.
 
@@ -25,6 +25,9 @@ Maquettes « Accueil » (bouton « Annuler » sur la carte « Maintenant ») et 
   - « Garder la séance » → retour sans rien écrire.
 - Après une annulation, retour à l'accueil : la carte « Maintenant » montre la séance suivante proposée (Q11, file du porteur ; règle du 048) ; l'appel manquant annulé disparaît de la liste.
 - Séance déjà enregistrée entre-temps : refus du 054, texte « L'appel de cette séance est déjà enregistré : elle ne peut plus être annulée. »
+- Reports du lot J4-3 (054a, fusionné) :
+  - `get` (`sessionStatesRepo`, 054a) rend l'état d'une séance d'une saison inactive alors que toute écriture y répond `NOT_FOUND` : masquer les actions hors de la saison active.
+  - Message de `DRAFT_IN_PROGRESS` au refus d'annuler : « Un autre appel est en cours. » ne convient qu'à moitié (c'est l'appel de cette séance) ; selon la réponse du porteur à Q16 (`docs/QUESTIONS.md`).
 
 ## Critères d'acceptation
 

@@ -675,6 +675,25 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Deux tickets d'un lot qui partagent un contrat de type (`Slot`) : fusionner le fournisseur d'abord, puis un second tour court du consommateur, plutôt que des casts temporaires.
 - Les reports d'un ticket de données vers l'écran qui suit font grossir sa fiche (052 : environ 12 fichiers) : compter ces reports à l'intégration et les découper au lancement.
 
+### Lot J4-3 (052a, 050, 054a) — 2026-11-30
+
+**Prompt clé** : troisième lot du jalon 4 ; à la séance de lancement, découper le 052 (environ 12 fichiers) et le 054 (environ 11, zone sensible), valider les plans de zone sensible ; trois agents de code en parallèle (052a, 050, 054a), fusionnés dans cet ordre ; `/code-review`, contradicteur, revue de sécurité du 052a et du 054a, relecture du porteur, puis intégration documentaire.
+
+**Réponses du porteur** : 052 découpé en 052a (groupes appelés à l'enregistrement), 052b (brouillon et cible), 052c (écran à sections), 052d (ajout d'un membre, Q8) ; 054 découpé en 054a (dépôt des états, garde-fous), 054c (`canRecord`), 054b (séance préparée enregistrée) ; groupe appelé archivé ou retiré pendant l'appel crédité s'il est dans le brouillon ; pas de migration 4, garde-fou statique pour `group_count` ; annuler, préparer ou rétablir pendant un appel : refus `DRAFT_IN_PROGRESS` ; `sessionStatesRepo.ts` ajouté à la liste EX-14 ; « même borne partout » (50 groupes) ; cinq choix d'écran du 050 (« + date », « · Archivé », liste, noms complets, Plex Mono Medium) ; séance non enregistrée avec `group_count` refusée ; relectures et fusions du 052a et du 054a validées.
+
+**Ce que l'IA a fait** :
+- **Développement** : `groupIds` (groupes appelés) vérifiés contre le créneau et le brouillon de cet appel (052a) ; formulaire d'un créneau ponctuel ou multi-groupes, `DateChips`, liste à deux cartes (050) ; `sessionStatesRepo` et `useSessionState`, gardes d'état dans le SQL, garde-fous statiques sur le SQL normalisé (054a).
+- **Intégration** : 86 lignes de `docs/DECISIONS.md`, Q16, fiches 052b, 052c, 052d, 054c, 054b, reports dans les fiches 055 à 060, ADR-003 (pas de migration 4), SECURITE, ARCHITECTURE, PLAN (20 tickets), ETAT.
+
+**Ce qui a été corrigé** :
+- 052a : deux passes de `/code-review` ; la borne de 50, contestée par le contradicteur, tranchée par le porteur (« même borne partout ») ; le brouillon contrôlé aussi dans la couche données (groupes reçus hors du brouillon refusés ; brouillon qui ne peut plus être repris : `DRAFT_IN_PROGRESS`, F2 de la revue de sécurité, l'envoi d'un groupe lié après coup effaçait ses statuts) ; ordre des refus rétabli en 2e passe (contrôle du brouillon après RM-05, longueur bornée avant `Array.from`).
+- 050 : 2 décisions contestées par le contradicteur et changées (champ de date vide, titre d'un ponctuel) ; remarques mineures de revue corrigées ; tableau à trou refusé dans `slotRules.ts` (même motif que le 052a).
+- 054a : point bloquant EX-14 (les deux listes interdisaient la lecture du brouillon) tranché par le porteur ; 4 défauts importants en deux passes de `/code-review` (préparer pendant un appel, `get`, rétablir revérifié, heure du créneau), la correction de rétablir n'ayant pas eu de 3e passe ; 2 décisions changées après contradiction ; l'agent a refusé, à raison, une consigne de revue qui aurait remis `group_count` à NULL hors de `sessionRecord.ts` et affaibli le garde-fou : question posée, tranchée par le porteur.
+
+**Leçons** :
+- Un garde-fou statique décidé par le porteur peut entrer en conflit avec une demande de revue : l'agent doit le signaler plutôt que d'ajouter une exception.
+- Découper au lancement un ticket gonflé par les reports (052, 054) tient les morceaux sous 10 fichiers, mais chaque morceau suivant reçoit de nouveaux reports (052b déjà à environ 12) : recompter au lancement.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
