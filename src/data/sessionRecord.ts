@@ -236,14 +236,13 @@ const insertSession = async (tx: Db, call: Call, seasonId: number, groupIds: num
 /**
  * F-13 EX-36 (054b) : la séance préparée devient l'appel, sur sa ligne. Ses groupes deviennent les
  * groupes appelés (décision du porteur du 2026-11-30) et ses statuts ceux de l'appel seuls (Excusé
- * préparé absent de l'appel, membre parti : effacés), effacements gardés par l'état. Puis une seule
- * instruction passe à `recorded` avec group_count (déclencheur du 053, 043d), le commentaire et
- * l'heure de l'appel ; gardée par l'état lu (expectChanged).
+ * préparé absent de l'appel, membre parti : effacés) ; l'état vient d'être lu par sessionOf, dans la
+ * même transaction. Puis une seule instruction passe à `recorded` avec group_count (déclencheur du
+ * 053, 043d), le commentaire et l'heure de l'appel ; gardée par l'état lu (expectChanged).
  */
 const resumePrepared = async (tx: Db, call: Call, id: number, groupIds: number[]) => {
-  const stillPrepared = "EXISTS (SELECT 1 FROM sessions WHERE id = ?1 AND state = 'prepared')";
-  await tx.execute(`DELETE FROM session_groups WHERE session_id = ?1 AND ${stillPrepared}`, [id]);
-  await tx.execute(`DELETE FROM attendances WHERE session_id = ?1 AND ${stillPrepared}`, [id]);
+  await tx.execute('DELETE FROM session_groups WHERE session_id = ?', [id]);
+  await tx.execute('DELETE FROM attendances WHERE session_id = ?', [id]);
   await writeRows(tx, id, call, groupIds);
   expectChanged(
     await tx.execute(

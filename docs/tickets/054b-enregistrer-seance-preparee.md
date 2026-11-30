@@ -74,6 +74,8 @@ F-13, EX-36 : une séance préparée s'ouvre pour être reprise et devient `reco
 | Reprise de la préparation à l'écran | Dans ce ticket ; au 055 | Au 055 : la préparation sert de base et le brouillon s'applique par-dessus | Décision du porteur du 2026-11-30 ; rien à coder ici | décidée par le porteur le 2026-11-30 |
 | Tests des séances préparées | `forceState` ou lignes écrites à la main ; vrai `sessionStatesRepo.prepare` | Vrai `prepare`, `cancel`, `unschedule` ; seules les lignes fabriquées (SEC-10) sont modifiées en SQL | Teste le vrai passage `prepared` → `recorded` | à relire |
 | Test existant `sessionRecordCommon.test.ts` (NOT_ENROLLED, groupe non appelé) | Garder l'appel d'une partie des groupes du brouillon ; retirer les Aînés du brouillon | Aînés retirés du brouillon avant l'appel | L'appel d'une partie du brouillon est désormais refusé (NOT_FOUND) ; le test garde son objet | à relire |
+| Garde d'état des effacements de la reprise (revue d'intégration) | Garder `EXISTS (… state = 'prepared')` sur les deux DELETE ; la retirer | Retirée : `sessionOf` vient de lire l'état dans la même transaction ; seul l'UPDATE reste gardé (`state = 'prepared' AND group_count IS NULL`, `expectChanged`) | La garde ne protégeait rien : en échec, l'INSERT suivant aurait levé une erreur SQLite brute ; comportement inchangé, aucun test ne peut la distinguer | à relire |
+| Relecture de la zone sensible | — | Relecture du porteur du 2026-11-30 : fusion acceptée, 055 requis avant `main` | Décision du porteur | décidée par le porteur le 2026-11-30 |
 
 ## Questions pour le porteur
 
@@ -84,5 +86,10 @@ F-13, EX-36 : une séance préparée s'ouvre pour être reprise et devient `reco
 - ETAT : levée du point « une séance préparée est vue comme appel fait ».
 - `docs/IDEES.md` (ligne du 2026-11-27, `slotSessions`) : marquer faite (non modifiée ici pour rester à 10 fichiers).
 - Fiche 055 : à l'ouverture d'une séance préparée, la préparation sert de base et le brouillon s'applique par-dessus (décision du porteur du 2026-11-30) ; une séance annulée ou non planifiée s'ouvre encore à l'écran d'appel et n'est refusée qu'à « Enregistrer » (`SESSION_CANCELLED`, `SESSION_UNSCHEDULED`) : l'écran doit le dire avant ; l'écran ne montre pas encore les statuts préparés.
+- Fiche 055 (revue d'intégration du 054b) :
+  - (a) les membres inscrits depuis la préparation s'affichent à « Attendu » ; l'écran n'envoie jamais un membre parti (sinon `NOT_ENROLLED` refuse tout l'appel) ;
+  - (b) refuser à l'ouverture une séance annulée ou non planifiée (la relance est peut-être déjà affichée) ;
+  - (c) le 055 est fusionné avant tout écran qui mène à une séance annulée (056, 057, 060) et avant la PR du jalon vers `main` ;
+  - (d) appel sans créneau d'un groupe le jour d'une séance préparée du même groupe : séance séparée (comportement existant, inchangé).
 - Fiche 054b2 : `refuseState` recopié dans `sessionOf` (`sessionRecord.ts`) avec la mise en commun de `checkEnrolled` ; `sessionRecord.ts` est à 299 lignes, `sessionRecordCommon.test.ts` à 300 : la mise en commun commence par les alléger.
 - Non vérifié : écran d'appel d'une séance préparée sur le téléphone (seulement le test d'écran sur node:sqlite) ; carte « Maintenant » d'une séance préparée à l'écran (test du hook seul) ; concurrence réelle entre deux écritures (la garde d'état de l'UPDATE n'est testée que par la ligne fabriquée).

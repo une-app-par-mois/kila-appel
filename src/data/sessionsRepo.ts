@@ -1,5 +1,6 @@
-// Dépôt des séances enregistrées (EX-15, ADR-004 : une ligne n'existe qu'une fois l'appel fait).
-// Requêtes paramétrées seulement. L'enregistrement d'un appel est dans sessionRecord (ticket 051).
+// Dépôt des séances (EX-15, ADR-004). Une ligne peut être enregistrée, préparée, annulée ou non
+// planifiée (F-13) : le dépôt ne lit que les séances enregistrées, sauf reminderSessions (relances,
+// avec leur état). Requêtes paramétrées seulement. L'enregistrement d'un appel est dans sessionRecord (ticket 051).
 import type { Db } from '@/data/db';
 import { DataError, expectChanged } from '@/data/errors';
 import { recordSession } from '@/data/sessionRecord';
