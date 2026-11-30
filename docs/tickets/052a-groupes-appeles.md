@@ -1,8 +1,8 @@
 # 052a — Données : l'enregistrement crédite les groupes appelés
 
-Statut : en attente du porteur · Jalon : 4 · Zone sensible : oui (RM-03, `group_count`, passage à `recorded`, lecture du brouillon) · Trivial : non
+Statut : en cours · Jalon : 4 · Zone sensible : oui (RM-03, `group_count`, passage à `recorded`, lecture du brouillon) · Trivial : non
 
-Dépend de : **051** · Fichiers touchés : `src/domain/validation.ts`, `src/data/sessionRecord.ts`, `src/data/sessionRecord.test.ts`, `src/data/sessionRecordCommon.test.ts` (nouveau), `src/data/sessionsRepo.test.ts`, `src/data/sessionStateTriggers.test.ts`, `src/data/draftsRepo.test.ts` (appels à `record`), `src/__fixtures__/e2eBackup.ts`, `src/hooks/useRollCall.test.tsx` (l. 140), `src/app/appel.tsx` (une ligne) — 10 fichiers, plus cette fiche
+Dépend de : **051** · Fichiers touchés : `src/domain/validation.ts`, `src/data/sessionRecord.ts`, `src/data/sessionRecord.test.ts`, `src/data/sessionRecordCommon.test.ts` (nouveau), `src/data/sessionsRepo.test.ts`, `src/data/sessionStateTriggers.test.ts`, `src/data/draftsRepo.test.ts` (appels à `record`), `src/__fixtures__/e2eBackup.ts`, `src/hooks/useRollCall.test.tsx` (l. 140), `src/app/appel.tsx` (une ligne), `src/domain/validation.test.ts` (deux lignes, type seulement) — 11 fichiers, plus cette fiche
 
 Premier morceau du 052 (`docs/tickets/052-ecran-appel-plusieurs-groupes.md`), découpé par le porteur le 2026-11-30 en 052a, 052b, 052c, 052d. Lot J4-3 (050, 052a, 054a), 052a fusionné en premier (décidée par le porteur le 2026-11-30).
 
@@ -57,14 +57,12 @@ Séance de lancement du lot J4-3 (2026-11-30) : plan de la zone sensible validé
 | « Au moins un groupe appelé encore actif » | Exiger un groupe reçu actif et lié au créneau, en plus du brouillon qui peut être repris ; seulement le brouillon | Les deux | Un appel ne peut pas créditer seulement des groupes archivés ou retirés ; les deux conditions coïncident quand l'écran envoie les groupes du brouillon (052b) | à relire |
 | `RollCallDraft` et `DraftTarget` | Inchangés ici ; changés ici | Inchangés (052b) | Découpage du porteur | à relire |
 | État intermédiaire de l'écran | N'envoyer que son groupe jusqu'au 052b ; envoyer tous les groupes du créneau | Son groupe seul | Cohérent avec la liste affichée (un groupe) ; un groupe du créneau non affiché n'est plus crédité | à relire |
+| Test hors du plan `src/domain/validation.test.ts` (typage de `groupIds`) | Retoucher deux lignes ; garder `groupId` à côté de `groupIds` | 11 fichiers, `validation.test.ts` retouché pour le type seulement (l. 156 et 220), aucune attente changée | Choix du porteur | décidée par le porteur le 2026-11-30 |
 | Type de sortie de `validateRollCall` | `groupIds: [number, ...number[]]` ; `number[]` et contrôle redondant dans le dépôt | Tuple non vide (`CalledGroups`) | Le typage strict garantit le premier groupe d'un appel sans créneau, sans code mort | à relire |
 
 ## Questions pour le porteur
 
-- **Test existant hors du plan à changer : `src/domain/validation.test.ts`** (ticket en attente). Il construit un `RollCallInput` avec `groupId: 2` (l. 156) et vérifie `groupId: 0` → `GROUP_REQUIRED` (l. 220). Avec `groupIds`, le typage des tests (`tsc -p tsconfig.test.json`) échoue et 5 tests tombent (`GROUP_REQUIRED`) : `./scripts/test.sh` est rouge, et le hook pre-push bloque l'envoi. Le fichier n'était pas dans le plan : il n'a pas été changé.
-  - Recommandé : remplacer ces deux lignes par `groupIds: [2]` et `groupIds: [0]`, sans changer aucune attente (11 fichiers de code au lieu de 10).
-  - Autre : garder `groupId` dans `RollCallInput` à côté de `groupIds` jusqu'au 052b (double source, contraire au plan).
-- Le commentaire de `src/staticChecks.test.ts` (l. 241-243) dit que `sessionRecord.ts` nomme les tables du brouillon pour « l'effacement à l'enregistrement » ; il les lit aussi désormais (groupes du brouillon de cet appel, jamais pour une statistique). Le test passe sans changement ; le commentaire est à mettre à jour sur un ticket si le porteur le veut.
+Aucune en attente (question sur `src/domain/validation.test.ts` répondue par le porteur le 2026-11-30, voir « Décisions »).
 
 ## À reporter
 
@@ -73,9 +71,9 @@ Séance de lancement du lot J4-3 (2026-11-30) : plan de la zone sensible validé
 - 052b : `DraftTarget.groupIds`, `RollCallDraft.groupIds`, `target.groups`, `useRoster` multi-groupes ; `appel.tsx` envoie `target.groups`.
 - 054b : reprise d'une préparation, même règle (groupes appelés).
 - Fiche 052 : noter le découpage en 052a à 052d (intégration).
+- `src/staticChecks.test.ts` (l. 241-243, modifié par le 054a) : le commentaire dit que `sessionRecord.ts` nomme les tables du brouillon pour l'effacement à l'enregistrement ; il les lit aussi désormais (groupes du brouillon de cet appel, jamais pour une statistique). Test vert sans changement ; commentaire à mettre à jour à l'intégration.
 
 ### Non vérifié
 
 - Requêtes vérifiées sur `node:sqlite` seulement, jamais sur expo-sqlite ni sous Hermes.
 - Aucun écran vu sur un appareil ; `appel.tsx` change d'une ligne, sans test d'écran nouveau.
-- `./scripts/test.sh` rouge à cause de `src/domain/validation.test.ts` (voir « Questions pour le porteur ») : branche non poussée tant que la réponse manque.
