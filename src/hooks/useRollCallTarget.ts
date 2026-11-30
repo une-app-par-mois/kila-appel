@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { joinFr } from '@/config/libelles/outils';
 import { type RollCallDraft, sameCall } from '@/data/draftsRepo';
-import { byGroup } from '@/data/statsSql';
+import { sortGroups } from '@/domain/attendance';
 import { isIsoDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import { isSlotDate } from '@/domain/occurrences';
 import { ROLL_CALL_GROUPS_MAX } from '@/domain/validation';
@@ -17,15 +17,16 @@ import { useSlot } from '@/hooks/useSlots';
 
 type Group = { id: number; name: string };
 const copy = (list: Group[]) => list.map(({ id, name }) => ({ id, name }));
-const byGroupName = (a: Group, b: Group) =>
-  byGroup({ archived: false, name: a.name }, { archived: false, name: b.name }) || a.id - b.id;
-/** Groupes par nom (comparateur de l'appli), puis identifiant : ordre des sections (052c). */
-export const sortGroups = <G extends Group>(list: G[]) => [...list].sort(byGroupName);
 
 export type RollCallTarget = {
   slotId: number | null;
-  /** Groupe affiché (titre, ajout d'un membre) : premier appelé actif et lié, sinon actif. */
+  /**
+   * Groupe de « Ajouter un membre » (EX-12) : le premier appelé actif et lié dans l'ordre des
+   * sections (`sortGroups`), sinon le premier actif ; choix du groupe au 052d.
+   */
   group: Group;
+  /** Nom du créneau (titre de l'écran, EX-34), `null` sans nom ou sans créneau. */
+  slotName: string | null;
   /**
    * Groupes appelés. Une seule source, le brouillon en base : s'il existe pour cet appel, ses
    * groupes (un groupe archivé y reste, un groupe supprimé en sort), lus ou rendus par la dernière
@@ -94,9 +95,11 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     fromWrite ??
     ownDraft?.groups ??
     (frozen ?? opening).filter((g) => active(g.id) && linked(g.id));
-  // Groupe affiché : le premier groupe appelé actif et lié, à défaut actif ; sinon introuvable.
+  // Groupe de l'ajout : le premier appelé actif et lié dans l'ordre des sections, à défaut actif ;
+  // sinon introuvable.
+  const ordered = sortGroups(called);
   const group =
-    called.find((g) => active(g.id) && linked(g.id)) ?? called.find((g) => active(g.id));
+    ordered.find((g) => active(g.id) && linked(g.id)) ?? ordered.find((g) => active(g.id));
 
   let problem: TargetProblem | undefined;
   let pending = false;
@@ -153,6 +156,7 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
       ? {
           slotId: slot ? slot.id : null,
           group: { id: group.id, name: group.name },
+          slotName: slot?.name || null,
           groups: copy(called),
           date,
           startTime: slot ? slot.startTime : startedAt,
@@ -161,14 +165,14 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
           draft: ownDraft,
         }
       : null;
-  // Titre (EX-34, ticket 052c) : nom du créneau, sinon les groupes joints ; ceux figés à
-  // l'ouverture, pour qu'un groupe archivé ou retiré pendant l'appel ne le change pas.
-  const titled = frozen ?? called;
+  // Titre (EX-34, ticket 052c) : nom du créneau, sinon les groupes appelés joints, ceux des
+  // sections. L'écran le recalcule sur les groupes affichés dès que l'appel est prêt.
+  const titled = target ? target.groups : (frozen ?? called);
   const title =
     slot?.name || (titled.length > 0 ? joinFr(sortGroups(titled).map((g) => g.name)) : null);
   return {
     target,
-    /** Titre de l'écran dès qu'il est connu, même en cas de refus. */
+    /** Titre de l'écran dès qu'il est connu, même en cas de refus (avant que l'appel soit prêt). */
     title,
     problem,
     /** Le brouillon d'un autre appel, quand il bloque celui-ci (« Reprendre l'appel »). */

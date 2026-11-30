@@ -16,7 +16,12 @@ let mockDb: Db | null = null;
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 
-const routes = { ...tabRoutes, appel: RollCall, 'groupes/[id]/inscrire': () => null };
+const routes = {
+  ...tabRoutes,
+  appel: RollCall,
+  'groupes/[id]/inscrire': () => null,
+  'membres/nouveau': () => null,
+};
 const open = (initialUrl: string) => renderRouter(routes, { initialUrl });
 const t = labels.rollCall;
 const st = labels.statuses;
@@ -184,7 +189,8 @@ describe('Appel à plusieurs groupes : sections et titre (EX-34, ticket 052c)', 
     expect(screen.getAllByText('Aînés et Poussins').length).toBeGreaterThan(1);
   });
 
-  it('EX-14 accueil : brouillon de deux groupes qui ne sont plus actifs, texte au pluriel', async () => {
+  /** Brouillon de la séance sur les deux groupes (appel fermé en plein milieu). */
+  const twoGroupDraft = async () => {
     await db.execute(
       "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, ?, '18:00', '2026-11-18T18:01')",
       [s.seasonId, s.slotId, DATE],
@@ -193,11 +199,74 @@ describe('Appel à plusieurs groupes : sections et titre (EX-34, ticket 052c)', 
       s.groupId,
       ainesId,
     ]);
-    await db.execute("UPDATE groups SET archived_at = '2026-11-18'");
+  };
+
+  it.each([
+    ['ses deux groupes archivés : pluriel', "UPDATE groups SET archived_at = '2026-11-18'", true],
+    ['saison plus active : texte existant', 'UPDATE seasons SET is_active = 0', false],
+  ])('EX-14 accueil : brouillon de deux groupes, %s', async (_c, sql, many) => {
+    await twoGroupDraft();
+    await db.execute(sql);
     await open('/');
-    expect(await screen.findByText(labels.draft.unresumableMany)).toBeTruthy();
-    expect(labels.draft.unresumableMany).toBe(
+    const d = labels.draft;
+    expect(await screen.findByText(many ? d.unresumableMany : d.unresumable)).toBeTruthy();
+    expect(screen.queryByText(many ? d.unresumable : d.unresumableMany)).toBeNull();
+    expect(d.unresumableMany).toBe(
       'Ces groupes ne sont plus actifs : cet appel ne peut plus être repris, seulement abandonné.',
     );
+  });
+
+  it.each([
+    ['archivé (sans brouillon)', false],
+    ['supprimé (brouillon écrit)', true],
+  ])(
+    'RM-03 EX-34 groupe %s pendant l’appel : titre, sections et nombre de groupes suivent la liste',
+    async (_c, removed) => {
+      await openCall();
+      if (removed) {
+        await fireEvent.press(await row('Lou Essai', st.present));
+        await waitFor(async () =>
+          expect(await db.query('SELECT 1 FROM roll_call_draft_groups')).toHaveLength(2),
+        );
+        await groupsRepo(db).remove(ainesId);
+      } else {
+        expect(await row('Lou Essai', st.present)).toBeTruthy();
+        await db.execute("UPDATE groups SET archived_at = '2026-11-18' WHERE id = ?", [ainesId]);
+      }
+      await act(async () => notifyDataChanged());
+      await waitFor(() => expect(screen.queryByText('Lou Essai')).toBeNull());
+      expect(header('Aînés et Poussins')).toHaveLength(0);
+      expect(header('Poussins')).toHaveLength(1);
+      expect(header('Aînés')).toHaveLength(0);
+      expect(screen.getByText(t.subtitle('Mer.', '18/11/2026', '17:30', 'Gymnase'))).toBeTruthy();
+    },
+  );
+
+  it('EX-34 EX-12 ordre des groupes du comparateur de l’appli (« élite » avant « Poussins ») : titre, sections, ajout', async () => {
+    await db.execute("UPDATE groups SET name = 'élite' WHERE id = ?", [ainesId]);
+    const screenRouter = await openCall();
+    expect(await row('Lou Essai', st.present)).toBeTruthy();
+    expect(header('élite et Poussins')).toHaveLength(1);
+    expect(namesIn(ainesId)).toEqual(['Lou Essai', 'Alix Exemple']);
+    // « Ajouter un membre » : premier groupe des sections (choix du groupe au 052d).
+    await fireEvent.press(screen.getByRole('button', { name: t.addMember }));
+    await waitFor(() => expect(screenRouter.getPathname()).toBe('/membres/nouveau'));
+    expect(screenRouter.getSearchParams()).toMatchObject({ groupe: String(ainesId) });
+  });
+
+  it('EX-09 EX-17 accueil : « Maintenant » et appels manquants dans l’ordre des sections (« élite » avant « Poussins »)', async () => {
+    await db.execute("UPDATE groups SET name = 'élite' WHERE id = ?", [ainesId]);
+    await open('/');
+    expect(await screen.findAllByText('élite et Poussins')).not.toHaveLength(0);
+    expect(screen.queryByText('Poussins et élite')).toBeNull();
+  });
+
+  it('EX-14 carte « Appel en cours » : groupes dans l’ordre des sections (« élite » avant « Poussins »)', async () => {
+    await db.execute("UPDATE groups SET name = 'élite' WHERE id = ?", [ainesId]);
+    await twoGroupDraft();
+    await open('/');
+    const summary = labels.draft.summary('élite et Poussins', '18:00', 'aucun absent noté');
+    expect(await screen.findByText(labels.draft.title)).toBeTruthy();
+    expect(screen.getByText(summary)).toBeTruthy();
   });
 });

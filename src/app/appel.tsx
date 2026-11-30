@@ -6,8 +6,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
+import { joinFr } from '@/config/libelles/outils';
 import { theme } from '@/config/theme';
-import { countStatuses, SEARCH_FROM } from '@/domain/attendance';
+import { countStatuses, SEARCH_FROM, sortGroups } from '@/domain/attendance';
 import { toDisplayDate } from '@/domain/formats';
 import { weekdayOfDate } from '@/domain/occurrences';
 import type { AttendanceStatus } from '@/domain/validation';
@@ -143,6 +144,10 @@ export default function RollCallScreen() {
           ? labels.errors[problem]
           : formError;
   const ready = target && (kept ?? roster);
+  // EX-34 (ticket 052c) : nom du créneau, sinon les groupes des sections, joints.
+  const screenTitle = target
+    ? target.slotName || joinFr(sortGroups(shownGroups).map((g) => g.name)) || title
+    : title;
   const subtitle = target
     ? t.subtitle(
         labels.weekdaysAbbr[weekdayOfDate(target.date) - 1] ?? '',
@@ -173,7 +178,7 @@ export default function RollCallScreen() {
 
   return (
     <Screen
-      title={title ?? t.entry}
+      title={screenTitle ?? t.entry}
       subtitle={subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       error={error}
