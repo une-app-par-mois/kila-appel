@@ -22,6 +22,7 @@ Maquette « Préparation d'un appel » : avant la séance, l'encadrant note les 
 - Pas de commentaire ni d'ajout de membre en préparation (absents de la maquette).
 - À partir de l'heure de début : l'appel reprend la préparation (Attendu → Présent, Excusé gardé), inscrits ajoutés depuis à « Présent », partis retirés ; enregistrer passe la séance à `recorded` (054).
 - Séance annulée ou non planifiée : l'appel ne s'ouvre pas ; texte « Cette séance est annulée. » ou « Cette séance n'est pas planifiée. », sans bouton, comme « L'appel de cette séance est déjà enregistré. » (rétablir se fait depuis l'historique, 057, ou la frise, 060).
+- Report du lot J4-5 (054c, fusionné) : avant l'heure de début, l'appel d'un créneau s'ouvre et l'enregistrement est refusé à l'appui (`SESSION_NOT_STARTED`, brouillon gardé) ; avec ce ticket, l'ouverture avant l'heure devient une préparation : décider ce que devient un brouillon écrit avant l'heure (Absent, Retard) face à une préparation de la même séance (avec le 054b).
 
 ## Critères d'acceptation
 

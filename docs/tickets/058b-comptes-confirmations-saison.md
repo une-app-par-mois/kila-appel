@@ -1,6 +1,6 @@
 # 058b — Confirmations de membre et de saison, dates de ponctuel hors saison
 
-Statut : en revue (branche `ticket/058b-comptes-saison`) · Jalon : 4 · Zone sensible : **oui** (confirmations d'effacement, ABS-05 ; changement des dates d'une saison) · Trivial : non
+Statut : fusionné dans le groupe (PR #156) · Jalon : 4 · Zone sensible : **oui** (confirmations d'effacement, ABS-05 ; changement des dates d'une saison) · Trivial : non
 
 Dépend de : **058a** (séances non enregistrées d'un créneau modifié ou supprimé, fusionné) · Deuxième morceau du 058 (`docs/tickets/058-creneau-modifie-seances.md`), découpé par le porteur le 2026-11-30 (lancement du lot J4-4). Lot prévu : J4-5.
 

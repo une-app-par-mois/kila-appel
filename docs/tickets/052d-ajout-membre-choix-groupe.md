@@ -20,6 +20,7 @@ EX-12 : ajouter un membre pendant l'appel. Maquette « Ajout d'un membre dans un
 - À plusieurs groupes : pastilles des groupes de l'appel, aucune choisie d'avance, « Ajouter » désactivé tant qu'aucun groupe n'est choisi ; le membre ajouté apparaît dans sa section.
 - Un seul groupe : écran inchangé.
 - Report du lot J4-4 (052b1, fusionné) : aujourd'hui « Ajouter un membre » inscrit au premier groupe appelé actif et lié (`target.group`) ; avec ce ticket, il vise le groupe choisi.
+- Report du lot J4-5 (052c, fusionné) : « Ajouter un membre » d'un appel à plusieurs groupes vise aujourd'hui le premier groupe des sections (`sortGroups(called)`) actif et lié, sinon actif (`RollCallTarget.group`) ; une section d'un groupe sans inscrit a son propre « Ajouter des membres » vers ce groupe (`src/ui/RollCallList.tsx`).
 
 ## Critères d'acceptation
 

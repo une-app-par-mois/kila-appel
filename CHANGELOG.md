@@ -6,6 +6,10 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Appel : un appel commun à plusieurs groupes, une section par groupe (par ordre alphabétique), recherche sur toutes ; titre au nom du créneau, sous-titre avec le lieu ; la carte « Maintenant » nomme tous les groupes (F-11, EX-34, EX-09) — ticket 052c (PR #158).
+- Appel : une séance de créneau ne s'enregistre pas avant son heure de début (F-13, Q3) — ticket 054c (PR #157).
+- Données : les confirmations de suppression d'un membre et d'une saison ne comptent que les présences des séances enregistrées (EX-01, ABS-05) — ticket 058b (PR #156).
+- Données : changer les dates d'une saison est refusé si des dates de créneau ponctuel tomberaient hors des nouvelles dates (EX-01, `SLOT_DATES_OUTSIDE_SEASON`) — ticket 058b (PR #156).
 - Sauvegarde : créneaux ponctuels, créneaux à plusieurs groupes et séances préparées, annulées ou non planifiées vérifiés avant toute restauration ; une sauvegarde qui contient ce que l'appli n'écrit pas est refusée en entier (SEC-10, F-10, F-13) — ticket 059 (PR #154).
 - Créneaux : supprimer un créneau, ou le modifier, efface ses séances préparées, annulées ou non planifiées qui ne tombent plus sur lui, statuts compris, et le dit avant ; les séances enregistrées restent ; une modification qui empêcherait d'enregistrer l'appel en cours est refusée (F-13, EX-07, EX-14, ABS-05) — ticket 058a (PR #153).
 - Appel : un créneau à plusieurs groupes appelle et crédite tous ses groupes actifs, fixés à l'ouverture ; le brouillon les garde et les reprend (RM-03, EX-14, EX-34, F-11) — ticket 052b1 (PR #152).

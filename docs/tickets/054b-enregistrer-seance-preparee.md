@@ -28,6 +28,7 @@ F-13, EX-36 : une séance préparée s'ouvre pour être reprise et devient `reco
   - statuts d'une séance préparée gardée dont le membre a quitté les groupes du créneau (058a, laissés) : nettoyés à l'enregistrement ;
   - `src/domain/validation.ts` est à 300 lignes : la borne du nombre de statuts commence par le découper ;
   - plus tard, sur un ticket qui touche ces fichiers (à placer au lancement) : `toWeekday` partagé (`slotSessions.ts`, `slotsRepo.ts`, `sessionStatesRepo.ts`) ; renommer `ROLL_CALL_GROUPS_MAX` en `GROUPS_MAX` (il borne aussi les créneaux) ; `src/data/groupsRepo.ts` l. 123 : supprimer un groupe peut laisser une séance préparée sans groupe ; effacement des séances d'un créneau par paquets si une mesure NF-08 le demande (058a, F5).
+- Reports du lot J4-5 (054c, fusionné) : passer l'état réel de la séance à `canRecord` (préparée reprise, annulée, non planifiée ; aujourd'hui `null`, RM-05 refuse toute ligne `sessions`) ; garder `checkStarted` après RM-05 ; l'appel sans créneau reste hors de `canRecord` (décision du porteur du 2026-11-30) ; un brouillon écrit avant l'heure (Absent, Retard) face à une préparation de la même séance : lequel l'emporte à l'ouverture et à l'enregistrement (avec le 055) ; `src/hooks/useRollCall.ts` à 292 lignes.
 
 ## Critères d'acceptation
 
