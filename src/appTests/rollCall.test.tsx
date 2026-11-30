@@ -11,6 +11,7 @@ import { labels } from '@/config/libelles';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
+import { sessionStatesRepo } from '@/data/sessionStatesRepo';
 
 let mockDb: Db | null = null;
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
@@ -133,6 +134,24 @@ describe('Écran d’appel (EX-09 à EX-15)', () => {
     expect(await screen.findByText(labels.errors.ALREADY_RECORDED)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.save })).toBeNull();
     expect(await count(db, 'sessions')).toBe(2);
+  });
+
+  it('EX-36 séance préparée : l’appel s’ouvre (pas « déjà enregistré ») et s’enregistre sur sa ligne', async () => {
+    // Ticket 054b : préparée le matin par le vrai dépôt des états, appelée à 18:00.
+    await sessionStatesRepo(db, { date: DATE, time: '09:00' }).prepare(s.slotId, DATE, [
+      { memberId: s.otherMemberId, status: 'excused' },
+    ]);
+    await openCall();
+    await fireEvent.press(await row('Sam Fictif', st.present));
+    expect(screen.queryByText(labels.errors.ALREADY_RECORDED)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t.save }));
+    expect(await screen.findByText(t.saved)).toBeTruthy();
+    expect(
+      await db.query('SELECT state, group_count FROM sessions WHERE slot_id = ? AND date = ?', [
+        s.slotId,
+        DATE,
+      ]),
+    ).toEqual([{ state: 'recorded', group_count: 1 }]);
   });
 
   it('F-13 Q3 ouvert à 17:00 pour 17:30 : refus à « Enregistrer », statuts et brouillon gardés, puis accepté à 17:30', async () => {

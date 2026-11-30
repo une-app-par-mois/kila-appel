@@ -94,7 +94,7 @@ describe('F-13 Q3 : pas d’enregistrement avant l’heure de début (ticket 054
     expect(await count(db, 'sessions', 'id = ?', [id])).toBe(1);
   });
 
-  it('Q3 F-13 ordre des refus : saison, NOT_A_SLOT_SESSION, RM-05 et brouillon passent avant SESSION_NOT_STARTED', async () => {
+  it('Q3 F-13 ordre des refus : saison, NOT_A_SLOT_SESSION, état (054b) et brouillon passent avant SESSION_NOT_STARTED', async () => {
     const early = at('09:00');
     const outside = recordSession(db, at('09:00', '2027-08-04'), call({ date: '2027-08-04' }));
     await expect(outside).rejects.toMatchObject({ code: 'DATE_OUTSIDE_SEASON' });
@@ -111,7 +111,7 @@ describe('F-13 Q3 : pas d’enregistrement avant l’heure de début (ticket 054
       [s.seasonId, s.slotId, TODAY],
     );
     await expect(recordSession(db, early, call())).rejects.toMatchObject({
-      code: 'ALREADY_RECORDED',
+      code: 'SESSION_CANCELLED',
     });
   });
 
