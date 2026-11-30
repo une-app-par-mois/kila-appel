@@ -57,7 +57,7 @@ Plan à valider à la séance de lancement du lot J4-4 (zone sensible).
 | D3 `statsSeed` : séances annulée et préparée | Absent et nombre figé ; Excusé, sans nombre | Excusé, `freezeGroupCount` retiré | Comme l'appli ; jamais comptées dans les statistiques (inchangées) | prévue, à relire |
 | D4 `alertsSeed.session()` | Fige toujours ; fige si enregistrée | Fige seulement si `state = 'recorded'` | Comme `recordSession` | prévue, à relire |
 | D5 Test `mismatched` | Nombre écrit partout ; selon l'état | Enregistrée : nombre écrit ; non enregistrée : NULL ; `withGroupsAndNull` sur les enregistrées seules | 054a F3 | prévue, à relire |
-| D6 Séance non enregistrée sans créneau | Refus ; accepte | Acceptée | Un créneau supprimé laisse une séance préparée sans créneau tant que le 058a n'est pas fusionné (EX-07, EX-39) | prévue, à relire |
+| D6 Séance non enregistrée sans créneau | Refus ; accepte | Acceptée à la restauration | Depuis le 058a, supprimer un créneau efface ses séances non enregistrées ; une sauvegarde faite avant le 058a (branche du jalon) peut encore en contenir (EX-07, EX-39) | à relire |
 | D7 Séance dont la date ne tombe plus sur son créneau | Refus ; accepte | Acceptée | Un créneau modifié la laisse ainsi | prévue, à relire |
 | D8 Contrôle de saison d'une séance | Toujours ; si `slot_id` non NULL | Si `slot_id` non NULL ; créneau absent = refus | Rien à comparer sans créneau | prévue, à relire |
 | D10 Date de ponctuel hors des dates de sa saison | Refus ici ; au 058b | Non refusée ici : 058b (découpage du 058) | Pré-analyse | prévue, à relire |
@@ -71,6 +71,7 @@ Plan à valider à la séance de lancement du lot J4-4 (zone sensible).
 | `purgeSeed` : créneau hebdomadaire à date | Retirer la date ; créneau ponctuel à une date | Ponctuel, date = celle de sa séance (2023-10-03) ; décomptes de la purge inchangés | Un seul fichier touché (`purge.test.ts` inchangé) | décidée par le porteur le 2026-11-30 (ticket gardé en un seul morceau) |
 | Test 043d « séance préparée à groupes et NULL » | Garder dans `backupRows.test.ts` ; déplacer | Déplacé dans `backupRowsCalendar.test.ts`, sur la séance préparée du jeu (la séance de `seed` porte Retard) | `backupRows.test.ts` était à 299 lignes | à relire |
 | Corrections de revue (code-review, contradicteur, sécurité) | — | `cascades.test.ts` : ponctuel daté et précondition avant chaque suppression ; comptes lus par `Number()` ; test d'accord des statuts permis entre `checkRows` et `prepare` (F3) ; jours 0 et 8 marqués témoins au recontrôle (F1) ; jeu du jalon 4 complété par les dépôts : tournoi préparé puis supprimé (séance sans créneau, deux groupes), groupe archivé lié au stage, séance non planifiée, séance annulée puis rétablie (F4) | Demandées à l'intégration | à relire |
+| Jeu du jalon 4 après la fusion du 058a | Garder la préparée sans créneau ; séance enregistrée d'un créneau supprimé | Tournoi enregistré (2026-11-22) et préparé (2026-11-30), puis supprimé : l'enregistrée reste sans créneau, groupes et statuts gardés ; le test vérifie que la préparée a disparu et qu'aucune séance non enregistrée sans créneau n'existe | Demandé à l'intégration : l'appli n'écrit plus de préparée sans créneau | à relire |
 | `NF-08` : durée de `checkRows` sur `volumeSeed` | — | Mesurée (médiane de 7) : 115 ms → 120 ms (un groupe par séance), 211 ms → 221 ms (deux groupes) | +5 % environ | à relire |
 
 ## Questions pour le porteur
@@ -84,6 +85,7 @@ Plan à valider à la séance de lancement du lot J4-4 (zone sensible).
 - ARCHITECTURE §4.3 : `checkRows` refuse aussi les dates d'un créneau hebdomadaire, un ponctuel sans date ou à plus de 60 dates, un jour hors de 1 à 7, un groupe d'une autre saison sur un créneau, plus de 50 groupes sur un créneau ou une séance, une séance non enregistrée qui porte Absent, Retard ou un `group_count`, une séance d'une autre saison que son créneau (ticket 059).
 - Fusion : **après le 052b2** (borne de 50 groupes à la création du créneau), décision du porteur du 2026-11-30.
 - À noter seulement : un groupe de `session_groups` d'une autre saison que la séance n'est pas contrôlé ; le porteur a écarté cette option (B) à la séance de lancement.
+- À poser au porteur plus tard : refuser à la restauration une séance non enregistrée sans créneau (l'appli n'en écrit plus depuis le 058a ; les sauvegardes antérieures en contiennent peut-être).
 - Non vérifié :
   - corrections de la revue non repassées en `/code-review` ni en `/security-review` ;
   - aucun essai sur téléphone : restauration d'une vraie sauvegarde du jalon 4 sur l'appareil ;

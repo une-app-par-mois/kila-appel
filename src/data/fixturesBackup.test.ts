@@ -42,7 +42,8 @@ const alertsSet = async (db: Db) => {
 /**
  * Jeu du jalon 4 (ticket 059), écrit par les dépôts : un stage ponctuel à deux groupes (F-10,
  * F-11), sa séance commune enregistrée, des séances préparée, annulée, non planifiée, et annulée
- * puis rétablie (EX-36, EX-38) ; un tournoi préparé puis supprimé (séance sans créneau, EX-07) ;
+ * puis rétablie (EX-36, EX-38) ; un tournoi enregistré et préparé, puis supprimé : la séance
+ * enregistrée reste sans créneau (EX-07), la préparée est effacée (058a) ;
  * un groupe archivé encore lié au stage (EX-02). Heure de l'appareil injectée.
  */
 const calendarSet = async (db: Db) => {
@@ -93,10 +94,21 @@ const calendarSet = async (db: Db) => {
       place: null,
       name: 'Tournoi',
       groupIds,
-      dates: ['2026-11-30'],
+      dates: ['2026-11-22', '2026-11-30'],
     },
     '2026-11-20',
   );
+  await recordSession(db, '2026-11-27', {
+    slotId: tournament,
+    groupIds,
+    date: '2026-11-22',
+    startTime: '14:00',
+    statuses: [
+      { memberId: s.memberId, status: 'present' },
+      { memberId: s.otherMemberId, status: 'late' },
+    ],
+    comment: null,
+  });
   await states.prepare(tournament, '2026-11-30', [
     { memberId: s.memberId, status: 'present' },
     { memberId: s.otherMemberId, status: 'excused' },
@@ -149,6 +161,16 @@ it('SEC-10 F-10 EX-38 jeu du jalon 4 : ponctuels, séances des quatre états, cr
       groups: 2,
       statuses: 'present,absent',
     },
+    // Créneau supprimé après l'appel : la séance enregistrée reste, sans créneau, avec ses groupes
+    // et ses statuts (EX-07).
+    {
+      date: '2026-11-22',
+      slot: null,
+      state: 'recorded',
+      group_count: 2,
+      groups: 2,
+      statuses: 'present,late',
+    },
     {
       date: '2026-11-29',
       slot: 2,
@@ -156,15 +178,6 @@ it('SEC-10 F-10 EX-38 jeu du jalon 4 : ponctuels, séances des quatre états, cr
       group_count: null,
       groups: 2,
       statuses: 'excused',
-    },
-    // Créneau supprimé après la préparation : la séance reste, sans créneau (EX-07, avant le 058a).
-    {
-      date: '2026-11-30',
-      slot: null,
-      state: 'prepared',
-      group_count: null,
-      groups: 2,
-      statuses: 'present,excused',
     },
     {
       date: '2026-12-01',
@@ -192,6 +205,12 @@ it('SEC-10 F-10 EX-38 jeu du jalon 4 : ponctuels, séances des quatre états, cr
       statuses: 'excused',
     },
   ]);
+  // 058a : la séance préparée du créneau supprimé a disparu ; aucune séance non enregistrée
+  // sans créneau n'est écrite par l'appli.
+  expect(
+    await db.query("SELECT date FROM sessions WHERE slot_id IS NULL AND state <> 'recorded'"),
+  ).toEqual([]);
+  expect(await db.query("SELECT id FROM sessions WHERE date = '2026-11-30'")).toEqual([]);
   expect(await db.query('SELECT count(*) AS n FROM slot_dates WHERE slot_id = 2')).toEqual([
     { n: 5 },
   ]);
