@@ -16,9 +16,11 @@ const TODAY = '2026-11-27'; // vendredi ; le créneau du jeu fictif a lieu le me
 describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)', () => {
   let db: Db;
   let s: Seeded;
+  let repo: ReturnType<typeof slotsRepo>;
   beforeEach(async () => {
     db = await prepareDatabase(openNodeDb());
     s = await seed(db);
+    repo = slotsRepo(db);
   });
   afterEach(async () => {
     await db.close();
@@ -29,6 +31,9 @@ describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)'
     ({ ...common(), weekday: 3, startTime: '17:30', ...o }) as SlotInput;
   const oneOff = (dates: string[], o: Partial<SlotInput> = {}) =>
     ({ ...common(), weekday: null, startTime: '10:00', dates, ...o }) as SlotInput;
+  const addGroup = async () =>
+    (await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Benjamins')", [s.seasonId]))
+      .lastInsertRowId;
 
   /** Séance du créneau, avec son groupe et une présence (statuts d'une préparation compris). */
   const addSession = async (slotId: number, date: string, state: string, time = '17:30') => {
@@ -47,20 +52,12 @@ describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)'
     );
     return id;
   };
-  const row = async (id: number) =>
-    (
-      await db.query<{ slot_id: number | null; start_time: string; state: string }>(
-        'SELECT slot_id, start_time, state FROM sessions WHERE id = ?',
-        [id],
-      )
-    )[0];
+  type Row = { slot_id: number | null; start_time: string; state: string };
+  const ROW = 'SELECT slot_id, start_time, state FROM sessions WHERE id = ?';
+  const row = async (id: number) => (await db.query<Row>(ROW, [id]))[0];
+  const GROUPS = 'SELECT group_id FROM session_groups WHERE session_id = ? ORDER BY group_id';
   const groupsOf = async (id: number) =>
-    (
-      await db.query<{ group_id: number }>(
-        'SELECT group_id FROM session_groups WHERE session_id = ? ORDER BY group_id',
-        [id],
-      )
-    ).map((r) => r.group_id);
+    (await db.query<{ group_id: number }>(GROUPS, [id])).map((r) => r.group_id);
 
   describe('Sans appel en cours', () => {
     // L'appel en cours du jeu fictif n'intervient que dans les tests EX-14.
@@ -69,14 +66,13 @@ describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)'
     });
 
     it('ABS-05 EX-07 supprimer : préparée, annulée, non planifiée effacées avec statuts et groupes', async () => {
-      const repo = slotsRepo(db);
       const ids = [
         await addSession(s.slotId, '2026-12-09', 'prepared'),
         await addSession(s.slotId, '2026-12-16', 'cancelled'),
         await addSession(s.slotId, '2026-11-18', 'unscheduled'),
       ];
       expect(await repo.deletionImpact(s.slotId)).toEqual({ rollCallDraft: false, sessions: 3 });
-      await repo.remove(s.slotId);
+      expect(await repo.remove(s.slotId, 3)).toBeNull();
       for (const id of ids) {
         expect(await row(id)).toBeUndefined();
         expect(await count(db, 'attendances', 'session_id = ?', [id])).toBe(0);
@@ -94,22 +90,17 @@ describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)'
         [s.otherSeasonId],
       );
       const id = await addSession(old, '2026-02-04', 'cancelled');
-      expect(await slotsRepo(db).deletionImpact(old)).toEqual({
-        rollCallDraft: false,
-        sessions: 1,
-      });
-      await slotsRepo(db).remove(old);
+      expect((await repo.deletionImpact(old)).sessions).toBe(1);
+      await repo.remove(old);
       expect(await row(id)).toBeUndefined();
     });
 
     it('EX-07 ABS-05 hebdomadaire, jour changé : les séances non enregistrées de l’ancien jour effacées', async () => {
-      const repo = slotsRepo(db);
       const prepared = await addSession(s.slotId, '2026-12-09', 'prepared');
       const cancelled = await addSession(s.slotId, '2026-12-16', 'cancelled');
-      expect(await repo.updateImpact(s.slotId, weekly({ weekday: 1 }), TODAY)).toEqual({
-        sessions: 2,
-      });
-      await repo.update(s.slotId, weekly({ weekday: 1 }), TODAY);
+      const monday = weekly({ weekday: 1 });
+      expect(await repo.updateImpact(s.slotId, monday, TODAY)).toEqual({ sessions: 2 });
+      await repo.update(s.slotId, monday, TODAY);
       expect(await row(prepared)).toBeUndefined();
       expect(await row(cancelled)).toBeUndefined();
       expect(await count(db, 'attendances', 'session_id IN (?, ?)', [prepared, cancelled])).toBe(0);
@@ -120,78 +111,65 @@ describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)'
       });
     });
 
-    it('EX-07 heure seule : séances à venir gardées, heure réécrite ; l’enregistrée intacte', async () => {
-      const repo = slotsRepo(db);
-      const prepared = await addSession(s.slotId, '2026-12-09', 'prepared');
-      expect(await repo.updateImpact(s.slotId, weekly({ startTime: '18:00' }), TODAY)).toEqual({
-        sessions: 0,
-      });
-      await repo.update(s.slotId, weekly({ startTime: '18:00' }), TODAY);
-      expect(await row(prepared)).toEqual({
+    it('EX-07 ABS-05 heure changée : passées effacées et comptées, à venir réécrites, enregistrée intacte', async () => {
+      const past = await addSession(s.slotId, '2026-11-18', 'unscheduled');
+      const future = await addSession(s.slotId, '2026-12-02', 'prepared');
+      const later = weekly({ startTime: '18:00' });
+      expect(await repo.updateImpact(s.slotId, later, TODAY)).toEqual({ sessions: 1 });
+      await repo.update(s.slotId, later, TODAY);
+      expect(await row(past)).toBeUndefined();
+      expect(await row(future)).toEqual({
         slot_id: s.slotId,
         start_time: '18:00',
         state: 'prepared',
       });
-      expect(await count(db, 'attendances', 'session_id = ?', [prepared])).toBe(1);
-      expect((await row(s.sessionId))?.start_time).toBe('17:30');
+      expect(await count(db, 'attendances', 'session_id = ?', [future])).toBe(1);
+      expect(await row(s.sessionId)).toMatchObject({ slot_id: s.slotId, start_time: '17:30' });
     });
 
     it('EX-07 EX-34 groupes changés : séances gardées, groupes réécrits (groupes actifs du créneau)', async () => {
-      const repo = slotsRepo(db);
-      const { lastInsertRowId: second } = await db.execute(
-        "INSERT INTO groups (season_id, name) VALUES (?, 'Benjamins')",
-        [s.seasonId],
-      );
+      const second = await addGroup();
       const cancelled = await addSession(s.slotId, '2026-12-09', 'cancelled');
       await repo.update(s.slotId, weekly({ groupIds: [s.groupId, second] }), TODAY);
       expect(await groupsOf(cancelled)).toEqual([s.groupId, second].sort((a, b) => a - b));
       expect(await groupsOf(s.sessionId)).toEqual([s.groupId]);
     });
 
-    it('ABS-05 date d’effet avancée : séances passées non enregistrées effacées et comptées', async () => {
-      const repo = slotsRepo(db);
-      const past = await addSession(s.slotId, '2026-11-18', 'unscheduled');
-      const future = await addSession(s.slotId, '2026-12-02', 'prepared');
-      expect(await repo.updateImpact(s.slotId, weekly({ startTime: '18:00' }), TODAY)).toEqual({
-        sessions: 1,
-      });
-      await repo.update(s.slotId, weekly({ startTime: '18:00' }), TODAY);
-      expect(await row(past)).toBeUndefined();
-      expect(await row(future)).toMatchObject({ start_time: '18:00' });
-      expect(await row(s.sessionId)).toMatchObject({ slot_id: s.slotId, start_time: '17:30' });
+    it('EX-07 lieu ou nom seuls (groupe archivé depuis) : rien d’effacé ni de réécrit', async () => {
+      const past = await addSession(s.slotId, '2026-11-18', 'cancelled', '17:00');
+      const future = await addSession(s.slotId, '2026-12-09', 'prepared', '17:00');
+      await db.execute('UPDATE groups SET archived_at = ? WHERE id = ?', [TODAY, s.groupId]);
+      const renamed = weekly({ name: 'Technique', place: 'Dojo' });
+      expect(await repo.updateImpact(s.slotId, renamed, TODAY)).toEqual({ sessions: 0 });
+      await repo.update(s.slotId, renamed, TODAY);
+      for (const id of [past, future]) {
+        expect(await row(id)).toMatchObject({ start_time: '17:00' });
+        expect(await groupsOf(id)).toEqual([s.groupId]);
+      }
     });
 
-    it('EX-07 lieu ou nom seuls : rien d’effacé, même une séance passée', async () => {
-      const past = await addSession(s.slotId, '2026-11-18', 'cancelled');
-      expect(
-        await slotsRepo(db).updateImpact(s.slotId, weekly({ name: 'Technique' }), TODAY),
-      ).toEqual({ sessions: 0 });
-      await slotsRepo(db).update(s.slotId, weekly({ name: 'Technique' }), TODAY);
-      expect(await row(past)).toMatchObject({ state: 'cancelled' });
-    });
-
-    it('EX-33 ABS-05 ponctuel : date retirée → sa séance effacée, même passée ; heure réécrite ailleurs', async () => {
-      const repo = slotsRepo(db);
+    it('EX-33 ABS-05 ponctuel : date retirée effacée, même passée ; heure réécrite à partir d’aujourd’hui', async () => {
       const id = await repo.create(
         s.seasonId,
-        oneOff(['2026-10-21', '2026-12-10', '2026-12-17']),
+        oneOff(['2026-10-21', '2026-10-28', '2026-12-10', '2026-12-17']),
         TODAY,
       );
-      const past = await addSession(id, '2026-10-21', 'cancelled', '10:00');
+      const removed = await addSession(id, '2026-10-21', 'cancelled', '10:00');
+      const past = await addSession(id, '2026-10-28', 'cancelled', '10:00');
       const kept = await addSession(id, '2026-12-10', 'prepared', '10:00');
       // EX-07 : une séance enregistrée forgée sur une date retirée n'est jamais touchée.
       const recorded = await addSession(id, '2026-12-17', 'recorded', '10:00');
-      const input = oneOff(['2026-12-10'], { startTime: '11:00' });
+      const input = oneOff(['2026-10-28', '2026-12-10'], { startTime: '11:00' });
       expect(await repo.updateImpact(id, input, TODAY)).toEqual({ sessions: 1 });
       await repo.update(id, input, TODAY);
-      expect(await row(past)).toBeUndefined();
+      expect(await row(removed)).toBeUndefined();
+      expect(await row(past)).toEqual({ slot_id: id, start_time: '10:00', state: 'cancelled' });
       expect(await row(kept)).toEqual({ slot_id: id, start_time: '11:00', state: 'prepared' });
       expect(await row(recorded)).toEqual({ slot_id: id, start_time: '10:00', state: 'recorded' });
       expect(await count(db, 'attendances', 'session_id = ?', [recorded])).toBe(1);
     });
 
-    it('ABS-05 l’impact compte exactement ce que l’écriture efface', async () => {
-      const repo = slotsRepo(db);
+    it('ABS-05 l’impact compte exactement ce que l’écriture efface ; mêmes refus', async () => {
       for (const date of ['2026-11-04', '2026-11-11', '2026-12-09', '2026-12-16'])
         await addSession(s.slotId, date, date < TODAY ? 'cancelled' : 'prepared');
       const input = weekly({ weekday: 2 });
@@ -200,29 +178,48 @@ describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)'
       await repo.update(s.slotId, input, TODAY);
       expect(sessions).toBe(4);
       expect(before - (await count(db, 'sessions'))).toBe(sessions);
-      // Impact inconnu ou d'un autre type : mêmes refus que l'écriture.
-      await expect(repo.updateImpact(9999, input, TODAY)).rejects.toMatchObject({
-        code: 'NOT_FOUND',
-      });
-      await expect(
-        repo.updateImpact(s.slotId, oneOff(['2026-12-10']), TODAY),
-      ).rejects.toMatchObject({
-        code: 'SLOT_KIND_CHANGED',
-      });
+      const unknown = repo.updateImpact(9999, input, TODAY);
+      await expect(unknown).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      const kind = repo.updateImpact(s.slotId, oneOff(['2026-12-10']), TODAY);
+      await expect(kind).rejects.toMatchObject({ code: 'SLOT_KIND_CHANGED' });
+    });
+
+    it('ABS-05 nombre annoncé dépassé : rien d’écrit, le nouvel impact est rendu', async () => {
+      const prepared = await addSession(s.slotId, '2026-12-09', 'prepared');
+      const monday = weekly({ weekday: 1 });
+      expect(await repo.update(s.slotId, monday, TODAY, 0)).toEqual({ sessions: 1 });
+      expect(await count(db, 'slots', 'weekday = 3')).toBe(1);
+      expect(await row(prepared)).toMatchObject({ state: 'prepared' });
+      expect(await repo.remove(s.slotId, 0)).toEqual({ rollCallDraft: false, sessions: 1 });
+      expect(await count(db, 'slots')).toBe(1);
+      expect(await repo.update(s.slotId, monday, TODAY, 1)).toBeNull();
+      expect(await row(prepared)).toBeUndefined();
+    });
+
+    it('SEC-10 séance non enregistrée avec un group_count (copie modifiée) : refus, rien d’écrit', async () => {
+      const prepared = await addSession(s.slotId, '2026-12-09', 'prepared');
+      await db.execute('UPDATE sessions SET group_count = 1 WHERE id = ?', [prepared]);
+      const refused = { code: 'NOT_FOUND' };
+      await expect(repo.update(s.slotId, weekly({ weekday: 1 }), TODAY)).rejects.toMatchObject(
+        refused,
+      );
+      await expect(repo.deletionImpact(s.slotId)).rejects.toMatchObject(refused);
+      await expect(repo.remove(s.slotId)).rejects.toMatchObject(refused);
+      expect(await count(db, 'slots', 'weekday = 3')).toBe(1);
+      expect(await row(prepared)).toMatchObject({ state: 'prepared' });
     });
   });
 
   describe('Appel en cours sur le créneau (EX-14)', () => {
+    const refused = { code: 'DRAFT_IN_PROGRESS' };
     const draftOn = (date: string) => db.execute('UPDATE roll_call_drafts SET date = ?', [date]);
     const slotRow = () =>
       db.query('SELECT weekday, start_time, schedule_from FROM slots WHERE id = ?', [s.slotId]);
 
     it('EX-14 jour changé pendant l’appel : refusé, rien d’écrit, même l’impact', async () => {
-      const repo = slotsRepo(db);
       await draftOn('2026-11-25');
       const prepared = await addSession(s.slotId, '2026-12-09', 'prepared');
       const before = await slotRow();
-      const refused = { code: 'DRAFT_IN_PROGRESS' };
       const monday = weekly({ weekday: 1 });
       await expect(repo.updateImpact(s.slotId, monday, TODAY)).rejects.toMatchObject(refused);
       await expect(repo.update(s.slotId, monday, TODAY)).rejects.toMatchObject(refused);
@@ -233,15 +230,14 @@ describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)'
 
     it('EX-14 heure changée, appel d’un jour passé : refusé (avant la nouvelle date d’effet)', async () => {
       await draftOn('2026-11-18');
-      await expect(
-        slotsRepo(db).update(s.slotId, weekly({ startTime: '18:00' }), TODAY),
-      ).rejects.toMatchObject({ code: 'DRAFT_IN_PROGRESS' });
+      const later = repo.update(s.slotId, weekly({ startTime: '18:00' }), TODAY);
+      await expect(later).rejects.toMatchObject(refused);
     });
 
     it('EX-14 heure changée le jour de l’appel : acceptée, l’appel reste enregistrable', async () => {
       const today = '2026-12-02';
       await draftOn(today);
-      await slotsRepo(db).update(s.slotId, weekly({ startTime: '18:00' }), today);
+      await repo.update(s.slotId, weekly({ startTime: '18:00' }), today);
       await recordSession(db, today, {
         slotId: s.slotId,
         groupIds: [s.groupId],
@@ -251,26 +247,31 @@ describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)'
         comment: null,
       });
       expect(await count(db, 'roll_call_drafts')).toBe(0);
-      expect(
-        await count(db, 'sessions', "slot_id = ? AND date = ? AND state = 'recorded'", [
-          s.slotId,
-          today,
-        ]),
-      ).toBe(1);
+      const recorded = "slot_id = ? AND date = ? AND state = 'recorded'";
+      expect(await count(db, 'sessions', recorded, [s.slotId, today])).toBe(1);
     });
 
-    it('EX-14 lieu ou nom changés pendant l’appel : acceptée', async () => {
-      await draftOn('2026-11-25');
-      await slotsRepo(db).update(s.slotId, weekly({ name: 'Technique' }), TODAY);
+    it('EX-14 groupes remplacés pendant l’appel : refusé ; groupe ajouté ou nom changé : accepté', async () => {
+      // Appel du jeu fictif le mercredi 2026-12-02 : sa date tombe encore sur le créneau.
+      const second = await addGroup();
+      const replaced = weekly({ groupIds: [second] });
+      await expect(repo.updateImpact(s.slotId, replaced, TODAY)).rejects.toMatchObject(refused);
+      await expect(repo.update(s.slotId, replaced, TODAY)).rejects.toMatchObject(refused);
+      expect((await repo.get(s.slotId))?.groups.map((g) => g.id)).toEqual([s.groupId]);
+      const both = [s.groupId, second];
+      await repo.update(s.slotId, weekly({ groupIds: both, name: 'Technique' }), TODAY);
+      expect(await count(db, 'slot_groups', 'slot_id = ?', [s.slotId])).toBe(2);
       expect(await count(db, 'slots', "name = 'Technique'")).toBe(1);
+      // Groupe du brouillon archivé depuis, groupes inchangés : ce n'est pas la modification qui gêne.
+      await db.execute('UPDATE groups SET archived_at = ? WHERE id = ?', [TODAY, s.groupId]);
+      await repo.update(s.slotId, weekly({ groupIds: both, place: 'Dojo' }), TODAY);
     });
 
     it('EX-14 ponctuel : date de l’appel retirée → refusé ; une autre date retirée → acceptée', async () => {
-      const repo = slotsRepo(db);
       const id = await repo.create(s.seasonId, oneOff(['2026-11-20', '2026-11-26']), TODAY);
       await db.execute('UPDATE roll_call_drafts SET slot_id = ?, date = ?', [id, '2026-11-26']);
-      const refused = repo.update(id, oneOff(['2026-11-20', '2026-12-10']), TODAY);
-      await expect(refused).rejects.toMatchObject({ code: 'DRAFT_IN_PROGRESS' });
+      const removed = repo.update(id, oneOff(['2026-11-20', '2026-12-10']), TODAY);
+      await expect(removed).rejects.toMatchObject(refused);
       await repo.update(id, oneOff(['2026-11-26', '2026-12-10']), TODAY);
       expect((await repo.get(id))?.dates).toEqual(['2026-11-26', '2026-12-10']);
     });
@@ -280,11 +281,11 @@ describe('Séances d’un créneau modifié ou supprimé (EX-07, ABS-05, EX-14)'
         jest.spyOn(console, m).mockImplementation(() => undefined),
       );
       await draftOn('2026-11-25');
-      const error = await slotsRepo(db)
+      const error = await repo
         .update(s.slotId, weekly({ weekday: 1 }), TODAY)
         .catch((e: unknown) => e);
       expect(String((error as Error).message)).toBe('Données : DRAFT_IN_PROGRESS');
-      await slotsRepo(db).remove(s.slotId);
+      await repo.remove(s.slotId);
       for (const spy of spies) {
         expect(spy).not.toHaveBeenCalled();
         spy.mockRestore();

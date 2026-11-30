@@ -119,6 +119,44 @@ describe('Séances effacées d’un créneau modifié ou supprimé (EX-07, ABS-0
     expect(await nonRecorded()).toBe(0);
   });
 
+  /** Le formulaire reste rendu sous la confirmation : son bouton vient en premier. */
+  const pressConfirm = async (name: string) => {
+    const buttons = screen.getAllByRole('button', { name });
+    const confirm = buttons[buttons.length - 1];
+    if (!confirm) throw new Error('confirmation absente');
+    await fireEvent.press(confirm);
+  };
+
+  it('ABS-05 séance ajoutée pendant la confirmation de suppression : rien d’effacé, nouveau nombre demandé', async () => {
+    await addSession(nextWednesday(0), 'prepared');
+    const router = await openForm();
+    await fireEvent.press(await button(f.delete));
+    expect(await screen.findByText(t.slotDeletion.sessions(1), { exact: false })).toBeTruthy();
+    await addSession(nextWednesday(1), 'cancelled');
+    await pressConfirm(t.slotDeletion.confirm);
+    expect(await screen.findByText(t.slotDeletion.sessions(2), { exact: false })).toBeTruthy();
+    expect(await count(db, 'slots')).toBe(1);
+    expect(await nonRecorded()).toBe(2);
+    await pressConfirm(t.slotDeletion.confirm);
+    await waitFor(() => expect(router.getPathname()).toBe('/creneaux'));
+    expect(await nonRecorded()).toBe(0);
+  });
+
+  it('ABS-05 séance ajoutée pendant la confirmation de modification : redemandée avec le bon nombre', async () => {
+    await addSession(nextWednesday(0), 'prepared');
+    const router = await openForm();
+    await fireEvent.press(screen.getByRole('button', { name: 'Lundi' }));
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+    expect(await screen.findByText(t.slotDeletion.sessions(1))).toBeTruthy();
+    await addSession(nextWednesday(1), 'cancelled');
+    await pressConfirm(t.slotUpdate.confirm);
+    expect(await screen.findByText(t.slotDeletion.sessions(2))).toBeTruthy();
+    expect(await count(db, 'slots', 'weekday = 3')).toBe(1);
+    await pressConfirm(t.slotUpdate.confirm);
+    await waitFor(() => expect(router.getPathname()).toBe('/creneaux'));
+    expect(await nonRecorded()).toBe(0);
+  });
+
   it('EX-07 modification qui n’efface rien : enregistrée sans confirmation', async () => {
     const kept = await addSession(nextWednesday(1), 'prepared');
     const router = await openForm();

@@ -27,6 +27,8 @@ import {
   slotInput,
 } from '@/ui/SlotForm';
 
+type Pending = { input: SlotInput; sent: SlotFormValues; sessions: number; day: string };
+
 const t = labels.slotForm;
 /** Code renvoyé par le dépôt → champ où l'afficher ; les autres, en erreur du formulaire. */
 const FIELD_OF: Record<string, Field> = {
@@ -61,12 +63,8 @@ export default function SlotScreen() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | undefined>();
   const [confirm, setConfirm] = useState<{ rollCallDraft: boolean; sessions: number } | null>(null);
-  // Ticket 058a : modification qui effacera des séances non enregistrées, en attente d'accord.
-  const [pending, setPending] = useState<{
-    input: SlotInput;
-    sent: SlotFormValues;
-    sessions: number;
-  } | null>(null);
+  // 058a : modification qui effacera des séances, en attente d'accord ; `day` : jour de l'impact.
+  const [pending, setPending] = useState<Pending | null>(null);
   const [closing, setClosing] = useState(false);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -114,13 +112,26 @@ export default function SlotScreen() {
     setBusy(false);
   };
 
-  /** Une action à la fois ; l'écran se ferme une fois l'écriture faite. */
-  const run = async (action: () => Promise<unknown>, sent: SlotFormValues = values) => {
+  /**
+   * Une action à la fois ; l'écran se ferme une fois l'écriture faite. 058a : si le dépôt rend un
+   * nouvel impact (nombre annoncé dépassé), rien n'est écrit et `changed` redemande l'accord.
+   */
+  const run = async <T,>(
+    action: () => Promise<T>,
+    sent: SlotFormValues = values,
+    changed?: (impact: NonNullable<T>) => void,
+  ) => {
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
     try {
-      await action();
+      const impact = await action();
+      if (changed && impact !== null && impact !== undefined) {
+        saving.current = false;
+        setBusy(false);
+        changed(impact);
+        return;
+      }
       setClosing(true);
       back();
     } catch (e) {
@@ -134,11 +145,12 @@ export default function SlotScreen() {
     saving.current = true;
     setBusy(true);
     try {
-      const { sessions } = await existing.updateImpact(input, today);
+      const day = today;
+      const { sessions } = await existing.updateImpact(input, day);
       saving.current = false;
       setBusy(false);
-      if (sessions > 0) setPending({ input, sent, sessions });
-      else void run(() => existing.update(input, today), sent);
+      if (sessions > 0) setPending({ input, sent, sessions, day });
+      else void writeUpdate(input, sent, day, 0);
     } catch (e) {
       fail(e, sent);
     }
@@ -163,6 +175,17 @@ export default function SlotScreen() {
     if (isNew) void run(() => create(input, today), sent);
     else void saveExisting(input, sent);
   };
+
+  /** Écrit la modification si le nombre de séances effacées est toujours `expected` (058a). */
+  const writeUpdate = (input: SlotInput, sent: SlotFormValues, day: string, expected: number) =>
+    run(
+      () => existing.update(input, day, expected),
+      sent,
+      ({ sessions }) => {
+        if (sessions > 0) setPending({ input, sent, sessions, day });
+        else void writeUpdate(input, sent, day, 0);
+      },
+    );
 
   const askRemoval = async () => {
     try {
@@ -249,7 +272,7 @@ export default function SlotScreen() {
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             setConfirm(null);
-            void run(existing.remove);
+            void run(() => existing.remove(confirm.sessions), values, setConfirm);
           }}
         />
       )}
@@ -264,7 +287,7 @@ export default function SlotScreen() {
           onCancel={() => setPending(null)}
           onConfirm={() => {
             setPending(null);
-            void run(() => existing.update(pending.input, today), pending.sent);
+            void writeUpdate(pending.input, pending.sent, pending.day, pending.sessions);
           }}
         />
       )}

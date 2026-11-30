@@ -13,13 +13,41 @@ import { InputError } from '@/domain/validation';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
-/** Horaire du créneau après la modification (saisie validée par validateSlot, date d'effet). */
-export const scheduleOf = (id: number, s: SlotInput, scheduleFrom: IsoDate): SlotSchedule => {
+/**
+ * Horaire du créneau après la modification (saisie validée par validateSlot). EX-07 : un nouveau
+ * jour, une nouvelle heure ou d'autres groupes (décision du porteur du 2026-11-27, étendue au 049)
+ * avancent la date d'effet d'un hebdomadaire à `today`, jamais en arrière (ticket 005).
+ */
+export const scheduleOf = (
+  id: number,
+  s: SlotInput,
+  current: { weekday: number | null; start_time: string; schedule_from: string },
+  regrouped: boolean,
+  today: IsoDate,
+) => {
+  const retimed = s.startTime !== current.start_time;
+  const moved = s.weekday !== null && (s.weekday !== current.weekday || retimed || regrouped);
+  const scheduleFrom = moved && today > current.schedule_from ? today : current.schedule_from;
   const base = { id, startTime: s.startTime, durationMin: s.durationMin, scheduleFrom };
-  if (s.weekday === null) return { ...base, weekday: null, dates: s.dates };
+  if (s.weekday === null) {
+    const schedule: SlotSchedule = { ...base, weekday: null, dates: s.dates };
+    return { schedule, scheduleFrom, retimed };
+  }
   const weekday = WEEKDAYS.find((d) => d === s.weekday);
   if (weekday === undefined) throw new InputError('WEEKDAY_INVALID'); // refusé avant (validateSlot)
-  return { ...base, weekday };
+  const schedule: SlotSchedule = { ...base, weekday };
+  return { schedule, scheduleFrom, retimed };
+};
+
+/** EX-33 : les dates d'un ponctuel sont dans la saison du créneau, bornes comprises. */
+export const expectInSeason = async (tx: Db, seasonId: number, dates: readonly string[]) => {
+  const [season] = await tx.query<{ start_date: string; end_date: string }>(
+    'SELECT start_date, end_date FROM seasons WHERE id = ?',
+    [seasonId],
+  );
+  if (!season) throw new DataError('NOT_FOUND');
+  if (dates.some((d) => d < season.start_date || d > season.end_date))
+    throw new InputError('DATE_OUTSIDE_SEASON');
 };
 
 /** Bornes de la saison du créneau, active ou non (même règle pour une saison passée). */
@@ -50,10 +78,14 @@ export const staleSessions = async (
   slotId: number,
   schedule: SlotSchedule | null,
 ): Promise<number[]> => {
-  const rows = await tx.query<{ id: number; date: string }>(
-    "SELECT id, date FROM sessions WHERE slot_id = ? AND state <> 'recorded' ORDER BY date",
+  const rows = await tx.query<{ id: number; date: string; group_count: number | null }>(
+    `SELECT id, date, group_count FROM sessions WHERE slot_id = ? AND state <> 'recorded'
+     ORDER BY date`,
     [slotId],
   );
+  // SEC-10 (comme sessionStatesRepo.existing) : une séance non enregistrée qui porte un
+  // group_count vient d'une copie modifiée ; rien n'est écrit.
+  if (rows.some((r) => r.group_count !== null)) throw new DataError('NOT_FOUND');
   if (schedule === null) return rows.map((r) => r.id);
   const season = await slotSeason(tx, slotId);
   return rows.filter((r) => !fallsOn(schedule, season, r.date)).map((r) => r.id);
@@ -69,21 +101,28 @@ export const eraseSessions = async (tx: Db, slotId: number, ids: readonly number
 };
 
 /**
- * Séances non enregistrées gardées : heure du créneau, groupes actifs du créneau et de sa saison
- * (comme sessionStatesRepo.writeState). Leurs statuts ne sont pas touchés ici.
+ * Séances non enregistrées gardées, datées d'aujourd'hui (?2) ou après : heure du créneau, groupes
+ * actifs du créneau et de sa saison (comme sessionStatesRepo.writeState). Les passées restent
+ * telles qu'écrites ; leurs statuts ne sont pas touchés ici. Appelé quand l'heure ou les groupes
+ * changent.
  */
-export const rewriteKeptSessions = async (tx: Db, slotId: number, startTime: string) => {
-  const kept = "SELECT id FROM sessions WHERE slot_id = ?1 AND state <> 'recorded'";
+export const rewriteKeptSessions = async (
+  tx: Db,
+  slotId: number,
+  startTime: string,
+  today: IsoDate,
+) => {
+  const kept = "SELECT id FROM sessions WHERE slot_id = ?1 AND date >= ?2 AND state <> 'recorded'";
   await tx.execute(
-    "UPDATE sessions SET start_time = ?2 WHERE slot_id = ?1 AND state <> 'recorded'",
-    [slotId, startTime],
+    "UPDATE sessions SET start_time = ?3 WHERE slot_id = ?1 AND date >= ?2 AND state <> 'recorded'",
+    [slotId, today, startTime],
   );
-  await tx.execute(`DELETE FROM session_groups WHERE session_id IN (${kept})`, [slotId]);
+  await tx.execute(`DELETE FROM session_groups WHERE session_id IN (${kept})`, [slotId, today]);
   await tx.execute(
     `INSERT INTO session_groups (session_id, group_id)
      SELECT s.id, g.id FROM sessions s JOIN slots sl ON sl.id = s.slot_id
      JOIN slot_groups sg ON sg.slot_id = sl.id JOIN groups g ON g.id = sg.group_id
      WHERE s.id IN (${kept}) AND g.archived_at IS NULL AND g.season_id = sl.season_id`,
-    [slotId],
+    [slotId, today],
   );
 };

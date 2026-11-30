@@ -57,11 +57,19 @@ export const useSlot = (id: number) => {
     slotId: id,
   });
   const change = useChange(repo);
+  /** Ticket 058a : `expected`, nombre de séances annoncé ; s'il a changé, le nouvel impact. */
   const update = useCallback(
-    (input: SlotInput, today: string) => change((r) => r.update(id, input, today)),
+    (input: SlotInput, today: string, expected?: number) =>
+      change((r) =>
+        expected === undefined ? r.update(id, input, today) : r.update(id, input, today, expected),
+      ),
     [change, id],
   );
-  const remove = useCallback(() => change((r) => r.remove(id)), [change, id]);
+  const remove = useCallback(
+    (expected?: number) =>
+      change((r) => (expected === undefined ? r.remove(id) : r.remove(id, expected))),
+    [change, id],
+  );
   const deletionImpact = useCallback(async () => {
     if (!repo) throw new DataError('DB_NOT_READY');
     return repo.deletionImpact(id);

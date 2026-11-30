@@ -9,6 +9,7 @@ import type { Db } from '@/data/db';
 import { DataError, expectChanged, expectFound } from '@/data/errors';
 import {
   eraseSessions,
+  expectInSeason,
   fallsOn,
   rewriteKeptSessions,
   scheduleOf,
@@ -100,44 +101,30 @@ const byWeekThenDate = (a: Slot, b: Slot): number => {
   return key(a).localeCompare(key(b)) || a.id - b.id;
 };
 
-/** Le groupe est de la saison ; non archivé, sauf s'il est déjà lié au créneau. */
-const expectGroup = async (tx: Db, seasonId: number, groupId: number, linked: number[]) => {
-  const [group] = await tx.query<{ archived_at: string | null }>(
-    'SELECT archived_at FROM groups WHERE id = ? AND season_id = ?',
-    [groupId, seasonId],
-  );
-  if (!group || (group.archived_at !== null && !linked.includes(groupId)))
-    throw new DataError('NOT_FOUND');
-};
-
-/** EX-34 : chaque groupe vérifié avant tout écrit ; le premier refusé arrête tout (`NOT_FOUND`). */
+/**
+ * EX-34 : chaque groupe, vérifié avant tout écrit, est de la saison et non archivé, sauf s'il est
+ * déjà lié au créneau ; le premier refusé arrête tout (`NOT_FOUND`).
+ */
 const expectGroups = async (
   tx: Db,
   seasonId: number,
   groupIds: number[],
   linked: number[] = [],
 ) => {
-  for (const groupId of groupIds) await expectGroup(tx, seasonId, groupId, linked);
-};
-
-/** EX-33 : les dates d'un ponctuel sont dans la saison du créneau, bornes comprises. */
-const expectInSeason = async (tx: Db, seasonId: number, dates: readonly string[]) => {
-  const [season] = await tx.query<{ start_date: string; end_date: string }>(
-    'SELECT start_date, end_date FROM seasons WHERE id = ?',
-    [seasonId],
-  );
-  if (!season) throw new DataError('NOT_FOUND');
-  if (dates.some((d) => d < season.start_date || d > season.end_date))
-    throw new InputError('DATE_OUTSIDE_SEASON');
+  for (const groupId of groupIds) {
+    const [group] = await tx.query<{ archived_at: string | null }>(
+      'SELECT archived_at FROM groups WHERE id = ? AND season_id = ?',
+      [groupId, seasonId],
+    );
+    if (!group || (group.archived_at !== null && !linked.includes(groupId)))
+      throw new DataError('NOT_FOUND');
+  }
 };
 
 /** EX-34 : lie le créneau à chacun des groupes. */
 const linkGroups = async (tx: Db, slotId: number, groupIds: number[]) => {
-  for (const groupId of groupIds)
-    await tx.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
-      slotId,
-      groupId,
-    ]);
+  const link = 'INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)';
+  for (const groupId of groupIds) await tx.execute(link, [slotId, groupId]);
 };
 
 /** EX-33 : écrit les dates d'un ponctuel (jamais d'un hebdomadaire). */
@@ -150,20 +137,26 @@ const writeDates = async (tx: Db, slotId: number, dates: readonly string[]) => {
 const sameSet = <T>(a: readonly T[], b: readonly T[]) =>
   a.length === b.length && a.every((x) => b.includes(x));
 
-/** EX-14 : l'appel en cours sur ce créneau doit encore tomber sur le nouvel horaire. */
-const expectDraftKept = async (tx: Db, id: number, schedule: SlotSchedule) => {
-  const [draft] = await tx.query<{ date: string }>(
-    'SELECT date FROM roll_call_drafts WHERE id = 1 AND slot_id = ?',
-    [id],
+/**
+ * EX-14 : l'appel en cours sur ce créneau doit rester enregistrable : sa date tombe sur le nouvel
+ * horaire et, si les groupes changent (`groupIds` non vide), l'un des siens reste lié, actif et de
+ * la saison (règle de DRAFT_OF_CALL, sessionRecord.ts). Sinon `DRAFT_IN_PROGRESS`, rien d'écrit.
+ */
+const expectDraftKept = async (tx: Db, id: number, schedule: SlotSchedule, groupIds: number[]) => {
+  const kept = `EXISTS (SELECT 1 FROM roll_call_draft_groups dg
+    JOIN groups g ON g.id = dg.group_id JOIN slots sl ON sl.id = d.slot_id
+    WHERE dg.draft_id = d.id AND g.archived_at IS NULL AND g.season_id = sl.season_id
+      AND g.id IN (${placeholders(groupIds.length)}))`;
+  const [draft] = await tx.query<{ date: string; kept: number }>(
+    `SELECT d.date, ${groupIds.length === 0 ? '1' : kept} AS kept
+     FROM roll_call_drafts d WHERE d.id = 1 AND d.slot_id = ?`,
+    [...groupIds, id],
   );
-  if (draft && !fallsOn(schedule, await slotSeason(tx, id), draft.date))
+  if (draft && (draft.kept !== 1 || !fallsOn(schedule, await slotSeason(tx, id), draft.date)))
     throw new DataError('DRAFT_IN_PROGRESS');
 };
 
-/**
- * Contrôles d'une modification et ce qu'elle changera, sans rien écrire : relu dans la transaction
- * de `update` comme de `updateImpact` (ticket 058a).
- */
+/** Contrôles et effets d'une modification, sans rien écrire (`update` et `updateImpact`, 058a). */
 const plan = async (tx: Db, id: number, s: SlotInput, today: string) => {
   const [current] = await tx.query<SlotRow>(`${SELECT} WHERE id = ?`, [id]);
   if (!current) throw new DataError('NOT_FOUND');
@@ -175,16 +168,21 @@ const plan = async (tx: Db, id: number, s: SlotInput, today: string) => {
     await tx.query<{ group_id: number }>('SELECT group_id FROM slot_groups WHERE slot_id = ?', [id])
   ).map((r) => r.group_id);
   await expectGroups(tx, current.season_id, s.groupIds, linked);
-  // Changer l'ensemble des groupes compte comme changer d'horaire (décision du porteur du
-  // 2026-11-27, étendue au ticket 049) : les séances d'avant ne sont pas rattachées.
   const regrouped = !sameSet(linked, s.groupIds);
-  const moved =
-    s.weekday !== null &&
-    (s.weekday !== current.weekday || s.startTime !== current.start_time || regrouped);
-  const scheduleFrom = moved && today > current.schedule_from ? today : current.schedule_from;
-  const schedule = scheduleOf(id, s, scheduleFrom);
-  await expectDraftKept(tx, id, schedule);
-  return { regrouped, scheduleFrom, stale: await staleSessions(tx, id, schedule) };
+  const { schedule, scheduleFrom, retimed } = scheduleOf(id, s, current, regrouped, today);
+  await expectDraftKept(tx, id, schedule, regrouped ? s.groupIds : []);
+  const stale = await staleSessions(tx, id, schedule);
+  return { regrouped, rewrite: retimed || regrouped, scheduleFrom, stale };
+};
+
+/** Ce que la suppression effacera : l'appel interrompu et les séances non enregistrées. */
+const removal = async (q: Db, id: number) => {
+  const [row] = await q.query<{ drafts: number }>(
+    `SELECT (SELECT COUNT(*) FROM roll_call_drafts WHERE slot_id = ?1) AS drafts
+     FROM slots WHERE id = ?1`,
+    [id],
+  );
+  return { rollCallDraft: expectFound(row).drafts > 0, stale: await staleSessions(q, id, null) };
 };
 
 export const slotsRepo = (db: Db) => ({
@@ -222,19 +220,23 @@ export const slotsRepo = (db: Db) => ({
   },
 
   /**
-   * EX-07 : un nouveau jour, une nouvelle heure ou un autre ensemble de groupes (EX-34, ticket 049)
-   * prennent effet `today` (date d'effet avancée, jamais reculée : le passé n'est pas recalculé
-   * avec le nouvel horaire, ticket 005). Q6 : le type ne change pas (`SLOT_KIND_CHANGED`). EX-33 :
-   * les dates d'un ponctuel sont remplacées en entier si elles changent, sa date d'effet jamais
-   * avancée. Ticket 058a : les séances non enregistrées qui ne tombent plus sur le créneau sont
-   * effacées (ABS-05), les autres prennent son heure et ses groupes. Refusée (`DRAFT_IN_PROGRESS`)
-   * si l'appel en cours sur ce créneau ne pouvait plus s'enregistrer (EX-14) ; sinon il est gardé.
+   * EX-07, EX-33, Q6 : horaire (scheduleOf), dates d'un ponctuel remplacées en entier, type fixe.
+   * 058a : séances non enregistrées hors du créneau effacées (ABS-05), celles d'aujourd'hui ou
+   * après réécrites si l'heure ou les groupes changent ; refus si l'appel en cours ne pouvait plus
+   * s'enregistrer (EX-14). `expected` (nombre annoncé) différent : rien d'écrit, nouveau nombre rendu.
    */
-  update: async (id: number, input: SlotInput, today: string): Promise<void> => {
+  update: async (
+    id: number,
+    input: SlotInput,
+    today: string,
+    expected?: number,
+  ): Promise<{ sessions: number } | null> => {
     const s = validateSlot(input);
     validateDate(today);
-    await db.transaction(async (tx) => {
+    return db.transaction(async (tx) => {
       const p = await plan(tx, id, s, today);
+      if (expected !== undefined && p.stale.length !== expected)
+        return { sessions: p.stale.length };
       expectChanged(
         await tx.execute(
           `UPDATE slots SET weekday = ?, start_time = ?, duration_min = ?, place = ?, name = ?,
@@ -256,7 +258,8 @@ export const slotsRepo = (db: Db) => ({
         }
       }
       await eraseSessions(tx, id, p.stale);
-      await rewriteKeptSessions(tx, id, s.startTime);
+      if (p.rewrite) await rewriteKeptSessions(tx, id, s.startTime, today);
+      return null;
     });
   },
 
@@ -269,29 +272,27 @@ export const slotsRepo = (db: Db) => ({
     }));
   },
 
-  /**
-   * EX-07 : ce que la suppression effacera en plus du créneau, pour la confirmation : l'appel
-   * interrompu sur ce créneau et le nombre de ses séances non enregistrées (ticket 058a).
-   */
+  /** EX-07, ticket 058a : ce que la suppression effacera en plus du créneau, pour la confirmation. */
   deletionImpact: async (id: number): Promise<{ rollCallDraft: boolean; sessions: number }> => {
-    const [row] = await db.query<{ drafts: number }>(
-      `SELECT (SELECT COUNT(*) FROM roll_call_drafts WHERE slot_id = ?1) AS drafts
-       FROM slots WHERE id = ?1`,
-      [id],
-    );
-    const { drafts } = expectFound(row);
-    return { rollCallDraft: drafts > 0, sessions: (await staleSessions(db, id, null)).length };
+    const { rollCallDraft, stale } = await removal(db, id);
+    return { rollCallDraft, sessions: stale.length };
   },
 
   /**
    * EX-07, ABS-05 : les séances enregistrées restent, sans créneau ; ses séances non enregistrées
-   * (statuts compris, ticket 058a), ses dates (ponctuel) et un appel interrompu sur ce créneau
-   * sont effacés, d'un bloc.
+   * (statuts compris, 058a), ses dates et un appel interrompu sur ce créneau sont effacés, d'un
+   * bloc. `expected` : comme pour `update` (nouvel impact rendu, rien d'écrit, s'il diffère).
    */
-  remove: async (id: number): Promise<void> => {
-    await db.transaction(async (tx) => {
-      await eraseSessions(tx, id, await staleSessions(tx, id, null));
+  remove: async (
+    id: number,
+    expected?: number,
+  ): Promise<{ rollCallDraft: boolean; sessions: number } | null> =>
+    db.transaction(async (tx) => {
+      const { rollCallDraft, stale } = await removal(tx, id);
+      if (expected !== undefined && stale.length !== expected)
+        return { rollCallDraft, sessions: stale.length };
+      await eraseSessions(tx, id, stale);
       expectChanged(await tx.execute('DELETE FROM slots WHERE id = ?', [id]));
-    });
-  },
+      return null;
+    }),
 });
