@@ -158,15 +158,20 @@ export default function SlotScreen() {
   ];
   // Aucun groupe à proposer : le formulaire ne pourrait pas être enregistré (D14).
   const noGroup = groups !== null && choices.length === 0;
-  // D12 : un ponctuel se nomme par ses dates courtes, jamais par un jour vide.
+  // D12 (changée après contradiction) : un ponctuel se nomme par son nom s'il en a un, sinon
+  // par ses dates courtes et l'heure, ou « 12 dates » au-delà de 4 ; jamais par un jour vide.
   const title = !slot
     ? t.createTitle
-    : t.editTitle(
-        slot.weekday === null
-          ? labels.slots.shortDates(slot.dates)
-          : (labels.weekdays[slot.weekday - 1] ?? ''),
-        slot.startTime,
-      );
+    : slot.weekday !== null
+      ? t.editTitle(labels.weekdays[slot.weekday - 1] ?? '', slot.startTime)
+      : (slot.name ??
+        (slot.dates.length > 4
+          ? t.manyDatesTitle(slot.dates.length)
+          : t.editTitle(labels.slots.shortDates(slot.dates), slot.startTime)));
+  // Revue du 050 : en modification, le formulaire attend ses valeurs et les groupes (sinon un
+  // groupe actif paraîtrait « · Archivé » et le formulaire vide, le temps d'un rendu).
+  const ready =
+    groups !== null && (isNew ? active !== undefined : slot !== null && slot.id === filledId);
 
   return (
     <Screen title={title} onBack={back} error={error}>
@@ -177,7 +182,7 @@ export default function SlotScreen() {
           <Button label={labels.slots.toGroups} onPress={() => router.push('/groupes')} />
         </>
       )}
-      {((isNew && active) || slot) && !noGroup && (
+      {ready && !noGroup && (
         <>
           <SlotForm
             values={values}

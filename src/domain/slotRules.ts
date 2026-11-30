@@ -24,10 +24,11 @@ export const SLOT_DATES_MAX = 60;
 
 /**
  * EX-34 (ticket 049) : une liste d'identifiants valides, un au moins (sinon `GROUP_REQUIRED`),
- * sans doublon (`GROUP_DUPLICATE`). Pas de borne du nombre : la saison les limite déjà.
+ * sans doublon (`GROUP_DUPLICATE`), sans case vide. Pas de borne du nombre : la saison les limite.
  */
 const validateGroupIds = (groupIds: unknown): number[] => {
-  if (!Array.isArray(groupIds) || groupIds.length === 0 || !groupIds.every(isId))
+  // Array.from : une case vide devient `undefined`, refusée (`every` la sauterait).
+  if (!Array.isArray(groupIds) || groupIds.length === 0 || !Array.from(groupIds).every(isId))
     throw new InputError('GROUP_REQUIRED');
   if (new Set(groupIds).size !== groupIds.length) throw new InputError('GROUP_DUPLICATE');
   return [...groupIds];
@@ -40,7 +41,8 @@ const validateGroupIds = (groupIds: unknown): number[] => {
 const validateDates = (dates: unknown): string[] => {
   if (!Array.isArray(dates) || dates.length === 0) throw new InputError('DATES_REQUIRED');
   if (dates.length > SLOT_DATES_MAX) throw new InputError('TOO_MANY_DATES');
-  const valid = dates.map((d: unknown) => validateDate(typeof d === 'string' ? d : ''));
+  // Array.from : une case vide est lue (`undefined`, DATE_INVALID) ; `map` la sauterait.
+  const valid = Array.from(dates, (d: unknown) => validateDate(typeof d === 'string' ? d : ''));
   if (new Set(valid).size !== valid.length) throw new InputError('DATE_DUPLICATE');
   return valid.sort();
 };

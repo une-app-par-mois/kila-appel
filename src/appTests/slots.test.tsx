@@ -167,6 +167,28 @@ describe('Écrans des créneaux (EX-07)', () => {
     expect(await count(db, 'slot_groups', 'group_id = ?', [s.groupId])).toBe(1);
   });
 
+  it('EX-34 modification : formulaire affiché une fois les groupes chargés, sans « · Archivé » faux', async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const slow: Db = {
+      ...db,
+      query: async (sql, params) => {
+        if (sql.includes('archived_at FROM groups')) await gate;
+        return db.query(sql, params);
+      },
+    };
+    mockDb = slow;
+    await open(`/creneaux/${s.slotId}`);
+    expect(await screen.findByRole('header', { name: 'Mercredi 17:30' })).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: f.archivedGroup('Poussins') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.common.save })).toBeNull();
+    release();
+    await waitFor(() => expect(checked('Poussins')).toBe(true));
+    expect(screen.getByLabelText(f.place).props.value).toBe('Gymnase');
+  });
+
   it('EX-07 saison sans groupe : le formulaire envoie vers les groupes au lieu de bloquer', async () => {
     await db.execute('UPDATE groups SET archived_at = ? WHERE season_id = ?', [TODAY, s.seasonId]);
     const router = await open('/creneaux/nouveau');

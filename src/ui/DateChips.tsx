@@ -2,8 +2,9 @@
 // JJ/MM par date, triées, retirée par un appui ; « + date » ouvre un champ JJ/MM/AAAA (RM-04), puis
 // ajoute la date tapée, comme la touche Entrée. Aucun sélecteur du système, aucune dépendance
 // (ABS-07). L'erreur s'affiche sous le champ, ou sous les pastilles s'il est fermé (NF-06).
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+// Une date stockée s'affiche par `toDisplayDate` seulement (RM-04), « 27/12 » en est le début.
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { parseDisplayDate, toDisplayDate } from '@/domain/formats';
@@ -50,6 +51,9 @@ type Props = {
 export const DateChips = ({ dates, text, error, onChangeText, onAdd, onRemove }: Props) => {
   // Au repos, l'écran est celui de la maquette : le champ s'ouvre au premier « + date ».
   const [typing, setTyping] = useState(text !== '');
+  const input = useRef<TextInputInstance>(null);
+  // Revue du 050 : champ ouvert mais vide, « + date » ou Entrée remet seulement le curseur.
+  const add = () => (text.trim() === '' ? input.current?.focus() : onAdd());
   return (
     <View style={styles.field}>
       <FieldLabel label={t.dates} />
@@ -67,8 +71,8 @@ export const DateChips = ({ dates, text, error, onChangeText, onAdd, onRemove }:
         ))}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t.addDateAccessibility}
-          onPress={() => (typing ? onAdd() : setTyping(true))}
+          accessibilityLabel={typing ? t.addDateConfirm : t.addDateOpen}
+          onPress={() => (typing ? add() : setTyping(true))}
           style={styles.chip}
         >
           <Text style={styles.text}>{t.addDate}</Text>
@@ -76,10 +80,11 @@ export const DateChips = ({ dates, text, error, onChangeText, onAdd, onRemove }:
       </View>
       {typing && (
         <TextInput
+          ref={input}
           accessibilityLabel={t.dateField}
           value={text}
           onChangeText={onChangeText}
-          onSubmitEditing={onAdd}
+          onSubmitEditing={add}
           submitBehavior="submit"
           autoFocus
           placeholder={t.datePlaceholder}

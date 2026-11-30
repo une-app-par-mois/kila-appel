@@ -1,22 +1,25 @@
 // Libellés des créneaux, hebdomadaires (EX-07) ou ponctuels (EX-33, ticket 050), CONV-03.
+import { toDisplayDate } from '@/domain/formats';
 import { exportScreens } from './exports';
 import { joinFr, plural } from './outils';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-/** « 2026-12-27 » → « 27/12 ». */
-const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /**
  * EX-33 (ticket 050, D11) : dates triées d'un ponctuel, en court. Un seul mois : « 27, 28 et
  * 29/12 » ; plusieurs : « 30/12, 31/12 et 02/01 » ; plus de 4 : « 12 dates, du 27/12 au 15/03 ».
+ * RM-04 : chaque date passe par `toDisplayDate` (seul formats.ts convertit une date stockée).
  */
 const shortDates = (dates: readonly string[]): string => {
-  const [first, last] = [dates[0], dates.at(-1)];
+  const shown = dates.map(toDisplayDate); // JJ/MM/AAAA
+  const [first, last] = [shown[0], shown.at(-1)];
   if (first === undefined || last === undefined) return 'Aucune date';
-  if (dates.length > 4) return `${dates.length} dates, du ${dayMonth(first)} au ${dayMonth(last)}`;
-  if (dates.every((d) => d.slice(0, 7) === first.slice(0, 7)))
-    return `${joinFr(dates.map((d) => d.slice(8, 10)))}/${first.slice(5, 7)}`;
-  return joinFr(dates.map(dayMonth));
+  if (shown.length > 4)
+    return `${shown.length} dates, du ${first.slice(0, 5)} au ${last.slice(0, 5)}`;
+  // Même mois et même année (« MM/AAAA ») : les jours seuls, puis le mois une fois.
+  if (shown.every((d) => d.slice(3) === first.slice(3)))
+    return `${joinFr(shown.map((d) => d.slice(0, 2)))}/${first.slice(3, 5)}`;
+  return joinFr(shown.map((d) => d.slice(0, 5)));
 };
 
 export const creneaux = {
@@ -55,13 +58,17 @@ export const creneaux = {
     createTitle: 'Nouveau créneau',
     /** « Mercredi 14:00 ». */
     editTitle: (day: string, start: string) => `${day} ${start}`,
+    /** Ponctuel sans nom de plus de 4 dates (contradicteur, D12) : « 12 dates ». */
+    manyDatesTitle: (n: number) => `${n} dates`,
     /** Q6 (ticket 050) : bascule en tête du formulaire de création. */
     kindWeekly: 'Chaque semaine',
     kindOneOff: 'À des dates précises',
     weekday: 'Jour',
     dates: 'Dates',
     addDate: '+ date',
-    addDateAccessibility: 'Ajouter une date',
+    /** NF-06 (revue du 050) : « + date » lu selon l'état du champ, fermé puis ouvert. */
+    addDateOpen: 'Saisir une date',
+    addDateConfirm: 'Ajouter la date',
     /** Champ de la date à ajouter, lu par le lecteur d'écran (étiquette masquée). */
     dateField: 'Date à ajouter',
     datePlaceholder: 'JJ/MM/AAAA',

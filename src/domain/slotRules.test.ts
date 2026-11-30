@@ -104,6 +104,14 @@ describe('EX-34 créneau à plusieurs groupes', () => {
     );
   });
 
+  it('EX-34 groupIds à trou refusé (GROUP_REQUIRED : every saute les cases vides)', () => {
+    // biome-ignore lint/suspicious/noSparseArray: le trou est le cas testé.
+    for (const groupIds of [[4, , 2], [,]] as unknown as number[][])
+      expect(() => validateSlot({ ...slot, groupIds })).toThrow(
+        expect.objectContaining({ code: 'GROUP_REQUIRED' }),
+      );
+  });
+
   it('EX-34 groupe en double refusé', () => {
     expect(() => validateSlot({ ...slot, groupIds: [4, 2, 4] })).toThrow(
       expect.objectContaining({ code: 'GROUP_DUPLICATE' }),
@@ -185,6 +193,14 @@ describe('EX-33 dates d’un ponctuel (F-10)', () => {
       );
     },
   );
+
+  it('EX-33 RM-04 dates à trou refusées (DATE_INVALID : map saute les cases vides)', () => {
+    // biome-ignore lint/suspicious/noSparseArray: le trou est le cas testé.
+    for (const dates of [['2026-10-24', , '2026-10-25'], [,]] as unknown as string[][])
+      expect(() => validateSlot(oneOff(dates))).toThrow(
+        expect.objectContaining({ code: 'DATE_INVALID' }),
+      );
+  });
 
   it('EX-33 un hebdomadaire ne garde aucune date reçue', () => {
     const weekly: unknown = { ...oneOff(['2026-10-24']), weekday: 6 };

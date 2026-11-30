@@ -1,6 +1,7 @@
 // Créneau ponctuel et plusieurs groupes depuis l'écran (ticket 050, EX-33, EX-34, Q6), sur une
 // vraie base node:sqlite et le jeu fictif (saison active du 01/09/2026 au 31/07/2027).
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { TextInput } from 'react-native';
 import { count, type Seeded, seed } from '@/__fixtures__/seed';
 import SlotForm from '@/app/creneaux/[id]';
 import Slots from '@/app/creneaux/index';
@@ -25,10 +26,10 @@ const selected = (name: string) => screen.getByRole('button', { name }).props.ac
 
 /** Tape une date et l'ajoute par « + date » (le champ s'ouvre au premier appui). */
 const addDate = async (text: string, by: 'button' | 'enter' = 'button') => {
-  if (screen.queryByLabelText(f.dateField) === null) await press(f.addDateAccessibility);
+  if (screen.queryByLabelText(f.dateField) === null) await press(f.addDateOpen);
   await fireEvent.changeText(screen.getByLabelText(f.dateField), text);
   if (by === 'enter') await fireEvent(screen.getByLabelText(f.dateField), 'submitEditing');
-  else await press(f.addDateAccessibility);
+  else await press(f.addDateConfirm);
 };
 
 const insertOneOff = async (db: Db, s: Seeded, dates: string[], name: string | null) => {
@@ -98,6 +99,29 @@ describe('Créneau ponctuel depuis l’écran (EX-33, ticket 050)', () => {
     expect(screen.queryByRole('button', { name: f.removeDate('27/12/2026') })).toBeNull();
   });
 
+  it('NF-06 « + date » lu selon l’état ; champ vide : curseur remis, aucune erreur', async () => {
+    await open('/creneaux/nouveau');
+    await press(f.kindOneOff);
+    expect(screen.queryByRole('button', { name: f.addDateConfirm })).toBeNull();
+    await addDate('27/12/2026');
+    expect(screen.queryByRole('button', { name: f.addDateOpen })).toBeNull();
+    const focus = jest.spyOn(TextInput.prototype, 'focus').mockClear();
+    await press(f.addDateConfirm);
+    await fireEvent(screen.getByLabelText(f.dateField), 'submitEditing');
+    expect(focus).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(t.errors.DATE_INVALID)).toBeNull();
+  });
+
+  it('EX-33 titre de modification sans nom : dates et heure, ou « 5 dates » au-delà de 4', async () => {
+    const three = await insertOneOff(db, s, ['2026-12-27', '2026-12-28', '2026-12-29'], null);
+    await open(`/creneaux/${three}`);
+    expect(await screen.findByRole('header', { name: '27, 28 et 29/12 10:00' })).toBeTruthy();
+    screen.unmount();
+    const dates = ['2026-12-27', '2027-01-03', '2027-01-10', '2027-02-07', '2027-03-15'];
+    await open(`/creneaux/${await insertOneOff(db, s, dates, null)}`);
+    expect(await screen.findByRole('header', { name: '5 dates' })).toBeTruthy();
+  });
+
   it('EX-33 NF-06 erreurs sous les dates : format, doublon, hors saison nommée, aucune date', async () => {
     await open('/creneaux/nouveau');
     await press(f.kindOneOff);
@@ -153,7 +177,8 @@ describe('Créneau ponctuel depuis l’écran (EX-33, ticket 050)', () => {
     expect(await count(db, 'slot_groups', 'slot_id = ?', [id])).toBe(2);
 
     await fireEvent.press(screen.getByText('Stage de Noël'));
-    expect(await screen.findByRole('header', { name: '27, 28 et 29/12 10:00' })).toBeTruthy();
+    // Contradicteur (D12) : un ponctuel nommé a son nom pour titre, comme dans la liste.
+    expect(await screen.findByRole('header', { name: 'Stage de Noël' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: f.kindWeekly })).toBeNull();
     await press(f.removeDate('29/12/2026'));
     await tick('Poussins');
@@ -216,5 +241,9 @@ describe('EX-33 dates courtes d’un ponctuel (liste, titre)', () => {
     ],
   ])('EX-33 %j → « %s »', (dates, text) => {
     expect(t.slots.shortDates(dates)).toBe(text);
+  });
+
+  it('RM-04 date stockée invalide : erreur sans la valeur (passe par toDisplayDate)', () => {
+    expect(() => t.slots.shortDates(['2026-13-45'])).toThrow('Date stockée invalide (RM-04)');
   });
 });
