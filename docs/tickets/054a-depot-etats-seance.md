@@ -19,12 +19,14 @@ F-13 : préparer une séance à venir, l'annuler ou la non planifier, la rétabl
 
 - `sessionStatesRepo(db, now)` : chaque écriture dans `db.transaction`, requêtes paramétrées.
   - `prepare(slotId, date, statuses)` : saison active, date du créneau (`slotDates`, dates futures admises), au moins un groupe actif ; état relu dans la transaction ; `canPrepare` ; Présent et Excusé seulement ; membres inscrits à la date à un groupe actif du créneau ; ligne `prepared` créée (group_count NULL, groupes actifs) ou statuts remplacés en entier.
+  - `prepare` est refusée aussi pendant l'appel de cette séance (`DRAFT_IN_PROGRESS`, rien d'écrit).
   - `cancel`, `unschedule` : ligne créée si absente ; une préparée change d'état et garde ses statuts ; enregistrée → `ALREADY_RECORDED` ; appel en cours de ce créneau à cette date → `DRAFT_IN_PROGRESS`, rien d'écrit.
-  - `restore` : annulée ou non planifiée → `prepared` si elle a des statuts, sinon ligne supprimée (ABS-05) ; saison inactive admise.
+  - `restore` (saison active seulement) : annulée ou non planifiée → `prepared` si elle garde des statuts de membres encore inscrits (les autres présences sont effacées), sinon ligne supprimée (ABS-05).
+  - Gardes d'état dans chaque écriture SQL (`expectChanged`).
   - `get(slotId, date)` : état, et statuts des membres encore inscrits à la date dans un groupe actif.
-- `useSessionState(slotId, date)` : `notifyDataChanged()` après chaque écriture réussie, jamais après un refus.
+- `useSessionState(slotId, date)` : `notifyDataChanged()` après chaque écriture réussie, jamais après un refus ; heure lue au moment de l'action.
 - Codes : `SESSION_CANCELLED`, `SESSION_UNSCHEDULED`, `SESSION_NOT_PREPARABLE`, `SESSION_NOT_STARTED` (utilisé au 054c), avec leurs textes.
-- Garde-fous statiques (`staticChecksSessions.test.ts`) : ni `REPLACE INTO` ni `OR REPLACE` ; aucun import de `src/__fixtures__` depuis l'appli ; seul `sessionRecord.ts` écrit `group_count` (hors `migrations.ts` et fixtures) ; aucune écriture du brouillon dans `sessionStatesRepo.ts`.
+- Garde-fous statiques (`staticChecksSessions.test.ts`, SQL normalisé) : ni `REPLACE INTO`, ni `OR REPLACE`, ni `ON CONFLICT REPLACE` ; aucun import de `src/__fixtures__` depuis l'appli ; seul `sessionRecord.ts` écrit `group_count` (hors `migrations.ts` et fixtures) ; dans `sessionStatesRepo.ts`, une seule chaîne nomme le brouillon (la lecture attendue) et aucune ne supprime un créneau ou une saison.
 
 ## Critères d'acceptation
 
@@ -44,22 +46,33 @@ F-13 : préparer une séance à venir, l'annuler ou la non planifier, la rétabl
 | Codes d'un état bloquant | Un code ; `SESSION_CANCELLED` et `SESSION_UNSCHEDULED` | Deux codes ; préparer une enregistrée rend `ALREADY_RECORDED` | Message propre à chaque état (pré-analyse) ; refus selon l'état avant la règle du domaine | à relire |
 | Date d'une séance à venir | `isSlotDate` ; `slotDates(slot, saison, date, date)` | `slotDates` | `isSlotDate` refuse les dates futures | à relire |
 | Créneau sans groupe actif | Accepté ; `NOT_FOUND` | `NOT_FOUND`, aussi pour annuler | Une séance sans groupe ne se crédite pas (RM-03) | à relire |
-| Saison inactive | Refus partout ; rétablir admis | Préparer et annuler : `NOT_FOUND` ; rétablir admis | Rétablir ne crée rien et rend une préparation intacte | à relire |
+| Saison inactive | Refus partout ; rétablir admis | Même règle pour les trois actions : `NOT_FOUND` hors de la saison active, rétablir compris (test « rétablir puis annuler à nouveau ») | Contradicteur : une séance rétablie en saison inactive ne pouvait plus être annulée ni préparée | changée après contradiction |
 | Préparation sans statut | Refus ; acceptée | Acceptée | Une séance peut être préparée sans excusé | à relire |
-| Préparer alors qu'un appel est en cours | Refus ; brouillon ignoré | Brouillon ignoré | Une préparation n'est pas un appel ; le brouillon est repris tel quel (EX-14) | à relire |
+| Préparer alors qu'un appel est en cours | Refus ; brouillon ignoré | Refus `DRAFT_IN_PROGRESS`, rien d'écrit (même lecture que l'annulation) | `/code-review` : la ligne préparée faisait refuser l'enregistrement de l'appel en cours (`ALREADY_RECORDED`) | changée après revue |
 | Annulée → non planifiée (et inversement) | Accepté ; refusé | Refusé (`SESSION_CANCELLED`, `SESSION_UNSCHEDULED`) | `canCancel` du 048 : « seulement après Rétablir » | à relire |
 | Groupes d'une séance non enregistrée | Écrits à la création ; réécrits à chaque écriture | Réécrits à chaque écriture (préparer, annuler, non planifier) : groupes actifs du créneau | Fiche 054 : « groupes actifs du créneau à l'écriture » | à relire |
 | Texte de `DRAFT_IN_PROGRESS` pour un refus d'annuler | Nouveau texte ; texte actuel | Texte actuel, « Un autre appel est en cours. » | Code imposé par le porteur ; l'écran du 056 pourra préciser son message | en attente du porteur |
 | `get` | Toutes les présences ; inscrits encore valables | Membres non archivés, inscrits à la date à un groupe actif du créneau (et de sa saison), triés par identifiant | Même périmètre que la vérification de `prepare` | à relire |
 | Vérification d'inscription | Mise en commun maintenant ; dupliquée | Dupliquée (`checkEnrolled`, même requête que `sessionRecord.ts`) | `sessionRecord.ts` hors de ce morceau ; mise en commun au 054b | à relire |
 | État inconnu en base (copie modifiée) | Traité comme absent ; refus | `NOT_FOUND` | SEC-10 : jamais traité comme modifiable | à relire |
-| Lecture par le hook | Dépôt recréé chaque minute ; heure lue au moment de l'action | Heure gardée dans une référence : la lecture ne se relance pas chaque minute, l'écriture prend l'heure du moment | Pas de relecture inutile | à relire |
+| Heure passée au dépôt par le hook | Dernier relevé de `useLocalNow` ; lue au moment de l'action | Lue au moment de l'action (`new Date()`, `toIsoDate`, `toLocalTime`, comme `useRollCall`) ; la lecture ne dépend pas de l'heure et ne se relance pas chaque minute | Contradicteur et revue : le relevé (toutes les 15 s) pouvait laisser préparer une séance déjà commencée | changée après contradiction |
+| Gardes d'état dans le SQL (revue de sécurité F1) | Lecture dans la transaction seule ; gardes dans chaque écriture | Gardes : `UPDATE … WHERE state = <état lu> AND state <> 'recorded'`, `DELETE`/`UPDATE … AND state IN ('cancelled', 'unscheduled')` au rétablissement, effacement des présences seulement sur une séance préparée ou fermée ; `expectChanged` (sinon `NOT_FOUND`, transaction annulée) | Défense en profondeur ; testé avec une base qui ment sur l'état lu | à relire |
+| Statuts gardés au rétablissement (revue de sécurité F2) | Tous ; ceux de `get` | Même périmètre que `get` (membres non archivés, encore inscrits à la date à un groupe actif du créneau) ; les autres présences sont effacées ; aucune gardée → ligne supprimée | ABS-03, ABS-05 : rien de caché ne revient ; ce qui revient est ce qu'on voit | à relire |
+| Séance non enregistrée qui porte un `group_count` (copie fabriquée, revue de sécurité F3) | Remettre `group_count = NULL` à l'écriture (demande de revue) ; refuser la séance (`NOT_FOUND`) sans rien écrire | Refus `NOT_FOUND` : la séance n'est ni préparée, ni annulée, ni rétablie | Remettre NULL écrirait `group_count` hors de `sessionRecord.ts`, contre le garde-fou décidé par le porteur ; voir « Questions pour le porteur » | en attente du porteur |
+| Garde-fous statiques resserrés (revue de sécurité M2, F4) | Motifs bruts ; SQL normalisé | Chaînes normalisées (commentaires SQL retirés, blancs réduits) ; `ON CONFLICT REPLACE` ajouté, `migrations.ts` compris ; `group_count` cherché dans toute chaîne qui contient UPDATE ou INSERT ; dans `sessionStatesRepo.ts`, exactement une chaîne nomme le brouillon, égale à la lecture attendue, et aucune ne supprime un créneau ou une saison | Détecteurs testés (`OR/**/REPLACE`, `DELETE FROM main.roll_call_drafts`, forme n-uplet) | à relire |
+| `SESSION_NOT_STARTED` déclaré ici sans usage avant le 054c | Retiré ; gardé | Gardé | Plan validé par le porteur : fichiers partagés touchés une seule fois | contestée, maintenue : plan du porteur |
 | `seasonsRepo.ts` l. 46 (séances de tous états hors des dates de la saison) | Ici ; au 058 | Au 058 | Pré-analyse | à relire |
 | ABS-08 | Note nouvelle ; note du lot J4-2 | Couvert par la note du lot J4-2 (aucune donnée personnelle nouvelle) | Pré-analyse | à relire |
 
 ## Questions pour le porteur
 
-Aucune : le point bloquant EX-14 a été tranché par le porteur le 2026-11-30 (voir « Décisions »).
+Le point bloquant EX-14 a été tranché par le porteur le 2026-11-30 (voir « Décisions »).
+
+- Séance non enregistrée qui porte un `group_count` (seulement une copie fabriquée ; revue de sécurité F3). Options :
+  1. **(recommandé, appliqué)** la refuser (`NOT_FOUND`) sans rien écrire ; la sauvegarde qui la contient sera refusée au 059. Le garde-fou « seul `sessionRecord.ts` écrit `group_count` » reste entier.
+  2. Remettre `group_count = NULL` dans l'écriture de `sessionStatesRepo.ts` : la séance redevient utilisable, mais le garde-fou doit admettre une exception (`group_count = NULL` hors de `sessionRecord.ts`).
+
+  Facile à défaire : aucune donnée réécrite. Le choix 2 se ferait sur un ticket.
 
 ## À reporter
 
@@ -69,6 +82,10 @@ Aucune : le point bloquant EX-14 a été tranché par le porteur le 2026-11-30 (
 - 054c : `canRecord` appliqué à l'écriture ; signature `recordSession(db, now, input)` ; code `SESSION_NOT_STARTED` (texte déjà posé ici).
 - 054b : passage `prepared` → `recorded` par UPDATE dans la transaction ; `isRecorded`, la carte « Maintenant » et l'écran passent ensemble à `state = 'recorded'` ; `slotSessions` supprimé ; vérification d'inscription mise en commun (`checkEnrolled` de `sessionStatesRepo.ts` et de `sessionRecord.ts`) ; groupes appelés (règle du 052) ; `SESSION_CANCELLED` et `SESSION_UNSCHEDULED` à l'enregistrement.
 - 058 : `seasonsRepo.ts` l. 46 (séances de tous états hors des dates de la saison).
+- 059 (à poser au porteur, touche la règle stricte du 043d) : `checkRows` refuse une séance préparée qui porte Absent ou Retard, une séance non enregistrée qui porte un `group_count`, et une séance dont `season_id` diffère de celle de son créneau.
+- 058 : séances préparées ou annulées orphelines quand un créneau est supprimé (`slot_id` mis à NULL) ou que sa date d'effet avance (`schedule_from`) : à effacer avec la confirmation (EX-07, ABS-05).
+- ETAT et PR du jalon (revue de sécurité M1) : le jalon ne part vers `main` qu'avec le 054b et le 058 ; aucun écran du 055 au 057 n'est fusionné avant le 054b.
+- 054b (revue de sécurité F6) : borne du nombre de statuts d'une préparation ou d'un appel ; mise en commun de `checkEnrolled`.
 - 056 : message de `DRAFT_IN_PROGRESS` au refus d'annuler (« Un autre appel est en cours. » ne convient qu'à moitié : c'est l'appel de cette séance).
 
 ### Non vérifié

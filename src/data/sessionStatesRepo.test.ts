@@ -227,15 +227,20 @@ describe('Dépôt des états de séance (ticket 054a, F-13)', () => {
     expect(await count(db, 'attendances', 'session_id = ?', [id])).toBe(0);
   });
 
-  it('EX-38 rétablir : sans ligne ou préparée NOT_FOUND, enregistrée refusée ; saison inactive acceptée', async () => {
+  it('EX-38 rétablir : sans ligne ou préparée NOT_FOUND, enregistrée refusée, saison inactive NOT_FOUND', async () => {
     await refusal(repo().restore(s.slotId, WED), 'NOT_FOUND');
     await repo().prepare(s.slotId, WED, statuses());
     await refusal(repo().restore(s.slotId, WED), 'NOT_FOUND');
     await refusal(repo().restore(s.slotId, '2026-11-25'), 'ALREADY_RECORDED');
     await repo().cancel(s.slotId, WED);
     await db.execute('UPDATE seasons SET is_active = 0');
+    await refusal(repo().restore(s.slotId, WED), 'NOT_FOUND');
+    expect((await rowOf(WED))?.state).toBe('cancelled');
+    await db.execute('UPDATE seasons SET is_active = 1 WHERE id = ?', [s.seasonId]);
     await repo().restore(s.slotId, WED);
     expect((await rowOf(WED))?.state).toBe('prepared');
+    await repo().cancel(s.slotId, WED); // Rétablie puis annulée à nouveau.
+    expect((await rowOf(WED))?.state).toBe('cancelled');
   });
 
   it('EX-38 annuler ou non planifier une enregistrée : refusé par le dépôt et par la base', async () => {
@@ -248,12 +253,13 @@ describe('Dépôt des états de séance (ticket 054a, F-13)', () => {
     expect(await written('2026-11-25')).toEqual(before);
   });
 
-  it('EX-38 EX-14 annuler avec un appel en cours : refus, rien d’écrit', async () => {
-    await db.execute('UPDATE roll_call_drafts SET date = ?', [WED]);
-    await repo().prepare(s.slotId, WED, statuses()); // Préparer ignore le brouillon.
+  it('EX-36 EX-38 EX-14 préparer ou annuler avec un appel en cours : refus, rien d’écrit', async () => {
+    await repo().prepare(s.slotId, WED, statuses());
     const prepared = await written(WED);
+    await db.execute('UPDATE roll_call_drafts SET date = ?', [WED]);
     for (const action of ['cancel', 'unschedule'] as const)
       await refusal(repo()[action](s.slotId, WED), 'DRAFT_IN_PROGRESS');
+    await refusal(repo().prepare(s.slotId, WED, none), 'DRAFT_IN_PROGRESS');
     expect(await written(WED)).toEqual(prepared);
     expect(await count(db, 'roll_call_drafts')).toBe(1);
     await repo().cancel(s.slotId, NEXT_WED);

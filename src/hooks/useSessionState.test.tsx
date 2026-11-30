@@ -5,9 +5,7 @@ import { useSessionState } from '@/hooks/useSessionState';
 
 // Ticket 054a : la base et le dépôt sont simulés ; le dépôt est testé sur node:sqlite.
 const mockDb = { fake: true };
-const mockNow = { date: '2026-12-01', time: '23:00' };
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
-jest.mock('@/hooks/useLocalNow', () => ({ useLocalNow: () => mockNow }));
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 const mockRepo = {
@@ -29,10 +27,17 @@ const statuses = [{ memberId: 1, status: 'present' as const }];
 describe('useSessionState (ticket 054a, F-13)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // Horloge fictive : heure locale de l'appareil (toIsoDate, toLocalTime).
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 1, 23, 0),
+      doNotFake: ['setTimeout', 'nextTick', 'setImmediate', 'queueMicrotask'],
+    });
     mockRepo.get.mockResolvedValue({ state: null, statuses: [] });
   });
 
-  it('lit l’état de la séance (créneau, date)', async () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('EX-36 EX-38 lit l’état de la séance (créneau, date)', async () => {
     const { result } = await renderHook(() => useSessionState(SLOT, DATE));
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.session).toEqual({ state: null, statuses: [] });
@@ -55,12 +60,21 @@ describe('useSessionState (ticket 054a, F-13)', () => {
     for (const action of [mockRepo.cancel, mockRepo.unschedule, mockRepo.restore])
       expect(action).toHaveBeenCalledWith(SLOT, DATE);
     expect(changed).toHaveBeenCalledTimes(4);
-    // L'heure de l'écriture est celle du moment, passée au dépôt (CONV-11).
-    expect(mockFactory).toHaveBeenCalledWith(mockDb, mockNow);
     stop();
   });
 
-  it('un refus remonte à l’écran, sans notifyDataChanged', async () => {
+  it('CONV-11 EX-36 l’heure passée au dépôt est celle de l’action, même sans nouveau rendu', async () => {
+    const { result } = await renderHook(() => useSessionState(SLOT, DATE));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    jest.setSystemTime(new Date(2026, 11, 2, 17, 29));
+    await act(async () => {
+      await result.current.prepare(statuses);
+    });
+    expect(mockFactory).toHaveBeenLastCalledWith(mockDb, { date: '2026-12-02', time: '17:29' });
+    expect(mockRepo.get).toHaveBeenCalledTimes(2); // Relu après l'écriture seulement.
+  });
+
+  it('EX-36 EX-38 un refus remonte à l’écran, sans notifyDataChanged', async () => {
     mockRepo.cancel.mockRejectedValue(new DataError('ALREADY_RECORDED'));
     const changed = jest.fn();
     const { result } = await renderHook(() => useSessionState(SLOT, DATE));

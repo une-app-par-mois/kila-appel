@@ -7,7 +7,7 @@
 import { count, type Seeded, seed } from '@/__fixtures__/seed';
 import { alertsRepo } from '@/data/alertsRepo';
 import { attendanceExportRepo } from '@/data/attendanceExportRepo';
-import type { Db } from '@/data/db';
+import type { Db, SqlValue } from '@/data/db';
 import { groupsRepo } from '@/data/groupsRepo';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
@@ -38,6 +38,8 @@ describe('Séances préparées et annulées dans les lectures (ticket 054a)', ()
   beforeEach(async () => {
     db = await prepareDatabase(openNodeDb());
     s = await seed(db);
+    // Brouillon du jeu fictif déplacé : un appel en cours bloque la préparation (EX-14).
+    await db.execute("UPDATE roll_call_drafts SET date = '2026-11-04'");
     // Créneau ponctuel fictif (jeudi 03/12 et vendredi 04/12, 10:00, 60 min) du groupe du jeu.
     oneOff = (
       await db.execute(
@@ -132,7 +134,7 @@ describe('Séances préparées et annulées dans les lectures (ticket 054a)', ()
     expect(planned).not.toContain(`${oneOff}|2026-12-04`);
   });
 
-  it('get : état et statuts des membres encore inscrits à la date dans un groupe actif', async () => {
+  it('EX-36 RM-03 get : état et statuts des membres encore inscrits à la date dans un groupe actif', async () => {
     expect(await repo().get(s.slotId, WED)).toEqual({ state: null, statuses: [] });
     await repo().prepare(s.slotId, WED, statuses());
     await db.execute("UPDATE enrollments SET end_date = '2026-12-02' WHERE member_id = ?", [
@@ -174,5 +176,75 @@ describe('Séances préparées et annulées dans les lectures (ticket 054a)', ()
     expect(JSON.stringify(log.mock.calls)).not.toContain(TRAP);
     expect(await count(db, 'sessions')).toBe(2);
     expect((await repo().get(s.slotId, WED)).statuses).toHaveLength(2);
+  });
+  /** Base qui ment sur l'état lu d'une séance (lecture périmée) : seules les gardes du SQL jouent. */
+  const lying = (base: Db, state: string): Db => ({
+    ...base,
+    query: <T>(sql: string, params?: readonly SqlValue[]) =>
+      sql.startsWith('SELECT id, state, start_time, group_count FROM sessions')
+        ? base.query<T>(sql, params).then((rows) => rows.map((r) => ({ ...r, state })))
+        : base.query<T>(sql, params),
+    transaction: (fn) => base.transaction((tx) => fn(lying(tx, state))),
+  });
+
+  it('EX-38 ABS-05 gardes d’état dans le SQL : une enregistrée lue comme annulée ou préparée reste intacte', async () => {
+    const before = await db.query('SELECT * FROM sessions WHERE id = ?', [s.sessionId]);
+    const restoreAs = (state: string) => sessionStatesRepo(lying(db, state), NOW);
+    await expect(restoreAs('cancelled').restore(s.slotId, '2026-11-25')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await db.execute('DELETE FROM attendances WHERE session_id = ?', [s.sessionId]);
+    await expect(restoreAs('unscheduled').restore(s.slotId, '2026-11-25')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    const later = sessionStatesRepo(lying(db, 'prepared'), { date: '2026-11-24', time: '08:00' });
+    await expect(later.prepare(s.slotId, '2026-11-25', [])).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect(await db.query('SELECT * FROM sessions WHERE id = ?', [s.sessionId])).toEqual(before);
+    expect(await count(db, 'session_groups', 'session_id = ?', [s.sessionId])).toBe(1);
+  });
+
+  it('EX-38 ABS-05 rétablir ne garde que les statuts de membres encore inscrits ; aucun : ligne supprimée', async () => {
+    await repo().prepare(s.slotId, WED, statuses());
+    await repo().prepare(oneOff, '2026-12-03', [{ memberId: s.otherMemberId, status: 'excused' }]);
+    await repo().cancel(s.slotId, WED);
+    await repo().cancel(oneOff, '2026-12-03');
+    await db.execute("UPDATE members SET archived_at = '2026-11-30' WHERE id = ?", [
+      s.otherMemberId,
+    ]);
+    await repo().restore(s.slotId, WED);
+    expect(await repo().get(s.slotId, WED)).toEqual({
+      state: 'prepared',
+      statuses: [{ memberId: s.memberId, status: 'present' }],
+    });
+    expect(
+      await count(db, 'attendances', 'member_id = ? AND session_id <> ?', [
+        s.otherMemberId,
+        s.sessionId,
+      ]),
+    ).toBe(1);
+    await repo().restore(oneOff, '2026-12-03');
+    expect(await count(db, 'sessions', 'slot_id = ?', [oneOff])).toBe(0);
+    expect(
+      await count(db, 'attendances', 'member_id = ? AND session_id <> ?', [
+        s.otherMemberId,
+        s.sessionId,
+      ]),
+    ).toBe(0);
+  });
+
+  it('RM-03 043d une séance non enregistrée avec group_count (copie fabriquée) n’est pas modifiée', async () => {
+    await db.execute(
+      "INSERT INTO sessions (season_id, slot_id, date, start_time, state, group_count) VALUES (?, ?, ?, '17:30', 'cancelled', 1)",
+      [s.seasonId, s.slotId, WED],
+    );
+    for (const attempt of [
+      () => repo().prepare(s.slotId, WED, []),
+      () => repo().unschedule(s.slotId, WED),
+      () => repo().restore(s.slotId, WED),
+    ])
+      await expect(attempt()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await count(db, 'sessions', 'date = ? AND group_count = 1', [WED])).toBe(1);
   });
 });
