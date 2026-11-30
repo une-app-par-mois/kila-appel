@@ -121,7 +121,7 @@ export const seed = async (db: Db): Promise<Seeded> => {
     [seasonId, '17:30', 'Gymnase', '2025-09-01'],
   );
   await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [slotId, groupId]);
-  await db.execute('INSERT INTO slot_dates (slot_id, date) VALUES (?, ?)', [slotId, '2026-12-05']);
+  // Aucune ligne slot_dates : seul un créneau ponctuel en a (SEC-10, ticket 059).
   const sessionId = await insert(
     db,
     "INSERT INTO sessions (season_id, slot_id, date, start_time, state) VALUES (?, ?, ?, ?, 'recorded')",

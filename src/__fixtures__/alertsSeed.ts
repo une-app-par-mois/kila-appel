@@ -36,7 +36,10 @@ export const alertsWorld = (db: Db) => ({
       'INSERT INTO enrollments (member_id, group_id, start_date, end_date) VALUES (?, ?, ?, ?)',
       [memberId, groupId, start, end],
     ),
-  /** Séance sans créneau (appel libre, EX-39) avec ses groupes et les statuts donnés. */
+  /**
+   * Séance sans créneau (appel libre, EX-39) avec ses groupes et les statuts donnés ; nombre de
+   * groupes figé seulement si elle est enregistrée, comme l'appli (RM-03, ticket 059).
+   */
   session: async (
     seasonId: number,
     groupIds: number[],
@@ -55,7 +58,7 @@ export const alertsWorld = (db: Db) => ({
         id,
         groupId,
       ]);
-    await freezeGroupCount(db, id);
+    if (state === 'recorded') await freezeGroupCount(db, id);
     for (const [memberId, status] of statuses)
       await db.execute('INSERT INTO attendances (session_id, member_id, status) VALUES (?, ?, ?)', [
         id,

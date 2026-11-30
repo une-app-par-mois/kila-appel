@@ -64,10 +64,13 @@ describe('EX-20 SEC-10 sauvegardes des versions 1 et 2 restaurées en version 3 
         [id, s.seasonId, s.slotId, date, state],
       );
     }
-    // Séance préparée à un groupe (group_count NULL en v2, 043d) : RM-03 la garde en base.
-    await old.execute('INSERT INTO session_groups (session_id, group_id) VALUES (20, ?)', [
-      s.groupId,
-    ]);
+    // Séance préparée à un groupe (group_count NULL en v2, 043d) : RM-03 la garde en base. En v1
+    // seulement sans groupe : la migration 2 figerait son nombre, refusé sur une séance non
+    // enregistrée (ticket 059) ; aucune version 1 n'écrivait de séance non enregistrée.
+    if (version === 2)
+      await old.execute('INSERT INTO session_groups (session_id, group_id) VALUES (20, ?)', [
+        s.groupId,
+      ]);
     const path = dir.path(`v${version}.db`);
     await exportBackup(old, path, '2026-10-22');
     return { old, path };

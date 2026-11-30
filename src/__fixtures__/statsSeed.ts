@@ -192,15 +192,15 @@ export const statsSeed = async (db: Db): Promise<StatsSeeded> => {
   // Séance dont le groupe a été supprimé (EX-02) : synthèse seulement ; sans groupe, NULL.
   const orphan = await session(db, seasonId, '2026-11-06', '10:00', 'recorded');
   await attend(db, orphan, members.zoe, 'P');
-  // Jamais comptées : séance annulée et séance préparée, même avec des présences.
+  // Jamais comptées : séance annulée et séance préparée, même avec des présences. Comme l'appli
+  // (ticket 059) : Présent ou Excusé seulement, nombre de groupes non figé (NULL).
   for (const [date, state] of [
     ['2026-11-20', 'cancelled'],
     ['2026-11-13', 'prepared'],
   ] as const) {
     const id = await session(db, seasonId, date, '17:30', state);
     await link(db, id, poussins);
-    await freezeGroupCount(db, id);
-    await attend(db, id, members.hugo, 'A');
+    await attend(db, id, members.hugo, 'E');
   }
   // Ancienne saison : Anciens, mercredi 04/03/2026.
   const old = await session(db, oldSeasonId, '2026-03-04', '18:00', 'recorded');
