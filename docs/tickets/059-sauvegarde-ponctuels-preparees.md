@@ -1,10 +1,10 @@
 # 059 — Sauvegarde : contrôles des créneaux ponctuels et des séances préparées
 
-Statut : à faire · Jalon : 4 · Zone sensible : **oui** (sauvegarde et restauration, SEC-10) · Trivial : non
+Statut : fusionné dans le groupe (PR #154, 2026-11-30, relu par le porteur, 14 fichiers de code acceptés) · Jalon : 4 · Zone sensible : **oui** (sauvegarde et restauration, SEC-10) · Trivial : non
 
 Dépend de : **049b** (créneaux ponctuels), **054a** (séances préparées, annulées ; 054 découpé le 2026-11-30) · Fichiers touchés : `src/data/backupRows.ts` (243 lignes ; règles par ligne), `src/data/backupCheck.ts` (192 lignes ; règles entre tables), `src/data/backupRowsCalendar.test.ts` (nouveau ; `backupRows.test.ts` est à 299 lignes), `src/__fixtures__/backupFiles.ts` (jeu fictif), `src/data/fixturesBackup.test.ts` — 5 fichiers
 
-Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot prévu : J4-4.
+Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot J4-4, fusionné après le 052b2, le 052b1 et le 058a.
 
 ## Contexte
 
@@ -85,7 +85,7 @@ Plan à valider à la séance de lancement du lot J4-4 (zone sensible).
 - ARCHITECTURE §4.3 : `checkRows` refuse aussi les dates d'un créneau hebdomadaire, un ponctuel sans date ou à plus de 60 dates, un jour hors de 1 à 7, un groupe d'une autre saison sur un créneau, plus de 50 groupes sur un créneau ou une séance, une séance non enregistrée qui porte Absent, Retard ou un `group_count`, une séance d'une autre saison que son créneau (ticket 059).
 - Fusion : **après le 052b2** (borne de 50 groupes à la création du créneau), décision du porteur du 2026-11-30.
 - À noter seulement : un groupe de `session_groups` d'une autre saison que la séance n'est pas contrôlé ; le porteur a écarté cette option (B) à la séance de lancement.
-- À poser au porteur plus tard : refuser à la restauration une séance non enregistrée sans créneau (l'appli n'en écrit plus depuis le 058a ; les sauvegardes antérieures en contiennent peut-être).
+- À poser au porteur plus tard : refuser à la restauration une séance non enregistrée sans créneau (l'appli n'en écrit plus depuis le 058a ; les sauvegardes antérieures en contiennent peut-être) — dans `docs/QUESTIONS.md` depuis l'intégration du lot J4-4.
 - Non vérifié :
   - corrections de la revue non repassées en `/code-review` ni en `/security-review` ;
   - aucun essai sur téléphone : restauration d'une vraie sauvegarde du jalon 4 sur l'appareil ;

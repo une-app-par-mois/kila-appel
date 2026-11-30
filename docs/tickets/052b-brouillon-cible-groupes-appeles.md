@@ -1,6 +1,6 @@
 # 052b — Brouillon et cible : groupes appelés fixés à l'ouverture
 
-Statut : à faire · Jalon : 4 · Zone sensible : **oui** (brouillon, EX-14 ; groupes crédités = groupes appelés ; classement à confirmer à la séance de lancement) · Trivial : non
+Statut : **découpé en 052b1 et 052b2** (décision du porteur du 2026-11-30, lancement du lot J4-4), **fusionnés dans le groupe** : 052b2 (PR #151, 2026-11-30), 052b1 (PR #152, 2026-11-30, relu par le porteur) · Jalon : 4 · Zone sensible : **oui** pour le 052b1 (brouillon, EX-14 ; groupes crédités = groupes appelés), non pour le 052b2 (borne de 50 du créneau) · Trivial : non
 
 Dépend de : **052a** (enregistrement des groupes appelés, fusionné) · Deuxième morceau du 052 (`docs/tickets/052-ecran-appel-plusieurs-groupes.md`), découpé par le porteur le 2026-11-30 en 052a, 052b, 052c, 052d, dans cet ordre.
 
@@ -88,7 +88,7 @@ Le 052a fait créditer à l'enregistrement les groupes reçus (« groupes crédi
 | Où vit l'aide commune | `validation.ts` ; `src/domain/idList.ts` | `validateGroupIds` exportée de `validation.ts` (300 lignes tout juste) ; `slotRules.ts` l'importe | Un fichier de plus créerait un import circulaire (`InputError`, `isId`) | à relire |
 | Ordre des contrôles | Longueur après lecture ; avant | Liste et longueur vérifiées avant `Array.from` : vide → `GROUP_REQUIRED`, plus de 50 → `TOO_MANY_GROUPS`, puis case vide ou non entier → `GROUP_REQUIRED`, puis doublon | Tableau creux énorme jamais parcouru (testé avec `Array.from` espionné) | à relire |
 | Appel sans créneau à deux fois le même groupe (`[5, 5]`) | `GROUP_REQUIRED` (avant) ; `GROUP_DUPLICATE` | `GROUP_DUPLICATE` : la liste est validée avant la règle « un seul groupe sans créneau » | Refusé dans les deux cas ; inatteignable depuis l'écran | à relire |
-| Créneau existant à plus de 50 groupes, en modification | Accepté tel quel ; refusé | Refusé, appliqué en attendant la réponse (voir « Questions pour le porteur ») | Données existantes touchées : question posée | en attente du porteur |
+| Créneau existant à plus de 50 groupes, en modification | Accepté tel quel ; refusé | Refusé (voir « Questions pour le porteur ») | Données existantes touchées : question posée | décidée par le porteur le 2026-11-30 (refuser) |
 | Texte de `DRAFT_IN_PROGRESS` (Q16) | — | Non touché | Q16 non tranchée | en attente du porteur |
 | Libellé `TOO_MANY_GROUPS` et constante | Libellé construit sur la constante ; test qui les compare | Texte écrit en clair (les libellés n'importent pas le domaine, comme `TOO_MANY_DATES`), comparé à `ROLL_CALL_GROUPS_MAX` par `slotRules.test.ts` | Revue du 052b2 | changée après revue |
 
@@ -98,7 +98,7 @@ Aucune pour le 052b1.
 
 ### 052b2
 
-- **Créneau existant à plus de 50 groupes, en modification** (ticket en attente de la réponse). Pour le débloquer, il faut décocher des groupes, ce qui avance `schedule_from` : des données existantes sont touchées.
+- **Créneau existant à plus de 50 groupes, en modification** — **répondue par le porteur le 2026-11-30 : option 1, refuser** (ticket fusionné, PR #151). Pour le débloquer, il faut décocher des groupes, ce qui avance `schedule_from` : des données existantes sont touchées.
   - Options :
     1. Refuser tant qu'on n'en retire pas (recommandé, appliqué) ;
     2. accepter le créneau tel quel en modification, tant que ses groupes ne changent pas.

@@ -329,11 +329,11 @@ ${titre('Mercredi 14:00', 'creneaux')}
 ${go('creneaux', 'Enregistrer')}
 ${go('suppression-creneau', 'Supprimer le créneau', 'btn-s danger')}
 <p class="note">Modifier ou supprimer un créneau ne touche à aucune séance déjà enregistrée (EX-07). Lieu et nom modifiables (décision du 2026-11-27).</p>
-<p class="note">Jalon 4 (décision du porteur du 2026-11-30) : type fixé à la création, pas de bascule en modification (Q6) ; si la modification efface des séances préparées ou annulées qui ne tombent plus sur le créneau, une confirmation le dit avant (Q4, ticket 058).</p>`);
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30) : type fixé à la création, pas de bascule en modification (Q6) ; si la modification efface des séances préparées, annulées ou non planifiées qui ne tombent plus sur le créneau, une confirmation le dit avant (Q4, ticket 058a) : « Enregistrer les modifications ? », « 2 séances préparées, annulées ou non planifiées de ce créneau seront effacées. », « Les séances déjà enregistrées sont conservées. », boutons « Garder » et « Enregistrer » (textes du porteur du 2026-11-30) ; une modification qui empêcherait d'enregistrer l'appel en cours est refusée.</p>`);
 
 ecran('suppression-creneau', 1, "Suppression d'un créneau", 'EX-07', 'parametres', confirmer('Supprimer ce créneau ?', 'creneau-modif',
-  `<p>Le créneau sera supprimé. L'appel interrompu sur ce créneau sera effacé.</p><p>2 séances préparées ou annulées de ce créneau seront effacées.</p><p class="l-sous">Les séances déjà enregistrées sont conservées.</p>`, 'Supprimer', 'creneaux') + `
-<p class="note">La phrase sur l'appel interrompu n'apparaît que s'il y en a un (décision du 2026-11-27). Celle des séances préparées ou annulées aussi (décision du porteur du 2026-11-30, Q4, ticket 058).</p>`);
+  `<p>Le créneau sera supprimé. L'appel interrompu sur ce créneau sera effacé.</p><p>2 séances préparées, annulées ou non planifiées de ce créneau seront effacées.</p><p class="l-sous">Les séances déjà enregistrées sont conservées.</p>`, 'Supprimer', 'creneaux') + `
+<p class="note">La phrase sur l'appel interrompu n'apparaît que s'il y en a un (décision du 2026-11-27). Celle des séances préparées, annulées ou non planifiées aussi (décision du porteur du 2026-11-30, Q4, ticket 058a ; texte du porteur du 2026-11-30).</p>`);
 
 ecran('suppression-seance', 1, "Suppression d'une séance", 'EX-18', 'historique', confirmer('Supprimer cette séance ?', 'seance',
   `<p>L'appel de <b>Poussins mercredi</b> du <span class="mono">19/11/2026</span> et ses <span class="mono">22</span> présences seront effacés définitivement.</p><p class="l-sous">La date réapparaîtra comme appel manquant.</p>`, 'Supprimer définitivement', 'historique'));

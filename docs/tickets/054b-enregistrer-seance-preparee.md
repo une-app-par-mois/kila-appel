@@ -22,6 +22,12 @@ F-13, EX-36 : une séance préparée s'ouvre pour être reprise et devient `reco
 - `slotSessions` supprimé (sans appelant depuis le 048), avec ses tests ; ligne de `docs/IDEES.md` du 2026-11-27 marquée faite.
 - Vérification d'inscription mise en commun (`checkEnrolled` de `sessionStatesRepo.ts` et de `sessionRecord.ts`, dupliquée au 054a).
 - Borne du nombre de statuts d'une préparation ou d'un appel (revue de sécurité F6 du 054a, F3 du 051, SEC-06).
+- Reports du lot J4-4 (052b1, 052b2, 058a, fusionnés) :
+  - à l'enregistrement, vérifier que le nombre de `roll_call_draft_groups` du brouillon égale `groupIds.length` (groupes reçus = groupes du brouillon ; `checkDraft` du 052a non élargi au 052b1) ; `ensure` n'exige pas cette égalité : sur un brouillon existant, il ignore les groupes reçus et rend les siens ;
+  - à la création du brouillon (`ensure` sans brouillon), contrôler la date du créneau (`isSlotDate`) et RM-05 (séance déjà enregistrée) ; `setStatus` vérifie que le membre est inscrit à un groupe appelé ; aucun de ces cas n'est atteignable depuis l'écran, qui les vérifie avant ;
+  - statuts d'une séance préparée gardée dont le membre a quitté les groupes du créneau (058a, laissés) : nettoyés à l'enregistrement ;
+  - `src/domain/validation.ts` est à 300 lignes : la borne du nombre de statuts commence par le découper ;
+  - plus tard, sur un ticket qui touche ces fichiers (à placer au lancement) : `toWeekday` partagé (`slotSessions.ts`, `slotsRepo.ts`, `sessionStatesRepo.ts`) ; renommer `ROLL_CALL_GROUPS_MAX` en `GROUPS_MAX` (il borne aussi les créneaux) ; `src/data/groupsRepo.ts` l. 123 : supprimer un groupe peut laisser une séance préparée sans groupe ; effacement des séances d'un créneau par paquets si une mesure NF-08 le demande (058a, F5).
 
 ## Critères d'acceptation
 

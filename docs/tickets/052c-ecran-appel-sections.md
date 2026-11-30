@@ -24,6 +24,12 @@ Maquette « Appel de plusieurs groupes » : une section par groupe, un seul enre
 - Carte « Maintenant » (`useProposedSession`, `RollCallEntry.tsx`) et appels manquants : tous les groupes nommés (`joinFr`).
 - Pluriel de « Ce groupe n'est plus actif » (`src/config/libelles/appel.ts`) quand l'appel a plusieurs groupes.
 - F1 (revue du 051) : filtrer les statuts sur la liste de l'appel avant `record`.
+- Reports du lot J4-4 (052b1, fusionné) :
+  - titre et sections : aujourd'hui liste plate, titre au premier groupe appelé actif et lié (`target.group`), qui peut changer si ce groupe est archivé pendant l'appel ; liste vide d'un appel à plusieurs groupes : « Ajouter des membres » vise le premier groupe ;
+  - carte « Maintenant » de l'accueil : le compte couvre déjà tous les groupes actifs du créneau proposé (`ProposedSession.groups`), le titre ne nomme que le premier : titre aux noms joints (`joinFr`) ;
+  - liste de l'appel : une seule requête `IN (…)` au lieu d'une lecture `listByGroup` par groupe (jusqu'à 50), mesure NF-01 ;
+  - fichiers pleins : `src/app/appel.tsx` à 300 lignes (la liste doit en sortir), `src/staticChecks.test.ts` à 300 ;
+  - fichiers communs avec le 054c (`src/hooks/useRollCall.ts`, `useRollCall.test.tsx`, peut-être `appel.tsx`) : ordre de fusion à fixer au lancement du lot J4-5.
 
 ## Critères d'acceptation
 

@@ -694,6 +694,27 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Un garde-fou statique décidé par le porteur peut entrer en conflit avec une demande de revue : l'agent doit le signaler plutôt que d'ajouter une exception.
 - Découper au lancement un ticket gonflé par les reports (052, 054) tient les morceaux sous 10 fichiers, mais chaque morceau suivant reçoit de nouveaux reports (052b déjà à environ 12) : recompter au lancement.
 
+### Lot J4-4 (052b1, 052b2, 058a, 059) — 2026-11-30
+
+**Prompt clé** : quatrième lot du jalon 4 ; à la séance de lancement, découper le 052b (environ 12 fichiers) et le 058, valider les plans de zone sensible du 052b1, du 058a et du 059, trancher la question `checkRows` du 059 ; agents de code en parallèle, chacun dans son worktree ; `/code-review`, contradicteur, revue de sécurité des trois zones sensibles, relecture du porteur, fusions dans l'ordre 052b2, 052b1, 058a, 059, puis intégration documentaire.
+
+**Réponses du porteur** : 052b découpé en 052b1 (brouillon et cible) et 052b2 (borne de 50 du créneau), 052b2 ajouté au lot ; 058 découpé en 058a et 058b (lot J4-5) ; séances passées non enregistrées d'un hebdomadaire déplacé effacées ; modification qui rendrait impossible l'appel en cours refusée, y compris quand elle retire tous ses groupes ; textes des confirmations (« N séances préparées, annulées ou non planifiées de ce créneau seront effacées. », « Enregistrer les modifications ? ») ; trois refus de séances et contrôles du calendrier à la restauration, borne de 50 comprise ; 059 gardé à 14 fichiers ; créneau existant à plus de 50 groupes refusé en modification ; relectures et fusions validées.
+
+**Ce que l'IA a fait** :
+- **Développement** : `validateGroupIds` et `TOO_MANY_GROUPS` (052b2) ; groupes appelés tenus par le brouillon en base, `useRoster(groupIds, date, callKey)`, `readId`, file des écritures (052b1) ; `slotSessions.ts`, `updateImpact`, confirmations et nombre annoncé recompté (058a) ; nouveaux contrôles de `checkRows`, 5e jeu fictif (059).
+- **Intégration** : 84 lignes de `docs/DECISIONS.md`, deux questions à poser plus tard, fiche 058b, reports dans les fiches 052c, 052d, 054b, 054c, textes du porteur dans `scripts/maquettes.mjs`, ARCHITECTURE, SECURITE, CONFORMITE, PLAN (22 tickets), ETAT.
+
+**Ce qui a été corrigé** :
+- 052b1 : cinq passes de `/code-review` et deux revues de sécurité ; le verrou local de l'écran ouvrait un nouveau cas à chaque passe (groupe supprimé gardé, écriture créatrice échouée) : remplacé à la 4e passe par le brouillon en base comme seule source, écritures sérialisées ; 5e passe : `readId`, « Enregistrer » qui attend la file, ordre « déjà enregistrée » puis borne.
+- 058a : l'appel en cours pouvait être vidé de ses groupes par une modification du créneau (refus ajouté, confirmé par le porteur) ; un renommage réécrivait le passé (réécriture limitée à aujourd'hui et après, si l'heure ou les groupes changent) ; nombre annoncé recompté dans la transaction, confirmation redemandée s'il change.
+- 059 : l'agent a dépassé la limite de 10 fichiers sans s'arrêter ; tranché par le porteur à 14 ; deux vérifications de `cascades.test.ts` passaient à vide sans la ligne `slot_dates` retirée de `seed` (contradicteur).
+- 052b2 ajouté au lot pour éviter un export bloqué : le 059 refuse un créneau à plus de 50 groupes, qu'il fallait d'abord empêcher à la saisie.
+- Des relecteurs ont changé de branche dans le dossier principal : consigne « ne pas changer de branche » ajoutée aux prompts de revue.
+
+**Leçons** :
+- Une conception qui demande une correction à chaque passe de revue (verrou local) est à remplacer, pas à rapiécer : chercher la source unique.
+- Une règle de restauration (059) suppose que l'appli ne peut plus écrire le cas refusé : fusionner d'abord la borne à la saisie (052b2).
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
