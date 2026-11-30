@@ -153,7 +153,7 @@ describe('EX-03 validateMember', () => {
 describe('EX-15 appel à enregistrer', () => {
   const call = {
     slotId: 3,
-    groupId: 2,
+    groupIds: [2],
     date: '2026-12-02',
     startTime: '17:30',
     statuses: [
@@ -217,7 +217,7 @@ describe('EX-15 appel à enregistrer', () => {
     expect(() => validateRollCall({ ...call, startTime: '9:00' })).toThrow(
       expect.objectContaining({ code: 'TIME_INVALID' }),
     );
-    expect(() => validateRollCall({ ...call, groupId: 0 })).toThrow(
+    expect(() => validateRollCall({ ...call, groupIds: [0] })).toThrow(
       expect.objectContaining({ code: 'GROUP_REQUIRED' }),
     );
   });

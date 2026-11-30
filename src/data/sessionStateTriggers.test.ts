@@ -187,7 +187,7 @@ describe('EX-38 RM-03 état d’une séance gardé par la base (migration 3, tic
     it('EX-15 RM-03 sessionsRepo.record (INSERT recorded puis group_count) passe', async () => {
       const id = await sessionsRepo(db, '2026-12-02').record({
         slotId: s.slotId,
-        groupId: s.groupId,
+        groupIds: [s.groupId],
         date: '2026-12-02',
         startTime: '17:30',
         statuses: [{ memberId: s.memberId, status: 'present' }],
