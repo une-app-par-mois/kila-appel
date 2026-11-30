@@ -68,10 +68,31 @@ Plan à valider à la séance de lancement du lot J4-5 (zone sensible, effacemen
 | Présences comptées dans les confirmations de membre et de saison | Toutes ; séances enregistrées seulement | Séances enregistrées seulement | Une préparation n'est pas une présence (EX-36) ; zone effacement : à relire | prévue, à relire |
 | Refus du changement des dates d'une saison | Séances enregistrées ; toutes | Toutes les séances (inchangé) | Une séance annulée hors des dates n'aurait plus de sens | prévue, à relire |
 | Confirmation à la modification | Toujours ; seulement si quelque chose est effacé | Seulement si quelque chose est effacé | Pas de dialogue inutile ; ABS-05 dit ce qui disparaît | prévue, à relire |
+| 058a (lot J4-4) : découpage | 058 entier ; 058a puis 058b | 058a : suppression et modification du créneau, écran ; 058b (lot J4-5) : comptes des confirmations de membre et de saison, `seasonsRepo`, `SESSIONS_OUTSIDE_SEASON`, dates de ponctuel hors saison | Décision du porteur du 2026-11-30 (lancement J4-4) ; les deux lignes « prévue, à relire » sur les membres et les saisons restent pour le 058b | décidée par le porteur le 2026-11-30 |
+| 058a : plan (zone sensible) | — | Suppression : séances préparées, annulées, non planifiées effacées dans la transaction, avant le `DELETE FROM slots` ; modification : effacées si elles ne tombent plus sur le nouvel horaire (`slotDates`, règle de `sessionStatesRepo.target`), sinon heure et groupes réécrits ; passées d'un hebdomadaire dont la date d'effet avance effacées et comptées ; appel en cours rendu impossible : modification refusée ; textes des confirmations | Plan validé par le porteur le 2026-11-30 | décidée par le porteur le 2026-11-30 |
+| 058a : code du refus « appel en cours » | Nouveau code `SLOT_DRAFT_IN_PROGRESS` ; code existant `DRAFT_IN_PROGRESS` | `DRAFT_IN_PROGRESS`, traduit par l'écran du créneau en « Un appel est en cours sur ce créneau : enregistrez-le ou abandonnez-le d'abord. » (`labels.slotUpdate.draftInProgress`) | Le porteur a écrit « par ex. » ; un nouveau code demandait `src/data/errors.ts` et `commun.ts`, 11e et 12e fichiers hors du plan ; même sens (EX-14) | à relire |
+| 058a : appel en cours dont la date ne tombe déjà plus sur le créneau (copie modifiée, brouillon d'une date future) | Refuser toute modification ; refuser seulement si la modification le rend impossible | Toute modification refusée tant que la date du brouillon ne tombe pas sur le nouvel horaire, même un changement de nom | Règle unique et simple ; l'appel ne peut de toute façon pas s'enregistrer ; le texte dit de l'abandonner | à relire |
+| 058a : groupes du créneau changés pendant l'appel | Refuser si plus aucun groupe du brouillon n'est lié ; ne pas refuser | Non refusé ici (seuls jour, date retirée et date d'effet le sont, liste du porteur) ; l'enregistrement le refuse déjà (`DRAFT_IN_PROGRESS`, règle du 051/052a) | Hors de la liste du porteur ; décision existante du 052a | à relire |
+| 058a : changement d'heure seule pendant l'appel | — | Accepté le jour de l'appel : l'appel s'enregistre avec la nouvelle heure (test `EX-14 heure changée le jour de l'appel`) ; un appel d'un jour passé est refusé (date avant la nouvelle date d'effet) | Vérifié par un test, comme demandé | à relire |
+| 058a : statuts d'une séance préparée gardée dont le membre n'est plus dans les groupes du créneau | Effacés ici ; laissés | Laissés : `get` les filtre, `restore` et le 054b les nettoient | Prévue au lancement | à relire |
+| 058a : créneau d'une saison inactive | Règle à part ; même règle | Même règle (suppression et modification) | Prévue au lancement ; testé | à relire |
+| 058a : groupes réécrits d'une séance gardée | Groupes du créneau ; groupes actifs du créneau et de sa saison | Groupes actifs du créneau et de sa saison, comme `writeState` ; aucun si tous sont archivés (la séance reste, sans groupe) | Même règle que le 054a | à relire |
+| 058a : séance non enregistrée hors des dates de la saison (saison réduite après coup) | Effacée à la modification ; gardée | Effacée à toute modification du créneau et comptée dans la confirmation (`slotDates` borne à la saison) | Règle de `target` imposée par le plan ; le reste des séances hors saison est au 058b | à relire |
+| 058a : texte de la confirmation de suppression | Phrase à part ; même carte | Même carte, phrase des séances après celle du créneau, séparée par une ligne vide, comme la maquette | Maquette « Suppression d'un créneau » | à relire |
+| 058a : texte `ROLL_CALL_DRAFT` (« L'appel en cours (non enregistré) sur ce créneau sera effacé. ») | Texte de la maquette ; texte existant | Texte existant gardé | Prévue au lancement (même nom partout, décision du 2026-11-27) | à relire |
 
 ## Questions pour le porteur
 
+Aucune question réservée au 058a.
+
 ## À reporter
 
-- CHANGELOG : Créneaux : modifier ou supprimer un créneau efface ses séances préparées ou annulées qui ne tombent plus sur lui, et le dit avant ; les séances enregistrées restent (F-13, EX-07, ABS-05).
-- Architecture : rien de nouveau (règle dans `slotsRepo.ts`).
+- CHANGELOG (058a) : Créneaux : supprimer un créneau, ou le modifier, efface ses séances préparées, annulées ou non planifiées qui ne tombent plus sur lui, statuts compris, et le dit avant ; les séances enregistrées restent ; une modification qui empêcherait d'enregistrer l'appel en cours est refusée (F-13, EX-07, EX-14, ABS-05).
+- Architecture (058a) : `src/data/slotSessions.ts` (nouveau) calcule et efface les séances non enregistrées d'un créneau modifié ou supprimé, appelé dans la transaction de `slotsRepo.update` et `slotsRepo.remove` ; `slotsRepo.updateImpact` et `deletionImpact` comptent la même liste ; la lecture du brouillon reste dans `slotsRepo.ts`.
+- `src/data/groupsRepo.ts` l. 123 : supprimer un groupe peut laisser une séance préparée sans groupe (à traiter avec les séances sans groupe, ticket à choisir).
+- Proposition pour le 059 (pas dans ce lot) : refuser à la restauration une séance non enregistrée avec `slot_id` NULL.
+- 058b : comptes des confirmations de membre et de saison filtrés sur `recorded`, `seasonsRepo` (l. 46, 173-180), `SESSIONS_OUTSIDE_SEASON`, dates de ponctuel hors saison.
+- Non vérifié (058a) :
+  - écran d'appel resté ouvert sous la pile pendant qu'on change l'heure du créneau : il garde peut-être l'ancienne heure jusqu'à son rechargement (refus `NOT_A_SLOT_SESSION` à l'enregistrement) ; non testé à l'écran, seulement au dépôt ;
+  - rendu de la confirmation sur téléphone (deux phrases dans la carte, ligne vide) et lecteur d'écran ;
+  - volume : effacement séance par séance (une requête par séance), non mesuré sur une saison chargée.

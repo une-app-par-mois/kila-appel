@@ -66,6 +66,14 @@ export const useSlot = (id: number) => {
     if (!repo) throw new DataError('DB_NOT_READY');
     return repo.deletionImpact(id);
   }, [repo, id]);
+  /** Ticket 058a : séances que la modification effacerait, lu sans rien écrire. */
+  const updateImpact = useCallback(
+    async (input: SlotInput, today: string) => {
+      if (!repo) throw new DataError('DB_NOT_READY');
+      return repo.updateImpact(id, input, today);
+    },
+    [repo, id],
+  );
   return {
     slot,
     /** Lu au moins une fois : un `slot` nul veut alors dire introuvable. */
@@ -74,5 +82,6 @@ export const useSlot = (id: number) => {
     update,
     remove,
     deletionImpact,
+    updateImpact,
   };
 };

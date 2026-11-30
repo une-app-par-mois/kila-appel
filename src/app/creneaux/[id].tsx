@@ -8,6 +8,7 @@ import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { toIsoDate } from '@/domain/formats';
+import type { SlotInput } from '@/domain/slotRules';
 import { useGroups } from '@/hooks/useGroups';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSlot, useSlots } from '@/hooks/useSlots';
@@ -59,7 +60,13 @@ export default function SlotScreen() {
   const [filledId, setFilledId] = useState<number | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | undefined>();
-  const [confirm, setConfirm] = useState<{ rollCallDraft: boolean } | null>(null);
+  const [confirm, setConfirm] = useState<{ rollCallDraft: boolean; sessions: number } | null>(null);
+  // Ticket 058a : modification qui effacera des séances non enregistrées, en attente d'accord.
+  const [pending, setPending] = useState<{
+    input: SlotInput;
+    sent: SlotFormValues;
+    sessions: number;
+  } | null>(null);
   const [closing, setClosing] = useState(false);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -88,6 +95,25 @@ export default function SlotScreen() {
     setFormError(undefined);
   };
 
+  /** Refus du dépôt (écriture ou impact) : sous le champ, ou en erreur du formulaire. */
+  const fail = (e: unknown, sent: SlotFormValues) => {
+    const code = (e as { code?: string } | null)?.code ?? '';
+    const field = FIELD_OF[code];
+    // D9 : la date hors saison est nommée grâce aux bornes chargées, sinon le texte générique.
+    const outside = code === 'DATE_OUTSIDE_SEASON' ? outsideSeason(sent.dates, season) : null;
+    // SEC-06 : lieu ou nom refusé par le dépôt, recontrôlés pour placer l'erreur. Inatteignable
+    // aujourd'hui (le contrôle local de `save` refuse avant), gardé si les deux divergent.
+    const texts = code === 'NAME_INVALID_CHAR' ? slotErrors(sent, ['place', 'name']) : {};
+    if (outside !== null) setErrors({ dates: t.dateOutsideSeason(outside) });
+    else if (field) setErrors({ [field]: errorMessage(e) });
+    else if (Object.keys(texts).length > 0) setErrors(texts);
+    // EX-14 (ticket 058a) : la modification empêcherait d'enregistrer l'appel en cours.
+    else if (code === 'DRAFT_IN_PROGRESS') setFormError(labels.slotUpdate.draftInProgress);
+    else setFormError(errorMessage(e));
+    saving.current = false;
+    setBusy(false);
+  };
+
   /** Une action à la fois ; l'écran se ferme une fois l'écriture faite. */
   const run = async (action: () => Promise<unknown>, sent: SlotFormValues = values) => {
     if (saving.current) return;
@@ -98,19 +124,23 @@ export default function SlotScreen() {
       setClosing(true);
       back();
     } catch (e) {
-      const code = (e as { code?: string } | null)?.code ?? '';
-      const field = FIELD_OF[code];
-      // D9 : la date hors saison est nommée grâce aux bornes chargées, sinon le texte générique.
-      const outside = code === 'DATE_OUTSIDE_SEASON' ? outsideSeason(sent.dates, season) : null;
-      // SEC-06 : lieu ou nom refusé par le dépôt, recontrôlés pour placer l'erreur. Inatteignable
-      // aujourd'hui (le contrôle local de `save` refuse avant), gardé si les deux divergent.
-      const texts = code === 'NAME_INVALID_CHAR' ? slotErrors(sent, ['place', 'name']) : {};
-      if (outside !== null) setErrors({ dates: t.dateOutsideSeason(outside) });
-      else if (field) setErrors({ [field]: errorMessage(e) });
-      else if (Object.keys(texts).length > 0) setErrors(texts);
-      else setFormError(errorMessage(e));
+      fail(e, sent);
+    }
+  };
+
+  /** Ticket 058a : confirmation seulement si la modification efface des séances (ABS-05). */
+  const saveExisting = async (input: SlotInput, sent: SlotFormValues) => {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      const { sessions } = await existing.updateImpact(input, today);
       saving.current = false;
       setBusy(false);
+      if (sessions > 0) setPending({ input, sent, sessions });
+      else void run(() => existing.update(input, today), sent);
+    } catch (e) {
+      fail(e, sent);
     }
   };
 
@@ -130,7 +160,8 @@ export default function SlotScreen() {
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     const input = slotInput(sent);
-    void run(() => (isNew ? create(input, today) : existing.update(input, today)), sent);
+    if (isNew) void run(() => create(input, today), sent);
+    else void saveExisting(input, sent);
   };
 
   const askRemoval = async () => {
@@ -207,7 +238,11 @@ export default function SlotScreen() {
         <ConfirmDialog
           visible
           title={labels.slotDeletion.title}
-          message={labels.slotDeletion.message(confirm.rollCallDraft)}
+          message={
+            confirm.sessions > 0
+              ? `${labels.slotDeletion.message(confirm.rollCallDraft)}\n\n${labels.slotDeletion.sessions(confirm.sessions)}`
+              : labels.slotDeletion.message(confirm.rollCallDraft)
+          }
           note={labels.slotDeletion.note}
           cancelLabel={labels.common.keep}
           confirmLabel={labels.slotDeletion.confirm}
@@ -215,6 +250,21 @@ export default function SlotScreen() {
           onConfirm={() => {
             setConfirm(null);
             void run(existing.remove);
+          }}
+        />
+      )}
+      {pending && (
+        <ConfirmDialog
+          visible
+          title={labels.slotUpdate.title}
+          message={labels.slotDeletion.sessions(pending.sessions)}
+          note={labels.slotUpdate.note}
+          cancelLabel={labels.common.keep}
+          confirmLabel={labels.slotUpdate.confirm}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            setPending(null);
+            void run(() => existing.update(pending.input, today), pending.sent);
           }}
         />
       )}
