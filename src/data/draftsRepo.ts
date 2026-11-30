@@ -6,7 +6,9 @@
 
 import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
+import { checkCallDate, checkMemberCalled, checkSessionState } from '@/data/draftChecks';
 import { DataError } from '@/data/errors';
+import { isIsoDate } from '@/domain/formats';
 import {
   type AttendanceStatus,
   InputError,
@@ -120,6 +122,15 @@ const calledGroups = async (tx: Db, slotId: number | null, ids: number[]) => {
   return { seasonId, groups };
 };
 
+const NOW_FORM = /^(.{10})T(\d\d:\d\d)$/;
+
+/** Date du jour de `now`, instant de l'appareil (AAAA-MM-JJTHH:MM) ; sinon DATE_INVALID (054b3). */
+const todayOf = (now: string): string => {
+  const [, date = '', time = ''] = (typeof now === 'string' && NOW_FORM.exec(now)) || [];
+  if (!isIsoDate(date) || !isTime(time)) throw new InputError('DATE_INVALID');
+  return date;
+};
+
 // Lien d'un créneau à un groupe actif de sa saison (F-11, RM-03).
 const ACTIVE_SLOT_GROUP = `SELECT 1 FROM slot_groups sg JOIN slots sl ON sl.id = sg.slot_id
   JOIN groups ga ON ga.id = sg.group_id
@@ -165,9 +176,11 @@ export const draftsRepo = (db: Db) => {
   /**
    * Le brouillon de cet appel, créé s'il n'existe pas, avec exactement ses groupes appelés ; celui
    * d'un autre appel est refusé. Rend les groupes du brouillon : l'écran les reprend aussitôt, le
-   * brouillon en base est la seule source (ticket 052b1).
+   * brouillon en base est la seule source (ticket 052b1). À sa naissance seulement (054b3) : date
+   * de l'appel (draftChecks.checkCallDate) et, pour un créneau, état de la séance (RM-05).
    */
   const ensure = async (tx: Db, target: DraftTarget, now: string): Promise<Group[]> => {
+    const today = todayOf(now);
     validateDate(target.date);
     if (!isTime(target.startedAt)) throw new InputError('TIME_INVALID');
     if (target.slotId !== null && !isId(target.slotId)) throw new DataError('NOT_FOUND');
@@ -179,6 +192,8 @@ export const draftsRepo = (db: Db) => {
       return existing.groups;
     }
     const { seasonId, groups } = await calledGroups(tx, target.slotId, ids);
+    await checkCallDate(tx, target, seasonId, today);
+    if (target.slotId !== null) await checkSessionState(tx, target.slotId, target.date, seasonId);
     await tx.execute(
       `INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at)
        VALUES (1, ?, ?, ?, ?, ?)`,
@@ -196,7 +211,7 @@ export const draftsRepo = (db: Db) => {
 
     /**
      * EX-14 : statut d'un membre, écrit aussitôt (le brouillon naît au premier changement) ; rend
-     * les groupes du brouillon.
+     * les groupes du brouillon. RM-03 (054b3) : le membre est inscrit à la date à l'un d'eux.
      */
     setStatus: async (
       target: DraftTarget,
@@ -207,6 +222,12 @@ export const draftsRepo = (db: Db) => {
       if (!isId(memberId) || !isAttendanceStatus(status)) throw new InputError('STATUS_INVALID');
       return db.transaction(async (tx) => {
         const groups = await ensure(tx, target, now);
+        await checkMemberCalled(
+          tx,
+          target.date,
+          groups.map((g) => g.id),
+          memberId,
+        );
         await tx.execute(
           `INSERT INTO roll_call_draft_statuses (draft_id, member_id, status) VALUES (1, ?, ?)
            ON CONFLICT (draft_id, member_id) DO UPDATE SET status = excluded.status`,
