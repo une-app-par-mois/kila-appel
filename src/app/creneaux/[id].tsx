@@ -34,6 +34,7 @@ const FIELD_OF: Record<string, Field> = {
   DURATION_INVALID: 'durationMin',
   GROUP_REQUIRED: 'groupIds',
   GROUP_DUPLICATE: 'groupIds',
+  TOO_MANY_GROUPS: 'groupIds',
   DATES_REQUIRED: 'dates',
   DATE_INVALID: 'dates',
   DATE_DUPLICATE: 'dates',
