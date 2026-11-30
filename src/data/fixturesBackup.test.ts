@@ -24,6 +24,7 @@ import { sessionStatesRepo } from '@/data/sessionStatesRepo';
 import { slotsRepo } from '@/data/slotsRepo';
 
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
+const NOW = { date: '2026-11-27', time: '12:00' }; // après les séances enregistrées (F-13 Q3)
 
 /** Jeu des alertes : séances à un, deux et zéro groupe, et une séance préparée. */
 const alertsSet = async (db: Db) => {
@@ -66,7 +67,7 @@ const calendarSet = async (db: Db) => {
     },
     '2026-11-20',
   );
-  await recordSession(db, '2026-11-27', {
+  await recordSession(db, NOW, {
     slotId: stage,
     groupIds,
     date: '2026-11-21',
@@ -77,7 +78,7 @@ const calendarSet = async (db: Db) => {
     ],
     comment: null,
   });
-  const states = sessionStatesRepo(db, { date: '2026-11-27', time: '12:00' });
+  const states = sessionStatesRepo(db, NOW);
   await states.prepare(stage, '2026-11-29', [{ memberId: s.memberId, status: 'excused' }]);
   await states.prepare(stage, '2026-12-01', [{ memberId: s.otherMemberId, status: 'present' }]);
   await states.cancel(stage, '2026-12-01');
@@ -98,7 +99,7 @@ const calendarSet = async (db: Db) => {
     },
     '2026-11-20',
   );
-  await recordSession(db, '2026-11-27', {
+  await recordSession(db, NOW, {
     slotId: tournament,
     groupIds,
     date: '2026-11-22',

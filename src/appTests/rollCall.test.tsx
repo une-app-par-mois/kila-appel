@@ -135,6 +135,24 @@ describe('Écran d’appel (EX-09 à EX-15)', () => {
     expect(await count(db, 'sessions')).toBe(2);
   });
 
+  it('F-13 Q3 ouvert à 17:00 pour 17:30 : refus à « Enregistrer », statuts et brouillon gardés, puis accepté à 17:30', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 17, 0));
+    await openCall();
+    await fireEvent.press(await row('Sam Fictif', st.present));
+    await fireEvent.press(screen.getByRole('button', { name: t.save }));
+    expect(await screen.findByText(labels.errors.SESSION_NOT_STARTED)).toBeTruthy();
+    expect(await row('Sam Fictif', st.absent)).toBeTruthy();
+    expect(await count(db, 'sessions', 'date = ?', [DATE])).toBe(0);
+    expect(await db.query('SELECT member_id, status FROM roll_call_draft_statuses')).toEqual([
+      { member_id: s.otherMemberId, status: 'absent' },
+    ]);
+    jest.setSystemTime(new Date(2026, 10, 18, 17, 30));
+    await fireEvent.press(screen.getByRole('button', { name: t.save }));
+    expect(await screen.findByText(t.saved)).toBeTruthy();
+    const ofDate = `status = 'absent' AND session_id IN (SELECT id FROM sessions WHERE date = ?)`;
+    expect(await count(db, 'attendances', ofDate, [DATE])).toBe(1);
+  });
+
   it('EX-11 au-delà de 20 membres, la recherche filtre sans accent ni casse', async () => {
     for (let i = 1; i <= 20; i++) {
       const { lastInsertRowId: id } = await db.execute(

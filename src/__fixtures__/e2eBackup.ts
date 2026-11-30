@@ -129,18 +129,21 @@ const fillSmall = (data: SmallBackup, today: string) => async (db: Db) => {
   for (const session of data.sessions) {
     const group = groups[session.group];
     if (!group) throw new Error('Groupe fictif absent');
-    await sessionsRepo(db, today).record({
-      slotId: null,
-      groupIds: [group.id],
-      // Jamais avant le début de la saison (lancement en tout début de saison).
-      date: startInSeason(daysBefore(today, session.daysAgo), season),
-      startTime: '18:00',
-      statuses: group.members.map((memberId, i) => ({
-        memberId,
-        status: session.statuses[i] ?? 'present',
-      })),
-      comment: null,
-    });
+    await sessionsRepo(db, today).record(
+      {
+        slotId: null,
+        groupIds: [group.id],
+        // Jamais avant le début de la saison (lancement en tout début de saison).
+        date: startInSeason(daysBefore(today, session.daysAgo), season),
+        startTime: '18:00',
+        statuses: group.members.map((memberId, i) => ({
+          memberId,
+          status: session.statuses[i] ?? 'present',
+        })),
+        comment: null,
+      },
+      '23:59', // après 18:00, même pour une séance du jour (F-13 Q3, 054c)
+    );
   }
 };
 

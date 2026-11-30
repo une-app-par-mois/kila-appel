@@ -69,8 +69,12 @@ const checkId = (id: number | null) => {
 
 /** `today` : jour de l'appareil ; une séance de créneau n'est jamais future (décision du 2026-11-27). */
 export const sessionsRepo = (db: Db, today: string) => ({
-  /** EX-15 : enregistre l'appel et rend l'identifiant de sa séance (sessionRecord, ticket 051). */
-  record: (input: RollCall): Promise<number> => recordSession(db, today, input),
+  /**
+   * EX-15 : enregistre l'appel et rend l'identifiant de sa séance (sessionRecord, ticket 051).
+   * `time` : heure de l'appareil, lue avec `today` (F-13 Q3, 054c : jamais avant l'heure de début).
+   */
+  record: (input: RollCall, time: string): Promise<number> =>
+    recordSession(db, { date: today, time }, input),
 
   /** EX-39 : un appel du groupe est déjà enregistré ce jour-là, avec ou sans créneau. */
   isGroupRecorded: async (groupId: number, date: string): Promise<boolean> =>

@@ -17,6 +17,7 @@ const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 
 // Mercredi : jour du créneau hebdomadaire du jeu fictif (mercredi 17:30).
 const TODAY = '2026-12-02';
+const NOW = { date: TODAY, time: '18:00' }; // après 17:30 : F-13 Q3 (054c)
 const NAMES = ['Alix', 'Exemple', 'Sam', 'Fictif', 'Lou', 'Essai', 'Poussins', 'Aînés'];
 
 describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051)', () => {
@@ -93,7 +94,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
 
   // verifyBackup sur une séance commune (043d) : sessionRecordCommon.test.ts.
   it('RM-03 séance commune à deux groupes : une séance, deux groupes, group_count = 2, une présence par membre', async () => {
-    const id = await recordSession(db, TODAY, call());
+    const id = await recordSession(db, NOW, call());
     expect(await count(db, 'sessions', 'slot_id = ? AND date = ?', [s.slotId, TODAY])).toBe(1);
     expect(await groupsOf(id)).toEqual(
       [{ group_id: s.groupId }, { group_id: ainesId }].sort((a, b) => a.group_id - b.group_id),
@@ -105,12 +106,12 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
   it('RM-03 sans brouillon, groupe archivé refusé ; sans lui, group_count = 1 et son membre refusé', async () => {
     await db.execute('DELETE FROM roll_call_drafts');
     await db.execute("UPDATE groups SET archived_at = '2026-11-30' WHERE id = ?", [ainesId]);
-    await expect(recordSession(db, TODAY, call())).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(recordSession(db, NOW, call())).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const poussinsOnly = call({ groupIds: [s.groupId] });
-    await expect(recordSession(db, TODAY, poussinsOnly)).rejects.toMatchObject({
+    await expect(recordSession(db, NOW, poussinsOnly)).rejects.toMatchObject({
       code: 'NOT_ENROLLED',
     });
-    const id = await recordSession(db, TODAY, {
+    const id = await recordSession(db, NOW, {
       ...poussinsOnly,
       statuses: call().statuses.slice(0, 2),
     });
@@ -133,14 +134,14 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     );
     await enroll(noa, otherId);
     const statuses = [...call().statuses, { memberId: noa, status: 'present' as const }];
-    await expect(recordSession(db, TODAY, call({ statuses }))).rejects.toMatchObject({
+    await expect(recordSession(db, NOW, call({ statuses }))).rejects.toMatchObject({
       code: 'NOT_ENROLLED',
     });
     for (const groupIds of [[otherId], [s.groupId, ainesId, otherId]])
-      await expect(recordSession(db, TODAY, call({ groupIds }))).rejects.toMatchObject({
+      await expect(recordSession(db, NOW, call({ groupIds }))).rejects.toMatchObject({
         code: 'NOT_FOUND',
       });
-    const id = await recordSession(db, TODAY, call());
+    const id = await recordSession(db, NOW, call());
     expect(await groupsOf(id)).toEqual(
       [{ group_id: s.groupId }, { group_id: ainesId }].sort((a, b) => a.group_id - b.group_id),
     );
@@ -148,9 +149,9 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
   });
 
   it('RM-05 un deuxième appel du créneau à la même date est refusé, par l’un ou l’autre groupe', async () => {
-    await recordSession(db, TODAY, call());
+    await recordSession(db, NOW, call());
     for (const groupId of [s.groupId, ainesId])
-      await expect(recordSession(db, TODAY, call({ groupIds: [groupId] }))).rejects.toMatchObject({
+      await expect(recordSession(db, NOW, call({ groupIds: [groupId] }))).rejects.toMatchObject({
         code: 'ALREADY_RECORDED',
       });
     expect(await count(db, 'sessions', 'date = ?', [TODAY])).toBe(1);
@@ -160,7 +161,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     const slotId = await oneOff(['2026-11-21', '2026-12-19']);
     const id = await recordSession(
       db,
-      TODAY,
+      NOW,
       poussins({ slotId, date: '2026-11-21', startTime: '10:00' }),
     );
     expect(await groupCount(id)).toBe(1);
@@ -170,11 +171,11 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
       { date: '2026-11-21', startTime: '17:30' }, // autre heure
     ])
       await expect(
-        recordSession(db, TODAY, poussins({ slotId, startTime: '10:00', ...bad })),
+        recordSession(db, NOW, poussins({ slotId, startTime: '10:00', ...bad })),
       ).rejects.toMatchObject({ code: 'NOT_A_SLOT_SESSION' });
     const empty = await oneOff([]);
     await expect(
-      recordSession(db, TODAY, poussins({ slotId: empty, date: '2026-11-21', startTime: '10:00' })),
+      recordSession(db, NOW, poussins({ slotId: empty, date: '2026-11-21', startTime: '10:00' })),
     ).rejects.toMatchObject({ code: 'NOT_A_SLOT_SESSION' });
   });
 
@@ -191,7 +192,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
         .filter((m) => m.slotId === slotId)
         .map((m) => [m.date, m.groupName]);
     expect(await missing()).toEqual([['2026-11-21', 'Poussins']]);
-    await recordSession(db, TODAY, poussins({ slotId, date: '2026-11-21', startTime: '10:00' }));
+    await recordSession(db, NOW, poussins({ slotId, date: '2026-11-21', startTime: '10:00' }));
     expect(await missing()).toEqual([]);
   });
 
@@ -200,12 +201,12 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
       "INSERT INTO members (last_name, first_name) VALUES ('Témoin', 'Noa')",
     );
     const statuses = [...call().statuses, { memberId: nobody, status: 'present' as const }];
-    await expect(recordSession(db, TODAY, call({ statuses }))).rejects.toMatchObject({
+    await expect(recordSession(db, NOW, call({ statuses }))).rejects.toMatchObject({
       code: 'NOT_ENROLLED',
     });
     expect(await count(db, 'sessions', 'date = ?', [TODAY])).toBe(0);
     await enroll(s.memberId, ainesId);
-    const id = await recordSession(db, TODAY, call());
+    const id = await recordSession(db, NOW, call());
     expect(
       await count(db, 'attendances', 'session_id = ? AND member_id = ?', [id, s.memberId]),
     ).toBe(1);
@@ -213,8 +214,8 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
 
   it('RM-03 un membre archivé est refusé ; une liste vide s’enregistre', async () => {
     await db.execute("UPDATE members SET archived_at = '2026-11-30' WHERE id = ?", [louId]);
-    await expect(recordSession(db, TODAY, call())).rejects.toMatchObject({ code: 'NOT_ENROLLED' });
-    const id = await recordSession(db, TODAY, call({ statuses: [] }));
+    await expect(recordSession(db, NOW, call())).rejects.toMatchObject({ code: 'NOT_ENROLLED' });
+    const id = await recordSession(db, NOW, call({ statuses: [] }));
     expect(await groupCount(id)).toBe(2);
   });
 
@@ -226,32 +227,32 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     await db.execute('DELETE FROM roll_call_drafts');
     await db.execute("UPDATE groups SET archived_at = '2026-11-30' WHERE id = ?", [ainesId]);
     for (const bad of [{ groupIds: [other] }, { groupIds: [s.groupId, ainesId] }, { slotId: 9999 }])
-      await expect(recordSession(db, TODAY, call({ statuses: [], ...bad }))).rejects.toMatchObject({
+      await expect(recordSession(db, NOW, call({ statuses: [], ...bad }))).rejects.toMatchObject({
         code: 'NOT_FOUND',
       });
     await db.execute('UPDATE seasons SET is_active = 0');
-    await expect(recordSession(db, TODAY, poussins())).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(recordSession(db, NOW, poussins())).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(await count(db, 'sessions', 'date = ?', [TODAY])).toBe(0);
   });
 
   it('EX-14 brouillon de cet appel effacé (même né d’un autre groupe du créneau), jamais celui d’un autre appel', async () => {
     // Le jeu fictif a un brouillon du créneau au 02/12, né du groupe des Poussins.
     await db.execute('DELETE FROM roll_call_draft_groups WHERE group_id = ?', [s.groupId]);
-    await recordSession(db, TODAY, call({ date: '2026-11-18' }));
+    await recordSession(db, NOW, call({ date: '2026-11-18' }));
     expect(await count(db, 'roll_call_drafts')).toBe(1);
-    await recordSession(db, TODAY, poussins({ slotId: null, startTime: '09:00' }));
+    await recordSession(db, NOW, poussins({ slotId: null, startTime: '09:00' }));
     expect(await count(db, 'roll_call_drafts')).toBe(1);
     const lou = [{ memberId: louId, status: 'late' as const }];
-    await recordSession(db, TODAY, call({ groupIds: [ainesId], statuses: lou }));
+    await recordSession(db, NOW, call({ groupIds: [ainesId], statuses: lou }));
     expect(await count(db, 'roll_call_drafts')).toBe(0);
   });
 
   it('EX-14 EX-39 appel sans créneau : seul le brouillon sans créneau de ce groupe et cette date part', async () => {
     await db.execute('UPDATE roll_call_drafts SET slot_id = NULL');
     await db.execute('DELETE FROM roll_call_draft_groups WHERE group_id = ?', [ainesId]);
-    await recordSession(db, TODAY, call({ slotId: null, groupIds: [ainesId], statuses: [] }));
+    await recordSession(db, NOW, call({ slotId: null, groupIds: [ainesId], statuses: [] }));
     expect(await count(db, 'roll_call_drafts')).toBe(1);
-    await recordSession(db, TODAY, poussins({ slotId: null }));
+    await recordSession(db, NOW, poussins({ slotId: null }));
     expect(await count(db, 'roll_call_drafts')).toBe(0);
   });
 
@@ -273,7 +274,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
       [{ slotId: null }, 'GROUP_REQUIRED'],
     ];
     for (const [bad, code] of cases)
-      await expect(recordSession(db, TODAY, call(bad))).rejects.toMatchObject({ code });
+      await expect(recordSession(db, NOW, call(bad))).rejects.toMatchObject({ code });
     expect(await count(db, 'sessions', 'date = ?', [TODAY])).toBe(0);
   });
 
@@ -281,7 +282,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     await db.execute("UPDATE members SET archived_at = '2026-11-30' WHERE id = ?", [louId]);
     const errors: unknown[] = [];
     for (const bad of [call(), call({ groupIds: [9999] }), call({ date: '2026-11-30' })])
-      await recordSession(db, TODAY, bad).catch((e: unknown) => errors.push(e));
+      await recordSession(db, NOW, bad).catch((e: unknown) => errors.push(e));
     expect(errors).toHaveLength(3);
     const seen = JSON.stringify(
       errors.map((e) => ({ ...(e as object), message: (e as Error).message })),

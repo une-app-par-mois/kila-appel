@@ -133,13 +133,14 @@ export const useRollCall = () => {
   const repo = useCallback(() => (db ? sessionsRepo(db, toIsoDate(new Date())) : null), [db]);
   const record = useCallback(
     async (call: RollCall): Promise<number> => {
-      const sessions = repo();
-      if (!sessions) throw new DataError('DB_NOT_READY');
-      const id = await sessions.record(call);
+      if (!db) throw new DataError('DB_NOT_READY');
+      // F-13 Q3 (054c) : une seule lecture de l'horloge, à l'appui, pour la date et l'heure.
+      const now = new Date();
+      const id = await sessionsRepo(db, toIsoDate(now)).record(call, toLocalTime(now));
       notifyDataChanged();
       return id;
     },
-    [repo],
+    [db],
   );
   const isRecorded = useCallback(
     async (slotId: number, date: string): Promise<boolean> => {
