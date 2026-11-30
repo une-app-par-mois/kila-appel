@@ -40,12 +40,12 @@ export default function Slots() {
               title={
                 slot.durationMin === 1440
                   ? t.rowFullDay(
-                      labels.weekdays[slot.weekday - 1] ?? '',
+                      labels.weekdays[(slot.weekday ?? 0) - 1] ?? '',
                       slot.startTime,
                       labels.duration(slot.durationMin),
                     )
                   : t.row(
-                      labels.weekdays[slot.weekday - 1] ?? '',
+                      labels.weekdays[(slot.weekday ?? 0) - 1] ?? '',
                       slot.startTime,
                       endTime(slot.startTime, slot.durationMin),
                     )
