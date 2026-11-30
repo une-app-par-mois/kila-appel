@@ -29,11 +29,14 @@ jest.mock('@/data/log', () => ({ log: jest.fn() }));
 
 const pct = (n: number) => `${n}${NBSP}%`;
 
-/** RM-03 (ticket 043c) : séances qui ont des groupes sans nombre figé (`group_count` NULL). */
+/**
+ * RM-03 (ticket 043c) : séances enregistrées qui ont des groupes sans nombre figé (`group_count`
+ * NULL) ; une séance non enregistrée n'en a jamais (ticket 059).
+ */
 const unfrozen = async (db: ReturnType<typeof openNodeDb>) =>
   (
     await db.query<{ n: number }>(
-      `SELECT count(*) AS n FROM sessions s WHERE s.group_count IS NULL
+      `SELECT count(*) AS n FROM sessions s WHERE s.state = 'recorded' AND s.group_count IS NULL
          AND EXISTS (SELECT 1 FROM session_groups sg WHERE sg.session_id = s.id)`,
     )
   )[0]?.n;

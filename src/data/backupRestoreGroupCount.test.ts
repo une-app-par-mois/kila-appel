@@ -115,7 +115,12 @@ describe('SEC-10 RM-03 règle stricte de group_count à la restauration (ticket 
 
   it('SEC-10 RM-03 recontrôle : séance préparée à groupes passée à NULL après la vérification, restaurée', async () => {
     const backup = await verified(await exported());
-    await alter(backup.path, "UPDATE sessions SET state = 'prepared', group_count = NULL");
+    // Présent ou Excusé seulement sur une séance non enregistrée (ticket 059).
+    await alter(
+      backup.path,
+      "UPDATE sessions SET state = 'prepared', group_count = NULL",
+      "UPDATE attendances SET status = 'excused' WHERE status = 'late'",
+    );
     await restoreBackup(target, backup);
     expect(await target.query('SELECT state, group_count FROM sessions')).toEqual([
       { state: 'prepared', group_count: null },

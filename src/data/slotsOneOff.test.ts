@@ -82,7 +82,7 @@ describe('Créneaux ponctuels (F-10, EX-33)', () => {
       ).rejects.toMatchObject({ code: 'DATE_OUTSIDE_SEASON' });
     expect(await count(db, 'slots')).toBe(1);
     expect(await count(db, 'slot_groups')).toBe(1);
-    expect(await count(db, 'slot_dates')).toBe(1);
+    expect(await count(db, 'slot_dates')).toBe(0);
     // Bornes de la saison comprises ; une date passée est acceptée (elle réclamera un appel).
     const id = await repo.create(s.seasonId, oneOff(['2026-09-01', '2027-07-31']), TODAY);
     expect(await datesOf(id)).toEqual(['2026-09-01', '2027-07-31']);
@@ -193,7 +193,9 @@ describe('Créneaux ponctuels (F-10, EX-33)', () => {
   });
 
   it('D2 un hebdomadaire est lu sans dates, même s’il a une ligne slot_dates', async () => {
-    // Le jeu fictif donne une ligne slot_dates au créneau hebdomadaire : ignorée, jamais effacée.
+    // Une ligne slot_dates sur le créneau hebdomadaire (copie fabriquée, refusée par la sauvegarde
+    // depuis le 059) : ignorée, jamais effacée.
+    await db.execute("INSERT INTO slot_dates (slot_id, date) VALUES (?, '2026-12-05')", [s.slotId]);
     const repo = slotsRepo(db);
     const weekly = await repo.get(s.slotId);
     expect(weekly).not.toHaveProperty('dates');

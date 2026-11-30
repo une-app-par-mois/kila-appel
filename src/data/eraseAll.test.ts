@@ -28,6 +28,11 @@ describe('Tout effacer : données (EX-23, SEC-11, ABS-05)', () => {
   beforeEach(async () => {
     db = await prepareDatabase(openNodeDb());
     await seed(db);
+    // Un créneau ponctuel et sa date : `seed` n'a qu'un hebdomadaire (ticket 059).
+    await db.execute(
+      "INSERT INTO slots (id, season_id, start_time, duration_min, schedule_from) VALUES (9, 1, '10:00', 60, '2026-11-27')",
+    );
+    await db.execute("INSERT INTO slot_dates (slot_id, date) VALUES (9, '2026-12-05')");
     await db.execute('INSERT INTO settings (key, value) VALUES (?, ?)', ['retention', '2']);
     log.mockClear();
   });
