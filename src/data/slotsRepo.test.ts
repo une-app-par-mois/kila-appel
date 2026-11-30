@@ -143,19 +143,13 @@ describe('Dépôt des créneaux (EX-07)', () => {
     expect(await count(db, 'attendances', 'session_id = ?', [s.sessionId])).toBe(2);
   });
 
-  it('EX-07 créneau inconnu ou ponctuel : lu comme absent ; modifier ou supprimer est refusé', async () => {
+  it('EX-07 créneau inconnu : lu comme absent ; modifier ou supprimer est refusé', async () => {
+    // Ponctuel (F-10) : lu, modifié et supprimé par ce dépôt (slotsOneOff.test.ts, ticket 049b).
     const repo = slotsRepo(db);
     expect(await repo.get(9999)).toBeNull();
     await expect(repo.update(9999, input(), TODAY)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(repo.remove(9999)).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    // Ponctuel (F-10, lot 2) : hors de ce dépôt, même pour la suppression.
-    const { lastInsertRowId: oneOff } = await db.execute(
-      "INSERT INTO slots (season_id, start_time, duration_min, schedule_from) VALUES (?, '10:00', 60, ?)",
-      [s.seasonId, TODAY],
-    );
-    expect(await repo.get(oneOff)).toBeNull();
-    await expect(repo.remove(oneOff)).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    expect(await count(db, 'slots', 'id = ?', [oneOff])).toBe(1);
+    await expect(repo.deletionImpact(9999)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('EX-07 modifier : le groupe doit être de la saison du créneau et non archivé', async () => {

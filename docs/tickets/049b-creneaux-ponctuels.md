@@ -59,11 +59,36 @@ Séance de découpage du jalon 4 (2026-11-30) : Q6 (type fixé à la création) 
 | Dates d'un ponctuel | Dans la saison active, passées acceptées ; futures seulement | Dans la saison, passées acceptées et réclamées (EX-33) | Un stage oublié se rattrape | prévue, à relire |
 | `schedule_from` d'un ponctuel | Date de création ; première date | Date de création, inutilisée | Colonne NOT NULL ; seul l'hebdomadaire s'en sert | prévue, à relire |
 | Retirer une date qui a une séance enregistrée | Refuser ; permettre, la séance reste | Permis, la séance reste | EX-07 : modifier un créneau ne touche aucune séance enregistrée | prévue, à relire |
+| Forme de `SlotInput` | Champ `kind` ; type lu sur `weekday` | Lu sur `weekday` : hebdomadaire `{ weekday: number; dates?: never }`, ponctuel `{ weekday: null; dates: string[] }` | Même forme que `SlotSchedule` (048) ; aucun champ redondant à garder cohérent | à relire |
+| Forme du `Slot` lu | Un type à `weekday: number \| null` ; type à deux cas | Deux cas, assignable à `SlotSchedule` sans `as` ; jour converti par recherche dans `[1..7]` | Le 051 retire ses `as WeeklySlot[]` sur ce contrat (test « se donne tel quel au calcul ») | à relire |
+| `slot_dates` d'un hebdomadaire | Lues ; ignorées ; effacées | Ignorées à la lecture, jamais écrites ni effacées ici | 048 D2 ; contrôle croisé au 059 (test appuyé sur la ligne du jeu fictif) | à relire |
+| Ponctuel sans date en base | Erreur ; `dates: []` | Lu avec `dates: []`, sans erreur | Une base fabriquée ne bloque pas la liste ; le 059 contrôlera la sauvegarde | à relire |
+| Ordre des contrôles des dates | — | Vide → `DATES_REQUIRED` ; plus de 60 → `TOO_MANY_DATES` avant de lire ; format → `DATE_INVALID` (RM-04) ; doublon → `DATE_DUPLICATE` ; puis tri | Borne vue avant le parcours (SEC-06) | à relire |
+| Dates reçues avec un hebdomadaire | Refus ; ignorées | Non reprises par `validateSlot` | Le type se lit sur `weekday` ; rien n'est écrit | à relire |
+| Changement de type (Q6) | Code `DataError` ; `InputError` | `InputError('SLOT_KIND_CHANGED')`, « Le type d’un créneau ne change pas après sa création. » | Refus d'une saisie, affichable sous le formulaire | à relire |
+| Textes des nouveaux codes | — | « Ajoutez au moins une date. », « Cette date est déjà ajoutée. », « 60 dates au plus. » | Ton des messages existants (CONV-15) | à relire |
+| Saison de référence d'un ponctuel | Saison active ; saison du créneau | Saison du créneau ; hors saison → `DATE_OUTSIDE_SEASON`, rien d'écrit (création et modification) | Un créneau appartient à une saison | à relire |
+| Réécriture de `slot_dates` | Toujours ; si l'ensemble change | Seulement si l'ensemble des dates change ; `schedule_from` d'un ponctuel jamais avancé | Pas d'écriture inutile | à relire |
+| Date retirée qui porte une séance ou un appel en cours | Effacer ; garder | Rien n'est effacé ici | Le sort des séances non enregistrées est au 058 | à relire |
+| Ordre de `listBySeason` | — | Hebdomadaires (jour, heure, identifiant), puis ponctuels (première date, heure, identifiant) ; tri en TypeScript | Les ponctuels n'ont pas de jour pour l'ordre SQL | à relire |
+| Limite de 60 dates (Q14) | — | 60 appliqué (`SLOT_DATES_MAX`) | Q14 reste en attente du porteur | en attente du porteur |
 
 ## Questions pour le porteur
+
+Aucune.
+
+## Non vérifié
+
+- Aucun écran ne crée encore de ponctuel (050) : vérifié par les tests du dépôt seulement.
+- Entre la fusion du 049b et celle du 051 (branche du jalon seulement), les ponctuels apparaissent dans les listes, mais l'appel (`useRollCall.ts`, `as WeeklySlot[]`) et les rappels (`useReminders.ts`, `as ReminderSlot[]`) les reçoivent avec un `as` : un ponctuel peut être proposé à l'appel, mais l'enregistrement le refuse encore (051). Risque limité à la branche du jalon ; non vérifié sur le téléphone.
+- La liste des créneaux (`src/app/creneaux/index.tsx`) affiche un ponctuel sans jour (libellé vide) jusqu'au 050.
 
 ## À reporter
 
 - CHANGELOG : Créneaux : créneau ponctuel à une ou plusieurs dates, dans la saison (règles et données ; écran au 050) (F-10, EX-33).
-- Architecture : `slot_dates` lu et écrit par `slotsRepo.ts` (ponctuel seulement).
+- Architecture : `slot_dates` lu et écrit par `slotsRepo.ts` (ponctuel seulement) ; `Slot` lu à deux cas, assignable à `SlotSchedule` (048) sans conversion.
+- Fiche : fichiers réellement touchés (la liste d'en-tête est périmée) : `slotRules.ts` et `.test.ts`, `validation.ts`, `slotsRepo.ts` et `.test.ts`, `slotsOneOff.test.ts` (nouveau), `config/libelles/commun.ts`, `app/creneaux/index.tsx` et `[id].tsx` (typage d'une ligne) ; `useSlots.ts` et `slotsScheduleFrom.test.ts` non touchés (date d'effet d'un ponctuel testée dans `slotsOneOff.test.ts`).
+- 057 : `src/hooks/useHistory.ts` (l. 113, `slot as WeeklySlot`) garde son `as` ; à retirer au 057.
+- 051 : retirer les `as WeeklySlot[]` de `useRollCall.ts` et `as ReminderSlot[]` de `useReminders.ts` sur le contrat `Slot` à deux cas.
+- 058 / IDEES : des dates de saison réduites après coup laissent des `slot_dates` hors saison (non contrôlé ici).
 - CONFORMITE (ABS-08, Q9) : à l'intégration du lot J4-2, note dans §3 : créneaux ponctuels et à plusieurs groupes, données d'organisation, aucune donnée personnelle nouvelle ; politique et stores inchangés.
