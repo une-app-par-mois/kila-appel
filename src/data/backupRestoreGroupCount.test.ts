@@ -44,7 +44,11 @@ describe('SEC-10 RM-03 règle stricte de group_count à la restauration (ticket 
   /** Fichier modifié hors de l'appli (après sa vérification : seule la restauration le voit). */
   const alter = async (path: string, ...statements: string[]) => {
     const copy = openNodeDb(path);
-    for (const statement of statements) await forceState(copy, statement);
+    // Un état de séance refusé par la base (ticket 053) est écrit outre ses déclencheurs.
+    for (const statement of statements)
+      await (statement.includes('SET state')
+        ? forceState(copy, statement)
+        : copy.execute(statement));
     await copy.close();
   };
 

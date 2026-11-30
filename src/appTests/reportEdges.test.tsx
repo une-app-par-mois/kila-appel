@@ -3,7 +3,7 @@
 // échec, échec effacé par une relecture, dates gardées, libellé de « Période ». Vraie base
 // node:sqlite et jeu fictif du 023 ; faux `useReport`. Horloge figée au vendredi 27/11/2026 10:00.
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { forceState, type StatsSeeded, statsSeed } from '@/__fixtures__/statsSeed';
+import { type StatsSeeded, statsSeed } from '@/__fixtures__/statsSeed';
 import ReportScreen from '@/app/stats/rapport';
 import { RootStack, tabRoutes } from '@/appTests/tabRoutes';
 import { labels } from '@/config/libelles';
@@ -161,9 +161,8 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
     await fireEvent.press(await createButton());
     expect(await screen.findByText(t.tooLarge)).toBeTruthy();
     await act(async () => {
-      await forceState(
-        db,
-        `UPDATE sessions SET state = 'cancelled' WHERE id = (SELECT MIN(id) FROM sessions
+      await db.execute(
+        `DELETE FROM sessions WHERE id = (SELECT MIN(id) FROM sessions
          WHERE state = 'recorded' AND date >= '2026-11-01')`,
       );
       notifyDataChanged();

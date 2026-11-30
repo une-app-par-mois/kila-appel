@@ -64,6 +64,10 @@ describe('EX-20 SEC-10 sauvegardes des versions 1 et 2 restaurées en version 3 
         [id, s.seasonId, s.slotId, date, state],
       );
     }
+    // Séance préparée à un groupe (group_count NULL en v2, 043d) : RM-03 la garde en base.
+    await old.execute('INSERT INTO session_groups (session_id, group_id) VALUES (20, ?)', [
+      s.groupId,
+    ]);
     const path = dir.path(`v${version}.db`);
     await exportBackup(old, path, '2026-10-22');
     return { old, path };

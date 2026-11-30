@@ -176,7 +176,8 @@ describe('checkRows : toute ligne de la copie passe les règles de l’appli', (
       "UPDATE roll_call_drafts SET comment = ' Note'",
     ],
   ])('refuse : %s (INVALID_DATA)', async (_rule, sql) => {
-    await forceState(db, sql);
+    // Copie modifiée hors de l'appli : un état forgé passe outre les déclencheurs (ticket 053).
+    await (sql.includes('SET state') ? forceState(db, sql) : db.execute(sql));
     expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
   });
 

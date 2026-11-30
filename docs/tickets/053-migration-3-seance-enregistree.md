@@ -1,6 +1,6 @@
 # 053 — Migration 3 : la base refuse d'annuler une séance enregistrée
 
-Statut : en attente du porteur (zone sensible : relecture ; question sur la taille du ticket) · Jalon : 4 · Zone sensible : **oui** (migration du schéma ; sauvegarde et restauration) · Trivial : non
+Statut : à faire · Jalon : 4 · Zone sensible : **oui** (migration du schéma ; sauvegarde et restauration) · Trivial : non
 
 Dépend de : aucun · Fichiers touchés : `src/data/migrations.ts` (218 lignes), `src/data/migrations.test.ts`, `src/data/sessionStateTriggers.test.ts` (nouveau), `src/data/backupCheck.test.ts` (sauvegardes des versions 1 et 2 restaurées), `src/data/backup.test.ts` (version future : `LATEST_VERSION + 1`, déjà relatif), `src/data/errors.ts` (code d'erreur rendu par le déclencheur, si besoin) — 5 à 6 fichiers
 
@@ -29,12 +29,12 @@ Plan à valider à la séance de lancement du lot J4-1 (zone sensible, migration
 
 ## Critères d'acceptation
 
-- [x] EX-38 : `UPDATE sessions SET state = 'cancelled'` (ou `'unscheduled'`) sur une séance enregistrée refusé par la base, ligne inchangée.
-- [x] 043d : passage à `recorded` avec `group_count` NULL refusé ; avec `group_count` dans la même instruction, accepté.
-- [x] Les autres passages (`prepared` → `cancelled`, `cancelled` → `prepared`, `prepared` → `recorded` avec `group_count`) acceptés.
-- [x] Restauration : une sauvegarde qui contient une séance annulée, préparée ou enregistrée s'insère (aucun déclencheur sur `INSERT`).
-- [x] Base de la version 2 migrée : déclencheurs présents ; schéma neuf = schéma migré ; sauvegardes v1 et v2 restaurées ; version future refusée.
-- [x] SEC-05 ; aucune donnée dans le message d'erreur (ABS-04).
+- [ ] EX-38 : `UPDATE sessions SET state = 'cancelled'` (ou `'unscheduled'`) sur une séance enregistrée refusé par la base, ligne inchangée.
+- [ ] 043d : passage à `recorded` avec `group_count` NULL refusé ; avec `group_count` dans la même instruction, accepté.
+- [ ] Les autres passages (`prepared` → `cancelled`, `cancelled` → `prepared`, `prepared` → `recorded` avec `group_count`) acceptés.
+- [ ] Restauration : une sauvegarde qui contient une séance annulée, préparée ou enregistrée s'insère (aucun déclencheur sur `INSERT`).
+- [ ] Base de la version 2 migrée : déclencheurs présents ; schéma neuf = schéma migré ; sauvegardes v1 et v2 restaurées ; version future refusée.
+- [ ] SEC-05 ; aucune donnée dans le message d'erreur (ABS-04).
 
 ## Tests attendus
 
@@ -66,12 +66,20 @@ Plan à valider à la séance de lancement du lot J4-1 (zone sensible, migration
 | Fichier des tests de sauvegarde | `backupCheck.test.ts` ; nouveau fichier | Nouveau `backupMigrated.test.ts` | `backupCheck.test.ts` est à 300 lignes | à relire |
 | Garde-fou ADR-003 (`slotsScheduleFrom.test.ts`) | Passé à 3 avec l'exception datée ; retiré | Passé à 3, « 053, décision du porteur du 2026-11-30 » | Une migration non décidée reste détectée | à relire |
 | Migration 3 ou correction de la migration 1 | Migration 3 ; migration 1 corrigée | Migration 3 | Bases v1 et v2 déjà publiées sur des appareils (ADR-003) | à relire |
-| Tests existants qui changeaient l'état d'une séance enregistrée pour préparer leurs données (stats, historique, contrôle des lignes, restauration 043d, deux tests d'écran) | Aide de test `forceState` (déclencheurs retirés le temps de l'instruction puis recréés à l'identique) ; réécrire chaque jeu de données | `forceState` dans `src/__fixtures__/seed.ts`, réexportée par `statsSeed.ts` | Même intention des tests (ligne d'avant la migration 3, ou copie modifiée hors de l'appli), une ligne changée par test ; aucune assertion affaiblie | à relire |
+| Règle RM-03 du déclencheur `sessions_recorded_group_count` | `group_count` NULL toujours refusé ; même règle que `checkRows` (043d) | Même règle que `checkRows` : au passage à `recorded`, refus si `group_count` est NULL et que la séance a un groupe, ou s'il est inférieur au nombre de groupes écrits ; une séance sans groupe passe avec NULL | La base et le contrôle des copies disent la même chose | changée après revue (alignée sur checkRows, 043d) |
+| Tests existants qui changeaient l'état d'une séance enregistrée pour préparer leurs données | Aide de test `forceState` partout ; données réécrites là où l'intention est « aucune séance enregistrée » | Données réécrites (séances supprimées, ou insérées directement dans leur état) sauf pour une copie modifiée hors de l'appli et un cas à 300 lignes (bilan ci-dessous) | Le contournement ne simule qu'une copie modifiée ; aucune assertion affaiblie | changée après revue |
+
+Bilan de `forceState` (`src/__fixtures__/seed.ts`, liste fixe des deux déclencheurs, échec s'il en manque un, retrait, instruction et recréation dans une seule transaction) :
+
+- `backupRows.test.ts` : le cas « état de séance inconnu » de la liste des lignes refusées, et les séances `prepared`, `cancelled`, `unscheduled` à groupes et `group_count` NULL. Copie modifiée hors de l'appli, contrôlée par `checkRows`.
+- `backupRestoreGroupCount.test.ts` : les instructions `SET state` de `alter`, qui modifie le fichier de la copie après sa vérification.
+- `statsRepo.test.ts` (l. 97) : la séance sans groupe du 06/11, avec une présence, passée à `unscheduled`. Gardé : le fichier est à 300 lignes, et l'insérer dans son état demande la séance, sa présence et le retrait de l'ancienne (environ 8 lignes).
+- Remplacés : `statsRepo.test.ts` l. 105 et `appTests/stats.test.tsx` (séances enregistrées supprimées : les annulées et préparées du jeu restent) ; `appTests/reportEdges.test.tsx` (séance supprimée) ; `sessionsHistory.test.ts` (séance du jeu remplacée par une séance annulée de même identifiant, insérée dans son état).
 
 ## Questions pour le porteur
 
 - **Taille du ticket (14 fichiers au lieu de 5 + la fiche).** Le déclencheur fait échouer 11 tests existants qui préparaient leurs données en passant une séance enregistrée à `cancelled`, `unscheduled`, `prepared` ou `forged` (`statsRepo.test.ts`, `sessionsHistory.test.ts`, `backupRows.test.ts`, `backupRestoreGroupCount.test.ts`, `appTests/stats.test.tsx`, `appTests/reportEdges.test.tsx`). Le ticket ne peut pas être découpé : sans ces adaptations, `test.sh` est rouge.
-  - Option 1 (recommandée, appliquée) : garder les 8 fichiers de plus dans le ticket. Ce sont des tests et des jeux fictifs seulement, une ligne par test passe par `forceState`, sans assertion retirée.
+  - Option 1 (recommandée, appliquée) : garder les 8 fichiers de plus dans le ticket. Ce sont des tests et des jeux fictifs seulement, sans assertion retirée (bilan de `forceState` dans « Décisions »).
   - Option 2 : réécrire les jeux de ces tests pour insérer les séances directement dans leur état (plus de lignes, et `statsRepo.test.ts` et `backupRows.test.ts` sont déjà à 300 lignes).
 
 ## À reporter
@@ -80,6 +88,11 @@ Plan à valider à la séance de lancement du lot J4-1 (zone sensible, migration
 - Architecture : migration 3 (§4.2) ; ADR-003 complété.
 - Architecture §4.2 : migration 3, déclencheurs `sessions_recorded_final` (EX-38) et `sessions_recorded_group_count` (RM-03) sur `UPDATE OF state` ; ni `REPLACE INTO sessions` ni `INSERT OR REPLACE` (ils contourneraient les déclencheurs). ADR-003 : exception datée « 053, décision du porteur du 2026-11-30 ».
 - IDÉES (`docs/IDEES.md`) : déclencheur sur `UPDATE OF group_count` d'une séance enregistrée (figé, RM-03), à poser après le 054.
+- Pour le 054 (qui écrit `sessions`) :
+  - idée, à décider : déclencheur `BEFORE UPDATE OF group_count` quand `OLD.state = 'recorded'` ;
+  - test garde-fou statique refusant `REPLACE INTO` et `INSERT OR REPLACE` dans `src` hors tests ;
+  - test garde-fou refusant un import de `src/__fixtures__` depuis le code de l'appli ;
+  - écritures d'état du 054 dans `db.transaction` (`RAISE(ABORT)` n'annule que l'instruction).
 - DECISIONS : les lignes de la section « Décisions » ci-dessus (état « à relire »), et la décision du porteur du 2026-11-30 « tout passage depuis recorded refusé ».
 
 ## Non vérifié

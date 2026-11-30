@@ -102,7 +102,7 @@ describe('Statistiques (EX-27, RM-01, RM-03)', () => {
   });
 
   it('EX-27 état vide : aucune séance enregistrée, toutes périodes confondues', async () => {
-    await forceState(db, "UPDATE sessions SET state = 'cancelled'");
+    await db.execute("DELETE FROM sessions WHERE state = 'recorded'");
     const o = await repo().overview(SEASON);
     expect(o).toMatchObject({ anyRecorded: false, sessions: 0, counts: c(0, 0, 0, 0) });
     expect(rate(o.counts)).toBe('—');

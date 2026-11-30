@@ -5,7 +5,7 @@
 // EX-38 : une séance enregistrée ne change plus d'état (aucun passage depuis `recorded`).
 // RM-03 (043d) : aucune séance ne passe à `recorded` sans `group_count`.
 // Déclencheurs sur la mise à jour de `state` seulement : ni INSERT (restauration) ni DELETE (ABS-05).
-import { count, type Seeded, seed } from '@/__fixtures__/seed';
+import { count, forceState, type Seeded, seed } from '@/__fixtures__/seed';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
@@ -17,6 +17,7 @@ const RECORDED_FINAL = 'sessions.state : seance enregistree, etat fige (EX-38)';
 const GROUP_COUNT_REQUIRED = 'sessions.group_count requis pour enregistrer (RM-03)';
 
 // Séances fictives ajoutées au jeu (la séance du jeu, enregistrée, a un groupe : group_count 1).
+// La séance préparée a deux groupes, l'annulée aucun.
 const PREPARED = 20;
 const CANCELLED = 21;
 
@@ -35,6 +36,11 @@ describe('EX-38 RM-03 état d’une séance gardé par la base (migration 3, tic
         [id, s.seasonId, s.slotId, date, state],
       );
     }
+    await db.execute('INSERT INTO session_groups (session_id, group_id) VALUES (?, ?), (?, 2)', [
+      PREPARED,
+      s.groupId,
+      PREPARED,
+    ]);
   });
   afterEach(async () => {
     await db.close();
@@ -79,10 +85,23 @@ describe('EX-38 RM-03 état d’une séance gardé par la base (migration 3, tic
     ]);
   });
 
-  it('RM-03 043d refuse prepared → recorded sans group_count, ligne inchangée', async () => {
+  // Même règle que checkRows (043d) : NULL seulement sans groupe, sinon au moins les groupes écrits.
+  it.each([
+    ['deux groupes et group_count NULL', 'NULL'],
+    ['deux groupes et group_count 1', '1'],
+  ])('RM-03 043d refuse prepared → recorded avec %s, ligne inchangée', async (_cas, value) => {
     const before = await row(PREPARED);
-    await expect(setState(PREPARED, 'recorded')).rejects.toThrow(GROUP_COUNT_REQUIRED);
+    await expect(
+      db.execute(`UPDATE sessions SET state = 'recorded', group_count = ${value} WHERE id = ?`, [
+        PREPARED,
+      ]),
+    ).rejects.toThrow(GROUP_COUNT_REQUIRED);
     expect(await row(PREPARED)).toEqual(before);
+  });
+
+  it('RM-03 043d accepte une séance sans groupe passée à recorded avec group_count NULL', async () => {
+    await setState(CANCELLED, 'recorded');
+    expect(await row(CANCELLED)).toMatchObject({ state: 'recorded', group_count: null });
   });
 
   it('RM-03 043d refuse aussi un group_count remis à NULL dans la même instruction', async () => {
@@ -125,10 +144,43 @@ describe('EX-38 RM-03 état d’une séance gardé par la base (migration 3, tic
 
   it('ABS-04 le message de refus est fixe : ni identifiant, ni date, ni valeur', async () => {
     const messages: string[] = [];
-    for (const attempt of [setState(s.sessionId, 'cancelled'), setState(PREPARED, 'recorded')])
-      await attempt.catch((error: Error) => messages.push(error.message));
+    const attempts = [
+      () => setState(s.sessionId, 'cancelled'),
+      () => setState(PREPARED, 'recorded'),
+    ];
+    for (const attempt of attempts)
+      await attempt().catch((error: Error) => messages.push(error.message));
     expect(messages).toEqual([RECORDED_FINAL, GROUP_COUNT_REQUIRED]);
     for (const message of messages) expect(message).not.toMatch(/\d{4}-\d{2}|\b(1|20)\b/);
+  });
+
+  describe('aide de test forceState (copie modifiée hors de l’appli)', () => {
+    const triggers = () =>
+      db.query(
+        "SELECT name, sql FROM sqlite_schema WHERE type = 'trigger' AND tbl_name = 'sessions'",
+      );
+
+    it('écrit l’état puis remet les déclencheurs à l’identique', async () => {
+      const before = await triggers();
+      await forceState(db, "UPDATE sessions SET state = 'cancelled' WHERE id = ?", [s.sessionId]);
+      expect(await row(s.sessionId)).toMatchObject({ state: 'cancelled' });
+      expect(await triggers()).toEqual(before);
+    });
+
+    it('une instruction en échec n’écrit rien et laisse les déclencheurs en place', async () => {
+      const before = await triggers();
+      await expect(forceState(db, "UPDATE sessions SET state = 'forged'")).rejects.toThrow();
+      expect(await triggers()).toEqual(before);
+      await expect(setState(s.sessionId, 'cancelled')).rejects.toThrow(RECORDED_FINAL);
+    });
+
+    it('échoue sans rien écrire si un déclencheur d’état manque', async () => {
+      await db.execute('DROP TRIGGER sessions_recorded_group_count');
+      await expect(forceState(db, "UPDATE sessions SET state = 'cancelled'")).rejects.toThrow(
+        /forceState/,
+      );
+      expect(await row(s.sessionId)).toMatchObject({ state: 'recorded' });
+    });
   });
 
   describe('non-régression : écritures de l’appli et suppressions', () => {
