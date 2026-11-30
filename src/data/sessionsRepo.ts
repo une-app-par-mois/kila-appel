@@ -1,5 +1,6 @@
-// Dépôt des séances enregistrées (EX-15, ADR-004 : une ligne n'existe qu'une fois l'appel fait).
-// Requêtes paramétrées seulement. L'enregistrement d'un appel est dans sessionRecord (ticket 051).
+// Dépôt des séances (EX-15, ADR-004). Une ligne peut être enregistrée, préparée, annulée ou non
+// planifiée (F-13) : le dépôt ne lit que les séances enregistrées, sauf reminderSessions (relances,
+// avec leur état). Requêtes paramétrées seulement. L'enregistrement d'un appel est dans sessionRecord (ticket 051).
 import type { Db } from '@/data/db';
 import { DataError, expectChanged } from '@/data/errors';
 import { recordSession } from '@/data/sessionRecord';
@@ -86,21 +87,18 @@ export const sessionsRepo = (db: Db, today: string) => ({
       )
     ).length > 0,
 
-  /** RM-05 : une séance existe déjà pour ce créneau à cette date (l'écran le dit avant l'appel). */
+  /**
+   * RM-05 : une séance enregistrée existe déjà pour ce créneau à cette date (l'écran le dit avant
+   * l'appel). Une séance préparée s'ouvre pour être reprise (EX-36, 054b) ; annulée ou non planifiée,
+   * l'enregistrement la refuse avec son code (EX-38).
+   */
   isRecorded: async (slotId: number, date: string): Promise<boolean> =>
     (
-      await db.query<{ id: number }>('SELECT id FROM sessions WHERE slot_id = ? AND date = ?', [
-        slotId,
-        date,
-      ])
+      await db.query<{ id: number }>(
+        "SELECT id FROM sessions WHERE slot_id = ? AND date = ? AND state = 'recorded'",
+        [slotId, date],
+      )
     ).length > 0,
-
-  /** EX-17 : séances des créneaux de la saison (créneau, date) ; une seule par créneau et date (RM-05). */
-  slotSessions: async (seasonId: number): Promise<{ slotId: number; date: string }[]> =>
-    db.query<{ slotId: number; date: string }>(
-      'SELECT slot_id AS slotId, date FROM sessions WHERE season_id = ? AND slot_id IS NOT NULL ORDER BY date',
-      [seasonId],
-    ),
 
   /**
    * EX-28, EX-36, EX-38 : séances des créneaux de la saison avec leur état, futures comprises ;

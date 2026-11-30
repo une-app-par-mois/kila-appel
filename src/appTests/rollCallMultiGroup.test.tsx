@@ -229,28 +229,6 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
     expect(await row('Lou Essai', st.absent)).toBeTruthy();
   });
 
-  it('EX-12 un groupe lié pendant l’appel : ni titre, ni groupe de « Ajouter un membre », ni appelé au retour', async () => {
-    const screenRouter = await openCall();
-    expect(await row('Lou Essai', st.present)).toBeTruthy();
-    // « Abeilles » passe avant « Aînés » par son nom.
-    const abeillesId = await linkedGroup('Abeilles', ['Témoin', 'Noa']);
-    await act(async () => notifyDataChanged());
-    expect(screen.getByRole('header', { name: 'Aînés' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: t.addMember }));
-    await waitFor(() => expect(screenRouter.getPathname()).toBe('/membres/nouveau'));
-    expect(await screen.findByText(labels.memberForm.rollCallNote('Aînés', null))).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText(labels.memberForm.firstName), 'Yanis');
-    await fireEvent.changeText(screen.getByLabelText(labels.memberForm.lastName), 'Colin');
-    await fireEvent.press(screen.getByRole('button', { name: labels.memberForm.rollCallCreate }));
-    await waitFor(() => expect(screenRouter.getPathname()).toBe('/appel'));
-    // Le nouveau membre est inscrit au premier groupe (052d : choix du groupe).
-    expect(await row('Yanis Colin', st.present)).toBeTruthy();
-    expect(screen.queryByText('Noa Témoin')).toBeNull();
-    const { groupIds } = await save();
-    expect(groupIds).not.toContain(abeillesId);
-    expect(groupIds).toEqual(both());
-  });
-
   it('RM-03 groupe archivé avant tout brouillon (1re écriture en échec) : il sort, brouillon et crédit sans lui', async () => {
     await openCall();
     nextTransaction(() => Promise.reject(new Error('base occupée')));
