@@ -46,16 +46,6 @@ const validateDates = (dates: unknown): string[] => {
 };
 
 /**
- * EX-34 (ticket 049, avant l'écran à plusieurs groupes du 050) : l'écran montre un seul groupe,
- * le premier du créneau. S'il n'a pas changé, tous les groupes du créneau sont gardés (changer le
- * lieu ou le nom ne retire aucun groupe) ; sinon le groupe choisi seul ; aucun choix : aucun.
- */
-export const keptGroupIds = (chosen: number | null, current: number[]): number[] => {
-  if (chosen === null) return [];
-  return current[0] === chosen ? [...current] : [chosen];
-};
-
-/**
  * EX-07 : jour 1 à 7, ou aucun pour un ponctuel (EX-33 : ses dates, `validateDates`) ; heure
  * HH:MM, durée de 1 min à 24 h ; EX-34 : un groupe au moins, sans doublon ; lieu et nom vides →
  * aucun ; SEC-06 (ticket 044c) : lieu et nom sans caractère invisible. Les dates reçues avec un

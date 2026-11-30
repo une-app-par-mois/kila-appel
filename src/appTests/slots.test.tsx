@@ -26,6 +26,8 @@ const t = labels;
 const f = labels.slotForm;
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const TODAY = toIsoDate(new Date());
+const checked = (name: string) =>
+  screen.getByRole('checkbox', { name }).props.accessibilityState.checked;
 
 describe('Écrans des créneaux (EX-07)', () => {
   let db: Db;
@@ -52,6 +54,10 @@ describe('Écrans des créneaux (EX-07)', () => {
     const router = await open('/creneaux');
     await fireEvent.press(await button(t.slots.create));
     expect(await screen.findByRole('header', { name: f.createTitle })).toBeTruthy();
+    // Q6 (ticket 050) : « Chaque semaine » par défaut, le jour en tête du formulaire.
+    expect(screen.getByRole('button', { name: f.kindWeekly }).props.accessibilityState).toEqual({
+      selected: true,
+    });
     await fireEvent.changeText(screen.getByLabelText(f.duration), '1,5');
     await fireEvent.press(screen.getByRole('button', { name: f.create }));
     expect(await screen.findByText(t.errors.WEEKDAY_INVALID)).toBeTruthy();
@@ -66,10 +72,7 @@ describe('Écrans des créneaux (EX-07)', () => {
     });
     await fireEvent.changeText(screen.getByLabelText(f.start), '18h00');
     await fireEvent.changeText(screen.getByLabelText(f.duration), '1h30');
-    await fireEvent.press(
-      screen.getByRole('button', { name: t.rowAccessibility(f.group, f.noGroup) }),
-    );
-    await fireEvent.press(await button('Poussins'));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Poussins' }));
     await fireEvent.changeText(screen.getByLabelText(f.place), 'Dojo municipal');
     await fireEvent.press(screen.getByRole('button', { name: f.create }));
     await waitFor(() => expect(router.getPathname()).toBe('/creneaux'));
@@ -87,9 +90,10 @@ describe('Écrans des créneaux (EX-07)', () => {
     expect(await screen.findByRole('header', { name: 'Mercredi 17:30' })).toBeTruthy();
     await waitFor(() => expect(screen.getByLabelText(f.duration).props.value).toBe('1 h 30'));
     expect(screen.getByLabelText(f.place).props.value).toBe('Gymnase');
-    expect(
-      screen.getByRole('button', { name: t.rowAccessibility(f.group, 'Poussins') }),
-    ).toBeTruthy();
+    expect(checked('Poussins')).toBe(true);
+    // Q6 (ticket 050) : type fixé à la création, pas de bascule en modification.
+    expect(screen.queryByRole('button', { name: f.kindWeekly })).toBeNull();
+    expect(screen.queryByRole('button', { name: f.kindOneOff })).toBeNull();
     await fireEvent.changeText(screen.getByLabelText(f.place), '');
     await fireEvent.changeText(screen.getByLabelText(f.name), 'Technique');
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
@@ -146,10 +150,17 @@ describe('Écrans des créneaux (EX-07)', () => {
     expect(screen.queryByRole('button', { name: t.common.save })).toBeNull();
   });
 
-  it('EX-07 groupe du créneau archivé depuis : toujours affiché et gardé', async () => {
+  it('EX-34 groupe du créneau archivé depuis : pastille cochée « · Archivé », gardé', async () => {
     await db.execute('UPDATE groups SET archived_at = ? WHERE id = ?', [TODAY, s.groupId]);
     const router = await open(`/creneaux/${s.slotId}`);
-    expect(await button(t.rowAccessibility(f.group, 'Poussins'))).toBeTruthy();
+    const archived = f.archivedGroup('Poussins');
+    expect(archived).toBe(t.attendanceExport.archivedGroup('Poussins'));
+    expect(await screen.findByRole('checkbox', { name: archived })).toBeTruthy();
+    expect(checked(archived)).toBe(true);
+    // Décoché, il reste affiché et se recoche tant que l'écran est ouvert.
+    await fireEvent.press(screen.getByRole('checkbox', { name: archived }));
+    expect(checked(archived)).toBe(false);
+    await fireEvent.press(screen.getByRole('checkbox', { name: archived }));
     await fireEvent.changeText(screen.getByLabelText(f.name), 'Technique');
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
     await waitFor(() => expect(router.getPathname()).toBe('/creneaux'));
@@ -163,6 +174,31 @@ describe('Écrans des créneaux (EX-07)', () => {
     expect(screen.queryByRole('button', { name: f.create })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: t.slots.toGroups }));
     expect(router.getPathname()).toBe('/groupes');
+  });
+
+  it('EX-34 hebdomadaire à deux groupes : créé, listé avec les groupes joints, puis modifié', async () => {
+    await db.execute('INSERT INTO groups (season_id, name) VALUES (?, ?)', [
+      s.seasonId,
+      'Benjamins',
+    ]);
+    const router = await open('/creneaux/nouveau');
+    await fireEvent.press(await button('Jeudi'));
+    await fireEvent.changeText(screen.getByLabelText(f.start), '20:00');
+    await fireEvent.changeText(screen.getByLabelText(f.duration), '1 h 30');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Poussins' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Benjamins' }));
+    await fireEvent.changeText(screen.getByLabelText(f.place), 'Dojo');
+    await fireEvent.press(screen.getByRole('button', { name: f.create }));
+    await waitFor(() => expect(router.getPathname()).toBe('/creneaux'));
+    expect(await screen.findByText('Jeudi 20:00 – 21:30')).toBeTruthy();
+    expect(screen.getByText('Benjamins et Poussins · Dojo')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Jeudi 20:00 – 21:30'));
+    expect(await screen.findByRole('header', { name: 'Jeudi 20:00' })).toBeTruthy();
+    await waitFor(() => expect(checked('Benjamins')).toBe(true));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Benjamins' }));
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+    await waitFor(() => expect(router.getPathname()).toBe('/creneaux'));
+    expect(await screen.findByText('Poussins · Dojo')).toBeTruthy();
   });
 
   it('EX-07 créneau de 24 h : la liste montre la durée, pas « 14:00 – 14:00 »', async () => {

@@ -1,5 +1,5 @@
 // Règles d'un créneau (EX-07, EX-33, EX-34), sorties de validation.test.ts au ticket 049.
-import { keptGroupIds, type SlotInput, validateSlot } from '@/domain/slotRules';
+import { type SlotInput, validateSlot } from '@/domain/slotRules';
 
 describe('EX-07 créneau hebdomadaire', () => {
   const slot = {
@@ -108,24 +108,6 @@ describe('EX-34 créneau à plusieurs groupes', () => {
     expect(() => validateSlot({ ...slot, groupIds: [4, 2, 4] })).toThrow(
       expect.objectContaining({ code: 'GROUP_DUPLICATE' }),
     );
-  });
-});
-
-describe('EX-34 groupes envoyés par l’écran à un seul choix (avant le 050)', () => {
-  it('EX-34 choix inchangé : tous les groupes du créneau sont gardés', () => {
-    expect(keptGroupIds(2, [2, 5])).toEqual([2, 5]);
-  });
-
-  it('EX-34 autre groupe choisi : lui seul ; aucun choix : aucun groupe', () => {
-    expect(keptGroupIds(7, [2, 5])).toEqual([7]);
-    expect(keptGroupIds(5, [2, 5])).toEqual([5]);
-    expect(keptGroupIds(3, [])).toEqual([3]);
-    expect(keptGroupIds(null, [2, 5])).toEqual([]);
-  });
-
-  it('EX-34 rend une copie des groupes du créneau', () => {
-    const current = [2, 5];
-    expect(keptGroupIds(2, current)).not.toBe(current);
   });
 });
 

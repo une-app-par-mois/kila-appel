@@ -1,7 +1,23 @@
-// Libellés des créneaux hebdomadaires (EX-07, CONV-03).
-import { plural } from './outils';
+// Libellés des créneaux, hebdomadaires (EX-07) ou ponctuels (EX-33, ticket 050), CONV-03.
+import { exportScreens } from './exports';
+import { joinFr, plural } from './outils';
 
 const pad = (n: number) => String(n).padStart(2, '0');
+/** « 2026-12-27 » → « 27/12 ». */
+const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/**
+ * EX-33 (ticket 050, D11) : dates triées d'un ponctuel, en court. Un seul mois : « 27, 28 et
+ * 29/12 » ; plusieurs : « 30/12, 31/12 et 02/01 » ; plus de 4 : « 12 dates, du 27/12 au 15/03 ».
+ */
+const shortDates = (dates: readonly string[]): string => {
+  const [first, last] = [dates[0], dates.at(-1)];
+  if (first === undefined || last === undefined) return 'Aucune date';
+  if (dates.length > 4) return `${dates.length} dates, du ${dayMonth(first)} au ${dayMonth(last)}`;
+  if (dates.every((d) => d.slice(0, 7) === first.slice(0, 7)))
+    return `${joinFr(dates.map((d) => d.slice(8, 10)))}/${first.slice(5, 7)}`;
+  return joinFr(dates.map(dayMonth));
+};
 
 export const creneaux = {
   slots: {
@@ -21,6 +37,9 @@ export const creneaux = {
     rowFullDay: (day: string, start: string, duration: string) => `${day} ${start} · ${duration}`,
     /** « Poussins mercredi · Gymnase Jean-Moulin ». */
     details: (parts: string[]) => parts.join(' · '),
+    /** EX-34 (ticket 050, D13) : « Poussins mercredi et Benjamins lundi ». */
+    groups: (names: string[]) => joinFr(names),
+    shortDates,
     count: (n: number) => (n === 0 ? 'Aucun créneau' : plural(n, 'créneau', 'créneaux')),
   },
   weekdays: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
@@ -36,13 +55,27 @@ export const creneaux = {
     createTitle: 'Nouveau créneau',
     /** « Mercredi 14:00 ». */
     editTitle: (day: string, start: string) => `${day} ${start}`,
+    /** Q6 (ticket 050) : bascule en tête du formulaire de création. */
+    kindWeekly: 'Chaque semaine',
+    kindOneOff: 'À des dates précises',
     weekday: 'Jour',
+    dates: 'Dates',
+    addDate: '+ date',
+    addDateAccessibility: 'Ajouter une date',
+    /** Champ de la date à ajouter, lu par le lecteur d'écran (étiquette masquée). */
+    dateField: 'Date à ajouter',
+    datePlaceholder: 'JJ/MM/AAAA',
+    /** « Retirer le 27/12/2026 » (lecteur d'écran, pastille d'une date). */
+    removeDate: (date: string) => `Retirer le ${date}`,
+    /** EX-33 (ticket 050, D7, D9) : la date fautive est nommée. */
+    dateOutsideSeason: (date: string) => `Le ${date} est en dehors de la saison.`,
     start: 'Début',
     timePlaceholder: 'HH:MM',
     duration: 'Durée',
     durationPlaceholder: '1 h 30',
-    group: 'Groupe',
-    noGroup: 'Choisir un groupe',
+    groups: 'Groupes',
+    /** Groupe archivé déjà lié (décision du porteur du 2026-11-30) : même libellé que l'export. */
+    archivedGroup: exportScreens.attendanceExport.archivedGroup,
     place: 'Lieu',
     name: 'Nom',
     optional: 'facultatif',
