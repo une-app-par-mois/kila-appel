@@ -12,6 +12,7 @@ import {
   expectInSeason,
   fallsOn,
   rewriteKeptSessions,
+  sameSet,
   scheduleOf,
   slotSeason,
   staleSessions,
@@ -133,10 +134,6 @@ const writeDates = async (tx: Db, slotId: number, dates: readonly string[]) => {
     await tx.execute('INSERT INTO slot_dates (slot_id, date) VALUES (?, ?)', [slotId, date]);
 };
 
-/** Même ensemble d'identifiants ou de dates, quel que soit l'ordre (listes sans doublon). */
-const sameSet = <T>(a: readonly T[], b: readonly T[]) =>
-  a.length === b.length && a.every((x) => b.includes(x));
-
 /**
  * EX-14 : l'appel en cours sur ce créneau doit rester enregistrable : sa date tombe sur le nouvel
  * horaire et, si les groupes changent (`groupIds` non vide), l'un des siens reste lié, actif et de
@@ -171,9 +168,13 @@ const plan = async (tx: Db, id: number, s: SlotInput, today: string) => {
   const regrouped = !sameSet(linked, s.groupIds);
   const { schedule, scheduleFrom, retimed } = scheduleOf(id, s, current, regrouped, today);
   await expectDraftKept(tx, id, schedule, regrouped ? s.groupIds : []);
-  const stale = await staleSessions(tx, id, schedule);
-  return { regrouped, rewrite: retimed || regrouped, scheduleFrom, stale };
+  const rewrite = retimed || regrouped;
+  const stale = await staleSessions(tx, id, schedule, rewrite ? today : null);
+  return { regrouped, rewrite, scheduleFrom, stale };
 };
+
+/** EX-07, 058a : ce que la suppression d'un créneau effacera, pour la confirmation. */
+export type Impact = { rollCallDraft: boolean; sessions: number };
 
 /** Ce que la suppression effacera : l'appel interrompu et les séances non enregistrées. */
 const removal = async (q: Db, id: number) => {
@@ -273,7 +274,7 @@ export const slotsRepo = (db: Db) => ({
   },
 
   /** EX-07, ticket 058a : ce que la suppression effacera en plus du créneau, pour la confirmation. */
-  deletionImpact: async (id: number): Promise<{ rollCallDraft: boolean; sessions: number }> => {
+  deletionImpact: async (id: number): Promise<Impact> => {
     const { rollCallDraft, stale } = await removal(db, id);
     return { rollCallDraft, sessions: stale.length };
   },
@@ -281,16 +282,16 @@ export const slotsRepo = (db: Db) => ({
   /**
    * EX-07, ABS-05 : les séances enregistrées restent, sans créneau ; ses séances non enregistrées
    * (statuts compris, 058a), ses dates et un appel interrompu sur ce créneau sont effacés, d'un
-   * bloc. `expected` : comme pour `update` (nouvel impact rendu, rien d'écrit, s'il diffère).
+   * bloc. `expected` : impact annoncé ; s'il diffère (séances ou appel), rien d'écrit, nouvel
+   * impact rendu.
    */
-  remove: async (
-    id: number,
-    expected?: number,
-  ): Promise<{ rollCallDraft: boolean; sessions: number } | null> =>
+  remove: async (id: number, expected?: Impact): Promise<Impact | null> =>
     db.transaction(async (tx) => {
       const { rollCallDraft, stale } = await removal(tx, id);
-      if (expected !== undefined && stale.length !== expected)
-        return { rollCallDraft, sessions: stale.length };
+      const impact = { rollCallDraft, sessions: stale.length };
+      const same =
+        expected?.sessions === impact.sessions && expected.rollCallDraft === rollCallDraft;
+      if (expected && !same) return impact;
       await eraseSessions(tx, id, stale);
       expectChanged(await tx.execute('DELETE FROM slots WHERE id = ?', [id]));
       return null;

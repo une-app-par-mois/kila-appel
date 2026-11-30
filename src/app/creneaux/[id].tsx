@@ -272,7 +272,7 @@ export default function SlotScreen() {
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             setConfirm(null);
-            void run(() => existing.remove(confirm.sessions), values, setConfirm);
+            void run(() => existing.remove(confirm), values, setConfirm);
           }}
         />
       )}

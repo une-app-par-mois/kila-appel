@@ -2,7 +2,7 @@
 // est relayée à l'écran ; tout écran ouvert recharge après une modification (dataChanged).
 import { useCallback, useMemo } from 'react';
 import { DataError } from '@/data/errors';
-import { type Slot, slotsRepo } from '@/data/slotsRepo';
+import { type Impact, type Slot, slotsRepo } from '@/data/slotsRepo';
 import type { SlotInput } from '@/domain/slotRules';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { useDatabase } from '@/hooks/useDatabase';
@@ -66,7 +66,7 @@ export const useSlot = (id: number) => {
     [change, id],
   );
   const remove = useCallback(
-    (expected?: number) =>
+    (expected?: Impact) =>
       change((r) => (expected === undefined ? r.remove(id) : r.remove(id, expected))),
     [change, id],
   );

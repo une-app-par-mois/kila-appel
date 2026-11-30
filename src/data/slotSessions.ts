@@ -13,6 +13,10 @@ import { InputError } from '@/domain/validation';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
+/** Même ensemble d'identifiants ou de dates, quel que soit l'ordre (listes sans doublon). */
+export const sameSet = <T>(a: readonly T[], b: readonly T[]) =>
+  a.length === b.length && a.every((x) => b.includes(x));
+
 /**
  * Horaire du créneau après la modification (saisie validée par validateSlot). EX-07 : un nouveau
  * jour, une nouvelle heure ou d'autres groupes (décision du porteur du 2026-11-27, étendue au 049)
@@ -71,24 +75,29 @@ export const fallsOn = (schedule: SlotSchedule, season: Season, date: IsoDate): 
 /**
  * Séances non enregistrées du créneau qui ne tombent plus sur `schedule` (null : créneau
  * supprimé, toutes). Seul calcul de ce qui sera effacé : la confirmation compte cette liste,
- * l'écriture efface cette liste (eraseSessions), dans sa propre transaction.
+ * l'écriture efface cette liste (eraseSessions), dans sa propre transaction. `rewriteFrom` : jour
+ * à partir duquel les séances gardées seront réécrites (null : aucune).
  */
 export const staleSessions = async (
   tx: Db,
   slotId: number,
   schedule: SlotSchedule | null,
+  rewriteFrom: IsoDate | null = null,
 ): Promise<number[]> => {
   const rows = await tx.query<{ id: number; date: string; group_count: number | null }>(
     `SELECT id, date, group_count FROM sessions WHERE slot_id = ? AND state <> 'recorded'
      ORDER BY date`,
     [slotId],
   );
+  const season = schedule === null ? null : await slotSeason(tx, slotId);
+  const stale = rows.filter((r) => !schedule || !season || !fallsOn(schedule, season, r.date));
   // SEC-10 (comme sessionStatesRepo.existing) : une séance non enregistrée qui porte un
-  // group_count vient d'une copie modifiée ; rien n'est écrit.
-  if (rows.some((r) => r.group_count !== null)) throw new DataError('NOT_FOUND');
-  if (schedule === null) return rows.map((r) => r.id);
-  const season = await slotSeason(tx, slotId);
-  return rows.filter((r) => !fallsOn(schedule, season, r.date)).map((r) => r.id);
+  // group_count vient d'une copie modifiée ; l'opération qui l'effacerait ou la réécrirait est
+  // refusée, rien n'est écrit. Une modification qui ne la touche pas passe.
+  const touched = (r: (typeof rows)[number]) =>
+    stale.includes(r) || (rewriteFrom !== null && r.date >= rewriteFrom);
+  if (rows.some((r) => r.group_count !== null && touched(r))) throw new DataError('NOT_FOUND');
+  return stale.map((r) => r.id);
 };
 
 /** ABS-05 : efface les séances (présences et groupes par cascade), jamais une enregistrée. */

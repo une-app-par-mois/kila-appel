@@ -142,6 +142,22 @@ describe('Séances effacées d’un créneau modifié ou supprimé (EX-07, ABS-0
     expect(await nonRecorded()).toBe(0);
   });
 
+  it('EX-14 appel commencé pendant la confirmation de suppression : redemandée en le disant', async () => {
+    const router = await openForm();
+    await fireEvent.press(await button(f.delete));
+    expect(await screen.findByText(t.slotDeletion.message(false))).toBeTruthy();
+    await db.execute(
+      'INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, ?, ?, ?)',
+      [s.seasonId, s.slotId, nextWednesday(0), '17:32', `${TODAY}T17:35:00`],
+    );
+    await pressConfirm(t.slotDeletion.confirm);
+    expect(await screen.findByText(t.slotDeletion.message(true))).toBeTruthy();
+    expect(await count(db, 'slots')).toBe(1);
+    await pressConfirm(t.slotDeletion.confirm);
+    await waitFor(() => expect(router.getPathname()).toBe('/creneaux'));
+    expect(await count(db, 'roll_call_drafts')).toBe(0);
+  });
+
   it('ABS-05 séance ajoutée pendant la confirmation de modification : redemandée avec le bon nombre', async () => {
     await addSession(nextWednesday(0), 'prepared');
     const router = await openForm();
