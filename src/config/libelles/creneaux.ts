@@ -1,7 +1,26 @@
-// Libellés des créneaux hebdomadaires (EX-07, CONV-03).
-import { plural } from './outils';
+// Libellés des créneaux, hebdomadaires (EX-07) ou ponctuels (EX-33, ticket 050), CONV-03.
+import { toDisplayDate } from '@/domain/formats';
+import { exportScreens } from './exports';
+import { joinFr, plural } from './outils';
 
 const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * EX-33 (ticket 050, D11) : dates triées d'un ponctuel, en court. Un seul mois : « 27, 28 et
+ * 29/12 » ; plusieurs : « 30/12, 31/12 et 02/01 » ; plus de 4 : « 12 dates, du 27/12 au 15/03 ».
+ * RM-04 : chaque date passe par `toDisplayDate` (seul formats.ts convertit une date stockée).
+ */
+const shortDates = (dates: readonly string[]): string => {
+  const shown = dates.map(toDisplayDate); // JJ/MM/AAAA
+  const [first, last] = [shown[0], shown.at(-1)];
+  if (first === undefined || last === undefined) return 'Aucune date';
+  if (shown.length > 4)
+    return `${shown.length} dates, du ${first.slice(0, 5)} au ${last.slice(0, 5)}`;
+  // Même mois et même année (« MM/AAAA ») : les jours seuls, puis le mois une fois.
+  if (shown.every((d) => d.slice(3) === first.slice(3)))
+    return `${joinFr(shown.map((d) => d.slice(0, 2)))}/${first.slice(3, 5)}`;
+  return joinFr(shown.map((d) => d.slice(0, 5)));
+};
 
 export const creneaux = {
   slots: {
@@ -21,6 +40,9 @@ export const creneaux = {
     rowFullDay: (day: string, start: string, duration: string) => `${day} ${start} · ${duration}`,
     /** « Poussins mercredi · Gymnase Jean-Moulin ». */
     details: (parts: string[]) => parts.join(' · '),
+    /** EX-34 (ticket 050, D13) : « Poussins mercredi et Benjamins lundi ». */
+    groups: (names: string[]) => joinFr(names),
+    shortDates,
     count: (n: number) => (n === 0 ? 'Aucun créneau' : plural(n, 'créneau', 'créneaux')),
   },
   weekdays: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
@@ -36,13 +58,31 @@ export const creneaux = {
     createTitle: 'Nouveau créneau',
     /** « Mercredi 14:00 ». */
     editTitle: (day: string, start: string) => `${day} ${start}`,
+    /** Ponctuel sans nom de plus de 4 dates (contradicteur, D12) : « 12 dates ». */
+    manyDatesTitle: (n: number) => `${n} dates`,
+    /** Q6 (ticket 050) : bascule en tête du formulaire de création. */
+    kindWeekly: 'Chaque semaine',
+    kindOneOff: 'À des dates précises',
     weekday: 'Jour',
+    dates: 'Dates',
+    addDate: '+ date',
+    /** NF-06 (revue du 050) : « + date » lu selon l'état du champ, fermé puis ouvert. */
+    addDateOpen: 'Saisir une date',
+    addDateConfirm: 'Ajouter la date',
+    /** Champ de la date à ajouter, lu par le lecteur d'écran (étiquette masquée). */
+    dateField: 'Date à ajouter',
+    datePlaceholder: 'JJ/MM/AAAA',
+    /** « Retirer le 27/12/2026 » (lecteur d'écran, pastille d'une date). */
+    removeDate: (date: string) => `Retirer le ${date}`,
+    /** EX-33 (ticket 050, D7, D9) : la date fautive est nommée. */
+    dateOutsideSeason: (date: string) => `Le ${date} est en dehors de la saison.`,
     start: 'Début',
     timePlaceholder: 'HH:MM',
     duration: 'Durée',
     durationPlaceholder: '1 h 30',
-    group: 'Groupe',
-    noGroup: 'Choisir un groupe',
+    groups: 'Groupes',
+    /** Groupe archivé déjà lié (décision du porteur du 2026-11-30) : même libellé que l'export. */
+    archivedGroup: exportScreens.attendanceExport.archivedGroup,
     place: 'Lieu',
     name: 'Nom',
     optional: 'facultatif',
