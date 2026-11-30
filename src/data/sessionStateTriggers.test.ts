@@ -185,14 +185,17 @@ describe('EX-38 RM-03 état d’une séance gardé par la base (migration 3, tic
 
   describe('non-régression : écritures de l’appli et suppressions', () => {
     it('EX-15 RM-03 sessionsRepo.record (INSERT recorded puis group_count) passe', async () => {
-      const id = await sessionsRepo(db, '2026-12-02').record({
-        slotId: s.slotId,
-        groupIds: [s.groupId],
-        date: '2026-12-02',
-        startTime: '17:30',
-        statuses: [{ memberId: s.memberId, status: 'present' }],
-        comment: null,
-      });
+      const id = await sessionsRepo(db, '2026-12-02').record(
+        {
+          slotId: s.slotId,
+          groupIds: [s.groupId],
+          date: '2026-12-02',
+          startTime: '17:30',
+          statuses: [{ memberId: s.memberId, status: 'present' }],
+          comment: null,
+        },
+        '18:00',
+      );
       expect(await row(id)).toMatchObject({ state: 'recorded', group_count: 1 });
     });
 
