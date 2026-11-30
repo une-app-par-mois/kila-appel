@@ -31,13 +31,10 @@ describe('Dépôt des créneaux (EX-07)', () => {
     groupIds: [s.groupId],
     ...overrides,
   });
-  const session = async () =>
-    (
-      await db.query<{ slot_id: number | null; date: string; start_time: string }>(
-        'SELECT slot_id, date, start_time FROM sessions WHERE id = ?',
-        [s.sessionId],
-      )
-    )[0];
+  const noDraft = () => db.execute('DELETE FROM roll_call_drafts');
+  type Row = { slot_id: number | null; date: string; start_time: string };
+  const ROW = 'SELECT slot_id, date, start_time FROM sessions WHERE id = ?';
+  const session = async () => (await db.query<Row>(ROW, [s.sessionId]))[0];
 
   it('EX-07 crée un créneau : date d’effet du jour, son groupe ; liste triée par jour puis heure', async () => {
     const repo = slotsRepo(db);
@@ -81,6 +78,7 @@ describe('Dépôt des créneaux (EX-07)', () => {
   });
 
   it('EX-07 modifier le lieu, le nom, la durée ou le groupe garde la date d’effet ; séances intactes', async () => {
+    await noDraft(); // groupes de l'appel en cours retirés : refusé (EX-14, 058a)
     const repo = slotsRepo(db);
     const { lastInsertRowId: lundi } = await db.execute(
       "INSERT INTO groups (season_id, name) VALUES (?, 'Benjamins lundi')",
@@ -109,13 +107,18 @@ describe('Dépôt des créneaux (EX-07)', () => {
     const before = await session();
     await repo.update(s.slotId, input({ weekday: 3, startTime: '18:00' }), TODAY);
     expect((await repo.get(s.slotId))?.scheduleFrom).toBe(TODAY);
-    await repo.update(s.slotId, input({ weekday: 4, startTime: '18:00' }), '2026-12-01');
+    await repo.update(s.slotId, input({ weekday: 3, startTime: '18:30' }), '2026-12-01');
     expect((await repo.get(s.slotId))?.scheduleFrom).toBe('2026-12-01');
     expect(await session()).toEqual(before);
-    // Appel interrompu gardé tel quel (décision du porteur du 2026-11-27).
+    // Appel interrompu gardé tel quel (décision du porteur du 2026-11-27) quand la modification
+    // le laisse enregistrable ; sinon elle est refusée (ticket 058a, slotsSessionsCleanup.test.ts).
     expect(
       await count(db, 'roll_call_drafts', 'slot_id = ? AND date = ?', [s.slotId, '2026-12-02']),
     ).toBe(1);
+    await noDraft();
+    await repo.update(s.slotId, input({ weekday: 4, startTime: '18:30' }), '2026-12-03');
+    expect((await repo.get(s.slotId))?.scheduleFrom).toBe('2026-12-03');
+    expect(await session()).toEqual(before);
   });
 
   it('EX-07 changer seulement durée, lieu ou nom garde la date d’effet', async () => {
@@ -130,6 +133,7 @@ describe('Dépôt des créneaux (EX-07)', () => {
 
   it('EX-07 la date d’effet ne recule jamais, même si l’horloge de l’appareil recule', async () => {
     const repo = slotsRepo(db);
+    await noDraft(); // sinon le jour changé est refusé (EX-14)
     await repo.update(s.slotId, input({ weekday: 5 }), '2026-12-10');
     await repo.update(s.slotId, input({ weekday: 6 }), TODAY);
     expect((await repo.get(s.slotId))?.scheduleFrom).toBe('2026-12-10');
@@ -153,6 +157,7 @@ describe('Dépôt des créneaux (EX-07)', () => {
   });
 
   it('EX-07 modifier : le groupe doit être de la saison du créneau et non archivé', async () => {
+    await noDraft(); // groupes de l'appel en cours retirés : refusé (EX-14, 058a)
     const repo = slotsRepo(db);
     const [other] = await db.query<{ id: number }>('SELECT id FROM groups WHERE season_id = ?', [
       s.otherSeasonId,
@@ -168,6 +173,7 @@ describe('Dépôt des créneaux (EX-07)', () => {
   });
 
   it('EX-07 F-11 créneau déjà lié à plusieurs groupes : en choisir un remplace tous les liens', async () => {
+    await noDraft(); // groupes de l'appel en cours retirés : refusé (EX-14, 058a)
     const repo = slotsRepo(db);
     const { lastInsertRowId: lundi } = await db.execute(
       "INSERT INTO groups (season_id, name, archived_at) VALUES (?, 'Benjamins lundi', ?)",
@@ -178,11 +184,7 @@ describe('Dépôt des créneaux (EX-07)', () => {
       lundi,
     ]);
     // Un groupe archivé déjà lié reste choisissable, quel que soit l'ordre des liens.
-    await repo.update(
-      s.slotId,
-      input({ weekday: 3, startTime: '17:30', groupIds: [lundi] }),
-      TODAY,
-    );
+    await repo.update(s.slotId, input({ ...SAME, groupIds: [lundi] }), TODAY);
     expect((await repo.get(s.slotId))?.groups).toEqual([{ id: lundi, name: 'Benjamins lundi' }]);
   });
 
@@ -232,6 +234,7 @@ describe('Dépôt des créneaux (EX-07)', () => {
   });
 
   it('EX-07 EX-34 changer les groupes avance la date d’effet ; séances intactes', async () => {
+    await noDraft(); // groupes de l'appel en cours retirés : refusé (EX-14, 058a)
     const repo = slotsRepo(db);
     const benjamins = await addGroup('Benjamins');
     const before = await session();
@@ -270,6 +273,7 @@ describe('Dépôt des créneaux (EX-07)', () => {
   });
 
   it('EX-34 groupe archivé déjà lié : gardé avec un autre ; une fois retiré, il ne revient pas', async () => {
+    await noDraft(); // groupes de l'appel en cours retirés : refusé (EX-14, 058a)
     const repo = slotsRepo(db);
     const benjamins = await addGroup('Benjamins');
     await db.execute('UPDATE groups SET archived_at = ? WHERE id = ?', [TODAY, s.groupId]);
@@ -284,9 +288,9 @@ describe('Dépôt des créneaux (EX-07)', () => {
 
   it('EX-07 ce que la suppression effacera : l’appel interrompu sur ce créneau, s’il y en a un', async () => {
     const repo = slotsRepo(db);
-    expect(await repo.deletionImpact(s.slotId)).toEqual({ rollCallDraft: true });
-    await db.execute('DELETE FROM roll_call_drafts');
-    expect(await repo.deletionImpact(s.slotId)).toEqual({ rollCallDraft: false });
+    expect(await repo.deletionImpact(s.slotId)).toEqual({ rollCallDraft: true, sessions: 0 });
+    await noDraft();
+    expect(await repo.deletionImpact(s.slotId)).toEqual({ rollCallDraft: false, sessions: 0 });
     await expect(repo.deletionImpact(9999)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

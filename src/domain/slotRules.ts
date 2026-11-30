@@ -1,6 +1,12 @@
 // Règles d'un créneau, hebdomadaire (EX-07, EX-34) ou ponctuel (F-10, EX-33), sorties de
 // validation.ts au ticket 049. Une erreur porte un code, jamais la saisie (ABS-04).
-import { InputError, isId, isTime, optionalVisible, validateDate } from '@/domain/validation';
+import {
+  InputError,
+  isTime,
+  optionalVisible,
+  validateDate,
+  validateGroupIds,
+} from '@/domain/validation';
 
 type SlotFields = {
   startTime: string; // HH:MM
@@ -23,18 +29,6 @@ export type SlotInput =
 export const SLOT_DATES_MAX = 60;
 
 /**
- * EX-34 (ticket 049) : une liste d'identifiants valides, un au moins (sinon `GROUP_REQUIRED`),
- * sans doublon (`GROUP_DUPLICATE`), sans case vide. Pas de borne du nombre : la saison les limite.
- */
-const validateGroupIds = (groupIds: unknown): number[] => {
-  // Array.from : une case vide devient `undefined`, refusée (`every` la sauterait).
-  if (!Array.isArray(groupIds) || groupIds.length === 0 || !Array.from(groupIds).every(isId))
-    throw new InputError('GROUP_REQUIRED');
-  if (new Set(groupIds).size !== groupIds.length) throw new InputError('GROUP_DUPLICATE');
-  return [...groupIds];
-};
-
-/**
  * EX-33 (ticket 049b) : une date au moins (`DATES_REQUIRED`), 60 au plus (`TOO_MANY_DATES`, vu
  * avant de lire les dates), chacune AAAA-MM-JJ (RM-04), sans doublon (`DATE_DUPLICATE`) ; triées.
  */
@@ -49,7 +43,8 @@ const validateDates = (dates: unknown): string[] => {
 
 /**
  * EX-07 : jour 1 à 7, ou aucun pour un ponctuel (EX-33 : ses dates, `validateDates`) ; heure
- * HH:MM, durée de 1 min à 24 h ; EX-34 : un groupe au moins, sans doublon ; lieu et nom vides →
+ * HH:MM, durée de 1 min à 24 h ; EX-34 : 1 à 50 groupes (ticket 052b2, même borne que l'appel,
+ * `validateGroupIds`), sans doublon ; lieu et nom vides →
  * aucun ; SEC-06 (ticket 044c) : lieu et nom sans caractère invisible. Les dates reçues avec un
  * hebdomadaire ne sont pas reprises.
  */

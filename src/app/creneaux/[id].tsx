@@ -1,13 +1,13 @@
 // Créneau hebdomadaire (EX-07) ou ponctuel (EX-33), à un ou plusieurs groupes (EX-34) : le
-// formulaire est dans SlotForm (ticket 050) ; l'écran charge, enregistre et supprime. `nouveau` en
-// crée un dans la saison active ; en modification, « Supprimer le créneau » après confirmation
-// (décisions du 2026-11-27).
+// formulaire est dans SlotForm (050) ; l'écran charge, enregistre et supprime. `nouveau` en crée
+// un dans la saison active ; « Supprimer le créneau » après confirmation (décisions du 2026-11-27).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { toIsoDate } from '@/domain/formats';
+import type { SlotInput } from '@/domain/slotRules';
 import { useGroups } from '@/hooks/useGroups';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSlot, useSlots } from '@/hooks/useSlots';
@@ -26,6 +26,8 @@ import {
   slotInput,
 } from '@/ui/SlotForm';
 
+type Pending = { input: SlotInput; sent: SlotFormValues; sessions: number; day: string };
+
 const t = labels.slotForm;
 /** Code renvoyé par le dépôt → champ où l'afficher ; les autres, en erreur du formulaire. */
 const FIELD_OF: Record<string, Field> = {
@@ -34,6 +36,7 @@ const FIELD_OF: Record<string, Field> = {
   DURATION_INVALID: 'durationMin',
   GROUP_REQUIRED: 'groupIds',
   GROUP_DUPLICATE: 'groupIds',
+  TOO_MANY_GROUPS: 'groupIds',
   DATES_REQUIRED: 'dates',
   DATE_INVALID: 'dates',
   DATE_DUPLICATE: 'dates',
@@ -59,7 +62,9 @@ export default function SlotScreen() {
   const [filledId, setFilledId] = useState<number | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | undefined>();
-  const [confirm, setConfirm] = useState<{ rollCallDraft: boolean } | null>(null);
+  const [confirm, setConfirm] = useState<{ rollCallDraft: boolean; sessions: number } | null>(null);
+  // 058a : modification qui effacera des séances, en attente d'accord ; `day` : jour de l'impact.
+  const [pending, setPending] = useState<Pending | null>(null);
   const [closing, setClosing] = useState(false);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -88,29 +93,66 @@ export default function SlotScreen() {
     setFormError(undefined);
   };
 
-  /** Une action à la fois ; l'écran se ferme une fois l'écriture faite. */
-  const run = async (action: () => Promise<unknown>, sent: SlotFormValues = values) => {
+  /** Refus du dépôt (écriture ou impact) : sous le champ, ou en erreur du formulaire. */
+  const fail = (e: unknown, sent: SlotFormValues) => {
+    const code = (e as { code?: string } | null)?.code ?? '';
+    const field = FIELD_OF[code];
+    // D9 : la date hors saison est nommée grâce aux bornes chargées, sinon le texte générique.
+    const outside = code === 'DATE_OUTSIDE_SEASON' ? outsideSeason(sent.dates, season) : null;
+    // SEC-06 : lieu ou nom refusé par le dépôt, recontrôlés pour placer l'erreur. Inatteignable
+    // aujourd'hui (le contrôle local de `save` refuse avant), gardé si les deux divergent.
+    const texts = code === 'NAME_INVALID_CHAR' ? slotErrors(sent, ['place', 'name']) : {};
+    if (outside !== null) setErrors({ dates: t.dateOutsideSeason(outside) });
+    else if (field) setErrors({ [field]: errorMessage(e) });
+    else if (Object.keys(texts).length > 0) setErrors(texts);
+    // EX-14 (ticket 058a) : la modification empêcherait d'enregistrer l'appel en cours.
+    else if (code === 'DRAFT_IN_PROGRESS') setFormError(labels.slotUpdate.draftInProgress);
+    else setFormError(errorMessage(e));
+    saving.current = false;
+    setBusy(false);
+  };
+
+  /**
+   * Une action à la fois ; l'écran se ferme une fois l'écriture faite. 058a : si le dépôt rend un
+   * nouvel impact (nombre annoncé dépassé), rien n'est écrit et `changed` redemande l'accord.
+   */
+  const run = async <T,>(
+    action: () => Promise<T>,
+    sent: SlotFormValues = values,
+    changed?: (impact: NonNullable<T>) => void,
+  ) => {
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
     try {
-      await action();
+      const impact = await action();
+      if (changed && impact !== null && impact !== undefined) {
+        saving.current = false;
+        setBusy(false);
+        changed(impact);
+        return;
+      }
       setClosing(true);
       back();
     } catch (e) {
-      const code = (e as { code?: string } | null)?.code ?? '';
-      const field = FIELD_OF[code];
-      // D9 : la date hors saison est nommée grâce aux bornes chargées, sinon le texte générique.
-      const outside = code === 'DATE_OUTSIDE_SEASON' ? outsideSeason(sent.dates, season) : null;
-      // SEC-06 : lieu ou nom refusé par le dépôt, recontrôlés pour placer l'erreur. Inatteignable
-      // aujourd'hui (le contrôle local de `save` refuse avant), gardé si les deux divergent.
-      const texts = code === 'NAME_INVALID_CHAR' ? slotErrors(sent, ['place', 'name']) : {};
-      if (outside !== null) setErrors({ dates: t.dateOutsideSeason(outside) });
-      else if (field) setErrors({ [field]: errorMessage(e) });
-      else if (Object.keys(texts).length > 0) setErrors(texts);
-      else setFormError(errorMessage(e));
+      fail(e, sent);
+    }
+  };
+
+  /** Ticket 058a : confirmation seulement si la modification efface des séances (ABS-05). */
+  const saveExisting = async (input: SlotInput, sent: SlotFormValues) => {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      const day = today;
+      const { sessions } = await existing.updateImpact(input, day);
       saving.current = false;
       setBusy(false);
+      if (sessions > 0) setPending({ input, sent, sessions, day });
+      else void writeUpdate(input, sent, day, 0);
+    } catch (e) {
+      fail(e, sent);
     }
   };
 
@@ -130,8 +172,20 @@ export default function SlotScreen() {
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     const input = slotInput(sent);
-    void run(() => (isNew ? create(input, today) : existing.update(input, today)), sent);
+    if (isNew) void run(() => create(input, today), sent);
+    else void saveExisting(input, sent);
   };
+
+  /** Écrit la modification si le nombre de séances effacées est toujours `expected` (058a). */
+  const writeUpdate = (input: SlotInput, sent: SlotFormValues, day: string, expected: number) =>
+    run(
+      () => existing.update(input, day, expected),
+      sent,
+      ({ sessions }) => {
+        if (sessions > 0) setPending({ input, sent, sessions, day });
+        else void writeUpdate(input, sent, day, 0);
+      },
+    );
 
   const askRemoval = async () => {
     try {
@@ -207,14 +261,33 @@ export default function SlotScreen() {
         <ConfirmDialog
           visible
           title={labels.slotDeletion.title}
-          message={labels.slotDeletion.message(confirm.rollCallDraft)}
+          message={
+            confirm.sessions > 0
+              ? `${labels.slotDeletion.message(confirm.rollCallDraft)}\n\n${labels.slotDeletion.sessions(confirm.sessions)}`
+              : labels.slotDeletion.message(confirm.rollCallDraft)
+          }
           note={labels.slotDeletion.note}
           cancelLabel={labels.common.keep}
           confirmLabel={labels.slotDeletion.confirm}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             setConfirm(null);
-            void run(existing.remove);
+            void run(() => existing.remove(confirm), values, setConfirm);
+          }}
+        />
+      )}
+      {pending && (
+        <ConfirmDialog
+          visible
+          title={labels.slotUpdate.title}
+          message={labels.slotDeletion.sessions(pending.sessions)}
+          note={labels.slotUpdate.note}
+          cancelLabel={labels.common.keep}
+          confirmLabel={labels.slotUpdate.confirm}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            setPending(null);
+            void writeUpdate(pending.input, pending.sent, pending.day, pending.sessions);
           }}
         />
       )}

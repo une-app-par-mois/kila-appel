@@ -18,6 +18,7 @@ export type InputErrorCode =
   | 'DURATION_INVALID'
   | 'GROUP_REQUIRED'
   | 'GROUP_DUPLICATE'
+  | 'TOO_MANY_GROUPS'
   | 'DATES_REQUIRED'
   | 'DATE_DUPLICATE'
   | 'TOO_MANY_DATES'
@@ -247,32 +248,35 @@ export type RollCallInput = {
   comment: string | null;
 };
 
-/** F-11 (ticket 052a) : groupes d'un appel au plus ; pas de borne dans validateSlot (049). */
+/** F-11 (ticket 052a) : 50 groupes au plus, pour un appel comme pour un créneau (ticket 052b2). */
 export const ROLL_CALL_GROUPS_MAX = 50;
 
 /** Groupes appelés validés : un au moins. */
 export type CalledGroups = [number, ...number[]];
 
 /**
- * EX-15 : groupes appelés : une liste d'identifiants valides, 1 à 50 (sinon `GROUP_REQUIRED`), sans
- * doublon (`GROUP_DUPLICATE`) ; appel sans créneau (EX-39) : exactement un groupe (l'écran n'en
- * envoie qu'un : refus inatteignable depuis l'appli, garde-fou du dépôt). `Array.from` rend
- * `undefined` pour une case vide (`[, 5]`), que `every` sauterait (revue de sécurité du 052a).
+ * EX-15, EX-34 (ticket 052b2, « même borne partout ») : 1 à 50 identifiants valides (vide ou case
+ * vide : `GROUP_REQUIRED` ; plus de 50 : `TOO_MANY_GROUPS`), sans doublon (`GROUP_DUPLICATE`). La
+ * longueur est bornée avant `Array.from` : un tableau creux énorme n'est jamais matérialisé ;
+ * `Array.from` rend `undefined` pour une case vide, que `every` sauterait (revue du 052a).
+ */
+export const validateGroupIds = (groupIds: unknown): CalledGroups => {
+  if (!Array.isArray(groupIds) || groupIds.length === 0) throw new InputError('GROUP_REQUIRED');
+  if (groupIds.length > ROLL_CALL_GROUPS_MAX) throw new InputError('TOO_MANY_GROUPS');
+  const ids: unknown[] = Array.from(groupIds);
+  if (!ids.every((id) => isId(id as number))) throw new InputError('GROUP_REQUIRED');
+  if (new Set(ids).size !== ids.length) throw new InputError('GROUP_DUPLICATE');
+  return ids as CalledGroups;
+};
+
+/**
+ * EX-15 : groupes appelés (`validateGroupIds`) ; appel sans créneau (EX-39) : exactement un groupe
+ * (l'écran n'en envoie qu'un : refus inatteignable depuis l'appli, garde-fou du dépôt).
  */
 const validateCalledGroups = (groupIds: unknown, slotId: number | null): CalledGroups => {
-  // Longueur bornée avant Array.from : un tableau creux énorme n'est jamais matérialisé.
-  if (!Array.isArray(groupIds) || groupIds.length > ROLL_CALL_GROUPS_MAX)
-    throw new InputError('GROUP_REQUIRED');
-  const ids: unknown[] = Array.from(groupIds);
-  if (
-    ids.length === 0 ||
-    !ids.every((id) => typeof id === 'number' && isId(id)) ||
-    (slotId === null && ids.length !== 1)
-  )
-    throw new InputError('GROUP_REQUIRED');
-  if (new Set(ids).size !== ids.length) throw new InputError('GROUP_DUPLICATE');
-  const [first, ...rest] = ids as number[];
-  return [first as number, ...rest];
+  const ids = validateGroupIds(groupIds);
+  if (slotId === null && ids.length !== 1) throw new InputError('GROUP_REQUIRED');
+  return ids;
 };
 
 /** EX-15 : date RM-04, heure HH:MM, groupes appelés, statuts connus sans doublon, commentaire borné. */
