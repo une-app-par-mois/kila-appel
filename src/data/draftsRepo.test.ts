@@ -169,13 +169,14 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     const groupsOfDraft = () =>
       db.query('SELECT group_id FROM roll_call_draft_groups ORDER BY group_id');
 
-    it('EX-14 brouillon à deux groupes repris tel quel : noms joints, plus petit identifiant', async () => {
+    it('EX-14 brouillon à deux groupes repris tel quel : noms joints, premier groupe par nom', async () => {
       const repo = draftsRepo(db);
       await repo.setStatus({ ...target, groupId: ainesId }, s.memberId, 'absent', NOW);
       expect(await groupsOfDraft()).toEqual([{ group_id: s.groupId }, { group_id: ainesId }]);
       expect(await repo.get()).toEqual({
         slotId: s.slotId,
-        groupId: s.groupId,
+        // Même premier groupe que l'appel manquant : Aînés avant Poussins.
+        groupId: ainesId,
         groupName: 'Aînés et Poussins',
         date: '2026-11-18',
         startedAt: '17:32',
@@ -239,6 +240,39 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
       expect(await repo.get()).toMatchObject({ groupName: 'Aînés et Poussins', resumable: true });
       await db.execute("UPDATE groups SET archived_at = '2026-11-19' WHERE id = ?", [ainesId]);
       expect(await repo.get()).toMatchObject({ groupName: 'Aînés et Poussins', resumable: false });
+    });
+    it('RM-03 un groupe d’une autre saison lié au créneau n’est pas écrit dans le brouillon', async () => {
+      const [other] = await db.query<{ id: number }>('SELECT id FROM groups WHERE season_id = ?', [
+        s.otherSeasonId,
+      ]);
+      await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+        s.slotId,
+        other?.id ?? 0,
+      ]);
+      const repo = draftsRepo(db);
+      await expect(
+        repo.setStatus({ ...target, groupId: other?.id ?? 0 }, s.memberId, 'absent', NOW),
+      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      await repo.setStatus(target, s.memberId, 'absent', NOW);
+      expect(await groupsOfDraft()).toEqual(
+        [{ group_id: s.groupId }, { group_id: ainesId }].sort((a, b) => a.group_id - b.group_id),
+      );
+    });
+
+    it('EX-14 brouillon d’avant le 051 sur un seul groupe archivé : repris par créneau et date si un autre groupe du créneau est actif', async () => {
+      // Brouillon écrit avant le 051 : le seul groupe des Poussins.
+      await db.execute(
+        "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, '2026-11-18', '17:32', ?)",
+        [s.seasonId, s.slotId, NOW],
+      );
+      await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+        s.groupId,
+      ]);
+      await db.execute("UPDATE groups SET archived_at = '2026-11-19' WHERE id = ?", [s.groupId]);
+      const repo = draftsRepo(db);
+      expect(await repo.get()).toMatchObject({ groupName: 'Poussins', resumable: true });
+      await repo.setStatus({ ...target, groupId: ainesId }, s.memberId, 'late', NOW);
+      expect((await repo.get())?.statuses).toEqual({ [s.memberId]: 'late' });
     });
   });
 });

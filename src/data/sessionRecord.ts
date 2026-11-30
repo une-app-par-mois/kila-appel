@@ -28,11 +28,14 @@ const slotCall = async (tx: Db, call: Call & { slotId: number }, today: string) 
     [call.slotId],
   );
   if (!slot) throw new DataError('NOT_FOUND');
-  // F-11 : tous les groupes actifs du créneau, par identifiant ; l'entrée doit en être un.
+  // F-11 : tous les groupes actifs du créneau, de sa saison (un lien forgé vers une autre saison
+  // n'est pas crédité, RM-03), par identifiant ; l'entrée doit en être un.
   const groupIds = (
     await tx.query<{ id: number }>(
-      `SELECT g.id FROM slot_groups sg JOIN groups g ON g.id = sg.group_id
-       WHERE sg.slot_id = ? AND g.archived_at IS NULL ORDER BY g.id`,
+      `SELECT g.id FROM slot_groups sg JOIN slots sl ON sl.id = sg.slot_id
+       JOIN groups g ON g.id = sg.group_id
+       WHERE sg.slot_id = ? AND g.archived_at IS NULL AND g.season_id = sl.season_id
+       ORDER BY g.id`,
       [call.slotId],
     )
   ).map((g) => g.id);

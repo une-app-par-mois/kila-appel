@@ -123,6 +123,34 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     expect(await groupCount(id)).toBe(1);
   });
 
+  it('RM-03 groupe d’une autre saison lié au créneau : non écrit, son membre refusé', async () => {
+    // Lien forgé (sauvegarde modifiée) : Benjamins, de la saison précédente, sur le créneau.
+    const [other] = await db.query<{ id: number }>('SELECT id FROM groups WHERE season_id = ?', [
+      s.otherSeasonId,
+    ]);
+    const otherId = other?.id ?? 0;
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      otherId,
+    ]);
+    const { lastInsertRowId: noa } = await db.execute(
+      "INSERT INTO members (last_name, first_name) VALUES ('Témoin', 'Noa')",
+    );
+    await enroll(noa, otherId);
+    const statuses = [...call().statuses, { memberId: noa, status: 'present' as const }];
+    await expect(recordSession(db, TODAY, call({ statuses }))).rejects.toMatchObject({
+      code: 'NOT_ENROLLED',
+    });
+    await expect(recordSession(db, TODAY, call({ groupId: otherId }))).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    const id = await recordSession(db, TODAY, call());
+    expect(await groupsOf(id)).toEqual(
+      [{ group_id: s.groupId }, { group_id: ainesId }].sort((a, b) => a.group_id - b.group_id),
+    );
+    expect(await groupCount(id)).toBe(2);
+  });
+
   it('RM-05 un deuxième appel du créneau à la même date est refusé, par l’un ou l’autre groupe', async () => {
     await recordSession(db, TODAY, call());
     for (const groupId of [s.groupId, ainesId])
@@ -177,7 +205,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     expect(await groupCount(id)).toBe(2);
   });
 
-  it('groupId hors des groupes actifs du créneau, créneau inconnu ou saison inactive : NOT_FOUND', async () => {
+  it('EX-15 EX-34 groupId hors des groupes actifs du créneau, créneau inconnu ou saison inactive : NOT_FOUND', async () => {
     const { lastInsertRowId: other } = await db.execute(
       "INSERT INTO groups (season_id, name) VALUES (?, 'Benjamins lundi')",
       [s.seasonId],
