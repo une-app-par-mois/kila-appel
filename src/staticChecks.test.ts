@@ -240,8 +240,8 @@ describe('Le code du dépôt respecte les contrôles', () => {
 
   // EX-14 (ticket 011) : aucune requête de statistiques ou d'historique ne lit le brouillon. Seuls
   // ces fichiers de l'appli nomment ses tables : schéma, dépôt du brouillon, effacement à
-  // l'enregistrement, et ce que supprimer une saison, un créneau, un groupe ou un membre emporte
-  // (ticket 011b : ces dépôts annoncent l'appel en cours à la confirmation).
+  // l'enregistrement, suppressions qui annoncent l'appel en cours (011b), et (054a, porteur,
+  // 2026-11-30) sessionStatesRepo, qui lit son existence pour refuser d'annuler, sans y écrire.
   it('EX-14 seuls les fichiers autorisés nomment les tables du brouillon', () => {
     const allowed = [
       'src/data/migrations.ts',
@@ -251,9 +251,9 @@ describe('Le code du dépôt respecte les contrôles', () => {
       'src/data/slotsRepo.ts',
       'src/data/groupsRepo.ts',
       'src/data/membersRepo.ts',
-      // Ticket 014 : validation des lignes d'une sauvegarde (brouillon compris), sans statistique.
-      // backupRows.ts n'exporte que BACKUP_ALIAS et checkRows, qui ne renvoie que INVALID_DATA ou
-      // null : il ne doit rien exporter d'autre (aucune donnée du brouillon n'en sort).
+      'src/data/sessionStatesRepo.ts',
+      // Ticket 014 : validation d'une sauvegarde (brouillon compris), sans statistique. Il
+      // n'exporte que BACKUP_ALIAS et checkRows (INVALID_DATA ou null) : rien du brouillon ne sort.
       'src/data/backupRows.ts',
       'src/data/draftGroupName.ts', // 014e : nom du groupe seul, pour confirmer une restauration.
     ];
