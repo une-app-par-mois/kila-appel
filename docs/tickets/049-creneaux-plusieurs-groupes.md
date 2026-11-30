@@ -65,7 +65,8 @@ Aucune réservée. Décisions automatiques ci-dessous.
 | Appel en cours sur un créneau dont les groupes changent | Gardé ; effacé | Gardé tel quel | Décision du porteur du 2026-11-27, inchangée | à relire |
 | Saison inactive | Refuser ; comportement actuel | Comportement actuel (le dépôt ne regarde pas si la saison est active) | Hors du ticket | à relire |
 | Commentaires du code et EX-07 du PRD | Retoucher le PRD ; commentaires seulement | Commentaires du code mis à jour ; EX-07 du PRD non retouché | Le PRD a été précisé au découpage (Q1 à Q10) | à relire |
-| Ligne en trop dans `src/app/creneaux/[id].tsx` (import séparé de `slotRules`) | Laisser 299 lignes ; resserrer un commentaire | Commentaire de `VALID` ramené à une ligne : 298 lignes, sans perte de sens | Nombre de lignes constant demandé au plan ; place gardée pour le 050 | à relire |
+| Ligne en trop dans `src/app/creneaux/[id].tsx` (import séparé de `slotRules`) | Laisser 299 lignes ; resserrer un commentaire | Commentaire de `VALID` ramené à une ligne : 298 lignes, sans perte de sens ; 299 après la correction de revue (`GROUP_DUPLICATE` dans `FIELD_OF`) | Nombre de lignes constant demandé au plan ; place gardée pour le 050 | à relire |
+| Enregistrer depuis l'écran à un seul choix un créneau qui a plusieurs groupes (avant le 050) | Garder le seul groupe affiché ; garder tous les groupes si le choix n'a pas changé | Tous gardés si le choix n'a pas changé, sinon le groupe choisi seul (`keptGroupIds` dans `slotRules.ts`) | Changer le lieu ou le nom ne doit ni retirer de groupe ni avancer la date d'effet (correction après `/code-review`) | changée après revue |
 
 ## Questions pour le porteur
 
@@ -78,6 +79,6 @@ Aucune.
 
 ## Non vérifié
 
-- **État intermédiaire avant le 050** (non publié) : un créneau à deux groupes (par exemple restauré d'une sauvegarde) affiche seulement son premier groupe sur l'écran à un seul choix ; l'enregistrer depuis cet écran remplace ses groupes par celui-là (les autres sont perdus, et la date d'effet avance). Le 050 donne l'écran à plusieurs groupes.
+- **État intermédiaire avant le 050** (non publié) : un créneau à deux groupes (par exemple restauré d'une sauvegarde) affiche seulement son premier groupe sur l'écran à un seul choix. Si ce choix ne change pas, tous ses groupes sont gardés et la date d'effet ne bouge pas pour un autre lieu ou un autre nom (`keptGroupIds`, correction après revue). Si l'on **choisit un autre groupe**, il remplace tous les groupes du créneau (les autres sont retirés, et la date d'effet avance). Le 050 donne l'écran à plusieurs groupes. Chaîne écran → dépôt non testée de bout en bout sur un créneau à deux groupes : `keptGroupIds` est testé dans `slotRules.test.ts`, et le dépôt (même ensemble → date gardée) dans `slotsRepo.test.ts` ; un test d'écran aurait ajouté un 13e fichier.
 - Aucun essai sur appareil : règles et dépôt couverts par Jest (`node:sqlite`), écran par `src/appTests/slots.test.tsx`, resté vert sans changement.
-- Message `GROUP_DUPLICATE` : inatteignable depuis l'écran actuel (un seul choix) ; il n'est pas placé sous le champ du groupe (`FIELD_OF` inchangé), à voir au 050.
+- Message `GROUP_DUPLICATE` : inatteignable depuis l'écran actuel (un seul choix) ; placé sous le champ du groupe (`FIELD_OF`, correction après revue), affichage non essayé.

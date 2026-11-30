@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { toIsoDate } from '@/domain/formats';
-import { type SlotInput, validateSlot } from '@/domain/slotRules';
+import { keptGroupIds, type SlotInput, validateSlot } from '@/domain/slotRules';
 import { normalizeTime, parseDuration } from '@/domain/slots';
 import { InputError } from '@/domain/validation';
 import { useGroups } from '@/hooks/useGroups';
@@ -28,6 +28,7 @@ const FIELD_OF: Record<string, Field> = {
   TIME_INVALID: 'startTime',
   DURATION_INVALID: 'durationMin',
   GROUP_REQUIRED: 'groupIds',
+  GROUP_DUPLICATE: 'groupIds',
 };
 const CHECKS: Field[] = ['weekday', 'startTime', 'durationMin', 'groupIds', 'place', 'name'];
 // Toutes les erreurs sous leurs champs : chacun vérifié seul, les autres valides (SEC-06, 044c).
@@ -132,7 +133,7 @@ export default function SlotScreen() {
       durationMin: parseDuration(duration) ?? Number.NaN,
       place,
       name,
-      groupIds: groupId === null ? [] : [groupId],
+      groupIds: keptGroupIds(groupId, slot?.groups.map((g) => g.id) ?? []),
     };
     const found = fieldErrors(input, CHECKS);
     setErrors(found);
