@@ -260,10 +260,12 @@ export type CalledGroups = [number, ...number[]];
  * `undefined` pour une case vide (`[, 5]`), que `every` sauterait (revue de sécurité du 052a).
  */
 const validateCalledGroups = (groupIds: unknown, slotId: number | null): CalledGroups => {
-  const ids: unknown[] = Array.isArray(groupIds) ? Array.from(groupIds) : [];
+  // Longueur bornée avant Array.from : un tableau creux énorme n'est jamais matérialisé.
+  if (!Array.isArray(groupIds) || groupIds.length > ROLL_CALL_GROUPS_MAX)
+    throw new InputError('GROUP_REQUIRED');
+  const ids: unknown[] = Array.from(groupIds);
   if (
     ids.length === 0 ||
-    ids.length > ROLL_CALL_GROUPS_MAX ||
     !ids.every((id) => typeof id === 'number' && isId(id)) ||
     (slotId === null && ids.length !== 1)
   )

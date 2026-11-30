@@ -18,7 +18,7 @@ Report du lot J4-2 (051) : `recordSession` écrit les groupes actifs du créneau
 ## Ce qui change
 
 - `src/domain/validation.ts` : `RollCallInput.groupIds: number[]` remplace `groupId` ; liste non vide, sans case vide, entiers positifs, sans doublon, 50 au plus (`ROLL_CALL_GROUPS_MAX`) ; appel sans créneau : exactement un groupe (refus inatteignable depuis l'écran, garde-fou du dépôt).
-- `src/data/sessionRecord.ts`, appel de créneau : un brouillon de **cet** appel (même créneau, même date) qui ne peut plus être repris bloque l'enregistrement (`DRAFT_IN_PROGRESS`, rien d'écrit ni d'effacé) ; avec un brouillon repris, chaque groupe reçu est un groupe du brouillon, de la saison du créneau, et l'un d'eux au moins est actif et lié au créneau ; sans brouillon, chaque groupe reçu est actif, lié au créneau et de sa saison ; sinon `NOT_FOUND`, rien d'écrit. `session_groups` = exactement les groupes reçus ; `group_count` = `count(*)` des lignes écrites, dans la même transaction ; `checkEnrolled` contrôle les groupes reçus. Ordre des refus inchangé.
+- `src/data/sessionRecord.ts`, appel de créneau : un brouillon de **cet** appel (même créneau, même date) qui ne peut plus être repris bloque l'enregistrement (`DRAFT_IN_PROGRESS`, rien d'écrit ni d'effacé) ; avec un brouillon repris, chaque groupe reçu est un groupe du brouillon, de la saison du créneau, et l'un d'eux au moins est actif et lié au créneau ; sans brouillon, chaque groupe reçu est actif, lié au créneau et de sa saison ; sinon `NOT_FOUND`, rien d'écrit. `session_groups` = exactement les groupes reçus ; `group_count` = `count(*)` des lignes écrites, dans la même transaction ; `checkEnrolled` contrôle les groupes reçus. Ordre des refus inchangé : à la place du contrôle du 051, seulement l'appartenance (groupe de la saison du créneau, actif et lié, ou inscrit au brouillon de cet appel : `NOT_FOUND`) ; le contrôle du brouillon (`DRAFT_IN_PROGRESS`, inclusion dans ses groupes, un groupe encore actif et lié) vient après RM-05 (deuxième revue de code).
 - `src/app/appel.tsx` : envoie `groupIds: [target.group.id]` (l'écran n'appelle qu'un groupe jusqu'au 052b).
 
 ## Critères d'acceptation
@@ -28,7 +28,9 @@ Report du lot J4-2 (051) : `recordSession` écrit les groupes actifs du créneau
 - [x] Sans brouillon, groupe archivé : `NOT_FOUND`, rien d'écrit ; brouillon qui ne peut plus être repris (y compris d'une saison inactive) : `DRAFT_IN_PROGRESS`, brouillon et statuts gardés.
 - [x] Brouillon repris : un groupe ajouté au créneau pendant l'appel, hors du brouillon, est refusé (`NOT_FOUND`), brouillon gardé.
 - [x] Groupe d'un autre brouillon (autre date, autre créneau, sans créneau) ou d'une autre saison : `NOT_FOUND`.
-- [x] Tableau à trou (`[, 5]`) : `GROUP_REQUIRED`.
+- [x] Tableau à trou (`[, 5]`) : `GROUP_REQUIRED` ; longueur bornée avant `Array.from` (`new Array(1e6)` refusé sans être matérialisé).
+- [x] Ordre des refus : date hors saison puis séance déjà enregistrée passent avant un brouillon qui ne peut plus être repris (`DATE_OUTSIDE_SEASON`, `ALREADY_RECORDED`).
+- [x] Groupe retiré du créneau, dans le brouillon : compté par les statistiques, `verifyBackup` accepte (`session_groups` hors de `slot_groups`).
 - [x] Validation de `groupIds` ; appel sans créneau à deux groupes refusé.
 - [x] Membre inscrit seulement à un groupe non appelé : `NOT_ENROLLED`.
 - [x] ABS-04 : aucun nom dans les refus ni au journal.
@@ -83,6 +85,8 @@ Aucune en attente (question sur `src/domain/validation.test.ts` répondue par le
 - `src/staticChecks.test.ts` (l. 241-243, repris par le 054a) : le commentaire EX-14 dit que `sessionRecord.ts` nomme les tables du brouillon pour l'effacement à l'enregistrement ; il les lit aussi désormais (groupes du brouillon de cet appel, jamais pour une statistique). Test vert sans changement ; commentaire à mettre à jour à l'intégration.
 
 ### Non vérifié
+
+- Test `new Array(1e6)` : vert avant comme après la correction (`Array.from` d'un million de cases reste rapide sur Node) ; il garde le refus, pas la non-matérialisation, qui n'est vue qu'à la lecture du code.
 
 - Requêtes vérifiées sur `node:sqlite` seulement, jamais sur expo-sqlite ni sous Hermes.
 - Aucun écran vu sur un appareil ; `appel.tsx` change d'une ligne, sans test d'écran nouveau.

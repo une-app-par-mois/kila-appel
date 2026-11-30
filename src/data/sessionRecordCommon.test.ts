@@ -132,6 +132,18 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     await enroll(noa, id);
     return { id, noa };
   };
+  /** 043d : la sauvegarde de la base est acceptée par la vérification de la restauration. */
+  const expectBackupAccepted = async () => {
+    const dir = tempDir();
+    try {
+      const path = dir.path('copie.db');
+      await exportBackup(db, path, TODAY);
+      const options = { files: nodeFiles, open: openNode, today: TODAY };
+      expect((await verifyBackup(path, dir.path('verif.db'), options)).ok).toBe(true);
+    } finally {
+      dir.remove();
+    }
+  };
   const refused = async (input: RollCallInput, code: string) => {
     await expect(recordSession(db, TODAY, input)).rejects.toMatchObject({ code });
     await nothingWritten();
@@ -161,22 +173,10 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     expect(await groupsOf(id)).toEqual(both());
     expect(await groupCount(id)).toBe(2);
     expect(await count(db, 'roll_call_drafts')).toBe(0);
-    const dir = tempDir();
-    try {
-      const path = dir.path('copie.db');
-      await exportBackup(db, path, TODAY);
-      const result = await verifyBackup(path, dir.path('verif.db'), {
-        files: nodeFiles,
-        open: openNode,
-        today: TODAY,
-      });
-      expect(result.ok).toBe(true);
-    } finally {
-      dir.remove();
-    }
+    await expectBackupAccepted();
   });
 
-  it('RM-03 groupe retiré du créneau pendant l’appel, dans le brouillon : crédité, group_count = 2', async () => {
+  it('RM-03 groupe retiré du créneau pendant l’appel, dans le brouillon : crédité, compté, verifyBackup accepte', async () => {
     await db.execute('DELETE FROM slot_groups WHERE slot_id = ? AND group_id = ?', [
       s.slotId,
       ainesId,
@@ -184,6 +184,12 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     const id = await recordSession(db, TODAY, call());
     expect(await groupsOf(id)).toEqual(both());
     expect(await groupCount(id)).toBe(2);
+    const stats = await statsRepo(db).overview(customPeriod(TODAY, TODAY));
+    expect(stats.groups.map((g) => [g.name, g.sessions]).sort()).toEqual([
+      ['Aînés', 1],
+      ['Poussins', 1],
+    ]);
+    await expectBackupAccepted();
   });
 
   it('RM-03 sans brouillon, groupe archivé : NOT_FOUND, rien d’écrit', async () => {
@@ -204,6 +210,18 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     const { id: added } = await addedGroup();
     await refused(call({ groupIds: [added, ainesId], statuses: [] }), 'DRAFT_IN_PROGRESS');
     expect(await count(db, 'roll_call_drafts')).toBe(1);
+    // Ordre des refus inchangé (revue du 052a) : saison, date et RM-05 avant le brouillon.
+    await db.execute("UPDATE roll_call_drafts SET date = '2027-08-04'");
+    await refused(call({ date: '2027-08-04' }), 'DATE_OUTSIDE_SEASON');
+    await db.execute('UPDATE roll_call_drafts SET date = ?', [TODAY]);
+    await db.execute(
+      `INSERT INTO sessions (season_id, slot_id, date, start_time, state)
+       VALUES (?, ?, ?, '17:30', 'recorded')`,
+      [s.seasonId, s.slotId, TODAY],
+    );
+    await expect(recordSession(db, TODAY, call())).rejects.toMatchObject({
+      code: 'ALREADY_RECORDED',
+    });
   });
 
   it('EX-14 brouillon sur un groupe archivé, groupe lié ensuite : DRAFT_IN_PROGRESS, statuts gardés', async () => {

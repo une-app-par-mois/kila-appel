@@ -27,6 +27,15 @@ const LINKED = `g.archived_at IS NULL AND EXISTS (SELECT 1 FROM slot_groups sg
   WHERE sg.slot_id = sl.id AND sg.group_id = g.id)`;
 
 /**
+ * Groupes reçus de la saison du créneau ?1, actifs et liés à lui, ou inscrits au brouillon de cet
+ * appel (même créneau, même date ?2) ; le brouillon est contrôlé ensuite (checkDraft).
+ */
+const knownGroups = (n: number) => `SELECT g.id FROM groups g JOIN slots sl ON sl.id = ?1
+  WHERE g.id IN (${inList(n, 3)}) AND g.season_id = sl.season_id AND ((${LINKED}) OR EXISTS (
+    SELECT 1 FROM roll_call_drafts d JOIN roll_call_draft_groups dg ON dg.draft_id = d.id
+    WHERE d.id = 1 AND d.slot_id = sl.id AND d.date = ?2 AND dg.group_id = g.id))`;
+
+/**
  * Brouillon de CET appel (même créneau ?1, même date ?2), s'il existe. `resumable` : sa saison est
  * active et un de ses groupes est actif, lié au créneau et de sa saison (règle du 051).
  */
@@ -42,31 +51,32 @@ const DRAFT_OF_CALL = `SELECT (
 const linkedGroups = (n: number) => `SELECT g.id FROM groups g JOIN slots sl ON sl.id = ?1
   WHERE g.id IN (${inList(n, 2)}) AND g.season_id = sl.season_id AND ${LINKED}`;
 
-/** Groupes reçus inscrits au brouillon de l'appel, de la saison du créneau ?1. */
-const draftGroups = (n: number) => `SELECT g.id FROM roll_call_draft_groups dg
-  JOIN groups g ON g.id = dg.group_id JOIN slots sl ON sl.id = ?1
-  WHERE dg.draft_id = 1 AND g.id IN (${inList(n, 2)}) AND g.season_id = sl.season_id`;
+/** Groupes reçus inscrits au brouillon de l'appel (leur saison : knownGroups). */
+const draftGroups = (n: number) => `SELECT dg.group_id AS id FROM roll_call_draft_groups dg
+  WHERE dg.draft_id = 1 AND dg.group_id IN (${inList(n, 1)})`;
+
+/** Chaque groupe reçu est rendu par la requête, sinon NOT_FOUND. */
+const expectAll = async (tx: Db, call: Call, sql: string, params: (number | string)[]) => {
+  const found = new Set((await tx.query<{ id: number }>(sql, params)).map((g) => g.id));
+  if (!call.groupIds.every((id) => found.has(id))) throw new DataError('NOT_FOUND');
+};
 
 /**
  * F-11 RM-03 (052a) : groupes crédités = groupes appelés (décision du porteur du 2026-11-30).
- * Avec un brouillon repris, les groupes reçus sont des groupes du brouillon (un groupe archivé ou
- * retiré du créneau pendant l'appel reste crédité ; un groupe ajouté au créneau ne l'est pas), dont
- * un au moins est encore actif et lié. Sans brouillon : des groupes actifs liés au créneau. Sinon
- * NOT_FOUND. Un brouillon qui ne peut plus être repris bloque l'appel (DRAFT_IN_PROGRESS, 051) :
- * il ne s'abandonne qu'à l'écran, ses statuts ne sont jamais effacés ici.
+ * Après RM-05, pour garder l'ordre des refus. Un brouillon de cet appel qui ne peut plus être
+ * repris bloque l'appel (DRAFT_IN_PROGRESS, 051) : il ne s'abandonne qu'à l'écran, ses statuts ne
+ * sont jamais effacés ici. Brouillon repris : les groupes reçus sont des groupes du brouillon (un
+ * groupe archivé ou retiré du créneau pendant l'appel reste crédité ; un groupe ajouté au créneau
+ * ne l'est pas), dont un au moins est encore actif et lié. Sans brouillon : knownGroups suffit.
  */
-const checkCalledGroups = async (tx: Db, call: Call & { slotId: number }) => {
+const checkDraft = async (tx: Db, call: Call & { slotId: number }) => {
   const [draft] = await tx.query<{ resumable: number }>(DRAFT_OF_CALL, [call.slotId, call.date]);
-  if (draft && draft.resumable !== 1) throw new DataError('DRAFT_IN_PROGRESS');
+  if (!draft) return;
+  if (draft.resumable !== 1) throw new DataError('DRAFT_IN_PROGRESS');
   const n = call.groupIds.length;
   const params = [call.slotId, ...call.groupIds];
-  const allowed = new Set(
-    (await tx.query<{ id: number }>(draft ? draftGroups(n) : linkedGroups(n), params)).map(
-      (g) => g.id,
-    ),
-  );
-  if (!call.groupIds.every((id) => allowed.has(id))) throw new DataError('NOT_FOUND');
-  if (draft && (await tx.query(`${linkedGroups(n)} LIMIT 1`, params)).length === 0)
+  await expectAll(tx, call, draftGroups(n), call.groupIds);
+  if ((await tx.query(`${linkedGroups(n)} LIMIT 1`, params)).length === 0)
     throw new DataError('NOT_FOUND');
 };
 
@@ -81,7 +91,9 @@ const slotCall = async (tx: Db, call: Call & { slotId: number }, today: string) 
     [call.slotId],
   );
   if (!slot) throw new DataError('NOT_FOUND');
-  await checkCalledGroups(tx, call);
+  // F-11 RM-03 (052a) : groupes connus de l'appel, à la place du contrôle du 051.
+  const known = knownGroups(call.groupIds.length);
+  await expectAll(tx, call, known, [call.slotId, call.date, ...call.groupIds]);
   if (call.date < slot.start_date || call.date > slot.end_date)
     throw new InputError('DATE_OUTSIDE_SEASON');
   // EX-33 : les dates d'un ponctuel ne sont lues que pour lui.
@@ -103,6 +115,7 @@ const slotCall = async (tx: Db, call: Call & { slotId: number }, today: string) 
     [call.slotId, call.date],
   );
   if (taken) throw new DataError('ALREADY_RECORDED');
+  await checkDraft(tx, call);
   return { seasonId: slot.season_id, groupIds: call.groupIds };
 };
 
