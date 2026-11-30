@@ -166,11 +166,13 @@ export const membersRepo = (db: Db) => ({
     expectChanged(await db.execute('UPDATE members SET archived_at = NULL WHERE id = ?', [id]));
   },
 
+  /** EX-01 : présences des seules séances enregistrées ; une préparation n'en est pas (058b). */
   deletionImpact: async (id: number): Promise<MemberDeletionImpact> => {
     const [row] = await db.query<Omit<MemberDeletionImpact, 'rollCallDraft'> & { drafts: number }>(
       `SELECT
         (SELECT COUNT(*) FROM emergency_contacts WHERE member_id = ?1) AS contacts,
-        (SELECT COUNT(*) FROM attendances WHERE member_id = ?1) AS attendances,
+        (SELECT COUNT(*) FROM attendances a JOIN sessions s ON s.id = a.session_id
+          WHERE a.member_id = ?1 AND s.state = 'recorded') AS attendances,
         (SELECT COUNT(*) FROM enrollments WHERE member_id = ?1) AS enrollments,
         (SELECT COUNT(*) FROM roll_call_draft_statuses WHERE member_id = ?1) AS drafts
       FROM members WHERE id = ?1`,

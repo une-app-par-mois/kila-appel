@@ -35,6 +35,9 @@ const toErrors = (error: unknown): Errors => {
       return { end: E.END_BEFORE_START };
     case 'SESSIONS_OUTSIDE_SEASON':
       return { form: E.SESSIONS_OUTSIDE_SEASON };
+    // Ticket 058b : dates d'un créneau ponctuel hors des nouvelles dates.
+    case 'SLOT_DATES_OUTSIDE_SEASON':
+      return { form: E.SLOT_DATES_OUTSIDE_SEASON };
     case 'ENROLLMENTS_OUTSIDE_SEASON':
       return { form: E.ENROLLMENTS_OUTSIDE_SEASON };
     case 'NOT_FOUND':

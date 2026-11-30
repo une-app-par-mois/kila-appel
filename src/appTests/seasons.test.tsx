@@ -103,7 +103,9 @@ describe('Écrans des saisons (EX-01)', () => {
     await waitFor(() => expect(start.props.value).toBe('01/09/2026'));
     await fireEvent.changeText(start, '01/12/2026');
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(t.errors.SESSIONS_OUTSIDE_SEASON);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Des séances tombent hors de ces dates.',
+    );
     expect(await count(db, 'seasons', "start_date = '2026-09-01'")).toBe(1);
   });
 
@@ -122,6 +124,23 @@ describe('Écrans des saisons (EX-01)', () => {
     await fireEvent.changeText(end, '31/05/2027');
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
     expect(await screen.findByRole('alert')).toHaveTextContent(t.errors.ENROLLMENTS_OUTSIDE_SEASON);
+    expect(await count(db, 'seasons', "end_date = '2027-07-31'")).toBe(1);
+  });
+
+  it('EX-01 refuse des dates qui laisseraient une date de créneau ponctuel hors de la saison (058b)', async () => {
+    const { lastInsertRowId: tournoi } = await db.execute(
+      "INSERT INTO slots (season_id, weekday, start_time, duration_min, schedule_from) VALUES (?, NULL, '10:00', 60, '2026-09-01')",
+      [s.seasonId],
+    );
+    await db.execute("INSERT INTO slot_dates (slot_id, date) VALUES (?, '2027-06-15')", [tournoi]);
+    await open(`/saisons/${s.seasonId}`);
+    const end = await screen.findByLabelText(t.seasonForm.end);
+    await waitFor(() => expect(end.props.value).toBe('31/07/2027'));
+    await fireEvent.changeText(end, '31/05/2027');
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Des créneaux ont des dates hors de ces dates de saison : retirez-les d’abord.',
+    );
     expect(await count(db, 'seasons', "end_date = '2027-07-31'")).toBe(1);
   });
 
