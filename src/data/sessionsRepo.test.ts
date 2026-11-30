@@ -23,7 +23,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
 
   const call = (overrides: Partial<RollCall> = {}): RollCall => ({
     slotId: s.slotId,
-    groupId: s.groupId,
+    groupIds: [s.groupId],
     date: '2026-12-02',
     startTime: '17:30',
     statuses: [
@@ -134,7 +134,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
       s.otherSeasonId,
     ]);
     for (const groupId of [other?.id ?? 0, 9999]) {
-      await expect(repo.record(call({ groupId, slotId: null }))).rejects.toMatchObject({
+      await expect(repo.record(call({ groupIds: [groupId], slotId: null }))).rejects.toMatchObject({
         code: 'NOT_FOUND',
       });
     }
@@ -149,7 +149,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
       "INSERT INTO groups (season_id, name) VALUES (?, 'Benjamins lundi')",
       [s.seasonId],
     );
-    await expect(repo.record(call({ groupId: lundi, statuses: [] }))).rejects.toMatchObject({
+    await expect(repo.record(call({ groupIds: [lundi], statuses: [] }))).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
     await expect(repo.record(call({ slotId: 9999 }))).rejects.toMatchObject({ code: 'NOT_FOUND' });
@@ -162,7 +162,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
       [s.seasonId],
     );
     const id = await sessionsRepo(db, TODAY).record(
-      call({ slotId: null, groupId: lundi, statuses: [], comment: null }),
+      call({ slotId: null, groupIds: [lundi], statuses: [], comment: null }),
     );
     expect(await count(db, 'attendances', 'session_id = ?', [id])).toBe(0);
   });

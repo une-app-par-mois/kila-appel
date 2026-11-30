@@ -1,8 +1,8 @@
-// Enregistrement d'un appel (EX-15, ticket 051, zone sensible), sorti de sessionsRepo. Appel de
-// créneau, hebdomadaire ou ponctuel (F-10, EX-33) : une séance commune à tous les groupes actifs
-// du créneau, lus en base à l'écriture (F-11, EX-34, RM-03). Appel sans créneau (EX-39) : un
-// groupe. Une transaction ; requêtes paramétrées seulement (SEC-05) ; aucun nom dans les erreurs
-// (ABS-04). Efface le brouillon de l'appel enregistré, jamais un autre (EX-14, staticChecks).
+// Enregistrement d'un appel (EX-15, tickets 051 et 052a, zone sensible), sorti de sessionsRepo.
+// Appel de créneau, hebdomadaire ou ponctuel (F-10, EX-33) : une séance commune aux groupes
+// appelés, seuls crédités (F-11, EX-34, RM-03 ; décision du porteur du 2026-11-30). Appel sans
+// créneau (EX-39) : un groupe. Une transaction ; requêtes paramétrées seulement (SEC-05) ; aucun
+// nom dans les erreurs (ABS-04). Efface le brouillon de l'appel enregistré, jamais un autre (EX-14).
 import type { Db } from '@/data/db';
 import { current } from '@/data/enrollmentsRepo';
 import { DataError } from '@/data/errors';
@@ -15,7 +15,36 @@ import {
 } from '@/domain/validation';
 
 type Bounds = { season_id: number; start_date: string; end_date: string };
-type Call = RollCallInput;
+type Call = ReturnType<typeof validateRollCall>;
+
+// Paramètres numérotés des n groupes appelés, à partir de `?from` (SEC-05).
+const inList = (n: number, from: number) =>
+  Array.from({ length: n }, (_, i) => `?${i + from}`).join(', ');
+
+// Groupe actif lié au créneau (?1), de sa saison : un lien forgé vers une autre saison n'est pas
+// crédité (RM-03, 051).
+const LINKED = `g.archived_at IS NULL AND EXISTS (SELECT 1 FROM slot_groups sg
+  WHERE sg.slot_id = sl.id AND sg.group_id = g.id)`;
+
+/**
+ * Groupes appelables (052a, décision du porteur du 2026-11-30), parmi ceux reçus : de la saison
+ * du créneau, et actifs liés au créneau, ou dans le brouillon de CET appel (même créneau, même
+ * date, même saison), s'il peut encore être repris (un de ses groupes actif et lié, règle
+ * `resumable` du brouillon, 051) : un groupe archivé ou retiré du créneau pendant l'appel reste
+ * crédité.
+ */
+const callable = (n: number) => `SELECT g.id FROM groups g JOIN slots sl ON sl.id = ?1
+  WHERE g.id IN (${inList(n, 3)}) AND g.season_id = sl.season_id AND ((${LINKED}) OR EXISTS (
+    SELECT 1 FROM roll_call_drafts d JOIN roll_call_draft_groups dg ON dg.draft_id = d.id
+    WHERE d.id = 1 AND d.slot_id = sl.id AND d.date = ?2 AND d.season_id = sl.season_id
+      AND dg.group_id = g.id AND EXISTS (
+        SELECT 1 FROM roll_call_draft_groups du JOIN groups gu ON gu.id = du.group_id
+        JOIN slot_groups su ON su.slot_id = sl.id AND su.group_id = gu.id
+        WHERE du.draft_id = d.id AND gu.archived_at IS NULL AND gu.season_id = sl.season_id)))`;
+
+/** Au moins un groupe appelé est encore actif et lié au créneau (051, `resumable`). */
+const linked = (n: number) => `SELECT g.id FROM groups g JOIN slots sl ON sl.id = ?1
+  WHERE g.id IN (${inList(n, 2)}) AND g.season_id = sl.season_id AND ${LINKED} LIMIT 1`;
 
 /** Groupes écrits et saison d'un appel de créneau ; contrôle de son jour et de son heure. */
 const slotCall = async (tx: Db, call: Call & { slotId: number }, today: string) => {
@@ -28,18 +57,19 @@ const slotCall = async (tx: Db, call: Call & { slotId: number }, today: string) 
     [call.slotId],
   );
   if (!slot) throw new DataError('NOT_FOUND');
-  // F-11 : tous les groupes actifs du créneau, de sa saison (un lien forgé vers une autre saison
-  // n'est pas crédité, RM-03), par identifiant ; l'entrée doit en être un.
-  const groupIds = (
-    await tx.query<{ id: number }>(
-      `SELECT g.id FROM slot_groups sg JOIN slots sl ON sl.id = sg.slot_id
-       JOIN groups g ON g.id = sg.group_id
-       WHERE sg.slot_id = ? AND g.archived_at IS NULL AND g.season_id = sl.season_id
-       ORDER BY g.id`,
-      [call.slotId],
-    )
-  ).map((g) => g.id);
-  if (!groupIds.includes(call.groupId)) throw new DataError('NOT_FOUND');
+  // F-11 RM-03 (052a) : chaque groupe appelé doit pouvoir l'être, sinon rien n'est écrit.
+  const allowed = new Set(
+    (
+      await tx.query<{ id: number }>(callable(call.groupIds.length), [
+        call.slotId,
+        call.date,
+        ...call.groupIds,
+      ])
+    ).map((g) => g.id),
+  );
+  if (!call.groupIds.every((id) => allowed.has(id))) throw new DataError('NOT_FOUND');
+  if (!(await tx.query(linked(call.groupIds.length), [call.slotId, ...call.groupIds])).length)
+    throw new DataError('NOT_FOUND');
   if (call.date < slot.start_date || call.date > slot.end_date)
     throw new InputError('DATE_OUTSIDE_SEASON');
   // EX-33 : les dates d'un ponctuel ne sont lues que pour lui.
@@ -61,7 +91,7 @@ const slotCall = async (tx: Db, call: Call & { slotId: number }, today: string) 
     [call.slotId, call.date],
   );
   if (taken) throw new DataError('ALREADY_RECORDED');
-  return { seasonId: slot.season_id, groupIds };
+  return { seasonId: slot.season_id, groupIds: call.groupIds };
 };
 
 /** Saison d'un appel sans créneau (EX-39) : groupe actif de la saison active, jamais futur. */
@@ -70,17 +100,17 @@ const freeCall = async (tx: Db, call: Call, today: string) => {
     `SELECT g.season_id, s.start_date, s.end_date FROM groups g
      JOIN seasons s ON s.id = g.season_id
      WHERE g.id = ? AND g.archived_at IS NULL AND s.is_active = 1`,
-    [call.groupId],
+    [call.groupIds[0]],
   );
   if (!group) throw new DataError('NOT_FOUND');
   if (call.date < group.start_date || call.date > group.end_date)
     throw new InputError('DATE_OUTSIDE_SEASON');
   if (call.date > today) throw new InputError('DATE_IN_FUTURE');
-  return { seasonId: group.season_id, groupIds: [call.groupId] };
+  return { seasonId: group.season_id, groupIds: call.groupIds };
 };
 
 /**
- * RM-03 : chaque membre de la liste est inscrit, à la date, à l'un des groupes écrits (un membre
+ * RM-03 : chaque membre de la liste est inscrit, à la date, à l'un des groupes appelés (un membre
  * de deux groupes n'a qu'une présence, Q13) ; membres archivés refusés. Une requête.
  */
 const checkEnrolled = async (tx: Db, call: Call, groupIds: number[]) => {
@@ -102,7 +132,11 @@ const checkEnrolled = async (tx: Db, call: Call, groupIds: number[]) => {
  * EX-15 : enregistre la séance, ses groupes figés et une présence par membre, d'un bloc ; rend son
  * identifiant. `today` : jour de l'appareil (une séance n'est jamais future).
  */
-export const recordSession = async (db: Db, today: string, input: Call): Promise<number> => {
+export const recordSession = async (
+  db: Db,
+  today: string,
+  input: RollCallInput,
+): Promise<number> => {
   const call = validateRollCall(input);
   validateDate(today);
   return db.transaction(async (tx) => {
@@ -145,7 +179,7 @@ export const recordSession = async (db: Db, today: string, input: Call): Promise
       await tx.execute(
         `DELETE FROM roll_call_drafts WHERE id = 1 AND slot_id IS NULL AND date = ?
            AND EXISTS (SELECT 1 FROM roll_call_draft_groups WHERE draft_id = 1 AND group_id = ?)`,
-        [call.date, call.groupId],
+        [call.date, call.groupIds[0]],
       );
     return id;
   });

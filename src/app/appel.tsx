@@ -96,7 +96,7 @@ export default function RollCallScreen() {
     try {
       await record({
         slotId: target.slotId,
-        groupId: target.group.id,
+        groupIds: [target.group.id],
         date: target.date,
         startTime: target.startTime,
         statuses: members.map((m) => ({ memberId: m.memberId, status: statusOf(m.memberId) })),
