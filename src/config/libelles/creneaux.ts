@@ -101,5 +101,19 @@ export const creneaux = {
         : 'Le créneau sera supprimé.',
     note: 'Les séances déjà enregistrées sont conservées.',
     confirm: 'Supprimer',
+    /** Ticket 058a (Q4, texte du porteur du 2026-11-30) : séances non enregistrées effacées. */
+    sessions: (n: number) =>
+      n === 1
+        ? '1 séance préparée, annulée ou non planifiée de ce créneau sera effacée.'
+        : `${n} séances préparées, annulées ou non planifiées de ce créneau seront effacées.`,
+  },
+  /** Ticket 058a : modification qui efface des séances non enregistrées (EX-07, ABS-05). */
+  slotUpdate: {
+    title: 'Enregistrer les modifications ?',
+    note: 'Les séances déjà enregistrées sont conservées.',
+    confirm: 'Enregistrer',
+    /** EX-14 : la modification empêcherait d'enregistrer l'appel en cours (`DRAFT_IN_PROGRESS`). */
+    draftInProgress:
+      'Un appel est en cours sur ce créneau : enregistrez-le ou abandonnez-le d’abord.',
   },
 } as const;

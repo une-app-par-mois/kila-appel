@@ -245,7 +245,7 @@ describe('Créneaux ponctuels (F-10, EX-33)', () => {
       "INSERT INTO sessions (season_id, slot_id, date, start_time, state) VALUES (?, ?, '2026-10-21', '10:00', 'recorded')",
       [s.seasonId, id],
     );
-    expect(await repo.deletionImpact(id)).toEqual({ rollCallDraft: false });
+    expect(await repo.deletionImpact(id)).toEqual({ rollCallDraft: false, sessions: 0 });
     await repo.remove(id);
     expect(await repo.get(id)).toBeNull();
     expect(await count(db, 'slot_dates', 'slot_id = ?', [id])).toBe(0);

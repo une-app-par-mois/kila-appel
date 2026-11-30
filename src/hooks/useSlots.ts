@@ -2,7 +2,7 @@
 // est relayée à l'écran ; tout écran ouvert recharge après une modification (dataChanged).
 import { useCallback, useMemo } from 'react';
 import { DataError } from '@/data/errors';
-import { type Slot, slotsRepo } from '@/data/slotsRepo';
+import { type Impact, type Slot, slotsRepo } from '@/data/slotsRepo';
 import type { SlotInput } from '@/domain/slotRules';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { useDatabase } from '@/hooks/useDatabase';
@@ -57,15 +57,31 @@ export const useSlot = (id: number) => {
     slotId: id,
   });
   const change = useChange(repo);
+  /** Ticket 058a : `expected`, nombre de séances annoncé ; s'il a changé, le nouvel impact. */
   const update = useCallback(
-    (input: SlotInput, today: string) => change((r) => r.update(id, input, today)),
+    (input: SlotInput, today: string, expected?: number) =>
+      change((r) =>
+        expected === undefined ? r.update(id, input, today) : r.update(id, input, today, expected),
+      ),
     [change, id],
   );
-  const remove = useCallback(() => change((r) => r.remove(id)), [change, id]);
+  const remove = useCallback(
+    (expected?: Impact) =>
+      change((r) => (expected === undefined ? r.remove(id) : r.remove(id, expected))),
+    [change, id],
+  );
   const deletionImpact = useCallback(async () => {
     if (!repo) throw new DataError('DB_NOT_READY');
     return repo.deletionImpact(id);
   }, [repo, id]);
+  /** Ticket 058a : séances que la modification effacerait, lu sans rien écrire. */
+  const updateImpact = useCallback(
+    async (input: SlotInput, today: string) => {
+      if (!repo) throw new DataError('DB_NOT_READY');
+      return repo.updateImpact(id, input, today);
+    },
+    [repo, id],
+  );
   return {
     slot,
     /** Lu au moins une fois : un `slot` nul veut alors dire introuvable. */
@@ -74,5 +90,6 @@ export const useSlot = (id: number) => {
     update,
     remove,
     deletionImpact,
+    updateImpact,
   };
 };
