@@ -1,6 +1,6 @@
 # 049 — Créneaux à plusieurs groupes : règles et dépôt
 
-Statut : codé, à intégrer · Jalon : 4 · Zone sensible : non (créneaux : aucune séance écrite ni effacée) · Trivial : non
+Statut : fusionné dans le groupe (PR #141) · Jalon : 4 · Zone sensible : non (créneaux : aucune séance écrite ni effacée) · Trivial : non
 
 Dépend de : aucun en code ; fusionné après le 048 dans le lot J4-1 (ordre du découpage validé) · Fichiers touchés : `src/domain/slotRules.ts` (nouveau : `SlotInput` et `validateSlot` sortis de `validation.ts`, qui est à 288 lignes), `src/domain/slotRules.test.ts` (nouveau : tests de `validateSlot` déplacés et nouveaux), `src/domain/validation.ts` (règles du créneau retirées, `optionalVisible` exporté), `src/domain/validation.test.ts` (tests déplacés), `src/domain/validationInvisible.test.ts` (import et créneau d'exemple), `src/data/slotsRepo.ts`, `src/data/slotsRepo.test.ts`, `src/data/invisibleTextsRepo.test.ts` (créneau d'exemple), `src/hooks/useSlots.test.tsx` (créneau d'exemple), `src/app/creneaux/[id].tsx` (retouche de type : `groupIds: [groupId]`, import) — 10 fichiers ; plus `src/hooks/useSlots.ts` (import de `SlotInput`) et `src/config/libelles/commun.ts` (libellé `GROUP_DUPLICATE`) : **12 fichiers** (exception datée du porteur, 2026-11-30, séance de lancement J4-1)
 
@@ -26,10 +26,10 @@ Le schéma permet plusieurs groupes par créneau (`slot_groups`), mais `SlotInpu
 
 ## Critères d'acceptation
 
-- [ ] EX-34 : un créneau enregistré avec deux groupes de la saison les relit tous les deux ; un groupe d'une autre saison, archivé ou inconnu est refusé (`NOT_FOUND`), sans rien écrire.
-- [ ] Aucun groupe, ou un groupe en double : refus (`GROUP_REQUIRED`, `GROUP_DUPLICATE`).
-- [ ] EX-07 : ajouter ou retirer un groupe avance la date d'effet ; changer le lieu ou le nom ne la change pas ; aucune séance touchée.
-- [ ] SEC-05 : requêtes paramétrées ; `validation.ts` et `slotsRepo.ts` restent sous 300 lignes.
+- [x] EX-34 : un créneau enregistré avec deux groupes de la saison les relit tous les deux ; un groupe d'une autre saison, archivé ou inconnu est refusé (`NOT_FOUND`), sans rien écrire.
+- [x] Aucun groupe, ou un groupe en double : refus (`GROUP_REQUIRED`, `GROUP_DUPLICATE`).
+- [x] EX-07 : ajouter ou retirer un groupe avance la date d'effet ; changer le lieu ou le nom ne la change pas ; aucune séance touchée.
+- [x] SEC-05 : requêtes paramétrées ; `validation.ts` et `slotsRepo.ts` restent sous 300 lignes.
 
 ## Tests attendus
 

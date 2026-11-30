@@ -21,7 +21,7 @@ Maquette « Créneau ponctuel (plusieurs groupes) » et « Créneaux » : un seu
 - Hebdomadaire : jour, début, durée, groupes, lieu, nom. Ponctuel : dates, début, durée, groupes, **lieu** (Q6 : gardé dans les deux cas), nom.
 - **Type fixé à la création** (Q6) : la modification n'affiche pas la bascule, seulement le type du créneau.
 - Dates : champ texte JJ/MM/AAAA (RM-04), bouton « + date », chaque date ajoutée devient une pastille triée, retirée par un appui (libellé lu « Retirer le 27/12/2026 ») ; aucune dépendance, aucun sélecteur du système (ABS-07). Erreurs sous le champ (format, hors saison, en double, 60 dates au plus).
-- Groupes : pastilles des groupes non archivés de la saison, plusieurs choix ; au moins un exigé (erreur sous les pastilles).
+- Groupes : pastilles des groupes non archivés de la saison, plusieurs choix ; au moins un exigé (erreur sous les pastilles). Report du lot J4-1 (contradicteur du 049) : en modification, les **groupes archivés déjà liés** au créneau s'affichent aussi (cochés) ; sinon enregistrer les retirerait sans le dire, et un groupe archivé retiré ne peut plus être rajouté (règle de `expectGroup`, 049). Le 050 remplace aussi l'état intermédiaire du 049 (`keptGroupIds` : choisir un autre groupe sur un créneau à plusieurs groupes ne garde que celui-là). Libellé de la pastille archivée à comparer à la maquette (écart éventuel posé au porteur).
 - Liste : un ponctuel s'affiche « Stage de Noël » puis « 27, 28 et 29/12 · Poussins et Benjamins » (dates courtes, `joinNames` du 051) ; un hebdomadaire à deux groupes, « Poussins mercredi et Benjamins lundi · Gymnase Jean-Moulin ». Ponctuels après les hebdomadaires, par première date.
 
 ## Critères d'acceptation
@@ -29,6 +29,7 @@ Maquette « Créneau ponctuel (plusieurs groupes) » et « Créneaux » : un seu
 - [ ] Q6 : un seul bouton « Nouveau créneau » ; bascule dans le formulaire, « Chaque semaine » par défaut ; Lieu dans les deux types ; pas de bascule en modification.
 - [ ] EX-33 : créer un ponctuel de trois dates à deux groupes depuis l'écran ; il apparaît dans la liste avec ses dates et ses groupes joints.
 - [ ] EX-34 : un hebdomadaire à deux groupes se crée et se modifie.
+- [ ] EX-34 : modifier le lieu d'un créneau lié à un groupe archivé garde ce groupe (report du lot J4-1).
 - [ ] Erreurs de date et de groupe affichées sous le bon champ, annoncées au lecteur d'écran (NF-06).
 - [ ] NF-05, NF-06 (zones d'appui de 44 points, pastilles avec libellé) ; écran comparé à la maquette, écarts listés dans la PR.
 - [ ] `creneaux/[id].tsx` sous 300 lignes.

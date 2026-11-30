@@ -1,6 +1,6 @@
 # 053 — Migration 3 : la base refuse d'annuler une séance enregistrée
 
-Statut : à faire · Jalon : 4 · Zone sensible : **oui** (migration du schéma ; sauvegarde et restauration) · Trivial : non
+Statut : fusionné dans le groupe (PR #142, après la relecture du porteur du 2026-11-30) · Jalon : 4 · Zone sensible : **oui** (migration du schéma ; sauvegarde et restauration) · Trivial : non
 
 Dépend de : aucun · Fichiers touchés : `src/data/migrations.ts` (218 lignes), `src/data/migrations.test.ts`, `src/data/sessionStateTriggers.test.ts` (nouveau), `src/data/backupCheck.test.ts` (sauvegardes des versions 1 et 2 restaurées), `src/data/backup.test.ts` (version future : `LATEST_VERSION + 1`, déjà relatif), `src/data/errors.ts` (code d'erreur rendu par le déclencheur, si besoin) — 5 à 6 fichiers
 
@@ -29,12 +29,12 @@ Plan à valider à la séance de lancement du lot J4-1 (zone sensible, migration
 
 ## Critères d'acceptation
 
-- [ ] EX-38 : `UPDATE sessions SET state = 'cancelled'` (ou `'unscheduled'`) sur une séance enregistrée refusé par la base, ligne inchangée.
-- [ ] 043d : passage à `recorded` avec `group_count` NULL refusé ; avec `group_count` dans la même instruction, accepté.
-- [ ] Les autres passages (`prepared` → `cancelled`, `cancelled` → `prepared`, `prepared` → `recorded` avec `group_count`) acceptés.
-- [ ] Restauration : une sauvegarde qui contient une séance annulée, préparée ou enregistrée s'insère (aucun déclencheur sur `INSERT`).
-- [ ] Base de la version 2 migrée : déclencheurs présents ; schéma neuf = schéma migré ; sauvegardes v1 et v2 restaurées ; version future refusée.
-- [ ] SEC-05 ; aucune donnée dans le message d'erreur (ABS-04).
+- [x] EX-38 : `UPDATE sessions SET state = 'cancelled'` (ou `'unscheduled'`) sur une séance enregistrée refusé par la base, ligne inchangée.
+- [x] 043d : passage à `recorded` avec `group_count` NULL refusé ; avec `group_count` dans la même instruction, accepté. Règle alignée sur `checkRows` après revue : NULL refusé seulement si la séance a un groupe, nombre inférieur aux groupes refusé.
+- [x] Les autres passages (`prepared` → `cancelled`, `cancelled` → `prepared`, `prepared` → `recorded` avec `group_count`) acceptés.
+- [x] Restauration : une sauvegarde qui contient une séance annulée, préparée ou enregistrée s'insère (aucun déclencheur sur `INSERT`).
+- [x] Base de la version 2 migrée : déclencheurs présents ; schéma neuf = schéma migré ; sauvegardes v1 et v2 restaurées ; version future refusée.
+- [x] SEC-05 ; aucune donnée dans le message d'erreur (ABS-04).
 
 ## Tests attendus
 

@@ -20,7 +20,7 @@ SEC-10 : toute sauvegarde est vérifiée avant de remplacer les données. Le jal
 Plan à valider à la séance de lancement du lot J4-4 (zone sensible).
 
 - Contrôles ajoutés (refus en entier, `INVALID_DATA`, sans dire quelle ligne) :
-  - `slot_dates` seulement pour un créneau ponctuel (`weekday` NULL) ; un ponctuel a **au moins une date** ; dates RM-04 ; au plus 60 dates (Q14) ;
+  - `slot_dates` seulement pour un créneau ponctuel (`weekday` NULL) ; un ponctuel a **au moins une date** ; dates RM-04 ; au plus 60 dates (Q14) ; c'est aussi le contrôle croisé reporté du 048 (D2 : le domaine traite un créneau à jour et à dates comme hebdomadaire et ignore ses dates ; une sauvegarde fabriquée ne doit pas l'introduire) ;
   - séance **non enregistrée** (préparée, annulée, non planifiée) : statuts **Présent ou Excusé seulement** ;
   - le reste inchangé (`group_count` du 043d, déjà admis NULL sur une séance non enregistrée).
 - Les sauvegardes existantes (versions 1 et 2, sans ponctuel ni préparation) restent acceptées.
