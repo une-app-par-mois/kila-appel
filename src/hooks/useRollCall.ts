@@ -1,6 +1,6 @@
 // Appel pour les écrans (EX-09, EX-15, CONV-10) : liste de l'appel, séance proposée,
 // enregistrement. Même contrat que les autres hooks de données.
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
 import { type DraftTarget, draftsRepo, type RollCallDraft } from '@/data/draftsRepo';
@@ -181,8 +181,15 @@ const localNow = () => {
  */
 export const useDraft = () => {
   const db = useDatabase();
-  const load = useMemo(() => (db ? () => draftsRepo(db).get() : null), [db]);
-  const { value: draft, loaded, loadFailed } = useLoaded(load, 'DRAFT_LOAD_FAILED', {});
+  // `readId` change à chaque relecture, même si elle rend encore `null` (ticket 052b1).
+  const reads = useRef(0);
+  const load = useMemo(
+    () =>
+      db ? async () => ({ draft: await draftsRepo(db).get(), readId: ++reads.current }) : null,
+    [db],
+  );
+  const { value, loaded, loadFailed } = useLoaded(load, 'DRAFT_LOAD_FAILED', {});
+  const draft = value?.draft ?? null;
   const repo = useCallback(() => {
     if (!db) throw new DataError('DB_NOT_READY');
     return draftsRepo(db);
@@ -200,7 +207,7 @@ export const useDraft = () => {
     await repo().discard();
     notifyDataChanged();
   }, [repo]);
-  return { draft, loaded, loadFailed, setStatus, setComment, discard };
+  return { draft, readId: value?.readId ?? 0, loaded, loadFailed, setStatus, setComment, discard };
 };
 
 /**

@@ -1,7 +1,7 @@
 // Appel (maquette Appel, EX-09 à EX-15, EX-39) : `?creneau=<id>&date=<AAAA-MM-JJ>`, ou `?groupe=`
-// pour un appel sans créneau (`useRollCallTarget`). Tous les inscrits à
-// la date démarrent à Présent ; un appui fait passer au statut suivant. Brouillon (EX-14, ticket 011) : chaque changement est écrit aussitôt ; l'appel est repris tel
-// quel à la réouverture ; un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27).
+// sans créneau (`useRollCallTarget`). Tous les inscrits démarrent à Présent ; un appui passe au statut
+// suivant. Brouillon (EX-14, 011) : écrit à chaque changement, repris tel quel à la réouverture ;
+// un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
@@ -31,10 +31,9 @@ export default function RollCallScreen() {
   const { target, groupName, problem, blockingDraft, loadFailed, draftWritten } =
     useRollCallTarget(params);
   // Clé de l'appel (créneau et date, ou groupe choisi), pas de ses groupes : un groupe qui sort ne
-  // fait ni reprendre le brouillon une seconde fois, ni vider la liste.
+  // fait ni reprendre le brouillon une seconde fois, ni vider la liste (RM-03, 052b1).
   const targetKey =
     target && `${target.slotId}|${target.slotId === null ? target.group.id : ''}|${target.date}`;
-  // RM-03 (ticket 052b1) : liste des groupes appelés, fixés à l'ouverture de l'appel.
   const calledIds = target?.groups.map((g) => g.id) ?? null;
   const { roster, loadFailed: rosterFailed } = useRoster(
     calledIds,
@@ -73,12 +72,12 @@ export default function RollCallScreen() {
     date: target.date,
     startedAt: target.startedAt,
   };
-  // Écritures du brouillon en file, chacune après la précédente (052b1) : une réussite rend les
-  // groupes du brouillon, repris aussitôt ; un échec est dit, sans changer les groupes appelés.
+  // Écritures du brouillon en file (052b1) : une réussite rend ses groupes ; un échec ne change
+  // rien. « Enregistrer » attend la file ; rien n'est écrit après un enregistrement réussi.
   const writes = useRef<Promise<unknown>>(Promise.resolve());
+  const recordedDone = useRef(false);
   const writeDraft = (write: () => Promise<{ id: number; name: string }[] | null>) => {
-    // Rien après « Enregistrer » : l'enregistrement efface le brouillon, il ne doit pas renaître.
-    const run = writes.current.then(() => (saving.current ? null : write()));
+    const run = writes.current.then(() => (recordedDone.current ? null : write()));
     writes.current = run.catch(() => undefined);
     run.then(
       (written) => {
@@ -97,7 +96,7 @@ export default function RollCallScreen() {
   useSavedReturn(saved);
 
   const statusOf = (memberId: number) => statuses[memberId] ?? 'present';
-  // Après « Enregistrer », la liste enregistrée reste affichée telle quelle (« Appel enregistré »).
+  // Après « Enregistrer », la liste enregistrée reste affichée telle quelle.
   const [kept, setKept] = useState<typeof roster>(null);
   const members = kept ?? roster ?? [];
   const counts = countStatuses(members.map((m) => statusOf(m.memberId)));
@@ -109,6 +108,7 @@ export default function RollCallScreen() {
     saving.current = true;
     setBusy(true);
     try {
+      await writes.current;
       await record({
         slotId: target.slotId,
         groupIds: calledIds ?? [],
@@ -117,6 +117,7 @@ export default function RollCallScreen() {
         statuses: members.map((m) => ({ memberId: m.memberId, status: statusOf(m.memberId) })),
         comment,
       });
+      recordedDone.current = true;
       setKept(members);
       setSaved(true);
     } catch (e) {

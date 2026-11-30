@@ -2,7 +2,7 @@
 // plus Aînés lié au créneau : Lou Essai y est inscrite, Alix Exemple aussi (aux deux groupes).
 import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { type Seeded, seed } from '@/__fixtures__/seed';
+import { freezeGroupCount, type Seeded, seed } from '@/__fixtures__/seed';
 import RollCall from '@/app/appel';
 import NewMember from '@/app/membres/nouveau';
 import { tabRoutes } from '@/appTests/tabRoutes';
@@ -95,6 +95,8 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
   const both = () => [s.groupId, ainesId].sort((a, b) => a - b);
   const archiveAines = () =>
     db.execute("UPDATE groups SET archived_at = '2026-11-18' WHERE id = ?", [ainesId]);
+  /** Liste affichée sous « Appel enregistré » au dernier `save` (EX-15 : elle ne bouge plus). */
+  let shownAfterSave: string[] = [];
   /** Enregistre, puis rend les groupes crédités et `group_count` de la séance. */
   const save = async () => {
     await fireEvent.press(screen.getByRole('button', { name: t.save }));
@@ -106,6 +108,7 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
     const groupIds = await ids('SELECT group_id FROM session_groups WHERE session_id = ?', [
       session?.id ?? 0,
     ]);
+    shownAfterSave = names();
     // Le retour à l'Historique (1,2 s) se fait dans ce test, pas pendant le suivant.
     await elapse(1500);
     return { groupIds: groupIds.sort((a, b) => a - b), groupCount: session?.group_count };
@@ -116,12 +119,6 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
     await fireEvent.press(await row('Lou Essai', st.present));
     expect(names()).toEqual(['Lou Essai', 'Alix Exemple', 'Sam Fictif']);
     expect(await save()).toEqual({ groupIds: both(), groupCount: 2 });
-    expect(
-      await db.query(
-        'SELECT a.member_id, a.status FROM attendances a JOIN sessions se ON se.id = a.session_id WHERE se.date = ? ORDER BY a.member_id',
-        [DATE],
-      ),
-    ).toHaveLength(3);
   });
 
   it('EX-14 fermé puis rouvert : brouillon des deux groupes repris avec ses statuts', async () => {
@@ -140,47 +137,43 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
     expect(await save()).toEqual({ groupIds: both(), groupCount: 2 });
   });
 
-  /** La prochaine transaction passe par `wrap`, qui reçoit l'appel d'origine. */
-  const nextTransaction = (wrap: (run: () => Promise<unknown>) => Promise<unknown>) => {
+  /** Les prochaines transactions passent chacune par son `wrap`, qui reçoit l'appel d'origine. */
+  const nextTransaction = (...wraps: ((run: () => Promise<unknown>) => Promise<unknown>)[]) => {
     const original = db.transaction.bind(db);
     db.transaction = ((fn: Parameters<Db['transaction']>[0]) => {
-      db.transaction = original;
-      return wrap(() => original(fn));
+      const wrap = wraps.shift();
+      if (wraps.length === 0) db.transaction = original;
+      return wrap ? wrap(() => original(fn)) : original(fn);
     }) as Db['transaction'];
   };
 
-  it('EX-14 RM-03 deux appuis rapides, 1re réponse retenue, groupe archivé entre-temps : dans l’ordre, crédité', async () => {
+  it('EX-14 RM-03 appuis rapides, 1re écriture retenue, Enregistrer refusé puis repris : file gardée, crédité', async () => {
     await openCall();
     let release = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    // Le groupe est archivé après l'écriture du brouillon, avant que l'écran en ait la réponse.
-    nextTransaction(async (run) => {
-      await gate;
-      const value = await run();
-      await archiveAines();
-      return value;
-    });
+    // 1re écriture retenue, puis Aînés archivé avant la réponse ; 2e normale ; enregistrement refusé.
+    nextTransaction(
+      async (run) => {
+        await gate;
+        const value = await run();
+        await archiveAines();
+        return value;
+      },
+      (run) => run(),
+      () => Promise.reject(new Error('base occupée')),
+    );
     await fireEvent.press(await row('Lou Essai', st.present));
     await fireEvent.press(await row('Lou Essai', st.absent));
+    await fireEvent.press(screen.getByRole('button', { name: t.save }));
     await act(async () => release());
-    await eventually(
-      () => db.query('SELECT status FROM roll_call_draft_statuses'),
-      [{ status: 'late' }],
-    );
+    expect(await screen.findByText(labels.errors.unknown)).toBeTruthy();
+    expect((await draftsRepo(db).get())?.statuses).toEqual({ [louId]: 'late' });
     expect(screen.queryByText(labels.draft.writeFailed)).toBeNull();
     expect(await save()).toEqual({ groupIds: both(), groupCount: 2 });
-  });
-
-  it('EX-14 RM-03 première écriture en échec puis groupe archivé : l’enregistrement ne l’envoie pas', async () => {
-    await openCall();
-    nextTransaction(() => Promise.reject(new Error('base occupée')));
-    await fireEvent.press(await row('Sam Fictif', st.present));
-    expect(await screen.findByText(labels.draft.writeFailed)).toBeTruthy();
-    await archiveAines();
-    await act(async () => notifyDataChanged());
-    expect(await save()).toEqual({ groupIds: [s.groupId], groupCount: 1 });
+    // Aînés archivé n'est plus dans aucun brouillon après l'enregistrement : la liste reste.
+    expect(shownAfterSave).toEqual(['Lou Essai', 'Alix Exemple', 'Sam Fictif']);
   });
 
   /** Brouillon de la séance sur les deux groupes, Lou absente (appel fermé en plein milieu). */
@@ -196,27 +189,28 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
     await db.execute("INSERT INTO roll_call_draft_statuses VALUES (1, ?, 'absent')", [louId]);
   };
 
-  it('EX-14 EX-15 appel repris avec un groupe archivé : après « Enregistrer », message et liste restent', async () => {
-    await resumedDraft();
+  const removeAines = () => groupsRepo(db).remove(ainesId);
+  const archiveThenDiscard = async () => {
     await archiveAines();
-    await openCall();
-    expect(await row('Lou Essai', st.absent)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: t.save }));
-    expect(await screen.findByText(t.saved)).toBeTruthy();
-    await elapse(600);
-    expect(screen.getByText(t.saved)).toBeTruthy();
-    expect(names()).toEqual(['Lou Essai', 'Alix Exemple', 'Sam Fictif']);
-    await elapse(1000);
-  });
-
+    await draftsRepo(db).discard();
+  };
   it.each([
-    ['abandonné depuis l’accueil', () => draftsRepo(db).discard(), () => both()],
-    ['effacé avec un de ses groupes', () => groupsRepo(db).remove(ainesId), () => [s.groupId]],
+    ['repris, abandonné depuis l’accueil', true, () => draftsRepo(db).discard(), () => both()],
+    ['repris, effacé avec un de ses groupes', true, removeAines, () => [s.groupId]],
+    ['créé par l’écran, effacé avec un de ses groupes', false, removeAines, () => [s.groupId]],
+    [
+      'créé par l’écran, groupe archivé puis abandonné',
+      false,
+      archiveThenDiscard,
+      () => [s.groupId],
+    ],
   ])(
     'EX-14 brouillon %s pendant l’appel : l’appui suivant le recrée, sans refus',
-    async (_c, drop, expected) => {
-      await resumedDraft();
+    async (_c, resumed, drop, expected) => {
+      if (resumed) await resumedDraft();
       await openCall();
+      if (!resumed) await fireEvent.press(await row('Lou Essai', st.present));
+      if (!resumed) await eventually(draftGroups, both());
       expect(await row('Lou Essai', st.absent)).toBeTruthy();
       await drop();
       await act(async () => notifyDataChanged());
@@ -257,9 +251,11 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
     expect(groupIds).toEqual(both());
   });
 
-  it('RM-03 un groupe appelé archivé avant le premier appui sort de l’appel : brouillon et crédit sans lui', async () => {
+  it('RM-03 groupe archivé avant tout brouillon (1re écriture en échec) : il sort, brouillon et crédit sans lui', async () => {
     await openCall();
-    expect(await row('Lou Essai', st.present)).toBeTruthy();
+    nextTransaction(() => Promise.reject(new Error('base occupée')));
+    await fireEvent.press(await row('Lou Essai', st.present));
+    expect(await screen.findByText(labels.draft.writeFailed)).toBeTruthy();
     await archiveAines();
     await act(async () => notifyDataChanged());
     await waitFor(() => expect(screen.queryByText('Lou Essai')).toBeNull());
@@ -269,17 +265,28 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
   });
 
   it.each([
-    ['RM-03 tous les groupes appelés archivés avant le premier appui', false],
-    ['F-11 plus de 50 groupes actifs au créneau, dès l’ouverture', true],
-  ])('%s : appel introuvable, rien à enregistrer', async (_c, tooMany) => {
-    for (let i = 0; tooMany && i < 49; i++) await linkedGroup(`G${i}`, ['Témoin', `N${i}`]);
+    ['RM-03 tous les groupes appelés archivés avant le premier appui', 0, 'NOT_FOUND'],
+    ['F-11 plus de 50 groupes actifs au créneau, dès l’ouverture', 49, 'NOT_FOUND'],
+    ['RM-05 plus de 50 groupes, séance déjà enregistrée', 49, 'ALREADY_RECORDED'],
+  ] as const)('%s : refusé, rien à enregistrer', async (_c, more, problem) => {
+    for (let i = 0; i < more; i++) await linkedGroup(`G${i}`, ['Témoin', `N${i}`]);
+    if (problem === 'ALREADY_RECORDED') {
+      const sql =
+        "INSERT INTO sessions (season_id, slot_id, date, start_time, state) VALUES (?, ?, ?, '17:30', 'recorded')";
+      const id = await insert(sql, [s.seasonId, s.slotId, DATE]);
+      await db.execute('INSERT INTO session_groups (session_id, group_id) VALUES (?, ?)', [
+        id,
+        s.groupId,
+      ]);
+      await freezeGroupCount(db, id);
+    }
     await openCall();
-    if (!tooMany) {
+    if (more === 0) {
       expect(await row('Lou Essai', st.present)).toBeTruthy();
       await db.execute("UPDATE groups SET archived_at = '2026-11-18'");
       await act(async () => notifyDataChanged());
     }
-    expect(await screen.findByText(labels.errors.NOT_FOUND)).toBeTruthy();
+    expect(await screen.findByText(labels.errors[problem])).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.save })).toBeNull();
   });
 

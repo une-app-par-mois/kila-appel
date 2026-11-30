@@ -61,14 +61,14 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   const seasonId = slotId > 0 ? (slot?.seasonId ?? null) : (season?.id ?? null);
   const { groups, loadFailed: groupsFailed } = useGroups(seasonId);
   const { isRecorded } = useRollCall();
-  const { draft, loaded: draftLoaded, loadFailed: draftFailed } = useDraft();
+  const { draft, readId, loaded: draftLoaded, loadFailed: draftFailed } = useDraft();
   const [recorded, setRecorded] = useState<boolean | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
 
   // Groupes appelés (RM-03, ticket 052b1), figés une fois par appel (créneau ou groupe, date).
   const [fixed, setFixed] = useState<{ key: string; groups: Group[] } | null>(null);
-  // Groupes rendus par la dernière écriture du brouillon, valables jusqu'à sa relecture (`seen`).
-  type Written = { key: string; groups: Group[]; seen: RollCallDraft | null };
+  // Groupes rendus par la dernière écriture du brouillon, valables jusqu'à la relecture suivante.
+  type Written = { key: string; groups: Group[]; seen: number };
   const [written, setWritten] = useState<Written | null>(null);
   const callKey = `${slotId}|${groupId}|${date}`;
   const frozen = fixed?.key === callKey ? fixed.groups : null;
@@ -83,7 +83,7 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   // figés à l'ouverture encore actifs et liés (un groupe lié ensuite n'entre pas, un groupe archivé
   // sort) ; avant le figeage, ceux du créneau ou le groupe choisi.
   const opening = slot ? slot.groups : (groups?.filter((g) => g.id === groupId) ?? []);
-  const fromWrite = written?.key === callKey && written.seen === draft ? written.groups : null;
+  const fromWrite = written?.key === callKey && written.seen === readId ? written.groups : null;
   const called =
     fromWrite ??
     ownDraft?.groups ??
@@ -101,9 +101,11 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     else if (slot && seasons !== null && slot.seasonId !== season?.id) problem = 'NOT_FOUND';
     else if (slot && !isSlotDate(slot, date, today)) problem = 'NOT_A_SLOT_SESSION';
     else if (slot && groups !== null && !group) problem = 'NOT_FOUND';
-    // Plus de groupes que l'appel n'en écrit : refusé dès l'ouverture (052b2 : code propre).
-    else if (groups !== null && called.length > ROLL_CALL_GROUPS_MAX) problem = 'NOT_FOUND';
     else if (recorded) problem = 'ALREADY_RECORDED';
+    // Plus de groupes que l'appel n'en écrit : refusé dès l'ouverture (052b2 : code propre), une
+    // fois « déjà enregistrée » écarté.
+    else if (recorded !== null && groups !== null && called.length > ROLL_CALL_GROUPS_MAX)
+      problem = 'NOT_FOUND';
     else pending = !slot || seasons === null || groups === null || recorded === null;
   } else if (seasons !== null && season === null) problem = 'NOT_FOUND';
   else if (groups !== null && !group) problem = 'NOT_FOUND';
@@ -130,9 +132,13 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   if (!problem && !pending && group && frozen === null)
     setFixed({ key: callKey, groups: copy(called) });
   /** Écriture du brouillon réussie : ses groupes font foi jusqu'à la relecture du brouillon. */
+  const lastRead = useRef(readId);
+  useEffect(() => {
+    lastRead.current = readId;
+  }, [readId]);
   const draftWritten = useCallback(
-    (list: Group[]) => setWritten({ key: callKey, groups: copy(list), seen: draft }),
-    [callKey, draft],
+    (list: Group[]) => setWritten({ key: callKey, groups: copy(list), seen: lastRead.current }),
+    [callKey],
   );
 
   const startedAt = ownDraft ? ownDraft.startedAt : openedAt;
