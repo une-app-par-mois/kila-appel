@@ -6,7 +6,7 @@ const mockDb = { fake: true };
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
-const mockEnrollments = { listByGroup: jest.fn() };
+const mockEnrollments = { listByGroups: jest.fn() };
 const mockSeasons = { getActive: jest.fn() };
 const mockSlots = { listBySeason: jest.fn() };
 const mockGroups = { listBySeason: jest.fn() };
@@ -39,6 +39,9 @@ const member = (memberId: number, lastName: string, firstName: string) => ({
   startDate: '2026-09-01',
   endDate: null,
 });
+/** NF-01 (ticket 052c2) : réponse de `listByGroups` d'après les inscrits de chaque groupe. */
+const byGroups = (lists: Record<number, unknown[]>) => async (ids: number[]) =>
+  ids.flatMap((groupId) => (lists[groupId] ?? []).map((row) => ({ ...(row as object), groupId })));
 /** Ligne de la liste : le membre et les groupes appelés où il est inscrit. */
 const shown = (memberId: number, lastName: string, firstName: string, groupIds: number[]) => ({
   memberId,
@@ -55,19 +58,21 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
   });
 
   it('EX-09 liste de l’appel : inscrits au groupe à la date de la séance', async () => {
-    mockEnrollments.listByGroup.mockResolvedValue([member(1, 'Exemple', 'Alix')]);
+    mockEnrollments.listByGroups.mockResolvedValue([
+      { ...member(1, 'Exemple', 'Alix'), groupId: 2 },
+    ]);
     const { result } = await renderHook(() => useRoster([2], '2026-12-02'));
     await waitFor(() => expect(result.current.roster).toEqual([shown(1, 'Exemple', 'Alix', [2])]));
     expect(result.current.loaded).toBe(true);
-    expect(mockEnrollments.listByGroup).toHaveBeenCalledWith(2, '2026-12-02');
+    expect(mockEnrollments.listByGroups.mock.calls).toEqual([[[2], '2026-12-02']]);
   });
 
-  it('EX-09 RM-03 liste de deux groupes appelés : fusionnée, membre commun une fois, triée, sans boucle', async () => {
+  it('EX-09 RM-03 NF-01 liste de deux groupes appelés : une lecture, membre commun une fois, triée', async () => {
     const lists: Record<number, unknown[]> = {
       2: [member(1, 'Exemple', 'Alix'), member(3, 'Fictif', 'Sam')],
       4: [member(7, 'Essai', 'Lou'), { ...member(1, 'Exemple', 'Alix'), enrollmentId: 99 }],
     };
-    mockEnrollments.listByGroup.mockImplementation(async (id: number) => lists[id]);
+    mockEnrollments.listByGroups.mockImplementation(byGroups(lists));
     const { result, rerender } = await renderHook(
       ({ ids }: { ids: number[] }) => useRoster(ids, '2026-12-02'),
       { initialProps: { ids: [2, 4] } },
@@ -81,10 +86,20 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
       shown(1, 'Exemple', 'Alix', [2, 4]),
       shown(3, 'Fictif', 'Sam', [2]),
     ]);
-    expect(mockEnrollments.listByGroup.mock.calls).toEqual([
-      [2, '2026-12-02'],
-      [4, '2026-12-02'],
+    expect(mockEnrollments.listByGroups.mock.calls).toEqual([[[2, 4], '2026-12-02']]);
+  });
+
+  it('EX-34 NF-01 groupes d’un membre dans l’ordre demandé, chacun une fois', async () => {
+    const alix = member(1, 'Exemple', 'Alix');
+    mockEnrollments.listByGroups.mockResolvedValue([
+      { ...alix, groupId: 4 },
+      { ...alix, enrollmentId: 98, groupId: 2 },
+      { ...alix, enrollmentId: 99, groupId: 4 },
     ]);
+    const { result } = await renderHook(() => useRoster([2, 4], '2026-12-02'));
+    await waitFor(() =>
+      expect(result.current.roster).toEqual([shown(1, 'Exemple', 'Alix', [2, 4])]),
+    );
   });
 
   it('EX-09 RM-03 un groupe qui sort du même appel : liste gardée sans ses seuls membres, jamais un appel voisin', async () => {
@@ -92,14 +107,14 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
       2: [member(1, 'Exemple', 'Alix')],
       4: [member(7, 'Essai', 'Lou'), member(1, 'Exemple', 'Alix')],
     };
-    mockEnrollments.listByGroup.mockImplementation(async (id: number) => lists[id]);
+    mockEnrollments.listByGroups.mockImplementation(byGroups(lists));
     const { result, rerender } = await renderHook(
       ({ ids, call }: { ids: number[]; call: string }) => useRoster(ids, '2026-12-02', call),
       { initialProps: { ids: [2, 4], call: 'X' } },
     );
     await waitFor(() => expect(result.current.roster).toHaveLength(2));
     // Relectures retenues : seule la liste déjà lue peut s'afficher.
-    mockEnrollments.listByGroup.mockReturnValue(new Promise(() => {}));
+    mockEnrollments.listByGroups.mockReturnValue(new Promise(() => {}));
     await rerender({ ids: [2], call: 'X' });
     expect(result.current.roster).toEqual([shown(1, 'Exemple', 'Alix', [2, 4])]);
     await rerender({ ids: [2], call: 'Y' });
@@ -109,13 +124,13 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
 
   it('EX-09 un groupe qui entre (accueil) ou une lecture en échec : liste en chargement, jamais l’ancienne', async () => {
     let answer: (rows: unknown[]) => void = () => {};
-    // Groupe 4 : lecture retenue jusqu'à `answer`.
-    mockEnrollments.listByGroup.mockImplementation((id: number) =>
-      id === 2
-        ? Promise.resolve([member(1, 'Exemple', 'Alix')])
-        : new Promise((resolve) => {
+    // Lecture avec le groupe 4 retenue jusqu'à `answer`.
+    mockEnrollments.listByGroups.mockImplementation((ids: number[]) =>
+      ids.includes(4)
+        ? new Promise((resolve) => {
             answer = resolve;
-          }),
+          })
+        : byGroups({ 2: [member(1, 'Exemple', 'Alix')] })(ids),
     );
     const { result, rerender } = await renderHook(
       ({ ids }: { ids: number[] }) => useRoster(ids, '2026-12-02', 'X'),
@@ -124,16 +139,25 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
     await waitFor(() => expect(result.current.roster).toHaveLength(1));
     await rerender({ ids: [2, 4] });
     expect(result.current).toMatchObject({ roster: null, loaded: false });
-    await act(async () => answer([member(7, 'Essai', 'Lou')]));
+    await act(async () =>
+      answer([
+        { ...member(1, 'Exemple', 'Alix'), groupId: 2 },
+        { ...member(7, 'Essai', 'Lou'), groupId: 4 },
+      ]),
+    );
     await waitFor(() => expect(result.current.roster).toHaveLength(2));
-    mockEnrollments.listByGroup.mockRejectedValue(new Error('base'));
+    expect(mockEnrollments.listByGroups.mock.calls).toEqual([
+      [[2], '2026-12-02'],
+      [[2, 4], '2026-12-02'],
+    ]);
+    mockEnrollments.listByGroups.mockRejectedValue(new Error('base'));
     await rerender({ ids: [4] });
     await waitFor(() => expect(result.current.loadFailed).toBe(true));
     expect(result.current.roster).toBeNull();
   });
 
   it('liste de l’appel en échec : signalée, journal sans donnée (ABS-04)', async () => {
-    mockEnrollments.listByGroup.mockRejectedValue(new Error('Alix Exemple'));
+    mockEnrollments.listByGroups.mockRejectedValue(new Error('Alix Exemple'));
     const { result } = await renderHook(() => useRoster([2, 4], '2026-12-02'));
     await waitFor(() => expect(result.current.loadFailed).toBe(true));
     expect(log).toHaveBeenCalledWith('ROSTER_LOAD_FAILED', { groupId: 2, groupCount: 2 });
@@ -225,13 +249,13 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
     const { result } = await renderHook(() => useRoster(null, '2026-12-02'));
     expect(result.current.roster).toBeNull();
     expect(result.current.loaded).toBe(false);
-    expect(mockEnrollments.listByGroup).not.toHaveBeenCalled();
+    expect(mockEnrollments.listByGroups).not.toHaveBeenCalled();
   });
 
   it('EX-09 liste de l’appel sans aucun groupe appelé : rien à charger', async () => {
     const { result } = await renderHook(() => useRoster([], '2026-12-02'));
     expect(result.current.roster).toBeNull();
-    expect(mockEnrollments.listByGroup).not.toHaveBeenCalled();
+    expect(mockEnrollments.listByGroups).not.toHaveBeenCalled();
   });
 
   it('EX-09 sans saison active ni créneau : aucune séance proposée', async () => {

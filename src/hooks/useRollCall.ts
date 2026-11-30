@@ -45,16 +45,17 @@ export type RosterMember = {
   groupIds: number[];
 };
 
-/** Membres des groupes appelés, chacun une fois, triés par nom. */
+/** Membres des groupes appelés en une lecture (NF-01), une fois, groupes dans l'ordre demandé. */
 const loadRoster = async (db: Db, groupIds: number[], date: string) => {
-  const repo = enrollmentsRepo(db);
   const rows = new Map<number, RosterMember>();
-  for (const groupId of groupIds)
-    for (const { memberId, firstName, lastName } of await repo.listByGroup(groupId, date)) {
-      const row = rows.get(memberId);
-      if (row) row.groupIds.push(groupId);
-      else rows.set(memberId, { memberId, firstName, lastName, groupIds: [groupId] });
-    }
+  const read = await enrollmentsRepo(db).listByGroups(groupIds, date);
+  for (const { memberId, firstName, lastName, groupId } of read) {
+    const row = rows.get(memberId);
+    if (!row) rows.set(memberId, { memberId, firstName, lastName, groupIds: [groupId] });
+    else if (!row.groupIds.includes(groupId)) row.groupIds.push(groupId);
+  }
+  const rank = (id: number) => groupIds.indexOf(id);
+  for (const row of rows.values()) row.groupIds.sort((a, b) => rank(a) - rank(b));
   return [...rows.values()].sort(byName);
 };
 
