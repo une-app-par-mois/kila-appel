@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 4 · Zone sensible : **oui** (sauvegarde et restauration, SEC-10) · Trivial : non
 
-Dépend de : **049b** (créneaux ponctuels), **054** (séances préparées, annulées) · Fichiers touchés : `src/data/backupRows.ts` (243 lignes ; règles par ligne), `src/data/backupCheck.ts` (192 lignes ; règles entre tables), `src/data/backupRowsCalendar.test.ts` (nouveau ; `backupRows.test.ts` est à 299 lignes), `src/__fixtures__/backupFiles.ts` (jeu fictif), `src/data/fixturesBackup.test.ts` — 5 fichiers
+Dépend de : **049b** (créneaux ponctuels), **054a** (séances préparées, annulées ; 054 découpé le 2026-11-30) · Fichiers touchés : `src/data/backupRows.ts` (243 lignes ; règles par ligne), `src/data/backupCheck.ts` (192 lignes ; règles entre tables), `src/data/backupRowsCalendar.test.ts` (nouveau ; `backupRows.test.ts` est à 299 lignes), `src/__fixtures__/backupFiles.ts` (jeu fictif), `src/data/fixturesBackup.test.ts` — 5 fichiers
 
 Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot prévu : J4-4.
 
@@ -26,6 +26,8 @@ Plan à valider à la séance de lancement du lot J4-4 (zone sensible).
   - le reste inchangé (`group_count` du 043d, déjà admis NULL sur une séance non enregistrée).
 - Les sauvegardes existantes (versions 1 et 2, sans ponctuel ni préparation) restent acceptées.
 - Jeu fictif (`backupFiles.ts`) : un stage sur trois dates à deux groupes, une séance commune enregistrée, une séance préparée, une séance annulée ; restauré à l'identique.
+- Reports du lot J4-3 (054a, fusionné) :
+  - **À poser au porteur à la séance de lancement** (touche la règle stricte du 043d) : `checkRows` refuse-t-il une séance préparée qui porte Absent ou Retard, une séance non enregistrée qui porte un `group_count` (refusée par le dépôt depuis le 054a, décision du porteur du 2026-11-30), et une séance dont `season_id` diffère de celle de son créneau ?
 
 ## Critères d'acceptation
 

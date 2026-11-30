@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 4 · Zone sensible : **oui** (effacement de séances et de statuts, ABS-05 ; confirmations d'effacement) · Trivial : non
 
-Dépend de : **049b** (créneaux ponctuels dans le dépôt), **054** (séances préparées, annulées, non planifiées) · Fichiers touchés : `src/data/slotsRepo.ts` (`update`, `deletionImpact`, `remove`), `src/data/slotsSessionsCleanup.test.ts` (nouveau), `src/data/membersRepo.ts` et `src/data/seasonsRepo.ts` (comptes des confirmations, l. 173 et 180), `src/data/deletionCounts.test.ts` (nouveau), `src/app/creneaux/[id].tsx` (confirmations), `src/config/libelles/creneaux.ts`, `src/appTests/slotsCleanup.test.tsx` (nouveau) — 8 fichiers
+Dépend de : **049b** (créneaux ponctuels dans le dépôt), **054a** (séances préparées, annulées, non planifiées ; 054 découpé le 2026-11-30) · Fichiers touchés : `src/data/slotsRepo.ts` (`update`, `deletionImpact`, `remove`), `src/data/slotsSessionsCleanup.test.ts` (nouveau), `src/data/membersRepo.ts` et `src/data/seasonsRepo.ts` (comptes des confirmations, l. 173 et 180), `src/data/deletionCounts.test.ts` (nouveau), `src/app/creneaux/[id].tsx` (confirmations), `src/config/libelles/creneaux.ts`, `src/appTests/slotsCleanup.test.tsx` (nouveau) — 8 fichiers
 
 Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot prévu : J4-5.
 
@@ -31,6 +31,11 @@ Plan à valider à la séance de lancement du lot J4-5 (zone sensible, effacemen
 - Reports du lot J4-2 (049b, fusionné) :
   - changer l'heure d'un ponctuel pendant un appel en cours fait refuser l'enregistrement du brouillon (`NOT_A_SLOT_SESSION` : l'heure du brouillon ne tombe plus sur le créneau) ; décider à la confirmation de la modification (annoncer l'appel en cours, ou l'effacer comme pour un groupe supprimé) ;
   - des dates de saison réduites après coup laissent des `slot_dates` hors saison (non contrôlé au 049b, qui ne vérifie la saison qu'à l'écriture du créneau) : les traiter avec les séances non enregistrées hors saison, ou les refuser au changement de saison.
+- Reports du lot J4-3 (054a, fusionné) :
+  - Séances préparées ou annulées orphelines quand un créneau est supprimé (`slot_id` mis à NULL) ou que sa date d'effet avance (`schedule_from`) : à effacer avec la confirmation (EX-07, ABS-05).
+  - `src/data/membersRepo.ts` l. 173 et `seasonsRepo.deletionImpact` (l. 179-180) comptent les séances préparées et annulées dans les confirmations de suppression : filtrer sur `recorded` ou les compter à part.
+  - `start_time` d'une séance préparée reste l'ancien quand l'heure du créneau change, jusqu'à la prochaine écriture (054a, « Non vérifié »).
+  - `src/data/seasonsRepo.ts` l. 46 : séances de tous états hors des dates de la saison (décision du 054a).
 
 ## Critères d'acceptation
 

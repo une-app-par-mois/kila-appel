@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 4 · Zone sensible : non (lecture et écran ; rétablir est écrit par le 054) · Trivial : non
 
-Dépend de : **054** (`useSessionState`), **056** (`MissingCalls.tsx`, bouton « Annuler ») · Fichiers touchés : `src/data/sessionsHistoryRepo.ts` (nouveau : `history` sorti de `sessionsRepo.ts`, 299 lignes ; états et groupes joints), `src/data/sessionsHistoryStates.test.ts` (nouveau ; `sessionsHistory.test.ts` est à 283 lignes), `src/data/sessionsRepo.ts` (`history` délègue ; nom de groupe joint au lieu du plus petit identifiant, l. 66-68), `src/hooks/useHistory.ts`, `src/app/(tabs)/historique.tsx`, `src/app/seances/[id].tsx` (séance annulée ou non planifiée), `src/ui/ClosedSession.tsx` (nouveau : « Rétablir la séance »), `src/config/libelles/historique.ts`, `src/appTests/historyStates.test.tsx` (nouveau) — 9 fichiers
+Dépend de : **054b** (`useSessionState` vient du 054a ; aucun écran du 055 au 057 avant le 054b ; 054 découpé le 2026-11-30), **056** (`MissingCalls.tsx`, bouton « Annuler ») · Fichiers touchés : `src/data/sessionsHistoryRepo.ts` (nouveau : `history` sorti de `sessionsRepo.ts`, 299 lignes ; états et groupes joints), `src/data/sessionsHistoryStates.test.ts` (nouveau ; `sessionsHistory.test.ts` est à 283 lignes), `src/data/sessionsRepo.ts` (`history` délègue ; nom de groupe joint au lieu du plus petit identifiant, l. 66-68), `src/hooks/useHistory.ts`, `src/app/(tabs)/historique.tsx`, `src/app/seances/[id].tsx` (séance annulée ou non planifiée), `src/ui/ClosedSession.tsx` (nouveau : « Rétablir la séance »), `src/config/libelles/historique.ts`, `src/appTests/historyStates.test.tsx` (nouveau) — 9 fichiers
 
 Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot prévu : J4-5.
 
@@ -23,6 +23,9 @@ Maquettes « Historique » (lignes grises « Annulée », « Non planifiée ») 
 - Appui sur une ligne annulée ou non planifiée : écran « Rétablir la séance » (`src/ui/ClosedSession.tsx` dans `seances/[id].tsx`) : « Cette séance est marquée annulée. Elle ne réclame pas d'appel et ne compte pas dans les statistiques. » (ou « non planifiée »), bouton « Rétablir la séance » ; après rétablissement, retour à l'historique : la date redevient un appel manquant ou à venir, une préparation revient intacte (054).
 
 - Reports du lot J4-2 (051, fusionné) : `src/hooks/useHistory.ts` filtre les appels manquants sur `m.groupId` (premier groupe actif seulement) : passer à `m.groupIds` (`MissingRollCall.groupIds`, 051), pour le filtre par groupe **et** pour `recentGroups` (groupes proposés dans le filtre) ; retirer le `slot as WeeklySlot` de `useHistory.ts` (l. 113) sur le type `Slot` à deux cas du 049b.
+- Reports du lot J4-3 (054a, fusionné) :
+  - `get` (`sessionStatesRepo`, 054a) rend l'état d'une séance d'une saison inactive alors que toute écriture y répond `NOT_FOUND` : masquer « Rétablir » hors de la saison active.
+  - Refus `DRAFT_IN_PROGRESS` au rétablissement pendant l'appel de la séance : texte selon Q16 (`docs/QUESTIONS.md`).
 
 ## Critères d'acceptation
 

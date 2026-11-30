@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 4 · Zone sensible : non (écran ; écritures au 054) · Trivial : non
 
-Dépend de : **052** (`RollCallList.tsx`, cible à plusieurs groupes), **054** (`useSessionState`) · Fichiers touchés : `src/app/appel.tsx` (mode préparation), `src/ui/RollCallList.tsx` (Attendu ↔ Excusé), `src/ui/Attendance.tsx` (pastille « Attendu »), `src/config/theme.ts` (jeton `preparedPresent`, depuis `design/jetons.json` l. 17), `src/hooks/useRollCallTarget.ts` (mode selon l'heure, état de la séance), `src/config/libelles/appel.ts`, `src/appTests/rollCallPreparation.test.tsx` (nouveau) — 7 fichiers
+Dépend de : **052c** (`RollCallList.tsx`, cible à plusieurs groupes ; 052 découpé le 2026-11-30), **054b** (`useSessionState` vient du 054a ; aucun écran du 055 au 057 avant le 054b) · Fichiers touchés : `src/app/appel.tsx` (mode préparation), `src/ui/RollCallList.tsx` (Attendu ↔ Excusé), `src/ui/Attendance.tsx` (pastille « Attendu »), `src/config/theme.ts` (jeton `preparedPresent`, depuis `design/jetons.json` l. 17), `src/hooks/useRollCallTarget.ts` (mode selon l'heure, état de la séance), `src/config/libelles/appel.ts`, `src/appTests/rollCallPreparation.test.tsx` (nouveau) — 7 fichiers
 
 Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot prévu : J4-4.
 

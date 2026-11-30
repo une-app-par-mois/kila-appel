@@ -1,6 +1,6 @@
 # 054a — Données : dépôt des états de séance et garde-fous
 
-Statut : poussé, à intégrer (revue, revue de sécurité et relecture du porteur avant fusion) · Jalon : 4 · Zone sensible : **oui** (états de séance, déclencheurs du 053, suppression d'une ligne au rétablissement) · Trivial : non
+Statut : fusionné dans le groupe (PR #149, 2026-11-30, relu par le porteur) · Jalon : 4 · Zone sensible : **oui** (états de séance, déclencheurs du 053, suppression d'une ligne au rétablissement) · Trivial : non
 
 Dépend de : **048** (règles des états), **053** (déclencheurs) · Premier morceau du 054 (découpage du porteur du 2026-11-30 : 054a, 054c, 054b) · Lot : J4-3 (050, 052a, 054a)
 
@@ -60,7 +60,7 @@ F-13 : préparer une séance à venir, l'annuler ou la non planifier, la rétabl
 | Rétablir : vérification de la séance (2e passe de `/code-review`) | État seul ; comme les autres écritures | Comme les autres écritures (`target` : date encore sur le créneau, saison active, groupe actif ; sinon `NOT_A_SLOT_SESSION` ou `NOT_FOUND`) ; refus `DRAFT_IN_PROGRESS` pendant l'appel de cette séance ; préparée à nouveau, ses groupes et son heure sont réécrits | Une date retirée du créneau ne doit pas redevenir une préparation ; un appel en cours ne doit pas être bloqué | changée après revue |
 | Heure de début d'une séance non enregistrée (2e passe de `/code-review`) | Heure de la création ; heure du créneau à chaque écriture | Heure du créneau à chaque écriture d'une ligne existante (`start_time` dans l'UPDATE gardé) ; `season_id` jamais changé | Une seule heure de début : celle que `canPrepare` vient de vérifier | changée après revue |
 | Statuts gardés au rétablissement (revue de sécurité F2) | Tous ; ceux de `get` | Même périmètre que `get` (membres non archivés, encore inscrits à la date à un groupe actif du créneau) ; les autres présences sont effacées ; aucune gardée → ligne supprimée | ABS-03, ABS-05 : rien de caché ne revient ; ce qui revient est ce qu'on voit | à relire |
-| Séance non enregistrée qui porte un `group_count` (copie fabriquée, revue de sécurité F3) | Remettre `group_count = NULL` à l'écriture (demande de revue) ; refuser la séance (`NOT_FOUND`) sans rien écrire | Refus `NOT_FOUND` : la séance n'est ni préparée, ni annulée, ni rétablie | Remettre NULL écrirait `group_count` hors de `sessionRecord.ts`, contre le garde-fou décidé par le porteur ; voir « Questions pour le porteur » | en attente du porteur |
+| Séance non enregistrée qui porte un `group_count` (copie fabriquée, revue de sécurité F3) | Remettre `group_count = NULL` à l'écriture (demande de revue) ; refuser la séance (`NOT_FOUND`) sans rien écrire | Refus `NOT_FOUND` : la séance n'est ni préparée, ni annulée, ni rétablie | Remettre NULL écrirait `group_count` hors de `sessionRecord.ts`, contre le garde-fou décidé par le porteur | décidée par le porteur le 2026-11-30 (option 1) |
 | Garde-fous statiques resserrés (revue de sécurité M2, F4) | Motifs bruts ; SQL normalisé | Chaînes normalisées (commentaires SQL retirés, blancs réduits) ; `ON CONFLICT REPLACE` ajouté, `migrations.ts` compris ; `group_count` cherché dans toute chaîne qui contient UPDATE ou INSERT ; dans `sessionStatesRepo.ts`, exactement une chaîne nomme le brouillon, égale à la lecture attendue, et aucune ne supprime un créneau ou une saison | Détecteurs testés (`OR/**/REPLACE`, `DELETE FROM main.roll_call_drafts`, forme n-uplet) | à relire |
 | `SESSION_NOT_STARTED` déclaré ici sans usage avant le 054c | Retiré ; gardé | Gardé | Plan validé par le porteur : fichiers partagés touchés une seule fois | contestée, maintenue : plan du porteur |
 | `seasonsRepo.ts` l. 46 (séances de tous états hors des dates de la saison) | Ici ; au 058 | Au 058 | Pré-analyse | à relire |
@@ -70,7 +70,7 @@ F-13 : préparer une séance à venir, l'annuler ou la non planifier, la rétabl
 
 Le point bloquant EX-14 a été tranché par le porteur le 2026-11-30 (voir « Décisions »).
 
-- Séance non enregistrée qui porte un `group_count` (seulement une copie fabriquée ; revue de sécurité F3). Options :
+- **Répondue par le porteur le 2026-11-30 : option 1.** Séance non enregistrée qui porte un `group_count` (seulement une copie fabriquée ; revue de sécurité F3). Options :
   1. **(recommandé, appliqué)** la refuser (`NOT_FOUND`) sans rien écrire ; la sauvegarde qui la contient sera refusée au 059. Le garde-fou « seul `sessionRecord.ts` écrit `group_count` » reste entier.
   2. Remettre `group_count = NULL` dans l'écriture de `sessionStatesRepo.ts` : la séance redevient utilisable, mais le garde-fou doit admettre une exception (`group_count = NULL` hors de `sessionRecord.ts`).
 

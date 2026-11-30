@@ -1,10 +1,10 @@
 # 052 — Écran : appel de plusieurs groupes
 
-Statut : à faire · Jalon : 4 · Zone sensible : non (écran ; enregistrement et brouillon au 051) · Trivial : non
+Statut : **découpé en 052a, 052b, 052c, 052d** (décision du porteur du 2026-11-30) · Jalon : 4 · Zone sensible : non (écran ; enregistrement et brouillon au 051) · Trivial : non
 
 Dépend de : **051** · Fichiers touchés : `src/app/appel.tsx` (283 lignes : la liste sort dans un composant), `src/ui/RollCallList.tsx` (nouveau : sections par groupe, recherche), `src/hooks/useRollCall.ts` (`useRoster` : membres de tous les groupes), `src/hooks/useRollCallTarget.ts` (groupes de l'appel, l. 55-61), `src/ui/RollCallEntry.tsx` (carte « Maintenant »), `src/app/membres/nouveau.tsx` (choix du groupe à l'ajout), `src/config/libelles/appel.ts`, `src/appTests/rollCallMultiGroup.test.tsx` (nouveau) — 8 fichiers, plus `src/ui/MissingCalls.tsx` si le nom joint du 051 ne suffit pas ; plus, après les reports du lot J4-2 (051) : `src/hooks/useRollCall.test.tsx` (carte « Maintenant »), `src/data/sessionRecord.ts` (groupes crédités = groupes appelés), `src/data/sessionRecord.test.ts` (à 300 lignes) et `src/data/sessionRecordCommon.test.ts` (nouveau : lectures statistiques, CSV et PDF sorties avant d'ajouter des tests), probablement `src/data/draftsRepo.ts` : **environ 12 fichiers, à découper à la séance de lancement du lot J4-3**
 
-Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot prévu : J4-3.
+Découpé le 2026-11-30 (séance de découpage du jalon 4). **Découpé à nouveau le 2026-11-30** (séance de lancement du lot J4-3, décision du porteur), dans cet ordre : [052a](052a-groupes-appeles.md) (enregistrement : groupes appelés ; fusionné, PR #147), [052b](052b-brouillon-cible-groupes-appeles.md) (brouillon et cible : groupes appelés fixés à l'ouverture, liste de tous les groupes), [052c](052c-ecran-appel-sections.md) (écran : sections, titre, recherche, carte « Maintenant »), [052d](052d-ajout-membre-choix-groupe.md) (ajout d'un membre avec choix du groupe, Q8). Cette fiche reste la référence du besoin ; le travail et les reports sont suivis dans les morceaux.
 
 ## Contexte
 

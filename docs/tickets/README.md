@@ -16,7 +16,7 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 1 | Organiser, appeler, retrouver | Voir `docs/PLAN.md` §2 | `groupe/jalon-1-organiser-appeler-retrouver` | fait (PR #63) |
 | 2 | Suivre l'assiduité (F-04, F-05, F-06) | Voir `docs/PLAN.md` §2 | `groupe/jalon-2-suivre-assiduite` | fait (PR #88), sans le prétest sur l'A55 (décision du porteur du 2026-11-28) |
 | 3 | Entrer et sortir les données (F-07, F-08, F-09) | Voir `docs/PLAN.md` §2 | `groupe/jalon-3-entrer-sortir-donnees` | fait (PR #136), 27 tickets (031 à 046, avec 032b, 039b, 040a, 040b, 043b à 043d, 044b à 044e, 044h) ; contrôle bloquant du porteur fait (PDF ouvert sur l'ordinateur, 2026-11-29) ; CSV ouvert sur l'ordinateur, orientation du PDF et reste du prétest sur l'A55 à faire, non bloquant |
-| 4 | Calendrier complet (F-10, F-11, F-12, F-13) | Voir `docs/PLAN.md` §2 | `groupe/jalon-4-calendrier-complet` | découpé (15 tickets : 048 à 061, avec 049b ; 14 validés par le porteur le 2026-11-30, le 049 coupé en 049 et 049b) ; branche partie de `main` à `4b1bddc` (2026-11-29) ; lot J4-1 (048, 049, 053) et lot J4-2 (049b, 051) fusionnés dans le groupe le 2026-11-30 : 5 tickets sur 15 |
+| 4 | Calendrier complet (F-10, F-11, F-12, F-13) | Voir `docs/PLAN.md` §2 | `groupe/jalon-4-calendrier-complet` | découpé (15 tickets : 048 à 061, avec 049b ; 14 validés par le porteur le 2026-11-30, le 049 coupé en 049 et 049b) ; branche partie de `main` à `4b1bddc` (2026-11-29) ; lot J4-1 (048, 049, 053), lot J4-2 (049b, 051) et lot J4-3 (052a, 050, 054a) fusionnés dans le groupe le 2026-11-30 ; 052 découpé en 052a à 052d et 054 en 054a, 054c, 054b (décision du porteur du 2026-11-30) : **8 tickets sur 20** |
 | 5 | Confort (F-14 seul : F-12 avancé au jalon 4, décision du porteur du 2026-11-30) | `docs/PLAN.md` §2 | — | à faire, détaillé au début du jalon 4 |
 | 6 et 7 | Détaillés au début du jalon précédent | `docs/PLAN.md` §2 | — | à faire |
 
@@ -112,11 +112,18 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 048 | [Domaine : séances des créneaux ponctuels et états de séance](048-domaine-ponctuels-etats.md) | 4 | F-10, F-13 | oui | fusionné dans le groupe (PR #140) |
 | 049 | [Créneaux à plusieurs groupes : règles et dépôt](049-creneaux-plusieurs-groupes.md) | 4 | F-11 | non | fusionné dans le groupe (PR #141) |
 | 049b | [Créneaux ponctuels : règles et dépôt](049b-creneaux-ponctuels.md) (dépend du 048 et du 049) | 4 | F-10 | non | fusionné dans le groupe (PR #144) |
-| 050 | [Écran : créneau ponctuel et plusieurs groupes](050-ecran-creneau-ponctuel.md) | 4 | F-10, F-11 | non | à faire |
+| 050 | [Écran : créneau ponctuel et plusieurs groupes](050-ecran-creneau-ponctuel.md) | 4 | F-10, F-11 | non | fusionné dans le groupe (PR #148, 9 fichiers) |
 | 051 | [Appel d'un créneau ponctuel ou à plusieurs groupes : enregistrement et brouillon](051-appel-commun-donnees.md) | 4 | F-10, F-11, RM-03 | oui | fusionné dans le groupe (PR #145) |
-| 052 | [Écran : appel de plusieurs groupes](052-ecran-appel-plusieurs-groupes.md) | 4 | F-11 | non | à faire |
+| 052 | [Écran : appel de plusieurs groupes](052-ecran-appel-plusieurs-groupes.md) | 4 | F-11 | — | découpé en 052a, 052b, 052c, 052d (décision du porteur du 2026-11-30) |
+| 052a | [L'enregistrement crédite les groupes appelés](052a-groupes-appeles.md) | 4 | F-11, RM-03 | oui | fusionné dans le groupe (PR #147, 11 fichiers) |
+| 052b | [Brouillon et cible : groupes appelés fixés à l'ouverture](052b-brouillon-cible-groupes-appeles.md) (dépend du 052a) | 4 | F-11, RM-03, EX-14 | oui (à confirmer) | à faire |
+| 052c | [Écran : sections, titre, recherche, carte « Maintenant »](052c-ecran-appel-sections.md) (dépend du 052b) | 4 | F-11 | non | à faire |
+| 052d | [Ajout d'un membre avec choix du groupe](052d-ajout-membre-choix-groupe.md) (dépend du 052c) | 4 | F-11 | non | à faire |
 | 053 | [Migration 3 : la base refuse d'annuler une séance enregistrée](053-migration-3-seance-enregistree.md) | 4 | F-13 | oui | fusionné dans le groupe (PR #142) |
-| 054 | [Préparer, annuler, rétablir : dépôt](054-preparer-annuler-retablir-depot.md) | 4 | F-13, RM-03 | oui | à faire |
+| 054 | [Préparer, annuler, rétablir : dépôt](054-preparer-annuler-retablir-depot.md) | 4 | F-13, RM-03 | — | découpé en 054a, 054c, 054b (décision du porteur du 2026-11-30) |
+| 054a | [Dépôt des états de séance et garde-fous](054a-depot-etats-seance.md) | 4 | F-13, EX-36, EX-38 | oui | fusionné dans le groupe (PR #149, 9 fichiers) |
+| 054c | [Pas d'enregistrement avant le début de la séance](054c-canrecord-enregistrement.md) (dépend du 054a) | 4 | F-13 | oui | à faire |
+| 054b | [Enregistrer une séance préparée](054b-enregistrer-seance-preparee.md) (dépend du 054c) | 4 | F-13, RM-03 | oui | à faire |
 | 055 | [Écran : préparation d'un appel](055-ecran-preparation.md) | 4 | F-13 | non | à faire |
 | 056 | [Écran : « Que s'est-il passé ? »](056-ecran-que-s-est-il-passe.md) | 4 | F-13 | non | à faire |
 | 057 | [Historique : séances annulées et non planifiées, rétablir](057-historique-annulees-retablir.md) | 4 | F-13 | non | à faire |
