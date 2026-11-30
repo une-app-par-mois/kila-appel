@@ -31,7 +31,8 @@ Plan à valider à la séance de lancement du lot J4-2 (zone sensible).
 - `src/staticChecks.test.ts` : la liste EX-14 des fichiers autorisés remplace `src/data/sessionsRepo.ts` par `src/data/sessionRecord.ts` (le fichier reste à 300 lignes).
 - `src/data/draftsRepo.ts` : un brouillon de créneau est identifié par **créneau + date** (plus par son groupe) ; il enregistre tous les groupes actifs du créneau ; `groupName` = noms joints (« Poussins et Benjamins ») ; un appel sans créneau reste identifié par son groupe ; `resumable` faux si plus aucun groupe du créneau n'est actif.
 - `src/data/draftGroupName.ts` : noms joints de tous les groupes du brouillon (restauration, ticket 014e).
-- `src/hooks/useRollCall.ts` : `loadMissingRollCalls` nomme tous les groupes actifs du créneau (`groupName` joint, `groupIds`) ; les `as WeeklySlot[]` disparaissent (type commun du 048, `Slot.dates` du 049b ou lu ici).
+- `src/hooks/useRollCall.ts` : `loadMissingRollCalls` nomme tous les groupes actifs du créneau (`groupName` joint, `groupIds`) ; les `as WeeklySlot[]` disparaissent (type commun du 048, `Slot.dates` du 049b ou lu ici). Report du lot J4-1 : `SlotSchedule` est un **type à deux cas** depuis le 048 (hebdomadaire `{ weekday: Weekday; dates?: never }`, ponctuel `{ weekday: null; dates }`) ; chaque créneau lu doit construire le bon cas, un ponctuel sans ses dates ne compile pas.
+- Report du lot J4-1 (048, D15) : `canRecord` (`src/domain/sessionStates.ts`, refus avant l'heure de début, Q3) n'est appliqué ni à l'écran ni à l'écriture ; il l'est dans `record()` au 054. Si le plan du 051 l'applique déjà dans `sessionRecord.ts`, le noter pour le 054.
 - `src/config/libelles/commun.ts` : `joinNames` (« A », « A et B », « A, B et C »), utilisé aussi par le 050 et le 052.
 
 ## Critères d'acceptation

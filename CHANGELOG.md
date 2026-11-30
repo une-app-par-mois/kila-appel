@@ -6,6 +6,9 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Données : la base refuse d'annuler une séance dont l'appel est enregistré, et d'enregistrer une séance sans son nombre de groupes (migration 3) (F-13, EX-38, RM-03) — ticket 053 (PR #142).
+- Créneaux : un créneau peut réunir plusieurs groupes (règles et données ; écran au 050) (F-11, EX-34) — ticket 049 (PR #141).
+- Séances : règles des créneaux ponctuels et des états de séance (préparée, annulée, non planifiée) ; une séance préparée reste due, une annulée ne réclame plus d'appel ; rien n'est encore branché à un écran (F-10, F-13, EX-33, EX-36, EX-38) — ticket 048 (PR #140).
 - Statistiques : rapport PDF A4 (synthèse de la période, puis une page par groupe avec le taux de chaque membre), sur une période et un groupe, avec aperçu et avertissement « en clair », partagé par le système ; bouton « Rapport PDF » de l'onglet Stats (F-09, EX-32, SEC-09) — ticket 041 (PR #121).
 - Membres : import d'une liste depuis un fichier CSV, avec aperçu, doublons et lignes invalides signalés avant d'importer (F-07, EX-30) — ticket 035 (PR #105).
 - Statistiques : export des présences en CSV (une ligne par séance et par membre), sur une période et un groupe, par le partage du système (F-08, EX-31, SEC-09, SEC-10) — ticket 037 (PR #103).

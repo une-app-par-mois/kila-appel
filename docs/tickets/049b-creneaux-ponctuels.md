@@ -24,6 +24,8 @@ F-10 : un créneau sans jour de semaine, avec une ou plusieurs dates (stage, rat
   - `update` : le type ne change pas (Q6 : fixé à la création ; refus `SLOT_KIND_CHANGED`) ; dates remplacées en entier ; la date d'effet n'est avancée que pour un hebdomadaire ; retirer une date qui a une séance enregistrée est permis, la séance reste (EX-07) ;
   - `deletionImpact` et `remove` acceptent un ponctuel (l'effacement des séances non enregistrées est au 058).
 - `src/hooks/useSlots.ts` : types seulement.
+- Report du lot J4-1 : `SlotSchedule` (048) est un **type à deux cas** (hebdomadaire `{ weekday: Weekday; dates?: never }`, ponctuel `{ weekday: null; dates }`) ; le `Slot` lu par le dépôt doit pouvoir s'y convertir sans `as`. `SlotInput` (049, `src/domain/slotRules.ts`) porte `groupIds`.
+- Contrôle croisé à la restauration (048, D2 : des `slot_dates` seulement si `weekday` est NULL ; un ponctuel a au moins une date) : **au 059**, qui traite la sauvegarde (décision automatique de l'intégration du lot J4-1) ; hors de ce ticket.
 
 ## Critères d'acceptation
 

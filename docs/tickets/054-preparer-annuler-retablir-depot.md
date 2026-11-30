@@ -2,13 +2,13 @@
 
 Statut : à faire · Jalon : 4 · Zone sensible : **oui** (passage à `recorded`, `group_count`, statuts écrits ; SEC-10 ; relances) · Trivial : non
 
-Dépend de : **048** (règles des états), **051** (`sessionRecord.ts`), **053** (déclencheurs) · Fichiers touchés : `src/data/sessionStatesRepo.ts` (nouveau), `src/data/sessionStatesRepo.test.ts` (nouveau), `src/data/sessionRecord.ts` (reprise d'une séance préparée), `src/data/sessionRecordPrepared.test.ts` (nouveau), `src/data/sessionsRepo.ts` (`isRecorded`, `slotSessions` selon l'état, l. 183-196), `src/hooks/useSessionState.ts` (nouveau), `src/hooks/useSessionState.test.tsx` (nouveau) — 7 fichiers
+Dépend de : **048** (règles des états), **051** (`sessionRecord.ts`), **053** (déclencheurs) · Fichiers touchés : `src/data/sessionStatesRepo.ts` (nouveau), `src/data/sessionStatesRepo.test.ts` (nouveau), `src/data/sessionRecord.ts` (reprise d'une séance préparée), `src/data/sessionRecordPrepared.test.ts` (nouveau), `src/data/sessionsRepo.ts` (`isRecorded` selon l'état ; `slotSessions` supprimé), `src/hooks/useSessionState.ts` (nouveau), `src/hooks/useSessionState.test.tsx` (nouveau) — 7 fichiers ; plus, après les reports du lot J4-1 (048, 053) : `src/data/sessionsRepo.test.ts` (tests de `slotSessions` retirés, `isRecorded` selon l'état), `src/hooks/useRollCall.ts` (carte « Maintenant » à `state = 'recorded'`), `src/hooks/useRollCall.test.tsx`, un test garde-fou statique (`REPLACE INTO`, import de `src/__fixtures__`) : **environ 11 fichiers, à découper à la séance de lancement du lot J4-3** (zone sensible ; décision du porteur)
 
 Découpé le 2026-11-30 (séance de découpage du jalon 4). Lot prévu : J4-3.
 
 ## Contexte
 
-F-13 : préparer une séance à venir, annuler ou non planifier une séance, la rétablir. Le schéma porte les 4 états (`sessions.state`) et l'index unique (créneau, date) ; rien ne les écrit encore. `isRecorded` et `slotSessions` comptent toute séance comme faite (IDEES du 2026-11-27, ticket 027).
+F-13 : préparer une séance à venir, annuler ou non planifier une séance, la rétablir. Le schéma porte les 4 états (`sessions.state`) et l'index unique (créneau, date) ; rien ne les écrit encore. `isRecorded` compte toute séance comme faite (IDEES du 2026-11-27, ticket 027), et la carte « Maintenant » suit la même règle depuis le 048 (D9) ; `slotSessions` n'a plus d'appelant depuis le 048 (D10). La migration 3 (053) refuse en base tout passage depuis `recorded` et un passage à `recorded` sans `group_count` valable (règle de `checkRows`).
 
 ## À lire
 
@@ -25,7 +25,14 @@ Plan à valider à la séance de lancement du lot J4-3 (zone sensible).
   - `restore` : séance annulée ou non planifiée → `prepared` si elle a des statuts, sinon la ligne est supprimée (la date redevient « à venir » ou manquante) ;
   - séance préparée, annulée, non planifiée : `session_groups` = groupes actifs du créneau à l'écriture, `group_count` NULL (admis par le 043d sur une séance non enregistrée).
 - `src/data/sessionRecord.ts` : enregistrer l'appel d'une séance **préparée** la fait passer à `recorded` en **une transaction** : groupes rafraîchis (groupes actifs du créneau), `state` et `group_count` écrits dans la même instruction (053, 043d), statuts remplacés par ceux de l'appel, brouillon effacé. Une séance annulée ou non planifiée refuse l'enregistrement (`SESSION_CANCELLED`).
-- `src/data/sessionsRepo.ts` : `isRecorded` et `slotSessions` ne voient que `recorded` ; « Appel enregistré » et le refus « déjà enregistré » ne valent que pour une séance enregistrée.
+- `src/data/sessionsRepo.ts` : `isRecorded` ne voit que `recorded` ; « Appel enregistré » et le refus « déjà enregistré » ne valent que pour une séance enregistrée ; `slotSessions` **supprimé** (sans appelant depuis le 048), avec ses tests.
+- Reports du lot J4-1 (048, 053), à intégrer au plan :
+  - **ensemble** : `isRecorded`, la carte « Maintenant » (`useProposedSession`, `src/hooks/useRollCall.ts`) et l'écran d'appel (`useRollCallTarget`) passent à `state = 'recorded'` (048, D9) ;
+  - `record()` fait passer `prepared` → `recorded` (UPDATE dans la transaction) au lieu de `ALREADY_RECORDED`, et refuse `cancelled` et `unscheduled` avec leur propre code ;
+  - `record()` revérifie l'occurrence à l'écriture (date du créneau, saison) et applique `canRecord` (048, D15 : refus avant l'heure de début, Q3) ;
+  - toutes les écritures d'état dans `db.transaction` (`RAISE(ABORT)` n'annule que l'instruction refusée, 053) ;
+  - garde-fous statiques : refus de `REPLACE INTO` et d'`INSERT OR REPLACE` dans `src` hors tests (ils contourneraient les déclencheurs) ; refus d'un import de `src/__fixtures__` depuis le code de l'appli (`forceState` retire les déclencheurs) ;
+  - idée à décider : déclencheur `BEFORE UPDATE OF group_count` quand `OLD.state = 'recorded'` (`group_count` figé, RM-03).
 - `src/hooks/useSessionState.ts` (nouveau) : état de la séance (créneau, date), `prepare`, `cancel`, `unschedule`, `restore` ; `notifyDataChanged()` après chaque écriture (les relances se recalculent).
 
 ## Critères d'acceptation
@@ -51,6 +58,7 @@ Plan à valider à la séance de lancement du lot J4-3 (zone sensible).
 ## Questions prévues
 
 - Plan à valider (zone sensible) à la séance de lancement du lot J4-3.
+- Taille : environ 11 fichiers après les reports du lot J4-1 ; découpage à poser à la séance de lancement (zone sensible : décision du porteur), par exemple garde-fous statiques et déclencheur de `group_count` dans un ticket à part.
 - Report du 043d : tout passage à `recorded` fige `group_count` (ici, la reprise d'une préparation).
 - Q12 (préparation écrite seulement sur « Enregistrer la préparation ») : le dépôt écrit la préparation entière en une fois ; appliquée, en attente du porteur (055).
 
@@ -70,4 +78,4 @@ Plan à valider à la séance de lancement du lot J4-3 (zone sensible).
 - CHANGELOG : Séances : préparer, annuler, non planifier et rétablir une séance (données ; écrans aux 055 à 057) (F-13, EX-36, EX-38).
 - Architecture : `src/data/sessionStatesRepo.ts`, `src/hooks/useSessionState.ts` ; passage `prepared` → `recorded` dans `sessionRecord.ts`.
 - CONFORMITE (ABS-08, Q9) : la note du lot J4-2 couvre aussi les séances préparées et annulées (aucune donnée personnelle nouvelle) ; la compléter si besoin à l'intégration.
-- `docs/IDEES.md` : ligne du 2026-11-27 sur `slotSessions` qui ne filtre pas l'état marquée faite (054) à l'intégration.
+- `docs/IDEES.md` : ligne du 2026-11-27 sur `slotSessions` qui ne filtre pas l'état marquée faite (054 : `slotSessions` supprimé, `isRecorded` selon l'état) à l'intégration.

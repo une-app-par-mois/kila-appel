@@ -635,6 +635,27 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 
 **Leçon** : changer la forme d'une entrée partagée (`SlotInput`) fait bouger tous les tests qui la construisent ; compter ces fichiers dès le découpage, ou garder l'entrée compatible (choix fait pour `record` au 051).
 
+### Lot J4-1 (048, 049, 053) — 2026-11-30
+
+**Prompt clé** : premier lot du jalon 4, deux tickets en zone sensible (048 domaine des ponctuels et des états de séance, 053 migration 3) et un hors zone (049 créneaux à plusieurs groupes) ; trois agents de code en parallèle, `/code-review`, contradicteur, revue de sécurité des zones sensibles, puis intégration documentaire.
+
+**Réponses du porteur** : plans du 048 et du 053 validés ; 053 : tout passage depuis `recorded` refusé, `recorded` → `prepared` compris ; 049 à 12 fichiers ; relecture et fusion du 048 (11 fichiers : deux aides de test retypées pour le type à deux cas) et du 053 (14 fichiers : tests adaptés au déclencheur ; déclencheur RM-03 aligné sur `checkRows`, présenté au porteur).
+
+**Ce que l'IA a fait** :
+- **Développement** : `SlotSchedule` à deux cas, dates d'un ponctuel, états de séance dans les appels manquants, les relances et la carte « Maintenant », `sessionStates.ts` (048) ; `slotRules.ts`, plusieurs groupes au dépôt, date d'effet avancée seulement si l'ensemble change (049) ; migration 3, deux déclencheurs, `forceState` pour les copies modifiées (053).
+- **Intégration** : 48 lignes ajoutées à `docs/DECISIONS.md` ; Q11 reformulée ; ADR-003, ARCHITECTURE §4.1, §4.2 et journal, SEC-10 ; reports dans les fiches 049b, 050, 051, 054 (`slotSessions` supprimé, carte et écran ensemble à `state = 'recorded'`, `canRecord` dans `record()`, garde-fous statiques), 059 (contrôle croisé de D2).
+
+**Ce qui a été corrigé** :
+- 048 : 2 défauts importants trouvés par la 2e revue de code (carte « Maintenant » en désaccord avec l'écran d'appel pour une séance préparée ; séance en cours écartée quand une séance chevauchante est annulée) ; 3 décisions changées après contradiction (type à deux cas, « 7 jours glissants » et calcul des 7 jours en jours de calendrier).
+- 049 : 1 défaut important trouvé par `/code-review` (l'écran à un seul choix retirait les autres groupes d'un créneau) : `keptGroupIds`.
+- 053 : règle RM-03 du déclencheur alignée sur `checkRows` (une séance sans groupe passe avec NULL).
+- Dépassements de fichiers des trois tickets posés au porteur et acceptés.
+
+**Leçons** :
+- Un type rendu plus strict (union à deux cas) casse les aides de test qui construisent l'ancien type : les compter au plan.
+- Un déclencheur ajouté fait échouer les tests qui préparaient leurs données par une mise à jour interdite : inventorier ces tests avant d'estimer le nombre de fichiers.
+- La base et le contrôle des copies doivent dire la même règle, sinon une sauvegarde valide devient impossible à reproduire dans l'appli.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

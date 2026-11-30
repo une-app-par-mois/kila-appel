@@ -1,6 +1,6 @@
 # 048 — Domaine : séances des créneaux ponctuels et états de séance
 
-Statut : à faire · Jalon : 4 · Zone sensible : **oui** (moments des relances et appels manquants : notifications et calculs affichés) · Trivial : non
+Statut : fusionné dans le groupe (PR #140, après la relecture du porteur du 2026-11-30) · Jalon : 4 · Zone sensible : **oui** (moments des relances et appels manquants : notifications et calculs affichés) · Trivial : non
 
 Dépend de : aucun · Fichiers touchés : `src/domain/occurrences.ts`, `src/domain/occurrences.test.ts` (appels de `missingRollCalls` avec l'état), `src/domain/occurrencesOneOff.test.ts` (nouveau ; `occurrences.test.ts` est à 288 lignes), `src/domain/reminders.ts` (types), `src/domain/remindersOneOff.test.ts` (nouveau), `src/domain/sessionStates.ts` (nouveau), `src/domain/sessionStates.test.ts` (nouveau), `src/hooks/useRollCall.ts` (appelants de `proposedSession` et `missingRollCalls` : séances avec leur état) — 8 fichiers, plus `src/domain/attendance.test.ts` si la signature de `isSlotDate` change (à recompter à la séance de lancement)
 
@@ -37,13 +37,13 @@ Plan à valider à la séance de lancement du lot J4-1 (zone sensible).
 
 ## Critères d'acceptation
 
-- [ ] EX-33 : un ponctuel réclame un appel pour chacune de ses dates passées, dans la saison ; une date hors saison est ignorée.
-- [ ] EX-36 : une séance préparée reste un appel manquant après sa fin ; sa relance part.
-- [ ] EX-38 : une séance annulée ou non planifiée n'est ni manquante, ni relancée, ni proposée.
-- [ ] EX-28 : relance d'un ponctuel au début + délai, dans l'horizon de 7 jours.
-- [ ] EX-36 : préparable seulement avant l'heure de début et au plus 7 jours avant ; limite exacte testée (7 jours pile, 7 jours et 1 minute).
-- [ ] Changement d'heure (dernier dimanche d'octobre et de mars) : aucune date ni heure décalée.
-- [ ] RM-04 : `now` invalide refusé, comme aujourd'hui.
+- [x] EX-33 : un ponctuel réclame un appel pour chacune de ses dates passées, dans la saison ; une date hors saison est ignorée.
+- [x] EX-36 : une séance préparée reste un appel manquant après sa fin ; sa relance part.
+- [x] EX-38 : une séance annulée ou non planifiée n'est ni manquante, ni relancée, ni proposée.
+- [x] EX-28 : relance d'un ponctuel au début + délai, dans l'horizon de 7 jours.
+- [x] EX-36 : préparable seulement avant l'heure de début et au plus 7 jours avant ; limite exacte testée, en jours de calendrier après contradiction (J+7 à 23:59 préparable, J+8 non).
+- [x] Changement d'heure (dernier dimanche d'octobre et de mars) : aucune date ni heure décalée.
+- [x] RM-04 : `now` invalide refusé, comme aujourd'hui.
 
 ## Tests attendus
 
@@ -96,3 +96,11 @@ Séance de découpage du jalon 4 (2026-11-30), réponses du porteur : Q3 (prépa
 - 054 (D10) : supprimer `sessionsRepo.slotSessions`, sans appelant depuis ce ticket.
 - 054 : la carte « Maintenant » (`useProposedSession`, D9) et l'écran d'appel (`useRollCallTarget`, `isRecorded`) passent ensemble à `state = 'recorded'` ; `isRecorded` ne doit compter que `state = 'recorded'` ; `record()` fait passer une ligne `prepared` à `recorded` (UPDATE dans la transaction) au lieu de `ALREADY_RECORDED`, et refuse `cancelled` et `unscheduled` avec leur propre code ; refaire à l'écriture la vérification de l'occurrence (date du créneau, saison) ; appliquer `canRecord` dans `record()` (D15).
 - 049b : contrôle croisé à la restauration d'une sauvegarde : des `slot_dates` seulement pour un créneau dont `weekday` est NULL (D2).
+
+## Non vérifié
+
+Repris du corps de la PR #140 à l'intégration du lot J4-1.
+
+- Rien n'a été essayé sur un téléphone (règles pures, vérifiées par Jest).
+- Jusqu'au 054, une séance préparée (qui ne peut venir que d'une sauvegarde fabriquée) apparaît dans les appels manquants, mais l'écran d'appel ne l'ouvre pas (« déjà enregistré »).
+- Jusqu'au 054, une séance du jour peut être enregistrée avant son heure de début (`canRecord` posé, pas appliqué : D15).

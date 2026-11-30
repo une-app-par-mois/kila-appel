@@ -16,7 +16,7 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 1 | Organiser, appeler, retrouver | Voir `docs/PLAN.md` §2 | `groupe/jalon-1-organiser-appeler-retrouver` | fait (PR #63) |
 | 2 | Suivre l'assiduité (F-04, F-05, F-06) | Voir `docs/PLAN.md` §2 | `groupe/jalon-2-suivre-assiduite` | fait (PR #88), sans le prétest sur l'A55 (décision du porteur du 2026-11-28) |
 | 3 | Entrer et sortir les données (F-07, F-08, F-09) | Voir `docs/PLAN.md` §2 | `groupe/jalon-3-entrer-sortir-donnees` | fait (PR #136), 27 tickets (031 à 046, avec 032b, 039b, 040a, 040b, 043b à 043d, 044b à 044e, 044h) ; contrôle bloquant du porteur fait (PDF ouvert sur l'ordinateur, 2026-11-29) ; CSV ouvert sur l'ordinateur, orientation du PDF et reste du prétest sur l'A55 à faire, non bloquant |
-| 4 | Calendrier complet (F-10, F-11, F-12, F-13) | Voir `docs/PLAN.md` §2 | `groupe/jalon-4-calendrier-complet` | découpé (15 tickets : 048 à 061, avec 049b ; 14 validés par le porteur le 2026-11-30, le 049 coupé en 049 et 049b) ; branche partie de `main` à `4b1bddc` (2026-11-29) |
+| 4 | Calendrier complet (F-10, F-11, F-12, F-13) | Voir `docs/PLAN.md` §2 | `groupe/jalon-4-calendrier-complet` | découpé (15 tickets : 048 à 061, avec 049b ; 14 validés par le porteur le 2026-11-30, le 049 coupé en 049 et 049b) ; branche partie de `main` à `4b1bddc` (2026-11-29) ; lot J4-1 (048, 049, 053) fusionné dans le groupe le 2026-11-30 : 3 tickets sur 15 |
 | 5 | Confort (F-14 seul : F-12 avancé au jalon 4, décision du porteur du 2026-11-30) | `docs/PLAN.md` §2 | — | à faire, détaillé au début du jalon 4 |
 | 6 et 7 | Détaillés au début du jalon précédent | `docs/PLAN.md` §2 | — | à faire |
 
@@ -109,13 +109,13 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 045 | [Saisie de la période : code commun à l'export CSV et au rapport PDF](045-periode-saisie-commune.md) | 3 | F-08, F-09 | légère | fait |
 | 046 | [Période des statistiques : saison mémorisée périmée](046-saison-memorisee-perimee.md) (dépend du 045) | 3 | F-08, F-09, SEC-06 | oui | fait |
 | 047 | Correctif de l'alerte Semgrep de la PR du jalon 3 (sans fiche, PR #137) | 3 | SEC | non | fait |
-| 048 | [Domaine : séances des créneaux ponctuels et états de séance](048-domaine-ponctuels-etats.md) | 4 | F-10, F-13 | oui | à faire |
-| 049 | [Créneaux à plusieurs groupes : règles et dépôt](049-creneaux-plusieurs-groupes.md) | 4 | F-11 | non | à faire |
+| 048 | [Domaine : séances des créneaux ponctuels et états de séance](048-domaine-ponctuels-etats.md) | 4 | F-10, F-13 | oui | fusionné dans le groupe (PR #140) |
+| 049 | [Créneaux à plusieurs groupes : règles et dépôt](049-creneaux-plusieurs-groupes.md) | 4 | F-11 | non | fusionné dans le groupe (PR #141) |
 | 049b | [Créneaux ponctuels : règles et dépôt](049b-creneaux-ponctuels.md) (dépend du 048 et du 049) | 4 | F-10 | non | à faire |
 | 050 | [Écran : créneau ponctuel et plusieurs groupes](050-ecran-creneau-ponctuel.md) | 4 | F-10, F-11 | non | à faire |
 | 051 | [Appel d'un créneau ponctuel ou à plusieurs groupes : enregistrement et brouillon](051-appel-commun-donnees.md) | 4 | F-10, F-11, RM-03 | oui | à faire |
 | 052 | [Écran : appel de plusieurs groupes](052-ecran-appel-plusieurs-groupes.md) | 4 | F-11 | non | à faire |
-| 053 | [Migration 3 : la base refuse d'annuler une séance enregistrée](053-migration-3-seance-enregistree.md) | 4 | F-13 | oui | à faire |
+| 053 | [Migration 3 : la base refuse d'annuler une séance enregistrée](053-migration-3-seance-enregistree.md) | 4 | F-13 | oui | fusionné dans le groupe (PR #142) |
 | 054 | [Préparer, annuler, rétablir : dépôt](054-preparer-annuler-retablir-depot.md) | 4 | F-13, RM-03 | oui | à faire |
 | 055 | [Écran : préparation d'un appel](055-ecran-preparation.md) | 4 | F-13 | non | à faire |
 | 056 | [Écran : « Que s'est-il passé ? »](056-ecran-que-s-est-il-passe.md) | 4 | F-13 | non | à faire |
