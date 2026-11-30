@@ -10,7 +10,7 @@ const mockEnrollments = { listByGroups: jest.fn() };
 const mockSeasons = { getActive: jest.fn() };
 const mockSlots = { listBySeason: jest.fn() };
 const mockGroups = { listBySeason: jest.fn() };
-const mockSessions = { isRecorded: jest.fn(), reminderSessions: jest.fn() };
+const mockSessions = { sessionState: jest.fn(), reminderSessions: jest.fn() };
 jest.mock('@/data/enrollmentsRepo', () => ({ enrollmentsRepo: () => mockEnrollments }));
 jest.mock('@/data/seasonsRepo', () => ({ seasonsRepo: () => mockSeasons }));
 jest.mock('@/data/slotsRepo', () => ({ slotsRepo: () => mockSlots }));
@@ -167,7 +167,7 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
     mockSeasons.getActive.mockResolvedValue(season);
     mockSlots.listBySeason.mockResolvedValue([slot]);
     mockGroups.listBySeason.mockResolvedValue([{ id: 2 }]);
-    mockSessions.isRecorded.mockResolvedValue(false);
+    mockSessions.sessionState.mockResolvedValue(null);
     const now = { date: '2026-12-02', time: '18:00' };
     const { result } = await renderHook(() => useProposedSession(now));
     await waitFor(() => expect(result.current.loaded).toBe(true));
@@ -219,10 +219,10 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
     const now = { date: '2026-12-02', time: '18:00' };
     const { result } = await renderHook(() => useProposedSession(now));
     await waitFor(() => expect(result.current.loaded).toBe(true));
-    // 054b : comme l'écran d'appel (isRecorded), seule une séance enregistrée compte comme appel
-    // fait ; une séance préparée s'ouvre pour être reprise (EX-36).
+    // 054b : seule une séance enregistrée compte comme appel fait (l'écran refuse aussi annulée et
+    // non planifiée, écartées avant par proposedSession) ; une préparée se reprend (EX-36).
     expect(result.current.session?.recorded).toBe(false);
-    expect(mockSessions.isRecorded).not.toHaveBeenCalled();
+    expect(mockSessions.sessionState).not.toHaveBeenCalled();
     const missing = await loadMissingRollCalls(mockDb as never, now, { keepShown: true });
     const dates = missing.map((m) => m.date);
     expect(dates).toContain('2026-11-25');

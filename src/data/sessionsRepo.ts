@@ -5,7 +5,7 @@ import type { Db } from '@/data/db';
 import { DataError, expectChanged } from '@/data/errors';
 import { recordSession } from '@/data/sessionRecord';
 import { isIsoDate } from '@/domain/formats';
-import type { ReminderSession } from '@/domain/reminders';
+import type { ReminderSession, SessionState } from '@/domain/reminders';
 import {
   type AttendanceStatus,
   isId,
@@ -88,17 +88,17 @@ export const sessionsRepo = (db: Db, today: string) => ({
     ).length > 0,
 
   /**
-   * RM-05 : une séance enregistrée existe déjà pour ce créneau à cette date (l'écran le dit avant
-   * l'appel). Une séance préparée s'ouvre pour être reprise (EX-36, 054b) ; annulée ou non planifiée,
-   * l'enregistrement la refuse avec son code (EX-38).
+   * RM-05, EX-36, EX-38 : état de la séance du créneau à cette date, `null` sans séance. L'écran
+   * d'appel refuse dès l'ouverture une séance enregistrée, annulée ou non planifiée ; une séance
+   * préparée s'ouvre pour être reprise (054b, 054b4). État sûr : CHECK de `sessions.state`.
    */
-  isRecorded: async (slotId: number, date: string): Promise<boolean> =>
+  sessionState: async (slotId: number, date: string): Promise<SessionState | null> =>
     (
-      await db.query<{ id: number }>(
-        "SELECT id FROM sessions WHERE slot_id = ? AND date = ? AND state = 'recorded'",
+      await db.query<{ state: SessionState }>(
+        'SELECT state FROM sessions WHERE slot_id = ? AND date = ?',
         [slotId, date],
       )
-    ).length > 0,
+    )[0]?.state ?? null,
 
   /**
    * EX-28, EX-36, EX-38 : séances des créneaux de la saison avec leur état, futures comprises ;

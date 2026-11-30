@@ -114,9 +114,9 @@ export const useProposedSession = (now: LocalNow) => {
             const groups = slot?.groups.filter((g) => active.has(g.id)) ?? [];
             const group = groups[0];
             if (!found || !slot || !group) return null;
-            // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé. Même
-            // règle que l'écran d'appel (isRecorded) : séance enregistrée seulement ; une séance
-            // préparée s'ouvre pour être reprise (EX-36, 054b).
+            // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé. Annulée
+            // et non planifiée sont écartées avant (proposedSession, Q11) ; l'écran les refuse aussi
+            // (054b4). Une séance préparée s'ouvre pour être reprise (EX-36, 054b).
             const recorded = sessions.some(
               (s) => s.slotId === slot.id && s.date === found.date && s.state === 'recorded',
             );
@@ -130,7 +130,7 @@ export const useProposedSession = (now: LocalNow) => {
   return { session: value ?? null, loaded, loadFailed };
 };
 
-/** EX-15 : enregistrer un appel ; savoir si une séance de créneau l'est déjà (RM-05). */
+/** EX-15 : enregistrer un appel ; état d'une séance de créneau, lu à l'ouverture (RM-05). */
 export const useRollCall = () => {
   const db = useDatabase();
   // Le jour est lu à chaque appel : l'écran peut rester ouvert après minuit.
@@ -146,11 +146,11 @@ export const useRollCall = () => {
     },
     [db],
   );
-  const isRecorded = useCallback(
-    async (slotId: number, date: string): Promise<boolean> => {
+  const sessionState = useCallback(
+    async (slotId: number, date: string) => {
       const sessions = repo();
       if (!sessions) throw new DataError('DB_NOT_READY');
-      return sessions.isRecorded(slotId, date);
+      return sessions.sessionState(slotId, date);
     },
     [repo],
   );
@@ -162,7 +162,7 @@ export const useRollCall = () => {
     },
     [repo],
   );
-  return { record, isRecorded, isGroupRecorded };
+  return { record, sessionState, isGroupRecorded };
 };
 
 /** Adresse de l'écran d'appel d'un brouillon (reprise depuis l'accueil ou un autre appel). */

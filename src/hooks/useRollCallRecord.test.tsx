@@ -7,7 +7,7 @@ import { useRollCall } from '@/hooks/useRollCall';
 // La base et le dépôt sont simulés : l'enregistrement est testé sur node:sqlite.
 const mockDb = { fake: true };
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
-const mockSessions = { record: jest.fn(), isRecorded: jest.fn() };
+const mockSessions = { record: jest.fn(), sessionState: jest.fn() };
 const mockSessionsRepo = jest.fn((_db: unknown, _today: string) => mockSessions);
 jest.mock('@/data/sessionsRepo', () => ({
   sessionsRepo: (db: unknown, today: string) => mockSessionsRepo(db, today),
@@ -35,10 +35,10 @@ describe('useRollCall : enregistrer (EX-15, F-13)', () => {
     jest.useRealTimers();
   });
 
-  it('EX-15 enregistrer prévient les écrans ouverts ; « déjà enregistrée » lu dans le dépôt', async () => {
+  it('EX-15 enregistrer prévient les écrans ouverts ; état de la séance lu dans le dépôt', async () => {
     jest.setSystemTime(new Date(2026, 11, 2, 18, 0));
     mockSessions.record.mockResolvedValue(9);
-    mockSessions.isRecorded.mockResolvedValue(true);
+    mockSessions.sessionState.mockResolvedValue('cancelled');
     const changed = jest.fn();
     stop = onDataChanged(changed);
     const { result } = await renderHook(() => useRollCall());
@@ -49,7 +49,7 @@ describe('useRollCall : enregistrer (EX-15, F-13)', () => {
     expect(id).toBe(9);
     expect(mockSessions.record).toHaveBeenCalledWith(call, '18:00');
     expect(changed).toHaveBeenCalled();
-    expect(await result.current.isRecorded(3, '2026-12-02')).toBe(true);
+    expect(await result.current.sessionState(3, '2026-12-02')).toBe('cancelled');
   });
 
   it('F-13 Q3 CONV-11 l’heure passée est celle de l’appui, pas celle de l’ouverture de l’écran', async () => {
