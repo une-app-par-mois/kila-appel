@@ -61,7 +61,9 @@ export const useProposedSession = (now: LocalNow) => {
             const slots = (await slotsRepo(db).listBySeason(season.id)).filter((s) =>
               s.groups.some((g) => active.has(g.id)),
             );
-            const found = proposedSession(slots as WeeklySlot[], season, { date, time });
+            // EX-38 (Q11) : une séance annulée ou non planifiée laisse la place à la suivante.
+            const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
+            const found = proposedSession(slots as WeeklySlot[], season, sessions, { date, time });
             const slot = slots.find((s) => s.id === found?.slotId);
             const group = slot?.groups.find((g) => active.has(g.id));
             if (!found || !slot || !group) return null;
@@ -177,10 +179,11 @@ export const loadMissingRollCalls = async (
       return g ? [[s.id, g] as const] : [];
     }),
   );
-  const recorded = await sessionsRepo(db, date).slotSessions(season.id);
+  // EX-36, EX-38 : séances avec leur état ; la même liste pour la carte « Maintenant ».
+  const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
   const usable = slots.filter((s) => groupOf.has(s.id)) as WeeklySlot[];
-  const shown = keepShown ? null : proposedSession(usable, season, { date, time });
-  return missingRollCalls(usable, season, recorded, { date, time })
+  const shown = keepShown ? null : proposedSession(usable, season, sessions, { date, time });
+  return missingRollCalls(usable, season, sessions, { date, time })
     .filter((o) => !(o.slotId === shown?.slotId && o.date === shown.date))
     .reverse()
     .map((o) => {

@@ -11,7 +11,7 @@ const mockEnrollments = { listByGroup: jest.fn() };
 const mockSeasons = { getActive: jest.fn() };
 const mockSlots = { listBySeason: jest.fn() };
 const mockGroups = { listBySeason: jest.fn() };
-const mockSessions = { record: jest.fn(), isRecorded: jest.fn() };
+const mockSessions = { record: jest.fn(), isRecorded: jest.fn(), reminderSessions: async () => [] };
 jest.mock('@/data/enrollmentsRepo', () => ({ enrollmentsRepo: () => mockEnrollments }));
 jest.mock('@/data/seasonsRepo', () => ({ seasonsRepo: () => mockSeasons }));
 jest.mock('@/data/slotsRepo', () => ({ slotsRepo: () => mockSlots }));

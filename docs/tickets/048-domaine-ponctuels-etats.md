@@ -1,6 +1,6 @@
 # 048 — Domaine : séances des créneaux ponctuels et états de séance
 
-Statut : à faire · Jalon : 4 · Zone sensible : **oui** (moments des relances et appels manquants : notifications et calculs affichés) · Trivial : non
+Statut : en revue (plan validé par le porteur le 2026-11-30, séance de lancement J4-1) · Jalon : 4 · Zone sensible : **oui** (moments des relances et appels manquants : notifications et calculs affichés) · Trivial : non
 
 Dépend de : aucun · Fichiers touchés : `src/domain/occurrences.ts`, `src/domain/occurrences.test.ts` (appels de `missingRollCalls` avec l'état), `src/domain/occurrencesOneOff.test.ts` (nouveau ; `occurrences.test.ts` est à 288 lignes), `src/domain/reminders.ts` (types), `src/domain/remindersOneOff.test.ts` (nouveau), `src/domain/sessionStates.ts` (nouveau), `src/domain/sessionStates.test.ts` (nouveau), `src/hooks/useRollCall.ts` (appelants de `proposedSession` et `missingRollCalls` : séances avec leur état) — 8 fichiers, plus `src/domain/attendance.test.ts` si la signature de `isSlotDate` change (à recompter à la séance de lancement)
 
@@ -68,10 +68,27 @@ Séance de découpage du jalon 4 (2026-11-30), réponses du porteur : Q3 (prépa
 | Annulation (Q5) | Avant le début seulement ; tant qu'aucun appel n'est enregistré | Tant qu'aucun appel n'est enregistré, même pour une séance passée | Choix du porteur | décidée par le porteur le 2026-11-30 |
 | Carte « Maintenant » après une annulation (Q11) | Séance suivante proposée ; « Séance annulée » + « Rétablir » | Séance suivante proposée : `proposedSession` saute les annulées et non planifiées | Recommandation ; file du porteur | en attente du porteur |
 | « 7 jours glissants » | Jusqu'à J+7 inclus ; début entre maintenant et maintenant + 7 j | Début entre maintenant et maintenant + 7 jours, à la minute | Même horizon que les relances (ADR-007) | prévue, à relire |
+| D1 `dates` d'un `SlotSchedule` | Obligatoire ; facultatif | Facultatif (`dates?`) | `WeeklySlot` reste assignable sans toucher ses appelants (casts retirés au 051) | à relire |
+| D2 `weekday` non nul et `dates` non vide | Erreur ; hebdomadaire, dates ignorées | Hebdomadaire, dates ignorées | Le schéma rend le cas impossible ; aucun calcul ne dépend d'une donnée contradictoire | à relire |
+| D3 `slotDates` d'un ponctuel | Dates brutes ; triées, dédoublonnées, bornées par période et saison, sans `scheduleFrom` | Triées, dédoublonnées, bornées par période et saison ; `scheduleFrom` ignoré | Même contrat que l'hebdomadaire ; `scheduleFrom` est la date d'effet d'un horaire hebdomadaire (ticket) | à relire |
+| D4 `isSlotDate` d'un ponctuel | Dans `dates` ; dans `dates` et au plus aujourd'hui | Dans `dates` et au plus aujourd'hui | Même règle « jamais future » que l'hebdomadaire (décision du 2026-11-27) | à relire |
+| D5 Place de `SessionState` | `reminders.ts` ; `occurrences.ts`, réexporté | `occurrences.ts`, réexporté par `reminders.ts` ; `isSessionState` reste dans `reminders.ts` | Évite l'import circulaire ; aucun importeur existant à changer | à relire |
+| D6 `sessions` de `proposedSession` | Facultatif ; obligatoire | Obligatoire, avant `now` | Un appelant qui l'oublie proposerait une séance annulée ; le typage l'empêche | à relire |
+| D7 Q11 dans `proposedSession` | Filtrer après le classement ; avant | Annulées et non planifiées retirées avant le classement EX-09 | La suivante est choisie par la même règle que d'habitude | à relire |
+| D8 Liste des séances de `loadMissingRollCalls` | Deux lectures ; une seule | Une seule (`reminderSessions`) pour la carte retirée et les appels manquants | La carte retirée de la liste est celle que l'accueil affiche | à relire |
+| D9 `recorded` de la carte « Maintenant » | Déduit de la liste ; `isRecorded` | `isRecorded` inchangé | Hors périmètre ; aucune attente de test changée | à relire |
+| D10 `sessionsRepo.slotSessions` | Supprimé ; laissé sans appelant | Laissé sans appelant (ses tests restent), à supprimer au 054 | Le ticket ne touche pas `sessionsRepo.ts` | à relire |
+| D11 `canRecord` | Début passé ; début passé et état ouvert | Aucune séance ou séance préparée, et début atteint (minute de début comprise) | Q3 ; une séance enregistrée, annulée ou non planifiée ne se réenregistre pas | à relire |
+| D12 `canCancel` | Borne future (7 jours) ; état seulement | État seulement : aucune séance ou préparée, jamais enregistrée | Q5 ne fixe aucune borne ; la séance à annuler vient d'un écran qui la borne déjà | à relire |
+| D13 Annulée → non planifiée | Direct ; après « Rétablir » | Après « Rétablir » seulement (`canCancel` faux pour annulée et non planifiée) | EX-38 décrit deux issues depuis une séance ouverte ; le retour est « Rétablir » | à relire |
+| D14 Calcul des 7 jours | Heures réelles ; 7 × 1440 minutes de calendrier | Minutes de calendrier | Un changement d'heure ne décale rien (testé fin octobre et fin mars) | à relire |
+| D15 Refus d'enregistrer avant le début | Dans ce ticket ; à l'écran et à l'écriture | Règle posée ici (`canRecord`) ; son application à l'écran et à l'écriture revient aux 051 et 054 | Le ticket ne touche ni écran ni dépôt | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG : Séances : règles des créneaux ponctuels et des états de séance (préparée, annulée, non planifiée) ; une séance préparée reste due, une annulée ne réclame plus d'appel ; rien n'est encore branché à un écran (F-10, F-13, EX-33, EX-36, EX-38).
-- Architecture : `src/domain/sessionStates.ts` (ce que permet chaque état) ; `SlotSchedule` dans `src/domain/occurrences.ts`.
+- Architecture : `src/domain/sessionStates.ts` (ce que permet chaque état) ; `SlotSchedule` et `SlotSession` dans `src/domain/occurrences.ts`.
+- 051 / 054 (D15) : appliquer `canRecord` à l'écran d'appel et à l'enregistrement (refus avant l'heure de début) ; `canPrepare`, `canCancel`, `canRestore` aux écrans et à l'écriture des états.
+- 054 (D10) : supprimer `sessionsRepo.slotSessions`, sans appelant depuis ce ticket.

@@ -14,11 +14,15 @@ import {
   type LocalNow,
   minutes,
   type Season,
+  type SessionState,
+  type SlotSchedule,
+  type SlotSession,
   slotDates,
   TIME,
   type Time,
-  type WeeklySlot,
 } from '@/domain/occurrences';
+
+export type { SessionState };
 
 /** EX-28 : délais proposés, en minutes (décision du 2026-11-27, ticket 027). */
 export const REMINDER_DELAYS = [10, 15, 20, 30, 45, 60] as const;
@@ -28,14 +32,14 @@ export const MAX_REMINDERS = 64;
 export const INVALID_DELAY = 'Délai de relance invalide (EX-28)';
 
 export type ReminderSettings = { enabled: boolean; delayMin: number };
-export type ReminderSlot = WeeklySlot & { groups: { id: number; name: string }[] };
-export type SessionState = 'recorded' | 'prepared' | 'cancelled' | 'unscheduled';
+/** Créneau hebdomadaire ou ponctuel (F-10) avec ses groupes. */
+export type ReminderSlot = SlotSchedule & { groups: { id: number; name: string }[] };
 const SESSION_STATES: readonly string[] = ['recorded', 'prepared', 'cancelled', 'unscheduled'];
 /** État de séance connu (CHECK de `sessions.state`) ; SEC-10 : rejoué sur une sauvegarde. */
 export const isSessionState = (state: string): state is SessionState =>
   SESSION_STATES.includes(state);
 /** Séance en base ; `slotId` null : appel sans créneau (EX-39), sans effet sur les relances. */
-export type ReminderSession = { slotId: number | null; date: IsoDate; state: SessionState };
+export type ReminderSession = SlotSession;
 
 export type ReminderInput = {
   slots: ReminderSlot[];
