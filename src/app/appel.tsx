@@ -4,10 +4,10 @@
 // un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
-import { countStatuses, matchesName, nextStatus, SEARCH_FROM } from '@/domain/attendance';
+import { countStatuses, SEARCH_FROM } from '@/domain/attendance';
 import { toDisplayDate } from '@/domain/formats';
 import { weekdayOfDate } from '@/domain/occurrences';
 import type { AttendanceStatus } from '@/domain/validation';
@@ -15,11 +15,11 @@ import { notifyDataChanged } from '@/hooks/dataChanged';
 import { draftRoute, useDraft, useRollCall, useRoster } from '@/hooks/useRollCall';
 import { useRollCallTarget } from '@/hooks/useRollCallTarget';
 import { useSavedReturn } from '@/hooks/useSavedReturn';
-import { AttendanceCounter, StatusPill } from '@/ui/Attendance';
+import { AttendanceCounter } from '@/ui/Attendance';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { errorMessage } from '@/ui/errorMessage';
-import { NoMatch } from '@/ui/NoMatch';
+import { RollCallList } from '@/ui/RollCallList';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 
@@ -28,7 +28,7 @@ const t = labels.rollCall;
 export default function RollCallScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ creneau?: string; groupe?: string; date?: string }>();
-  const { target, groupName, problem, blockingDraft, loadFailed, draftWritten } =
+  const { target, title, problem, blockingDraft, loadFailed, draftWritten } =
     useRollCallTarget(params);
   // Clé de l'appel (créneau et date, ou groupe choisi), pas de ses groupes : un groupe qui sort ne
   // fait ni reprendre le brouillon une seconde fois, ni vider la liste (RM-03, 052b1).
@@ -96,12 +96,14 @@ export default function RollCallScreen() {
   useSavedReturn(saved);
 
   const statusOf = (memberId: number) => statuses[memberId] ?? 'present';
-  // Après « Enregistrer », la liste enregistrée reste affichée telle quelle.
-  const [kept, setKept] = useState<typeof roster>(null);
-  const members = kept ?? roster ?? [];
+  // Après « Enregistrer », la liste enregistrée et ses sections restent affichées telles quelles.
+  type Kept = { members: NonNullable<typeof roster>; groups: { id: number; name: string }[] };
+  const [kept, setKept] = useState<Kept | null>(null);
+  const members = kept?.members ?? roster ?? [];
+  const shownGroups = kept?.groups ?? target?.groups ?? [];
   const counts = countStatuses(members.map((m) => statusOf(m.memberId)));
+  // EX-11 : à partir de 20 membres au total, toutes sections comprises (ticket 052c).
   const searchable = members.length >= SEARCH_FROM;
-  const shown = searchable ? members.filter((m) => matchesName(query, m)) : members;
 
   const save = async () => {
     if (!target || saving.current) return;
@@ -118,7 +120,7 @@ export default function RollCallScreen() {
         comment,
       });
       recordedDone.current = true;
-      setKept(members);
+      setKept({ members, groups: shownGroups });
       setSaved(true);
     } catch (e) {
       if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
@@ -147,14 +149,15 @@ export default function RollCallScreen() {
         toDisplayDate(target.date),
         target.startTime,
         target.place,
+        shownGroups.length,
       )
     : undefined;
   // EX-12 : nouveau membre inscrit au groupe à la date de la séance, puis retour à l'appel.
-  const enrollMembers = () => {
+  const enrollMembers = (groupId: number) => {
     if (!target) return;
     router.push({
       pathname: '/groupes/[id]/inscrire',
-      params: { id: target.group.id, debut: target.date },
+      params: { id: groupId, debut: target.date },
     });
   };
 
@@ -170,7 +173,7 @@ export default function RollCallScreen() {
 
   return (
     <Screen
-      title={groupName ?? t.entry}
+      title={title ?? t.entry}
       subtitle={subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       error={error}
@@ -196,51 +199,20 @@ export default function RollCallScreen() {
               onChangeText={setQuery}
             />
           )}
-          <Card>
-            {shown.map((m) => {
-              const name = `${m.firstName} ${m.lastName}`;
-              const status = statusOf(m.memberId);
-              return (
-                <Pressable
-                  key={m.memberId}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.row(name, labels.statuses[status])}
-                  accessibilityHint={t.rowHint}
-                  disabled={busy || saved}
-                  onPress={() => {
-                    const next = nextStatus(status);
-                    setStatuses((s) => ({ ...s, [m.memberId]: next }));
-                    if (draftTarget)
-                      writeDraft(() => draft.setStatus(draftTarget, m.memberId, next));
-                  }}
-                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-                >
-                  <Text testID="roll-call-name" style={styles.name}>
-                    {name}
-                  </Text>
-                  <StatusPill status={status} />
-                </Pressable>
-              );
-            })}
-            {shown.length === 0 &&
-              (members.length === 0 ? (
-                <>
-                  <Text style={styles.empty}>{t.noMember}</Text>
-                  {/* Maquette « Appel d'un groupe vide » : inscrire des membres existants dès la
-                      date de l'appel, puis revenir (décision du porteur du 2026-11-27). */}
-                  {!saved && (
-                    <Button
-                      label={labels.group.addMembers}
-                      variant="secondary"
-                      disabled={busy}
-                      onPress={enrollMembers}
-                    />
-                  )}
-                </>
-              ) : (
-                <NoMatch query={query} />
-              ))}
-          </Card>
+          <RollCallList
+            groups={shownGroups}
+            members={members}
+            query={query}
+            searchable={searchable}
+            statusOf={statusOf}
+            busy={busy}
+            saved={saved}
+            onStatus={(memberId, next) => {
+              setStatuses((s) => ({ ...s, [memberId]: next }));
+              if (draftTarget) writeDraft(() => draft.setStatus(draftTarget, memberId, next));
+            }}
+            onEnroll={enrollMembers}
+          />
           {!saved && (
             <Button label={t.addMember} variant="secondary" disabled={busy} onPress={addMember} />
           )}
@@ -278,18 +250,6 @@ const styles = StyleSheet.create({
     color: theme.colors.texteSecondaire,
     marginTop: theme.spacing,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing * 2,
-    minHeight: theme.minTouchTarget,
-    paddingVertical: theme.spacing * 2,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.quadrillage,
-  },
-  pressed: { opacity: 0.6 },
-  name: { flex: 1, fontFamily: theme.fonts.text, fontSize: 16, color: theme.colors.texte },
-  empty: { fontFamily: theme.fonts.text, fontSize: 16, color: theme.colors.texteSecondaire },
   saved: {
     fontFamily: theme.fonts.textSemi,
     fontSize: 17,

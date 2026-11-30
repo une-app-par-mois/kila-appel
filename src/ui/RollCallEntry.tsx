@@ -1,13 +1,14 @@
 // Entrée de l'appel sur l'accueil (maquettes Accueil, Accueil avec un appel interrompu, Abandon) :
 // - un brouillon (EX-14) : carte « Appel en cours », Abandonner (confirmé) ou Reprendre l'appel ;
 //   elle remplace « Maintenant » ;
-// - sinon « Maintenant » : la séance proposée (EX-09) et « Faire l'appel », « Appel enregistré » si
+// - sinon « Maintenant » : la séance proposée (EX-09, titrée de tous ses groupes, ticket 052c) et « Faire l'appel », « Appel enregistré » si
 //   elle l'est (décision du 2026-11-27), ou « Aucune séance à proposer. ». L'appel sans créneau
 //   s'ouvre par l'onglet « Nouvel appel » (ticket 012).
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
+import { joinFr } from '@/config/libelles/outils';
 import { theme } from '@/config/theme';
 import type { LocalNow } from '@/domain/occurrences';
 import { endTime } from '@/domain/slots';
@@ -50,7 +51,11 @@ export const RollCallEntry = ({ now, onError }: Props) => {
           <Text style={styles.summary}>
             {d.summary(group, draft.startedAt, d.absents(absents))}
           </Text>
-          {!resume && <Text style={styles.summary}>{d.unresumable}</Text>}
+          {!resume && (
+            <Text style={styles.summary}>
+              {draft.groups.length > 1 ? d.unresumableMany : d.unresumable}
+            </Text>
+          )}
           <View style={styles.actions}>
             <Button
               label={d.abandon}
@@ -87,7 +92,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
       <Card>
         {call ? (
           <>
-            <Text style={styles.big}>{call.group.name}</Text>
+            <Text style={styles.big}>{joinFr(call.groups.map((g) => g.name))}</Text>
             {roster && (
               <Text style={styles.summary}>
                 {h.session(

@@ -10,8 +10,11 @@ export const appel = {
   rollCall: {
     entry: 'Nouvel appel',
     noSession: 'Aucune séance à proposer.',
-    subtitle: (day: string, date: string, time: string, place: string | null) =>
-      [`${day} ${date}`, time, place].filter(Boolean).join(' · '),
+    /** « Sam. 27/12/2026 · 10:00 · Gymnase · 2 groupes » : le nombre à partir de deux (052c). */
+    subtitle: (day: string, date: string, time: string, place: string | null, groups = 1) =>
+      [`${day} ${date}`, time, place, groups > 1 ? `${groups} groupes` : null]
+        .filter(Boolean)
+        .join(' · '),
     /** Lecteur d'écran : nom et statut, puis ce que fait un appui. */
     row: (name: string, status: string) => `${name}, ${status}`,
     rowHint: 'Touchez pour passer au statut suivant',
@@ -48,6 +51,9 @@ export const appel = {
     removedGroup: 'groupe supprimé',
     unresumable:
       'Ce groupe n’est plus actif : cet appel ne peut plus être repris, seulement abandonné.',
+    /** Même texte, brouillon de plusieurs groupes (ticket 052c). */
+    unresumableMany:
+      'Ces groupes ne sont plus actifs : cet appel ne peut plus être repris, seulement abandonné.',
     resume: 'Reprendre l’appel',
     abandon: 'Abandonner',
     abandonTitle: 'Abandonner l’appel en cours ?',

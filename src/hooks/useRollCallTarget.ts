@@ -4,7 +4,9 @@
 // (EX-14) de cet appel est repris ; celui d'un autre appel bloque (décision du 2026-11-27).
 // Groupes appelés (RM-03, ticket 052b1) : fixés une fois par appel, quand tout est chargé.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { joinFr } from '@/config/libelles/outils';
 import { type RollCallDraft, sameCall } from '@/data/draftsRepo';
+import { byGroup } from '@/data/statsSql';
 import { isIsoDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import { isSlotDate } from '@/domain/occurrences';
 import { ROLL_CALL_GROUPS_MAX } from '@/domain/validation';
@@ -15,6 +17,10 @@ import { useSlot } from '@/hooks/useSlots';
 
 type Group = { id: number; name: string };
 const copy = (list: Group[]) => list.map(({ id, name }) => ({ id, name }));
+const byGroupName = (a: Group, b: Group) =>
+  byGroup({ archived: false, name: a.name }, { archived: false, name: b.name }) || a.id - b.id;
+/** Groupes par nom (comparateur de l'appli), puis identifiant : ordre des sections (052c). */
+export const sortGroups = <G extends Group>(list: G[]) => [...list].sort(byGroupName);
 
 export type RollCallTarget = {
   slotId: number | null;
@@ -155,10 +161,15 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
           draft: ownDraft,
         }
       : null;
+  // Titre (EX-34, ticket 052c) : nom du créneau, sinon les groupes joints ; ceux figés à
+  // l'ouverture, pour qu'un groupe archivé ou retiré pendant l'appel ne le change pas.
+  const titled = frozen ?? called;
+  const title =
+    slot?.name || (titled.length > 0 ? joinFr(sortGroups(titled).map((g) => g.name)) : null);
   return {
     target,
-    /** Nom du groupe dès qu'il est connu (titre de l'écran, même en cas de refus). */
-    groupName: group?.name ?? null,
+    /** Titre de l'écran dès qu'il est connu, même en cas de refus. */
+    title,
     problem,
     /** Le brouillon d'un autre appel, quand il bloque celui-ci (« Reprendre l'appel »). */
     blockingDraft: problem === 'DRAFT_IN_PROGRESS' ? draft : null,

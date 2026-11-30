@@ -1,6 +1,6 @@
 # 052c — Écran : appel de plusieurs groupes (sections, titre, recherche, carte « Maintenant »)
 
-Statut : à faire · Jalon : 4 · Zone sensible : non (écran ; enregistrement au 052a, brouillon et cible au 052b) · Trivial : non
+Statut : en attente du porteur (lecture en une requête `IN (…)` reportée, voir « Questions pour le porteur ») · Jalon : 4 · Zone sensible : non (écran ; enregistrement au 052a, brouillon et cible au 052b) · Trivial : non
 
 Dépend de : **052b** (groupes appelés dans la cible et la liste) · Troisième morceau du 052 (`docs/tickets/052-ecran-appel-plusieurs-groupes.md`), découpé par le porteur le 2026-11-30.
 
@@ -61,12 +61,31 @@ Maquette « Appel de plusieurs groupes » : une section par groupe, un seul enre
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
-| Membre inscrit à deux groupes (Q13) | Une fois, premier groupe alphabétique ; dans les deux sections | Une fois, premier groupe alphabétique | Recommandation ; file du porteur | en attente du porteur |
-| Titre de l'appel commun | Nom du créneau, sinon groupes joints ; groupes toujours | Nom du créneau, sinon groupes joints | Maquette (« Stage de Noël ») ; cas d'un créneau nommé à un groupe à poser | prévue, à relire |
+| Membre inscrit à deux groupes (Q13) | Une fois, premier groupe alphabétique ; dans les deux sections | Une fois, dans la première de ses sections dans l'ordre affiché, présence comptée pour ses deux groupes | Recommandation ; file du porteur | en attente du porteur |
+| Titre de l'appel | Nom du créneau, sinon groupes joints ; groupes toujours | Nom du créneau dès qu'il en a un, quel que soit le nombre de groupes, sinon les groupes joints (`joinFr`) | Décision du porteur du 2026-11-30 | décidée par le porteur le 2026-11-30 |
+| Ordre des sections | Ordre de la maquette ; alphabétique | Alphabétique (maquette corrigée à l'intégration) | Décision du porteur du 2026-11-30 | décidée par le porteur le 2026-11-30 |
+| Sous-titre | Sans lieu ; avec le lieu | « Sam. 27/12/2026 · 10:00 · Gymnase Jean-Moulin · 2 groupes » | Décision du porteur du 2026-11-30 | décidée par le porteur le 2026-11-30 |
+| Éléments de l'appel d'un groupe absents de la maquette | Retirés ; gardés | Tous gardés : compteur global, « Brouillon enregistré », recherche, commentaire, bandeau d'erreur | Décision du porteur du 2026-11-30 | décidée par le porteur le 2026-11-30 |
+| Titre quand un groupe est archivé ou supprimé pendant l'appel | Groupes actuels ; groupes figés à l'ouverture | Figés à l'ouverture (`useRollCallTarget`, `frozen`) : le titre ne bouge pas ; un groupe supprimé pendant l'appel reste donc nommé dans le titre (sa section disparaît) | Prévue au lancement ; testé (archivage) | à relire |
+| « N groupes » du sous-titre | Toujours ; à partir de deux | À partir de deux, compté sur les groupes affichés (un groupe archivé sans brouillon le fait baisser) | Prévue au lancement ; testé | à relire |
+| Comparateur des sections | Ordre SQL (`ORDER BY g.name`) ; comparateur de l'appli | `byGroup` de `statsSql.ts` (collator `fr`), puis identifiant (`sortGroups`, `useRollCallTarget.ts`) ; membres par `byName` (inchangé) | Prévue au lancement ; l'ordre SQL est binaire (majuscules d'abord) | à relire |
+| Section d'un groupe sans inscrit | Masquée ; gardée | Gardée, « Ce groupe n'a aucun membre à appeler. » et « Ajouter des membres » vers ce groupe | Prévue au lancement ; testé | à relire |
+| Section vide seulement à cause de Q13 | Gardée vide ; masquée | Masquée | Prévue au lancement ; testé | à relire |
+| Recherche | Section vide gardée ; masquée | À partir de 20 membres au total ; une section sans résultat est masquée, y compris celle d'un groupe sans inscrit ; un seul « Aucun membre ne correspond » ; compteur sur tous les membres | Prévue au lancement ; testé | à relire |
+| Groupe archivé pendant l'appel (brouillon écrit) | Mention « Archivé » ; sans mention | Section gardée sans mention | Prévue au lancement ; testé | à relire |
+| Statuts d'un membre sorti de la liste | Envoyés ; filtrés | Filtrés : `record` reçoit les seuls membres affichés (déjà le cas, test de non-régression ajouté, F1) | Prévue au lancement | à relire |
+| Liste et sections après « Enregistrer » | Relues ; figées | Figées avec leurs groupes (`kept`), comme la liste du 052b1 | Un groupe archivé ferait sinon disparaître sa section sous « Appel enregistré » | à relire |
+| Carte « Maintenant » | Nom du créneau ; groupes joints | Groupes actifs joints (`joinFr`), calculé dans `RollCallEntry.tsx` (pas de champ ajouté à `ProposedSession`, dont `useRollCall.test.tsx` compare l'objet entier) | Brief du lancement ; fichier de test réservé au 054c | à relire |
+| Pluriel de « Ce groupe n'est plus actif » | Fonction ; second texte | Second texte `draft.unresumableMany` (« Ces groupes ne sont plus actifs : … »), choisi dès que le brouillon a plusieurs groupes ; `draft.unresumable` inchangé (`draft.test.tsx` intact) | Garder le nombre de fichiers | à relire |
+| Lecture de la liste en une requête `IN (…)` | Faite maintenant ; reportée | Reportée : elle casse les simulations de `listByGroup` de `src/hooks/useRollCall.test.tsx`, fichier que ce ticket ne doit pas toucher (054c) ; voir « Questions pour le porteur » | Consigne du lot ; NF-01 mesuré | en attente du porteur |
 
 ## Questions pour le porteur
+
+- **Lecture de la liste en une requête `IN (…)` (report du 052b1, NF-01).** Écrite puis retirée de la branche : `useRollCall.test.tsx` simule `enrollmentsRepo` avec le seul `listByGroup`, et ce fichier est réservé au 054c dans ce lot (consigne de l'IA principale, modification refusée). Options : (a) **recommandé** : après la fusion du 054c, un commit de correction sur cette branche ajoute `enrollmentsRepo.listByGroups(groupIds, date)` (requête paramétrée, mêmes filtres que `listByGroup`, identifiants entiers contrôlés, `group_id` rendu ; deux tests dans `enrollmentsRepo.test.ts`), le branche dans `loadRoster`, et ajoute à la simulation de `useRollCall.test.tsx` un `listByGroups` rejoué sur `listByGroup` (une dizaine de lignes, aucune attente changée) ; (b) la laisser à un ticket suivant ; (c) l'abandonner (gain faible sur `node:sqlite`). Mesure NF-01 sur `node:sqlite` (poste de développement, 20 inscrits par groupe, moyenne de 50 lectures) : 1 groupe 0,06 ms (boucle) contre 0,04 ms (`IN`) ; 2 groupes 0,10 contre 0,06 ms ; 50 groupes (1 000 inscrits) 2,14 contre 1,36 ms. Sur expo-sqlite, chaque requête traverse le pont natif : l'écart à 50 groupes y sera plus grand, non mesuré. Facile à défaire, aucune donnée touchée.
 
 ## À reporter
 
 - CHANGELOG : Appel : un appel commun à plusieurs groupes, une section par groupe, recherche sur tous (F-11, EX-34).
-- Architecture : `src/ui/RollCallList.tsx`.
+- Architecture : 2026-11-30 (ticket 052c) : `src/ui/RollCallList.tsx` (liste de l'appel : une carte sans titre pour un groupe ; une section par groupe appelé, par `sortGroups`, membre commun dans la première de ses sections (Q13), section d'un groupe sans inscrit avec « Ajouter des membres » vers ce groupe, recherche sur toutes les sections) ; `useRollCallTarget` rend `title` (nom du créneau, sinon groupes figés à l'ouverture joints) à la place de `groupName`, et `sortGroups` (comparateur `byGroup` puis identifiant) ; sous-titre de l'appel avec « N groupes » à partir de deux ; carte « Maintenant » aux groupes joints.
+- Maquette (intégration) : « Appel de plusieurs groupes » : sections en ordre alphabétique, sous-titre avec le lieu, éléments de l'appel d'un groupe gardés (décisions du porteur du 2026-11-30).
+- Non vérifié : écran jamais vu sur un appareil (sections, titres de section lus par TalkBack comme en-têtes, défilement d'un appel à 50 groupes, tablette) ; parcours Maestro du jalon 1 non rejoué (`rollCall.test.tsx` et `home.test.tsx` verts sans changement) ; mesure NF-01 sur `node:sqlite` seulement ; écran non comparé à la maquette en image ; fichiers de 300 lignes : `src/app/appel.tsx` passe à 260.
