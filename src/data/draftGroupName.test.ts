@@ -66,7 +66,7 @@ describe('EX-14 draftGroupName : nom du groupe de l’appel en cours', () => {
     expect(exported.sort()).toEqual(['DraftGroup', 'draftGroupName']);
   });
 
-  it('plusieurs groupes (ticket 051) : leurs noms joints, triés par nom', async () => {
+  it('F-11 EX-14 plusieurs groupes : noms joints, triés par nom', async () => {
     await db.execute(
       "INSERT INTO groups (season_id, name) VALUES ((SELECT season_id FROM roll_call_drafts), 'Aînés')",
     );

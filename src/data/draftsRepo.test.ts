@@ -3,7 +3,7 @@
  */
 import { count, type Seeded, seed } from '@/__fixtures__/seed';
 import type { Db } from '@/data/db';
-import { type DraftTarget, draftsRepo } from '@/data/draftsRepo';
+import { type DraftTarget, draftsRepo, sameCall } from '@/data/draftsRepo';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import { sessionsRepo } from '@/data/sessionsRepo';
@@ -259,20 +259,41 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
       );
     });
 
-    it('EX-14 brouillon d’avant le 051 sur un seul groupe archivé : repris par créneau et date si un autre groupe du créneau est actif', async () => {
-      // Brouillon écrit avant le 051 : le seul groupe des Poussins.
+    /** Brouillon du créneau au 18/11 sur ces groupes (comme un brouillon d'avant le 051). */
+    const oldDraft = async (groupIds: number[]) => {
       await db.execute(
         "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, '2026-11-18', '17:32', ?)",
         [s.seasonId, s.slotId, NOW],
       );
-      await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
-        s.groupId,
+      for (const id of groupIds)
+        await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+          id,
+        ]);
+      await db.execute("INSERT INTO roll_call_draft_statuses VALUES (1, ?, 'absent')", [
+        s.memberId,
       ]);
+    };
+
+    it('EX-14 brouillon sur un seul groupe, archivé : ni repris ni réutilisé, même si un autre groupe du créneau est actif', async () => {
+      await oldDraft([s.groupId]);
       await db.execute("UPDATE groups SET archived_at = '2026-11-19' WHERE id = ?", [s.groupId]);
       const repo = draftsRepo(db);
-      expect(await repo.get()).toMatchObject({ groupName: 'Poussins', resumable: true });
-      await repo.setStatus({ ...target, groupId: ainesId }, s.memberId, 'late', NOW);
-      expect((await repo.get())?.statuses).toEqual({ [s.memberId]: 'late' });
+      const draft = await repo.get();
+      expect(draft).toMatchObject({ groupName: 'Poussins', resumable: false });
+      const other = { ...target, groupId: ainesId };
+      expect(draft && sameCall(draft, other)).toBe(false);
+      await expect(repo.setStatus(other, s.otherMemberId, 'late', NOW)).rejects.toMatchObject({
+        code: 'DRAFT_IN_PROGRESS',
+      });
+      expect(await repo.get()).toEqual(draft);
+    });
+
+    it('EX-14 brouillon à deux groupes dont un archivé : repris sur l’autre', async () => {
+      await oldDraft([s.groupId, ainesId]);
+      await db.execute("UPDATE groups SET archived_at = '2026-11-19' WHERE id = ?", [s.groupId]);
+      const draft = await draftsRepo(db).get();
+      expect(draft).toMatchObject({ groupId: ainesId, resumable: true });
+      expect(draft && sameCall(draft, { ...target, groupId: ainesId })).toBe(true);
     });
   });
 });

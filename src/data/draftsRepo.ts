@@ -28,9 +28,9 @@ export type DraftTarget = {
  * `groupId` : premier groupe utilisable du brouillon (actif, et lié au créneau pour un appel de
  * créneau) par nom puis identifiant, sinon le premier ; nul si ses groupes ont tous été supprimés
  * depuis (le brouillon reste, pour pouvoir l'abandonner). `groupName` : leurs noms joints, dans
- * le même ordre (ticket 051). `resumable` faux : saison plus active ; pour un créneau, plus aucun
- * de ses groupes actif ; sans créneau, son groupe archivé. Le brouillon ne peut plus qu'être
- * abandonné (revues des tickets 011 et 051).
+ * le même ordre (ticket 051). `resumable` faux : saison plus active, ou plus aucun groupe du
+ * brouillon utilisable ; le brouillon ne peut plus qu'être abandonné, même si un autre groupe du
+ * créneau est actif (ses statuts seraient perdus ; revues des tickets 011 et 051).
  */
 export type RollCallDraft = {
   slotId: number | null;
@@ -49,18 +49,19 @@ type DraftRow = {
   started_at: string;
   comment: string | null;
   season_active: number;
-  slot_usable: number;
 };
 type DraftGroupRow = { id: number; name: string; usable: number };
 
 /**
  * Même appel : même créneau et même date ; tous les groupes d'un créneau font un seul appel
- * (F-11, ticket 051). Sans créneau (EX-39) : même date et même groupe.
+ * (F-11, ticket 051). Sans créneau (EX-39) : même date et même groupe. Un brouillon qui ne peut
+ * plus être repris n'est le même appel que rien : il bloque (DRAFT_IN_PROGRESS) jusqu'à l'abandon.
  */
 export const sameCall = (
-  draft: { slotId: number | null; groupId: number | null; date: string },
+  draft: { slotId: number | null; groupId: number | null; date: string; resumable: boolean },
   target: { slotId: number | null; groupId: number; date: string },
 ) =>
+  draft.resumable &&
   draft.slotId === target.slotId &&
   draft.date === target.date &&
   (target.slotId !== null || draft.groupId === target.groupId);
@@ -102,8 +103,7 @@ export const draftsRepo = (db: Db) => {
     const [row] = await tx.query<DraftRow>(
       `SELECT d.slot_id, d.date, d.started_at, d.comment,
          EXISTS (SELECT 1 FROM seasons se WHERE se.id = d.season_id AND se.is_active = 1)
-           AS season_active,
-         EXISTS (${ACTIVE_SLOT_GROUP} AND sg.slot_id = d.slot_id) AS slot_usable
+           AS season_active
        FROM roll_call_drafts d WHERE d.id = 1`,
     );
     if (!row) return null;
@@ -132,11 +132,7 @@ export const draftsRepo = (db: Db) => {
       startedAt: row.started_at,
       comment: row.comment,
       statuses,
-      // Même règle que sameCall : un créneau se reprend tant qu'un de ses groupes est actif ;
-      // sans créneau, tant que son groupe l'est.
-      resumable:
-        row.season_active === 1 &&
-        (row.slot_id !== null ? row.slot_usable === 1 : groups.some((g) => g.usable === 1)),
+      resumable: row.season_active === 1 && groups.some((g) => g.usable === 1),
     };
   };
 
