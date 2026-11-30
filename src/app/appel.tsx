@@ -1,7 +1,7 @@
 // Appel (maquette Appel, EX-09 à EX-15, EX-39) : `?creneau=<id>&date=<AAAA-MM-JJ>`, ou `?groupe=`
-// pour un appel sans créneau (`useRollCallTarget`). Tous les inscrits à
-// la date démarrent à Présent ; un appui fait passer au statut suivant. Brouillon (EX-14, ticket 011) : chaque changement est écrit aussitôt ; l'appel est repris tel
-// quel à la réouverture ; un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27).
+// sans créneau (`useRollCallTarget`). Tous les inscrits démarrent à Présent ; un appui passe au statut
+// suivant. Brouillon (EX-14, 011) : écrit à chaque changement, repris tel quel à la réouverture ;
+// un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
@@ -28,10 +28,17 @@ const t = labels.rollCall;
 export default function RollCallScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ creneau?: string; groupe?: string; date?: string }>();
-  const { target, groupName, problem, blockingDraft, loadFailed } = useRollCallTarget(params);
+  const { target, groupName, problem, blockingDraft, loadFailed, draftWritten } =
+    useRollCallTarget(params);
+  // Clé de l'appel (créneau et date, ou groupe choisi), pas de ses groupes : un groupe qui sort ne
+  // fait ni reprendre le brouillon une seconde fois, ni vider la liste (RM-03, 052b1).
+  const targetKey =
+    target && `${target.slotId}|${target.slotId === null ? target.group.id : ''}|${target.date}`;
+  const calledIds = target?.groups.map((g) => g.id) ?? null;
   const { roster, loadFailed: rosterFailed } = useRoster(
-    target?.group.id ?? null,
+    calledIds,
     target?.date ?? '',
+    targetKey ?? '',
   );
   const { record } = useRollCall();
   const draft = useDraft();
@@ -47,7 +54,6 @@ export default function RollCallScreen() {
 
   // EX-14 : un brouillon de cet appel est repris tel quel, une seule fois par appel.
   const resumed = useRef<string | null>(null);
-  const targetKey = target && `${target.slotId}|${target.group.id}|${target.date}`;
   const ownDraft = target?.draft ?? null;
   useEffect(() => {
     if (targetKey === null || resumed.current === targetKey) return;
@@ -62,16 +68,22 @@ export default function RollCallScreen() {
 
   const draftTarget = target && {
     slotId: target.slotId,
-    groupId: target.group.id,
+    groupIds: calledIds ?? [],
     date: target.date,
     startedAt: target.startedAt,
   };
-  /** Une écriture du brouillon qui échoue est dite ; l'appel continue à l'écran. */
-  const writeDraft = (write: () => Promise<void>) => {
-    // Rien après « Enregistrer » : l'enregistrement efface le brouillon, il ne doit pas renaître.
-    if (saving.current) return;
-    write().then(
-      () => setFormError((f) => (f === labels.draft.writeFailed ? undefined : f)),
+  // Écritures du brouillon en file (052b1) : une réussite rend ses groupes ; un échec ne change
+  // rien. « Enregistrer » attend la file ; rien n'est écrit après un enregistrement réussi.
+  const writes = useRef<Promise<unknown>>(Promise.resolve());
+  const recordedDone = useRef(false);
+  const writeDraft = (write: () => Promise<{ id: number; name: string }[] | null>) => {
+    const run = writes.current.then(() => (recordedDone.current ? null : write()));
+    writes.current = run.catch(() => undefined);
+    run.then(
+      (written) => {
+        if (written) draftWritten(written);
+        setFormError((f) => (f === labels.draft.writeFailed ? undefined : f));
+      },
       (e) => {
         if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
           setCommentError(errorMessage(e));
@@ -84,7 +96,9 @@ export default function RollCallScreen() {
   useSavedReturn(saved);
 
   const statusOf = (memberId: number) => statuses[memberId] ?? 'present';
-  const members = roster ?? [];
+  // Après « Enregistrer », la liste enregistrée reste affichée telle quelle.
+  const [kept, setKept] = useState<typeof roster>(null);
+  const members = kept ?? roster ?? [];
   const counts = countStatuses(members.map((m) => statusOf(m.memberId)));
   const searchable = members.length >= SEARCH_FROM;
   const shown = searchable ? members.filter((m) => matchesName(query, m)) : members;
@@ -94,14 +108,17 @@ export default function RollCallScreen() {
     saving.current = true;
     setBusy(true);
     try {
+      await writes.current;
       await record({
         slotId: target.slotId,
-        groupIds: [target.group.id],
+        groupIds: calledIds ?? [],
         date: target.date,
         startTime: target.startTime,
         statuses: members.map((m) => ({ memberId: m.memberId, status: statusOf(m.memberId) })),
         comment,
       });
+      recordedDone.current = true;
+      setKept(members);
       setSaved(true);
     } catch (e) {
       if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
@@ -123,7 +140,7 @@ export default function RollCallScreen() {
         : problem
           ? labels.errors[problem]
           : formError;
-  const ready = target && roster;
+  const ready = target && (kept ?? roster);
   const subtitle = target
     ? t.subtitle(
         labels.weekdaysAbbr[weekdayOfDate(target.date) - 1] ?? '',

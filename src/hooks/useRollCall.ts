@@ -1,15 +1,16 @@
 // Appel pour les écrans (EX-09, EX-15, CONV-10) : liste de l'appel, séance proposée,
 // enregistrement. Même contrat que les autres hooks de données.
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
 import { type DraftTarget, draftsRepo, type RollCallDraft } from '@/data/draftsRepo';
-import { enrollmentsRepo, type GroupEnrollment } from '@/data/enrollmentsRepo';
+import { enrollmentsRepo } from '@/data/enrollmentsRepo';
 import { DataError } from '@/data/errors';
 import { groupsRepo } from '@/data/groupsRepo';
 import { seasonsRepo } from '@/data/seasonsRepo';
 import { type RollCall, sessionsRepo } from '@/data/sessionsRepo';
 import { type Slot, slotsRepo } from '@/data/slotsRepo';
+import { byName } from '@/data/statsSql';
 import { toIsoDate, toLocalTime } from '@/domain/formats';
 import {
   type LocalNow,
@@ -22,28 +23,71 @@ import { notifyDataChanged } from '@/hooks/dataChanged';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 
-/** Séance proposée : créneau, son groupe actif, date, heure ; `recorded` si son appel est fait. */
+/**
+ * Séance proposée : créneau, son premier groupe actif, tous ses groupes actifs (ceux qu'appellera
+ * l'écran sans brouillon, ticket 052b1), date, heure ; `recorded` si son appel est fait.
+ */
 export type ProposedSession = {
   slot: Slot;
   group: { id: number; name: string };
+  groups: { id: number; name: string }[];
   date: string;
   startTime: string;
   recorded: boolean;
 };
 
-/** EX-09 : membres inscrits au groupe à la date de la séance, triés par nom. */
-export const useRoster = (groupId: number | null, date: string) => {
+/** Membre de la liste de l'appel et groupes appelés auxquels il est inscrit à la date. */
+export type RosterMember = {
+  memberId: number;
+  firstName: string;
+  lastName: string;
+  groupIds: number[];
+};
+
+/** Membres des groupes appelés, chacun une fois, triés par nom. */
+const loadRoster = async (db: Db, groupIds: number[], date: string) => {
+  const repo = enrollmentsRepo(db);
+  const rows = new Map<number, RosterMember>();
+  for (const groupId of groupIds)
+    for (const { memberId, firstName, lastName } of await repo.listByGroup(groupId, date)) {
+      const row = rows.get(memberId);
+      if (row) row.groupIds.push(groupId);
+      else rows.set(memberId, { memberId, firstName, lastName, groupIds: [groupId] });
+    }
+  return [...rows.values()].sort(byName);
+};
+
+const idsOf = (key: string | null) => (key ? key.split(',').map(Number) : []);
+
+/**
+ * EX-09, RM-03 (ticket 052b1) : membres inscrits aux groupes appelés à la date de la séance.
+ * Lecture rejouée quand le contenu de la liste change, pas à chaque nouveau tableau (clé texte).
+ * Pendant la relecture du même appel (`callKey`), la liste déjà lue reste affichée si elle couvre
+ * tous les groupes demandés, réduite aux membres d'un groupe encore appelé ; sinon (groupe qui
+ * entre, autre appel, aucun groupe, lecture en échec) : `null`, en chargement.
+ */
+export const useRoster = (groupIds: readonly number[] | null, date: string, callKey = date) => {
   const db = useDatabase();
-  const load = useMemo(
-    () => (db && groupId !== null ? () => enrollmentsRepo(db).listByGroup(groupId, date) : null),
-    [db, groupId, date],
+  const key = groupIds === null ? null : groupIds.join(',');
+  const load = useMemo(() => {
+    const ids = idsOf(key);
+    return db && ids.length > 0
+      ? async () => ({ callKey, ids, rows: await loadRoster(db, ids, date) })
+      : null;
+  }, [db, key, date, callKey]);
+  const { value, loaded, loadFailed } = useLoaded(
+    load,
+    'ROSTER_LOAD_FAILED',
+    { groupId: groupIds?.[0] ?? 0, groupCount: groupIds?.length ?? 0 },
+    true,
   );
-  const {
-    value: roster,
-    loaded,
-    loadFailed,
-  } = useLoaded<GroupEnrollment[]>(load, 'ROSTER_LOAD_FAILED', { groupId: groupId ?? 0 });
-  return { roster, loaded, loadFailed };
+  const roster = useMemo(() => {
+    const ids = idsOf(key);
+    const covered = value?.callKey === callKey && ids.every((id) => value.ids.includes(id));
+    if (!value || loadFailed || ids.length === 0 || !covered) return null;
+    return value.rows.filter((r) => r.groupIds.some((g) => ids.includes(g)));
+  }, [value, loadFailed, callKey, key]);
+  return { roster, loaded: loaded && roster !== null, loadFailed };
 };
 
 /** EX-09 : séance du créneau en cours, sinon la plus proche (ticket 005) ; `null` s'il n'y en a pas. */
@@ -65,13 +109,14 @@ export const useProposedSession = (now: LocalNow) => {
             const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
             const found = proposedSession(slots, season, sessions, { date, time });
             const slot = slots.find((s) => s.id === found?.slotId);
-            const group = slot?.groups.find((g) => active.has(g.id));
+            const groups = slot?.groups.filter((g) => active.has(g.id)) ?? [];
+            const group = groups[0];
             if (!found || !slot || !group) return null;
             // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé. Même
             // règle que l'écran d'appel (isRecorded) : toute séance en base, préparée comprise ;
             // le ticket 054 passe la carte et l'écran ensemble à state = 'recorded'.
             const recorded = sessions.some((s) => s.slotId === slot.id && s.date === found.date);
-            return { slot, group, date: found.date, startTime: found.startTime, recorded };
+            return { slot, group, groups, date: found.date, startTime: found.startTime, recorded };
           }
         : null,
     [db, date, time],
@@ -121,7 +166,7 @@ export const draftRoute = (draft: RollCallDraft) => ({
   params:
     draft.slotId !== null
       ? { creneau: draft.slotId, date: draft.date }
-      : { groupe: draft.groupId ?? 0, date: draft.date },
+      : { groupe: draft.groups[0]?.id ?? 0, date: draft.date },
 });
 
 /** Instant local pour `updated_at` du brouillon (AAAA-MM-JJTHH:MM). */
@@ -136,8 +181,15 @@ const localNow = () => {
  */
 export const useDraft = () => {
   const db = useDatabase();
-  const load = useMemo(() => (db ? () => draftsRepo(db).get() : null), [db]);
-  const { value: draft, loaded, loadFailed } = useLoaded(load, 'DRAFT_LOAD_FAILED', {});
+  // `readId` change à chaque relecture, même si elle rend encore `null` (ticket 052b1).
+  const reads = useRef(0);
+  const load = useMemo(
+    () =>
+      db ? async () => ({ draft: await draftsRepo(db).get(), readId: ++reads.current }) : null,
+    [db],
+  );
+  const { value, loaded, loadFailed } = useLoaded(load, 'DRAFT_LOAD_FAILED', {});
+  const draft = value?.draft ?? null;
   const repo = useCallback(() => {
     if (!db) throw new DataError('DB_NOT_READY');
     return draftsRepo(db);
@@ -155,7 +207,7 @@ export const useDraft = () => {
     await repo().discard();
     notifyDataChanged();
   }, [repo]);
-  return { draft, loaded, loadFailed, setStatus, setComment, discard };
+  return { draft, readId: value?.readId ?? 0, loaded, loadFailed, setStatus, setComment, discard };
 };
 
 /**
