@@ -8,10 +8,14 @@ const at = (date: string, time: string): LocalNow => ({ date, time });
 const ALL = ['recorded', 'prepared', 'cancelled', 'unscheduled'] as const;
 
 describe('F-13 canPrepare, canRecord, canCancel, canRestore', () => {
-  it('EX-36 préparable : 7 jours pile oui, 7 jours et 1 minute non', () => {
-    expect(canPrepare(SESSION, null, at('2026-11-25', '17:30'))).toBe(true);
-    expect(canPrepare(SESSION, null, at('2026-11-25', '17:29'))).toBe(false);
+  it('EX-36 préparable : J+7 à 23:59 oui, J+8 non', () => {
+    // Jours de calendrier : aujourd'hui + 7 jours inclus, quelle que soit l'heure.
+    const late: Occurrence = { slotId: 1, date: '2026-12-02', startTime: '23:59' };
+    expect(canPrepare(late, null, at('2026-11-25', '00:00'))).toBe(true);
+    expect(canPrepare(SESSION, null, at('2026-11-25', '08:00'))).toBe(true);
     expect(canPrepare(SESSION, 'prepared', at('2026-11-25', '17:30'))).toBe(true);
+    const next: Occurrence = { slotId: 1, date: '2026-12-03', startTime: '00:00' };
+    expect(canPrepare(next, null, at('2026-11-25', '23:59'))).toBe(false);
   });
 
   it('EX-36 Q3 le jour même : préparable à 17:29, enregistrable à 17:30 (début 17:30)', () => {
@@ -65,15 +69,15 @@ describe('F-13 canPrepare, canRecord, canCancel, canRestore', () => {
     }
   });
 
-  it('changement d’heure : préparable sur les minutes de calendrier (25-26 octobre, 28-29 mars)', () => {
+  it('changement d’heure : préparable en jours de calendrier (25-26 octobre, 28-29 mars)', () => {
     // Heure d'hiver le dimanche 2026-10-25 : 7 jours de calendrier, pas 7 × 24 h réelles.
-    const october: Occurrence = { slotId: 1, date: '2026-10-26', startTime: '18:00' };
-    expect(canPrepare(october, null, at('2026-10-19', '18:00'))).toBe(true);
-    expect(canPrepare(october, null, at('2026-10-19', '17:59'))).toBe(false);
+    const october: Occurrence = { slotId: 1, date: '2026-10-26', startTime: '23:59' };
+    expect(canPrepare(october, null, at('2026-10-19', '00:00'))).toBe(true);
+    expect(canPrepare(october, null, at('2026-10-18', '23:59'))).toBe(false);
     // Heure d'été le dimanche 2027-03-28.
     const march: Occurrence = { slotId: 1, date: '2027-03-29', startTime: '18:00' };
-    expect(canPrepare(march, null, at('2027-03-22', '18:00'))).toBe(true);
-    expect(canPrepare(march, null, at('2027-03-22', '17:59'))).toBe(false);
+    expect(canPrepare(march, null, at('2027-03-22', '23:59'))).toBe(true);
+    expect(canPrepare(march, null, at('2027-03-21', '23:59'))).toBe(false);
     expect(canRecord(march, null, at('2027-03-29', '18:00'))).toBe(true);
   });
 });

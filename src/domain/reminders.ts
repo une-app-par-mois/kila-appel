@@ -77,8 +77,9 @@ const closed = (sessions: ReminderSession[]): Set<string> =>
 
 /**
  * EX-28 : relances à programmer, les plus proches d'abord, 64 au plus. Occurrences d'hier à
- * aujourd'hui + 7, bornées par la saison active et la date d'effet de l'horaire ; moment = début
- * + délai, gardé s'il est strictement après maintenant et au plus maintenant + 7 jours (ADR-007).
+ * aujourd'hui + 7, bornées par la saison active et, pour un hebdomadaire, la date d'effet de son
+ * horaire (un ponctuel : ses dates, sans date d'effet, F-10) ; moment = début + délai, gardé
+ * s'il est strictement après maintenant et au plus maintenant + 7 jours (ADR-007).
  */
 export const plannedReminders = ({
   slots,
@@ -135,9 +136,10 @@ export type DueSession = { slotId: number; date: IsoDate };
 
 /**
  * EX-28 (ticket 028b) : séances encore dues, dont une relance affichée est gardée. Occurrences de
- * la saison active jusqu'à aujourd'hui, depuis la date d'effet de l'horaire, sans séance
- * enregistrée, annulée ou non planifiée (EX-17, EX-36, EX-38), d'un créneau qui a encore un groupe
- * non archivé : même règle que `plannedReminders`. Une relance retardée par Doze reste due.
+ * la saison active jusqu'à aujourd'hui, depuis la date d'effet de l'horaire pour un hebdomadaire
+ * (un ponctuel : ses dates, sans date d'effet, F-10), sans séance enregistrée, annulée ou non
+ * planifiée (EX-17, EX-36, EX-38), d'un créneau qui a encore un groupe non archivé : même règle
+ * que `plannedReminders`. Une relance retardée par Doze reste due.
  */
 export const dueSessions = ({
   slots,

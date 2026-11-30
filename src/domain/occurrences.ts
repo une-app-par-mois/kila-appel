@@ -19,13 +19,14 @@ export type WeeklySlot = {
   scheduleFrom: IsoDate; // date d'effet de l'horaire actuel (EX-07, EX-08)
 };
 /**
- * F-10 : créneau du calcul. `weekday` nul : ponctuel, séances aux `dates` (EX-33) ; sinon
- * hebdomadaire, et `dates` est ignoré. `scheduleFrom` ne vaut que pour l'hebdomadaire.
+ * F-10 : créneau du calcul, à deux cas. Hebdomadaire : un jour de semaine, pas de dates.
+ * Ponctuel : `weekday` nul, séances à ses `dates` (EX-33). `scheduleFrom` ne vaut que pour
+ * l'hebdomadaire. Des dates sur un hebdomadaire (sauvegarde fabriquée) sont ignorées.
  */
-export type SlotSchedule = Omit<WeeklySlot, 'weekday'> & {
-  weekday: Weekday | null;
-  dates?: readonly IsoDate[];
-};
+type SlotBase = Omit<WeeklySlot, 'weekday'>;
+export type SlotSchedule =
+  | (SlotBase & { weekday: Weekday; dates?: never })
+  | (SlotBase & { weekday: null; dates: readonly IsoDate[] });
 export type Season = { startDate: IsoDate; endDate: IsoDate };
 export type LocalNow = { date: IsoDate; time: Time };
 export type Occurrence = { slotId: number; date: IsoDate; startTime: Time };
@@ -87,7 +88,7 @@ export const slotDates = (
   const low = later(from, season.startDate);
   const high = earlier(to, season.endDate);
   if (slot.weekday === null)
-    return [...new Set(slot.dates ?? [])].filter((d) => d >= low && d <= high).sort();
+    return [...new Set(slot.dates)].filter((d) => d >= low && d <= high).sort();
   const first = dayNumber(later(low, slot.scheduleFrom));
   const last = dayNumber(high);
   const dates: IsoDate[] = [];
@@ -129,8 +130,28 @@ const withState = (sessions: SlotSession[], states: readonly SessionState[]): Se
 /**
  * EX-09 : séance en cours ; sinon la plus proche de maintenant (fin passée ou début à venir plus
  * tard dans la journée, jamais un jour futur), celles du jour d'abord (qui commencent ou finissent
- * aujourd'hui). À égalité, une séance finie passe avant une séance à venir. Une séance annulée ou
- * non planifiée n'est jamais proposée : la suivante l'est (EX-38, Q11) ; une enregistrée, si.
+ * aujourd'hui). À égalité, une séance finie passe avant une séance à venir.
+ */
+const closest = (all: Timed[], now: LocalNow): Timed | undefined => {
+  const t = nowMinutes(now);
+  const today = dayNumber(now.date);
+  const current = all
+    .filter((o) => o.start <= t && t < o.end)
+    .sort((a, b) => b.start - a.start || a.slotId - b.slotId)[0];
+  if (current) return current;
+  const distance = (o: Timed) => (t < o.start ? o.start - t : t - o.end);
+  const isPast = (o: Timed) => (o.end <= t ? 0 : 1);
+  // « Du jour » : commence ou finit aujourd'hui (une séance finie juste après minuit en fait partie).
+  const sameDay = all.filter((o) => o.date === now.date || Math.floor(o.end / DAY_MIN) === today);
+  return [...(sameDay.length > 0 ? sameDay : all)].sort(
+    (a, b) => distance(a) - distance(b) || isPast(a) - isPast(b) || byTime(a, b),
+  )[0];
+};
+
+/**
+ * EX-09 : la séance de `closest`. Une séance annulée ou non planifiée n'est jamais proposée
+ * (EX-38) ; une enregistrée, si. Q11 reformulée : à la place d'une annulée, une séance qui vient
+ * après elle peut être proposée, jamais une séance antérieure (alors rien).
  */
 export const proposedSession = (
   slots: SlotSchedule[],
@@ -139,27 +160,18 @@ export const proposedSession = (
   now: LocalNow,
 ): Occurrence | null => {
   checkNow(now);
-  const t = nowMinutes(now);
-  const today = dayNumber(now.date);
   const off = withState(sessions, ['cancelled', 'unscheduled']);
   // La semaine passée contient toujours une occurrence de chaque créneau hebdomadaire actif. Jamais
   // une date future : l'appel d'une séance à venir un autre jour ne s'enregistre pas (décision du
   // 2026-11-27).
-  const all = timedOccurrences(slots, season, isoFromDay(today - 7), now.date).filter(
-    (o) => !off.has(key(o.slotId, o.date)),
+  const all = timedOccurrences(slots, season, isoFromDay(dayNumber(now.date) - 7), now.date);
+  const withOff = closest(all, now);
+  const best = closest(
+    all.filter((o) => !off.has(key(o.slotId, o.date))),
+    now,
   );
-  const current = all
-    .filter((o) => o.start <= t && t < o.end)
-    .sort((a, b) => b.start - a.start || a.slotId - b.slotId)[0];
-  if (current) return plain(current);
-  const distance = (o: Timed) => (t < o.start ? o.start - t : t - o.end);
-  const isPast = (o: Timed) => (o.end <= t ? 0 : 1);
-  // « Du jour » : commence ou finit aujourd'hui (une séance finie juste après minuit en fait partie).
-  const sameDay = all.filter((o) => o.date === now.date || Math.floor(o.end / DAY_MIN) === today);
-  const best = (sameDay.length > 0 ? sameDay : all).sort(
-    (a, b) => distance(a) - distance(b) || isPast(a) - isPast(b) || byTime(a, b),
-  )[0];
-  return best ? plain(best) : null;
+  if (!best || (withOff && byTime(best, withOff) < 0)) return null;
+  return plain(best);
 };
 
 /**

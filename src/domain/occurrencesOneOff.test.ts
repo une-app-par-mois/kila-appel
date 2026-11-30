@@ -65,12 +65,19 @@ describe('F-10 créneau ponctuel : slotDates, missingRollCalls, proposedSession'
       '2026-12-19',
     ]);
     expect(slotDates({ ...stage, dates: [] }, SEASON, '2026-11-01', '2026-12-31')).toEqual([]);
-    expect(slotDates({ ...stage, dates: undefined }, SEASON, '2026-11-01', '2026-12-31')).toEqual(
-      [],
-    );
-    // D2 : un jour de semaine fait un créneau hebdomadaire ; ses dates sont ignorées.
-    const weekly = { ...wednesday, dates: ['2026-11-07'] };
+    // D2 : un jour de semaine fait un créneau hebdomadaire ; ses dates (sauvegarde fabriquée,
+    // impossible à typer) sont ignorées.
+    const weekly = { ...wednesday, dates: ['2026-11-07'] } as unknown as SlotSchedule;
     expect(slotDates(weekly, SEASON, '2026-11-01', '2026-11-10')).toEqual(['2026-11-04']);
+  });
+
+  it('D1 un ponctuel sans dates ou un hebdomadaire avec dates ne compile pas', () => {
+    const { dates: _omitted, ...rest } = stage;
+    // @ts-expect-error D1 : un ponctuel a toujours ses dates.
+    const noDates: SlotSchedule = rest;
+    // @ts-expect-error D1 : un hebdomadaire n'a pas de dates.
+    const weeklyDates: SlotSchedule = { ...wednesday, dates: ['2026-11-07'] };
+    expect([noDates.weekday, weeklyDates.weekday]).toEqual([null, 3]);
   });
 
   it('EX-36 préparée encore manquante après l’heure', () => {
@@ -99,19 +106,34 @@ describe('F-10 créneau ponctuel : slotDates, missingRollCalls, proposedSession'
       occ(1, '2026-11-18', '17:30'),
       occ(2, '2026-11-21', '10:00'),
     ]);
-    // Samedi 2026-11-07 à 10:30 : le stage en cours est annulé, le mercredi précédent est proposé.
+    // Samedi 2026-11-07 à 10:30 : le stage en cours est annulé ; le mercredi précédent n'est pas
+    // proposé à sa place (Q11 reformulée : jamais une séance antérieure).
     const during = at('2026-11-07', '10:30');
     expect(proposedSession([stage, wednesday], SEASON, [], during)).toEqual(
       occ(2, '2026-11-07', '10:00'),
     );
-    expect(proposedSession([stage, wednesday], SEASON, sessions.slice(0, 1), during)).toEqual(
-      occ(1, '2026-11-04', '17:30'),
-    );
+    expect(proposedSession([stage, wednesday], SEASON, sessions.slice(0, 1), during)).toBeNull();
     // Les deux annulées : rien d'autre dans la semaine passée.
     expect(proposedSession([stage, wednesday], SEASON, sessions.slice(0, 2), during)).toBeNull();
     // Une séance enregistrée reste proposée (la carte dit « appel fait », D9).
     const recorded = [{ slotId: 2, date: '2026-11-07', state: 'recorded' as const }];
     expect(proposedSession([stage], SEASON, recorded, during)?.date).toBe('2026-11-07');
+  });
+
+  it('EX-38 Q11 annulée à 10:00, séance de 18:00 du jour proposée', () => {
+    const morning: WeeklySlot = { ...wednesday, id: 3, startTime: '10:00', durationMin: 60 };
+    const evening: WeeklySlot = { ...wednesday, id: 4, startTime: '18:00', durationMin: 60 };
+    const cancelled = [{ slotId: 3, date: '2026-11-18', state: 'cancelled' as const }];
+    const now = at('2026-11-18', '10:30');
+    expect(proposedSession([morning, evening], SEASON, [], now)).toEqual(
+      occ(3, '2026-11-18', '10:00'),
+    );
+    expect(proposedSession([morning, evening], SEASON, cancelled, now)).toEqual(
+      occ(4, '2026-11-18', '18:00'),
+    );
+    // Une séance déjà finie plus tôt dans la journée n'est pas proposée à la place.
+    const early: WeeklySlot = { ...wednesday, id: 5, startTime: '08:00', durationMin: 60 };
+    expect(proposedSession([early, morning], SEASON, cancelled, now)).toBeNull();
   });
 
   it('EX-17 isSlotDate d’un ponctuel', () => {

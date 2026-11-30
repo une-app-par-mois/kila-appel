@@ -61,14 +61,17 @@ export const useProposedSession = (now: LocalNow) => {
             const slots = (await slotsRepo(db).listBySeason(season.id)).filter((s) =>
               s.groups.some((g) => active.has(g.id)),
             );
-            // EX-38 (Q11) : une séance annulée ou non planifiée laisse la place à la suivante.
+            // EX-38 (Q11) : une séance annulée ou non planifiée n'est pas proposée.
             const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
             const found = proposedSession(slots as WeeklySlot[], season, sessions, { date, time });
             const slot = slots.find((s) => s.id === found?.slotId);
             const group = slot?.groups.find((g) => active.has(g.id));
             if (!found || !slot || !group) return null;
-            // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé.
-            const recorded = await sessionsRepo(db, date).isRecorded(slot.id, found.date);
+            // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé ;
+            // une séance seulement préparée n'est pas un appel fait (EX-36).
+            const recorded = sessions.some(
+              (s) => s.slotId === slot.id && s.date === found.date && s.state === 'recorded',
+            );
             return { slot, group, date: found.date, startTime: found.startTime, recorded };
           }
         : null,
