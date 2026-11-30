@@ -40,13 +40,22 @@ const toSeason = (row: SeasonRow): Season => ({
 
 const SELECT = 'SELECT id, name, start_date, end_date, is_active FROM seasons';
 
-/** Séances et débuts d'inscription de la saison dans les nouvelles dates (EX-01, EX-04). */
+/**
+ * Séances (tout état), dates des créneaux ponctuels (ticket 058b) et débuts d'inscription de la
+ * saison dans les nouvelles dates (EX-01, EX-04). Les `slot_dates` d'un hebdomadaire sont ignorées.
+ */
 const expectDatesFit = async (tx: Db, id: number, startDate: string, endDate: string) => {
   const [outside] = await tx.query<{ n: number }>(
     'SELECT COUNT(*) AS n FROM sessions WHERE season_id = ? AND (date < ? OR date > ?)',
     [id, startDate, endDate],
   );
   if ((outside?.n ?? 0) > 0) throw new DataError('SESSIONS_OUTSIDE_SEASON');
+  const [dated] = await tx.query<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM slot_dates d JOIN slots s ON s.id = d.slot_id
+     WHERE s.season_id = ? AND s.weekday IS NULL AND (d.date < ? OR d.date > ?)`,
+    [id, startDate, endDate],
+  );
+  if ((dated?.n ?? 0) > 0) throw new DataError('SLOT_DATES_OUTSIDE_SEASON');
   const [enrolled] = await tx.query<{ n: number }>(
     `SELECT COUNT(*) AS n FROM enrollments e JOIN groups g ON g.id = e.group_id
      WHERE g.season_id = ? AND (e.start_date < ? OR e.start_date > ?)
@@ -136,7 +145,8 @@ export const seasonsRepo = (db: Db) => ({
   },
 
   /**
-   * EX-01 : refusé si des séances tomberaient hors des nouvelles dates, ou si une inscription à l'un
+   * EX-01 : refusé si des séances (tout état) ou des dates de créneau ponctuel (ticket 058b)
+   * tomberaient hors des nouvelles dates, ou si une inscription à l'un
    * de ses groupes y commencerait (EX-04, ticket 006f) ; membres et groupes archivés compris, période
    * vide exclue (décisions du porteur du 2026-11-26).
    */
@@ -168,7 +178,11 @@ export const seasonsRepo = (db: Db) => ({
       expectChanged(await tx.execute('UPDATE seasons SET is_active = 1 WHERE id = ?', [id]));
     }),
 
-  /** EX-01 : ce que la suppression effacera, pour la confirmation. */
+  /**
+   * EX-01 : ce que la suppression effacera, pour la confirmation. Séances de tout état ; présences
+   * des seules séances enregistrées : les statuts d'une préparation sont effacés sans être comptés
+   * (ticket 058b).
+   */
   deletionImpact: async (id: number): Promise<SeasonDeletionImpact> => {
     const [row] = await db.query<Omit<SeasonDeletionImpact, 'rollCallDraft'> & { drafts: number }>(
       `SELECT
@@ -178,7 +192,7 @@ export const seasonsRepo = (db: Db) => ({
         (SELECT COUNT(*) FROM slots WHERE season_id = ?1) AS slots,
         (SELECT COUNT(*) FROM sessions WHERE season_id = ?1) AS sessions,
         (SELECT COUNT(*) FROM attendances a JOIN sessions s ON s.id = a.session_id
-          WHERE s.season_id = ?1) AS attendances,
+          WHERE s.season_id = ?1 AND s.state = 'recorded') AS attendances,
         (SELECT COUNT(*) FROM roll_call_drafts WHERE season_id = ?1) AS drafts
       FROM seasons WHERE id = ?1`,
       [id],

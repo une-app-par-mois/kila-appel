@@ -1,6 +1,6 @@
 # 058b — Confirmations de membre et de saison, dates de ponctuel hors saison
 
-Statut : à faire · Jalon : 4 · Zone sensible : **oui** (confirmations d'effacement, ABS-05 ; changement des dates d'une saison) · Trivial : non
+Statut : en revue (branche `ticket/058b-comptes-saison`) · Jalon : 4 · Zone sensible : **oui** (confirmations d'effacement, ABS-05 ; changement des dates d'une saison) · Trivial : non
 
 Dépend de : **058a** (séances non enregistrées d'un créneau modifié ou supprimé, fusionné) · Deuxième morceau du 058 (`docs/tickets/058-creneau-modifie-seances.md`), découpé par le porteur le 2026-11-30 (lancement du lot J4-4). Lot prévu : J4-5.
 
@@ -23,10 +23,10 @@ Depuis le 054a, une séance peut être préparée, annulée ou non planifiée, a
 
 ## Critères d'acceptation
 
-- [ ] Confirmations de membre et de saison : présences des séances enregistrées seulement ; une séance préparée avec des statuts ne change pas le nombre annoncé.
-- [ ] Changement des dates d'une saison refusé avec une séance annulée hors des nouvelles dates.
-- [ ] Dates de ponctuel hors saison : traitées selon la réponse du porteur, testées.
-- [ ] ABS-04, ABS-05, SEC-05.
+- [x] Confirmations de membre et de saison : présences des séances enregistrées seulement ; une séance préparée avec des statuts ne change pas le nombre annoncé.
+- [x] Changement des dates d'une saison refusé avec une séance annulée hors des nouvelles dates.
+- [x] Dates de ponctuel hors saison : traitées selon la réponse du porteur, testées.
+- [x] ABS-04, ABS-05, SEC-05.
 
 ## Tests attendus
 
@@ -48,9 +48,26 @@ Depuis le 054a, une séance peut être préparée, annulée ou non planifiée, a
 | Découpage du 058 | 058 entier ; 058a puis 058b | 058b : comptes des confirmations, `seasonsRepo`, `SESSIONS_OUTSIDE_SEASON`, dates de ponctuel hors saison | Choix du porteur | décidée par le porteur le 2026-11-30 (lancement du lot J4-4) |
 | Présences comptées dans les confirmations de membre et de saison | Toutes ; séances enregistrées seulement | Séances enregistrées seulement | Une préparation n'est pas une présence (EX-36) | prévue, à relire (fiche 058) |
 | Refus du changement des dates d'une saison | Séances enregistrées ; toutes | Toutes les séances (inchangé) | Une séance annulée hors des dates n'aurait plus de sens | prévue, à relire (fiche 058) |
+| Dates d'une saison réduites laissant des dates de créneau ponctuel hors saison | Refuser ; effacer ces dates en le disant | Refus `SLOT_DATES_OUTSIDE_SEASON`, « Des créneaux ont des dates hors de ces dates de saison : retirez-les d’abord. » | Choix du porteur | décidée par le porteur le 2026-11-30 (lancement du lot J4-5) |
+| Compte « séances » de la confirmation de saison | Enregistrées ; tout état | Tout état (inchangé) : toutes sont effacées | Plan validé ; testé | à relire |
+| Confirmation de purge (EX-24) | Code à part dans `purge.ts` ; suit `seasonsRepo.deletionImpact` | Suit, sans code à part ; vérifié par un test | `purgeImpact` additionne déjà les comptes de chaque saison | à relire |
+| Séance annulée qui garde des statuts (copie, ancienne préparation) | Comptée en présences ; non comptée | Non comptée : seul `state = 'recorded'` compte | Une séance annulée n'a pas eu lieu | à relire |
+| Texte `SESSIONS_OUTSIDE_SEASON` | « Des séances ont déjà eu lieu hors de ces dates. » ; « Des séances tombent hors de ces dates. » | Nouveau texte | Une séance préparée ou annulée n'a pas eu lieu | à relire |
+| Ordre des refus du changement de dates | — | Séances, puis dates de ponctuel, puis inscriptions | Plan validé ; testé | à relire |
+| `slot_dates` d'un créneau hebdomadaire (copie fabriquée, 048 D2) | Contrôlées ; ignorées | Ignorées (`weekday IS NULL` seulement) | Ces dates ne servent à rien pour un hebdomadaire | à relire |
+| Restauration d'une sauvegarde avec une date de ponctuel hors de sa saison (059 D10) | Refus ; accepte | Acceptée (pas de nouveau refus) : le contrôle porte sur le changement des dates de la saison ; clôt 059 D10 | Plan validé ; rien ne casse à l'affichage | à relire |
+| Suppression d'un groupe : compte des présences | Changer aussi ; inchangé | Inchangé (hors périmètre) | Plan validé | à relire |
+| Apostrophe du texte du porteur | `'` ; `’` | `’`, comme tous les libellés | Convention des libellés | à relire |
 
 ## Questions pour le porteur
+
+Aucune.
 
 ## À reporter
 
 - CHANGELOG : Données : les confirmations de suppression d'un membre et d'une saison ne comptent que les présences des séances enregistrées (EX-01, ABS-05).
+- CHANGELOG : Données : changer les dates d'une saison est refusé si des dates de créneau ponctuel tomberaient hors des nouvelles dates (EX-01, `SLOT_DATES_OUTSIDE_SEASON`).
+- ARCHITECTURE : `seasonsRepo.expectDatesFit` contrôle, dans l'ordre, les séances (tout état), les dates des créneaux ponctuels et les débuts d'inscription ; les `deletionImpact` de membre et de saison ne comptent en présences que les séances enregistrées.
+- PRD EX-01 (à l'intégration) : « Les confirmations de suppression d'un membre et d'une saison ne comptent en présences que les séances enregistrées ; changer les dates d'une saison est refusé si des séances (tout état) ou des dates de créneau ponctuel tomberaient hors des nouvelles dates. »
+- DECISIONS : reporter les lignes « à relire » ci-dessus ; marquer 059 D10 close par le 058b.
+- Non vérifié : affichage du message sur téléphone ; restauration d'une sauvegarde avec une date de ponctuel hors saison (acceptée, non testée ici) ; la fiche 006c cite encore l'ancien texte de `SESSIONS_OUTSIDE_SEASON` (fiche historique, laissée).
