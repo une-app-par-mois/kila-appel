@@ -59,7 +59,7 @@ type DraftGroupRow = { id: number; name: string; usable: number };
 
 /**
  * Même appel : même créneau et même date ; tous les groupes d'un créneau font un seul appel
- * (F-11, ticket 051) ; les groupes reçus ne sont pas revérifiés (ceux du brouillon font foi). Sans
+ * (F-11, ticket 051) ; `ensure` exige en plus les groupes du brouillon (ticket 052b1). Sans
  * créneau (EX-39) : même date et même groupe. Un brouillon qui ne peut plus être repris n'est le
  * même appel que rien : il bloque (DRAFT_IN_PROGRESS) jusqu'à l'abandon.
  */
@@ -89,7 +89,7 @@ const calledIds = (target: DraftTarget): number[] => {
 };
 
 /**
- * Saison des groupes appelés, chacun actif (RM-03) : sans créneau (EX-39), celle du groupe ;
+ * Saison active des groupes appelés, chacun actif (RM-03) : sans créneau (EX-39), celle du groupe ;
  * créneau (F-11), chacun lié au créneau et de sa saison (un lien forgé vers une autre saison est
  * ignoré). Sinon NOT_FOUND.
  */
@@ -97,11 +97,14 @@ const calledSeason = async (tx: Db, slotId: number | null, ids: number[]) => {
   const rows =
     slotId === null
       ? await tx.query<{ id: number; season_id: number }>(
-          'SELECT id, season_id FROM groups WHERE id = ? AND archived_at IS NULL',
+          `SELECT g.id, g.season_id FROM groups g
+           JOIN seasons se ON se.id = g.season_id AND se.is_active = 1
+           WHERE g.id = ? AND g.archived_at IS NULL`,
           [ids[0] ?? 0],
         )
       : await tx.query<{ id: number; season_id: number }>(
           `SELECT g.id, s.season_id FROM slots s
+           JOIN seasons se ON se.id = s.season_id AND se.is_active = 1
            JOIN slot_groups sg ON sg.slot_id = s.id JOIN groups g ON g.id = sg.group_id
            WHERE s.id = ? AND g.archived_at IS NULL AND g.season_id = s.season_id`,
           [slotId],
@@ -166,6 +169,10 @@ export const draftsRepo = (db: Db) => {
     const existing = await read(tx);
     if (existing) {
       if (!sameCall(existing, target)) throw new DataError('DRAFT_IN_PROGRESS');
+      // Groupes appelés = groupes du brouillon, en ensemble (revue de sécurité du 052b1).
+      const own = new Set(existing.groups.map((g) => g.id));
+      if (ids.length !== own.size || !ids.every((id) => own.has(id)))
+        throw new DataError('NOT_FOUND');
       await tx.execute('UPDATE roll_call_drafts SET updated_at = ? WHERE id = 1', [now]);
       return;
     }

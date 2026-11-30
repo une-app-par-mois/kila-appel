@@ -46,7 +46,10 @@ export default function RollCallScreen() {
 
   // EX-14 : un brouillon de cet appel est repris tel quel, une seule fois par appel.
   const resumed = useRef<string | null>(null);
-  const targetKey = target && `${target.slotId}|${calledIds?.join(',')}|${target.date}`;
+  // Clé de l'appel (créneau et date, ou groupe choisi), pas de ses groupes : un groupe qui sort
+  // avant le premier appui ne fait pas reprendre le brouillon une seconde fois.
+  const targetKey =
+    target && `${target.slotId}|${target.slotId === null ? target.group.id : ''}|${target.date}`;
   const ownDraft = target?.draft ?? null;
   useEffect(() => {
     if (targetKey === null || resumed.current === targetKey) return;

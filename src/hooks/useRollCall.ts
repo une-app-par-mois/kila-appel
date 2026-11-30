@@ -23,10 +23,14 @@ import { notifyDataChanged } from '@/hooks/dataChanged';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 
-/** Séance proposée : créneau, son groupe actif, date, heure ; `recorded` si son appel est fait. */
+/**
+ * Séance proposée : créneau, son premier groupe actif, tous ses groupes actifs (ceux qu'appellera
+ * l'écran sans brouillon, ticket 052b1), date, heure ; `recorded` si son appel est fait.
+ */
 export type ProposedSession = {
   slot: Slot;
   group: { id: number; name: string };
+  groups: { id: number; name: string }[];
   date: string;
   startTime: string;
   recorded: boolean;
@@ -54,7 +58,7 @@ export const useRoster = (groupIds: readonly number[] | null, date: string) => {
   const db = useDatabase();
   const key = groupIds === null ? null : groupIds.join(',');
   const load = useMemo(() => {
-    const ids = key === null ? [] : key.split(',').map(Number);
+    const ids = key ? key.split(',').map(Number) : [];
     return db && ids.length > 0 ? () => loadRoster(db, ids, date) : null;
   }, [db, key, date]);
   const {
@@ -87,13 +91,14 @@ export const useProposedSession = (now: LocalNow) => {
             const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
             const found = proposedSession(slots, season, sessions, { date, time });
             const slot = slots.find((s) => s.id === found?.slotId);
-            const group = slot?.groups.find((g) => active.has(g.id));
+            const groups = slot?.groups.filter((g) => active.has(g.id)) ?? [];
+            const group = groups[0];
             if (!found || !slot || !group) return null;
             // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé. Même
             // règle que l'écran d'appel (isRecorded) : toute séance en base, préparée comprise ;
             // le ticket 054 passe la carte et l'écran ensemble à state = 'recorded'.
             const recorded = sessions.some((s) => s.slotId === slot.id && s.date === found.date);
-            return { slot, group, date: found.date, startTime: found.startTime, recorded };
+            return { slot, group, groups, date: found.date, startTime: found.startTime, recorded };
           }
         : null,
     [db, date, time],

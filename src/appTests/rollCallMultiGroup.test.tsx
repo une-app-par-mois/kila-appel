@@ -179,4 +179,50 @@ describe('Appel d’un créneau à deux groupes (RM-03, EX-14, EX-34, ticket 052
     expect(groupIds).not.toContain(cadetsId);
     expect(groupIds).toEqual(both());
   });
+
+  it('EX-12 un groupe lié pendant l’appel ne devient ni le titre ni le groupe de « Ajouter un membre »', async () => {
+    const screenRouter = await openCall();
+    expect(await screen.findByRole('header', { name: 'Aînés' })).toBeTruthy();
+    await linkedGroup('Abeilles', ['Témoin', 'Noa']);
+    await act(async () => notifyDataChanged());
+    expect(await row('Lou Essai', st.present)).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Aînés' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t.addMember }));
+    await waitFor(() => expect(screenRouter.getPathname()).toBe('/membres/nouveau'));
+    expect(await screen.findByText(labels.memberForm.rollCallNote('Aînés', null))).toBeTruthy();
+  });
+
+  it('RM-03 un groupe appelé archivé avant le premier appui sort de l’appel : brouillon et crédit sans lui', async () => {
+    await openCall();
+    expect(await row('Lou Essai', st.present)).toBeTruthy();
+    await db.execute("UPDATE groups SET archived_at = '2026-11-18' WHERE id = ?", [ainesId]);
+    await act(async () => notifyDataChanged());
+    await waitFor(() => expect(screen.queryByText('Lou Essai')).toBeNull());
+    await fireEvent.press(await row('Sam Fictif', st.present));
+    await eventually(draftGroups, [s.groupId]);
+    expect(await save()).toEqual({ groupIds: [s.groupId], groupCount: 1 });
+  });
+
+  it('RM-03 tous les groupes appelés archivés avant le premier appui : appel introuvable', async () => {
+    await openCall();
+    expect(await row('Lou Essai', st.present)).toBeTruthy();
+    await db.execute("UPDATE groups SET archived_at = '2026-11-18'");
+    await act(async () => notifyDataChanged());
+    expect(await screen.findByText(labels.errors.NOT_FOUND)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.save })).toBeNull();
+  });
+
+  it('F-11 plus de 50 groupes actifs au créneau : refusé dès l’ouverture, aucun appel impossible à écrire', async () => {
+    for (let i = 0; i < 49; i++) await linkedGroup(`Groupe ${i}`, ['Témoin', `N${i}`]);
+    await openCall();
+    expect(await screen.findByText(labels.errors.NOT_FOUND)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.save })).toBeNull();
+  });
+
+  it('EX-09 accueil : « Maintenant » compte les membres de tous les groupes actifs du créneau, une fois chacun', async () => {
+    await open('/');
+    expect(
+      await screen.findByText(labels.home.session('17:30', '19:00', 'Gymnase', 3)),
+    ).toBeTruthy();
+  });
 });

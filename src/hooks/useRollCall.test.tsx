@@ -111,11 +111,37 @@ describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
     expect(result.current.session).toEqual({
       slot,
       group: { id: 2, name: 'Poussins' },
+      groups: [{ id: 2, name: 'Poussins' }],
       date: '2026-12-02',
       startTime: '17:30',
       recorded: false,
     });
     expect(mockSessions.reminderSessions).toHaveBeenCalledWith(1);
+  });
+
+  it('EX-09 RM-03 séance proposée d’un créneau commun : tous ses groupes actifs (compte de l’accueil)', async () => {
+    const shared = {
+      ...slot,
+      groups: [
+        { id: 4, name: 'Aînés' },
+        { id: 5, name: 'Benjamins' },
+        { id: 2, name: 'Poussins' },
+      ],
+    };
+    mockSeasons.getActive.mockResolvedValue(season);
+    mockSlots.listBySeason.mockResolvedValue([shared]);
+    mockGroups.listBySeason.mockResolvedValue([{ id: 2 }, { id: 4 }]);
+    const { result } = await renderHook(() =>
+      useProposedSession({ date: '2026-12-02', time: '18:00' }),
+    );
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.session).toMatchObject({
+      group: { id: 4, name: 'Aînés' },
+      groups: [
+        { id: 4, name: 'Aînés' },
+        { id: 2, name: 'Poussins' },
+      ],
+    });
   });
 
   it('EX-36, EX-38 séances avec leur état : préparée due, annulée retirée', async () => {
@@ -159,6 +185,12 @@ describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
     const { result } = await renderHook(() => useRoster(null, '2026-12-02'));
     expect(result.current.roster).toBeNull();
     expect(result.current.loaded).toBe(false);
+    expect(mockEnrollments.listByGroup).not.toHaveBeenCalled();
+  });
+
+  it('liste de l’appel sans aucun groupe appelé : rien à charger', async () => {
+    const { result } = await renderHook(() => useRoster([], '2026-12-02'));
+    expect(result.current.roster).toBeNull();
     expect(mockEnrollments.listByGroup).not.toHaveBeenCalled();
   });
 
