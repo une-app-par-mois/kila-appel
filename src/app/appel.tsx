@@ -28,11 +28,19 @@ const t = labels.rollCall;
 export default function RollCallScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ creneau?: string; groupe?: string; date?: string }>();
-  const { target, groupName, problem, blockingDraft, loadFailed, lockToDraft } =
+  const { target, groupName, problem, blockingDraft, loadFailed, lockToDraft, releaseLock } =
     useRollCallTarget(params);
+  // Clé de l'appel (créneau et date, ou groupe choisi), pas de ses groupes : un groupe qui sort
+  // avant le premier appui ne fait ni reprendre le brouillon une seconde fois, ni vider la liste.
+  const targetKey =
+    target && `${target.slotId}|${target.slotId === null ? target.group.id : ''}|${target.date}`;
   // RM-03 (ticket 052b1) : liste des groupes appelés, fixés à l'ouverture de l'appel.
   const calledIds = target?.groups.map((g) => g.id) ?? null;
-  const { roster, loadFailed: rosterFailed } = useRoster(calledIds, target?.date ?? '');
+  const { roster, loadFailed: rosterFailed } = useRoster(
+    calledIds,
+    target?.date ?? '',
+    targetKey ?? '',
+  );
   const { record } = useRollCall();
   const draft = useDraft();
 
@@ -47,10 +55,6 @@ export default function RollCallScreen() {
 
   // EX-14 : un brouillon de cet appel est repris tel quel, une seule fois par appel.
   const resumed = useRef<string | null>(null);
-  // Clé de l'appel (créneau et date, ou groupe choisi), pas de ses groupes : un groupe qui sort
-  // avant le premier appui ne fait pas reprendre le brouillon une seconde fois.
-  const targetKey =
-    target && `${target.slotId}|${target.slotId === null ? target.group.id : ''}|${target.date}`;
   const ownDraft = target?.draft ?? null;
   useEffect(() => {
     if (targetKey === null || resumed.current === targetKey) return;
@@ -71,21 +75,22 @@ export default function RollCallScreen() {
   };
   /**
    * Une écriture du brouillon qui échoue est dite ; l'appel continue à l'écran. Une écriture qui
-   * crée le brouillon (`creates`) verrouille les groupes appelés sur ceux écrits (ticket 052b1).
+   * crée le brouillon (`creates`) verrouille dès l'envoi les groupes appelés sur ceux envoyés
+   * (ticket 052b1) ; un refus NOT_FOUND sans brouillon lu les libère.
    */
   const writeDraft = (write: () => Promise<void>, creates: boolean) => {
     // Rien après « Enregistrer » : l'enregistrement efface le brouillon, il ne doit pas renaître.
     if (saving.current || !draftTarget) return;
-    const { groupIds } = draftTarget;
+    if (creates) lockToDraft(draftTarget.groupIds);
     write().then(
-      () => {
-        if (creates) lockToDraft(groupIds);
-        setFormError((f) => (f === labels.draft.writeFailed ? undefined : f));
-      },
+      () => setFormError((f) => (f === labels.draft.writeFailed ? undefined : f)),
       (e) => {
-        if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
-          setCommentError(errorMessage(e));
-        else setFormError(labels.draft.writeFailed);
+        const code = (e as { code?: string } | null)?.code;
+        if (code === 'COMMENT_TOO_LONG') setCommentError(errorMessage(e));
+        else {
+          if (code === 'NOT_FOUND') releaseLock();
+          setFormError(labels.draft.writeFailed);
+        }
       },
     );
   };

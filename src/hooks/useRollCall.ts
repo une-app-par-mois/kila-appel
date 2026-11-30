@@ -37,43 +37,49 @@ export type ProposedSession = {
 };
 
 /** Membres des groupes appelés, chacun une fois (inscription du premier groupe), triés par nom. */
+/** Un membre de la liste et les groupes appelés auxquels il est inscrit à la date. */
+type RosterRow = { entry: GroupEnrollment; groupIds: number[] };
+
+/** Membres des groupes appelés, chacun une fois (inscription du premier groupe), triés par nom. */
 const loadRoster = async (db: Db, groupIds: number[], date: string) => {
   const repo = enrollmentsRepo(db);
-  const seen = new Set<number>();
-  const roster: GroupEnrollment[] = [];
+  const rows = new Map<number, RosterRow>();
   for (const groupId of groupIds)
-    for (const e of await repo.listByGroup(groupId, date))
-      if (!seen.has(e.memberId)) {
-        seen.add(e.memberId);
-        roster.push(e);
-      }
-  return roster.sort(byName);
+    for (const entry of await repo.listByGroup(groupId, date)) {
+      const row = rows.get(entry.memberId);
+      if (row) row.groupIds.push(groupId);
+      else rows.set(entry.memberId, { entry, groupIds: [groupId] });
+    }
+  return [...rows.values()].sort((a, b) => byName(a.entry, b.entry));
 };
 
 /**
  * EX-09, RM-03 (ticket 052b1) : membres inscrits aux groupes appelés à la date de la séance.
- * Lecture rejouée quand le contenu de la liste change, pas à chaque nouveau tableau (clé texte) ;
- * la liste précédente reste affichée pendant la relecture.
+ * Lecture rejouée quand le contenu de la liste change, pas à chaque nouveau tableau (clé texte).
+ * Pendant la relecture du même appel (`callKey`), la liste précédente reste affichée, réduite aux
+ * membres d'un groupe encore appelé ; un autre appel, ou aucun groupe, vide la liste.
  */
-export const useRoster = (groupIds: readonly number[] | null, date: string) => {
+export const useRoster = (groupIds: readonly number[] | null, date: string, callKey = date) => {
   const db = useDatabase();
   const key = groupIds === null ? null : groupIds.join(',');
   const load = useMemo(() => {
     const ids = key ? key.split(',').map(Number) : [];
-    return db && ids.length > 0 ? () => loadRoster(db, ids, date) : null;
-  }, [db, key, date]);
-  const {
-    value: roster,
-    loaded,
-    loadFailed,
-  } = useLoaded<GroupEnrollment[]>(
+    return db && ids.length > 0
+      ? async () => ({ callKey, rows: await loadRoster(db, ids, date) })
+      : null;
+  }, [db, key, date, callKey]);
+  const { value, loaded, loadFailed } = useLoaded(
     load,
     'ROSTER_LOAD_FAILED',
     { groupId: groupIds?.[0] ?? 0, groupCount: groupIds?.length ?? 0 },
-    // Un groupe qui sort de l'appel ne démonte pas la liste pendant la relecture (052b1).
     true,
   );
-  return { roster, loaded, loadFailed };
+  const roster = useMemo(() => {
+    const ids = key ? key.split(',').map(Number) : [];
+    if (!value || value.callKey !== callKey || ids.length === 0) return null;
+    return value.rows.filter((r) => r.groupIds.some((g) => ids.includes(g))).map((r) => r.entry);
+  }, [value, callKey, key]);
+  return { roster, loaded: loaded && roster !== null, loadFailed };
 };
 
 /** EX-09 : séance du créneau en cours, sinon la plus proche (ticket 005) ; `null` s'il n'y en a pas. */

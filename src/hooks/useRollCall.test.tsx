@@ -93,6 +93,26 @@ describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
     expect(mockEnrollments.listByGroup).toHaveBeenCalledTimes(2);
   });
 
+  it('EX-09 RM-03 un groupe qui sort du même appel : liste gardée sans ses seuls membres, jamais un appel voisin', async () => {
+    const lists: Record<number, unknown[]> = {
+      2: [member(1, 'Exemple', 'Alix')],
+      4: [member(7, 'Essai', 'Lou'), member(1, 'Exemple', 'Alix')],
+    };
+    mockEnrollments.listByGroup.mockImplementation(async (id: number) => lists[id]);
+    const { result, rerender } = await renderHook(
+      ({ ids, call }: { ids: number[]; call: string }) => useRoster(ids, '2026-12-02', call),
+      { initialProps: { ids: [2, 4], call: 'X' } },
+    );
+    await waitFor(() => expect(result.current.roster).toHaveLength(2));
+    // Relectures retenues : seule la liste déjà lue peut s'afficher.
+    mockEnrollments.listByGroup.mockReturnValue(new Promise(() => {}));
+    await rerender({ ids: [2], call: 'X' });
+    expect(result.current.roster).toEqual([member(1, 'Exemple', 'Alix')]);
+    await rerender({ ids: [2], call: 'Y' });
+    expect(result.current.roster).toBeNull();
+    expect(result.current.loaded).toBe(false);
+  });
+
   it('liste de l’appel en échec : signalée, journal sans donnée (ABS-04)', async () => {
     mockEnrollments.listByGroup.mockRejectedValue(new Error('Alix Exemple'));
     const { result } = await renderHook(() => useRoster([2, 4], '2026-12-02'));

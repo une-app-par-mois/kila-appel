@@ -22,9 +22,10 @@ export type RollCallTarget = {
   /**
    * Groupes appelés, figés à l'ouverture (groupes actifs du créneau par nom puis identifiant, ou le
    * groupe choisi) ; tant qu'aucun brouillon n'existe, ceux encore actifs et liés. Dès qu'un
-   * brouillon de cet appel existe (repris, ou écrit par l'écran : `lockToDraft`), ses groupes,
-   * archivés ou retirés compris, jusqu'à la sortie de l'écran, enregistrement compris. Un groupe lié
-   * au créneau pendant l'appel n'y entre jamais.
+   * brouillon de cet appel existe (repris, ou demandé par l'écran : `lockToDraft` à l'envoi de la
+   * première écriture), ses groupes, archivés ou retirés compris, jusqu'à la sortie de l'écran,
+   * enregistrement compris ; `releaseLock` les libère si l'écriture est refusée sans brouillon lu.
+   * Un groupe lié au créneau pendant l'appel n'y entre jamais.
    */
   groups: Group[];
   date: string;
@@ -131,7 +132,7 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   if (ownDraft && !locked) setFixed({ key: callKey, groups: copy(ownDraft.groups), locked: true });
   else if (!problem && !pending && group && frozen === null)
     setFixed({ key: callKey, groups: copy(called), locked: false });
-  /** Brouillon créé par l'écran avec ces groupes (écriture réussie) : ils sont verrouillés. */
+  /** Écriture qui crée le brouillon avec ces groupes, envoyée : ils sont verrouillés aussitôt. */
   const lockToDraft = useCallback(
     (ids: readonly number[]) =>
       setFixed((f) =>
@@ -140,6 +141,18 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
           : f,
       ),
     [callKey],
+  );
+  /**
+   * Écriture refusée (NOT_FOUND) sans brouillon lu (abandonné, ou effacé avec un de ses groupes) :
+   * le verrou est levé, les groupes redeviennent ceux encore actifs et liés, comme un nouvel appel.
+   */
+  const hasDraft = ownDraft !== null;
+  const releaseLock = useCallback(
+    () =>
+      setFixed((f) =>
+        f && f.key === callKey && f.locked && !hasDraft ? { ...f, locked: false } : f,
+      ),
+    [callKey, hasDraft],
   );
 
   const startedAt = ownDraft ? ownDraft.startedAt : openedAt;
@@ -165,5 +178,6 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     blockingDraft: problem === 'DRAFT_IN_PROGRESS' ? draft : null,
     loadFailed: slotFailed || seasonsFailed || groupsFailed || checkFailed || draftFailed,
     lockToDraft,
+    releaseLock,
   };
 };

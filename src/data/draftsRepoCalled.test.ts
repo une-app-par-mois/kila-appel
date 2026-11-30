@@ -167,7 +167,7 @@ describe('Brouillon des groupes appelés (EX-14, RM-03, tickets 051 et 052b1)', 
     ],
   ];
   it.each(refusals)(
-    'EX-14 groupes appelés refusés (%s) : NOT_FOUND, rien d’écrit',
+    'EX-14 RM-03 groupes appelés refusés (%s) : NOT_FOUND, rien d’écrit',
     async (_c, f) => {
       const bad = { ...target, ...(await f()) };
       const repo = draftsRepo(db);
