@@ -7,7 +7,7 @@ import type { Db, SqlValue } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import { type Slot, slotsRepo } from '@/data/slotsRepo';
-import type { SlotSchedule } from '@/domain/occurrences';
+import { isSlotDate, type SlotSchedule } from '@/domain/occurrences';
 import type { SlotInput } from '@/domain/slotRules';
 
 const TODAY = '2026-11-27';
@@ -137,6 +137,26 @@ describe('Créneaux ponctuels (F-10, EX-33)', () => {
       code: 'DATE_OUTSIDE_SEASON',
     });
     expect(await datesOf(id)).toEqual(['2026-10-22', '2026-12-28']);
+  });
+
+  it('EX-07 ponctuel : nouveaux groupes appliqués aux dates passées sans appel', async () => {
+    // File du porteur (049b) : la date d'effet d'un ponctuel ne bouge pas ; nouveaux groupes et
+    // nouvelle heure valent pour toutes ses dates sans appel enregistré, passées comprises.
+    const repo = slotsRepo(db);
+    const id = await repo.create(s.seasonId, oneOff(['2026-10-21', '2026-12-28']), TODAY);
+    await repo.update(
+      id,
+      oneOff(['2026-10-21', '2026-12-28'], { startTime: '15:00', groupIds: [second] }),
+      '2026-12-01',
+    );
+    const slot = await repo.get(id);
+    expect(slot).toMatchObject({
+      startTime: '15:00',
+      scheduleFrom: TODAY,
+      dates: ['2026-10-21', '2026-12-28'],
+      groups: [{ id: second, name: 'Benjamins' }],
+    });
+    expect(slot && isSlotDate(slot, '2026-10-21', '2026-12-01')).toBe(true);
   });
 
   it('EX-07 retirer une date qui a une séance enregistrée : la séance reste', async () => {

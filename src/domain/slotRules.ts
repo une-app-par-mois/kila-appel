@@ -19,7 +19,7 @@ export type SlotInput =
   | (SlotFields & { weekday: number; dates?: never }) // 1 = lundi … 7 = dimanche
   | (SlotFields & { weekday: null; dates: string[] });
 
-/** Q14 (file du porteur) : au plus 60 dates pour un ponctuel (borne d'une saisie, SEC-06). */
+/** Q14 (file du porteur) : au plus 60 dates pour un ponctuel (borne d'une saisie). */
 export const SLOT_DATES_MAX = 60;
 
 /**

@@ -55,7 +55,7 @@ Séance de découpage du jalon 4 (2026-11-30) : Q6 (type fixé à la création) 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Type modifiable (Q6) | Fixé à la création ; modifiable | Fixé à la création | Choix du porteur | décidée par le porteur le 2026-11-30 |
-| Nombre de dates d'un ponctuel (Q14) | Au plus 60 ; sans limite autre que la saison | Au plus 60 | Recommandation (borne SEC-06 d'une saisie) ; file du porteur | en attente du porteur |
+| Nombre de dates d'un ponctuel (Q14) | Au plus 60 ; sans limite autre que la saison | Au plus 60 | Recommandation (borne d'une saisie) ; file du porteur | en attente du porteur |
 | Dates d'un ponctuel | Dans la saison active, passées acceptées ; futures seulement | Dans la saison, passées acceptées et réclamées (EX-33) | Un stage oublié se rattrape | prévue, à relire |
 | `schedule_from` d'un ponctuel | Date de création ; première date | Date de création, inutilisée | Colonne NOT NULL ; seul l'hebdomadaire s'en sert | prévue, à relire |
 | Retirer une date qui a une séance enregistrée | Refuser ; permettre, la séance reste | Permis, la séance reste | EX-07 : modifier un créneau ne touche aucune séance enregistrée | prévue, à relire |
@@ -72,16 +72,12 @@ Séance de découpage du jalon 4 (2026-11-30) : Q6 (type fixé à la création) 
 | Date retirée qui porte une séance ou un appel en cours | Effacer ; garder | Rien n'est effacé ici | Le sort des séances non enregistrées est au 058 | à relire |
 | Ordre de `listBySeason` | — | Hebdomadaires (jour, heure, identifiant), puis ponctuels (première date, heure, identifiant) ; tri en TypeScript | Les ponctuels n'ont pas de jour pour l'ordre SQL | à relire |
 | Limite de 60 dates (Q14) | — | 60 appliqué (`SLOT_DATES_MAX`) | Q14 reste en attente du porteur | en attente du porteur |
+| Nouveaux groupes ou nouvelle heure d'un ponctuel | (a) appliqués à toutes ses dates sans appel enregistré, passées comprises ; (b) idem, avec un avertissement dans le formulaire du 050 | (a), date d'effet jamais avancée (test « EX-07 ponctuel : nouveaux groupes appliqués aux dates passées sans appel ») | Un ponctuel n'a pas de date d'effet utile ; écart avec l'hebdomadaire, dont EX-07 ne rattache pas les séances d'avant | en attente du porteur |
+| Écran d'édition devant un ponctuel | Corriger ici ; au 050 | Au 050 : l'écran l'ouvre mais ne peut pas l'enregistrer | Inatteignable avant le 050, aucun ponctuel ne se crée depuis l'écran ; branche du jalon non publiée | à relire |
 
 ## Questions pour le porteur
 
-Aucune.
-
-## Non vérifié
-
-- Aucun écran ne crée encore de ponctuel (050) : vérifié par les tests du dépôt seulement.
-- Entre la fusion du 049b et celle du 051 (branche du jalon seulement), les ponctuels apparaissent dans les listes, mais l'appel (`useRollCall.ts`, `as WeeklySlot[]`) et les rappels (`useReminders.ts`, `as ReminderSlot[]`) les reçoivent avec un `as` : un ponctuel peut être proposé à l'appel, mais l'enregistrement le refuse encore (051). Risque limité à la branche du jalon ; non vérifié sur le téléphone.
-- La liste des créneaux (`src/app/creneaux/index.tsx`) affiche un ponctuel sans jour (libellé vide) jusqu'au 050.
+- **Nouveaux groupes ou nouvelle heure d'un ponctuel** : changer les groupes ou l'heure d'un ponctuel s'applique aussi à ses dates passées qui n'ont pas d'appel enregistré, alors que pour un hebdomadaire EX-07 ne rattache pas les séances d'avant. Options : (a) appliqué à toutes les dates sans appel enregistré (choix actuel, recommandé : un ponctuel se corrige souvent après coup, un stage oublié par exemple) ; (b) même règle, avec un avertissement dans le formulaire du 050. Appliqué : (a), en attente du porteur.
 
 ## À reporter
 
@@ -91,4 +87,15 @@ Aucune.
 - 057 : `src/hooks/useHistory.ts` (l. 113, `slot as WeeklySlot`) garde son `as` ; à retirer au 057.
 - 051 : retirer les `as WeeklySlot[]` de `useRollCall.ts` et `as ReminderSlot[]` de `useReminders.ts` sur le contrat `Slot` à deux cas.
 - 058 / IDEES : des dates de saison réduites après coup laissent des `slot_dates` hors saison (non contrôlé ici).
+- 058 : changer l'heure d'un ponctuel pendant un appel en cours fait refuser l'enregistrement du brouillon (`NOT_A_SLOT_SESSION`).
+- 050 :
+  - l'écran d'édition (`src/app/creneaux/[id].tsx`) ouvre un ponctuel mais ne peut pas l'enregistrer (`weekday ?? 0` sans dates → `WEEKDAY_INVALID`, ou `SLOT_KIND_CHANGED`) ;
+  - la liste et le titre de l'écran affichent un jour vide pour un ponctuel ;
+  - montrer la date fautive quand une date sort de la saison (`DATE_OUTSIDE_SEASON`) ;
+  - avertissement éventuel selon la réponse sur les nouveaux groupes ou la nouvelle heure d'un ponctuel.
+
+### Non vérifié
+
+- Aucun écran ne crée encore de ponctuel (050) : vérifié par les tests du dépôt seulement.
+- Entre la fusion du 049b et celle du 051 (branche du jalon seulement), un ponctuel peut être proposé à l'appel (`useRollCall.ts`, `as WeeklySlot[]` ; `useReminders.ts`, `as ReminderSlot[]`), mais l'enregistrement le refuse encore (051). Non vérifié sur le téléphone.
 - CONFORMITE (ABS-08, Q9) : à l'intégration du lot J4-2, note dans §3 : créneaux ponctuels et à plusieurs groupes, données d'organisation, aucune donnée personnelle nouvelle ; politique et stores inchangés.
