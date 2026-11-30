@@ -28,8 +28,9 @@ describe('EX-08 slots.schedule_from garanti par la base', () => {
   });
 
   it('ADR-003 le déclencheur reste dans la migration 1 ; aucune migration non décidée', () => {
-    // Exceptions datées à ADR-003 : 043 (décision du porteur du 2026-11-28).
-    expect(LATEST_VERSION).toBe(2);
+    // Exceptions datées à ADR-003 : 043 (décision du porteur du 2026-11-28) ; 053, décision du
+    // porteur du 2026-11-30.
+    expect(LATEST_VERSION).toBe(3);
     const [first] = MIGRATIONS;
     expect(first?.statements.some((sql) => sql.includes('slots_schedule_from_forward'))).toBe(true);
   });

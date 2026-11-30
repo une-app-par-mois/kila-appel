@@ -36,6 +36,18 @@ const tableNames = async (db: Db) =>
     )
   ).map((row) => row.name);
 
+// Base d'une version passée : ses migrations seules, comme sur un appareil d'avant leur ticket.
+const atVersion = async (version: number) => {
+  const base = openNodeDb();
+  await base.execute('PRAGMA foreign_keys = ON');
+  await migrate(base, MIGRATIONS.slice(0, version));
+  return base;
+};
+const schema = async (base: Db) =>
+  (await base.query('SELECT type, name, tbl_name, sql FROM sqlite_schema'))
+    .map((row) => JSON.stringify(row))
+    .sort();
+
 describe('Migration 1 (ADR-003)', () => {
   let db: Db;
   beforeEach(() => {
@@ -173,17 +185,7 @@ describe('Brouillon : heure de début (ticket 011, ADR-003 : migration 1 corrig�
 
 describe('Migration 2 : nombre de groupes figé de la séance (ticket 043, RM-03)', () => {
   let db: Db;
-  // Base de la version 1 : la migration 1 seule, comme sur un appareil d'avant le ticket 043.
-  const v1 = async () => {
-    const base = openNodeDb();
-    await base.execute('PRAGMA foreign_keys = ON');
-    await migrate(base, MIGRATIONS.slice(0, 1));
-    return base;
-  };
-  const schema = async (base: Db) =>
-    (await base.query('SELECT type, name, tbl_name, sql FROM sqlite_schema'))
-      .map((row) => JSON.stringify(row))
-      .sort();
+  const v1 = () => atVersion(1);
   beforeEach(async () => {
     db = await v1();
     await db.execute(
@@ -221,13 +223,6 @@ describe('Migration 2 : nombre de groupes figé de la séance (ticket 043, RM-03
     ]);
   });
 
-  it('le schéma d’une base migrée depuis la version 1 est celui d’une base neuve', async () => {
-    await migrate(db);
-    const fresh = await prepareDatabase(openNodeDb());
-    expect(await schema(db)).toEqual(await schema(fresh));
-    await fresh.close();
-  });
-
   it('RM-03 group_count : NULL ou entier de 1 ou plus (0, -1 et texte refusés)', async () => {
     await migrate(db);
     const set = (value: number | string | null) =>
@@ -250,5 +245,38 @@ describe('Migration 2 : nombre de groupes figé de la séance (ticket 043, RM-03
       await volume.query('SELECT group_count, count(*) AS n FROM sessions GROUP BY group_count'),
     ).toEqual([{ group_count: 2, n: 1200 }]);
     await volume.close();
+  });
+});
+
+describe('Migration 3 : état de séance gardé par la base (ticket 053, EX-38, RM-03)', () => {
+  it.each([1, 2])(
+    'le schéma d’une base migrée depuis la version %i est celui d’une base neuve',
+    async (version) => {
+      const old = await atVersion(version);
+      await migrate(old);
+      const fresh = await prepareDatabase(openNodeDb());
+      expect(await schema(old)).toEqual(await schema(fresh));
+      await Promise.all([old.close(), fresh.close()]);
+    },
+  );
+
+  it('EX-38 une base de la version 2 avec données passe en version 3, lignes identiques', async () => {
+    const old = await atVersion(2);
+    await volumeSeed(old, { twoGroups: true });
+    await old.execute("UPDATE sessions SET state = 'cancelled' WHERE id % 7 = 0");
+    const rows = () => old.query('SELECT * FROM sessions ORDER BY id');
+    const before = await rows();
+    await migrate(old);
+    expect(await userVersion(old)).toBe(3);
+    expect(await rows()).toEqual(before);
+    const triggers = await old.query<{ name: string }>(
+      "SELECT name FROM sqlite_schema WHERE type = 'trigger' AND tbl_name = 'sessions' ORDER BY name",
+    );
+    expect(triggers.map((t) => t.name)).toEqual([
+      'sessions_recorded_final',
+      'sessions_recorded_group_count',
+    ]);
+    await expect(old.execute("UPDATE sessions SET state = 'cancelled'")).rejects.toThrow(/EX-38/);
+    await old.close();
   });
 });

@@ -276,7 +276,7 @@ describe('Onglet Statistiques (ticket 024, EX-27, RM-01)', () => {
   });
 
   it('EX-27 état vide : aucune séance enregistrée, carte et « Faire l’appel » seulement', async () => {
-    await db.execute("UPDATE sessions SET state = 'cancelled'");
+    await db.execute("DELETE FROM sessions WHERE state = 'recorded'");
     const router = await open();
     expect(await screen.findByText(t.empty)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.periods.month })).toBeNull();

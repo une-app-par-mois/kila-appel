@@ -43,6 +43,28 @@ export const freezeGroupCount = async (db: Db, sessionId: number) => {
   );
 };
 
+// Déclencheurs d'état de la migration 3 (ticket 053).
+const STATE_TRIGGERS = ['sessions_recorded_final', 'sessions_recorded_group_count'];
+
+/**
+ * EX-38, RM-03 (ticket 053) : simule une copie modifiée hors de l'appli, où un état de séance refusé
+ * par la base a pu être écrit. Dans une seule transaction : les deux déclencheurs d'état retirés,
+ * l'instruction, puis les déclencheurs recréés à l'identique (même schéma). Un échec annule tout :
+ * la base ne reste jamais sans déclencheur. Échoue si l'un d'eux manque.
+ */
+export const forceState = (db: Db, sql: string, params: (string | number | null)[] = []) =>
+  db.transaction(async (tx) => {
+    const triggers = await tx.query<{ name: string; sql: string }>(
+      "SELECT name, sql FROM sqlite_schema WHERE type = 'trigger' AND name IN (?, ?)",
+      STATE_TRIGGERS,
+    );
+    if (triggers.length !== STATE_TRIGGERS.length)
+      throw new Error('forceState : déclencheurs d’état absents');
+    for (const { name } of triggers) await tx.execute(`DROP TRIGGER "${name}"`);
+    await tx.execute(sql, params);
+    for (const trigger of triggers) await tx.execute(trigger.sql);
+  });
+
 /** Une saison complète (groupe, deux membres, créneau, séance, présences) et une autre saison. */
 export const seed = async (db: Db): Promise<Seeded> => {
   const seasonId = await insert(

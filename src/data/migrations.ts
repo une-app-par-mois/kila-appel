@@ -182,9 +182,27 @@ const MIGRATION_2: string[] = [
      (SELECT NULLIF(count(*), 0) FROM session_groups sg WHERE sg.session_id = sessions.id)`,
 ];
 
+// Ticket 053 (décisions du porteur du 2026-11-30, ADR-003) : la base garde l'état d'une séance.
+// EX-38 : une séance enregistrée ne change plus d'état, quel qu'il soit. RM-03 : au passage à
+// `recorded`, group_count (écrit dans la même instruction) suit la règle de checkRows (043d) : NULL
+// seulement sans groupe, sinon au moins le nombre de groupes écrits. Sur la mise à jour de `state`
+// seulement : la restauration insère les lignes, la suppression reste réelle (ABS-05). Message fixe,
+// sans donnée (ABS-04). Pas de REPLACE INTO sessions (ARCHITECTURE §4.2).
+const MIGRATION_3: string[] = [
+  `CREATE TRIGGER sessions_recorded_final BEFORE UPDATE OF state ON sessions
+   WHEN OLD.state = 'recorded' AND NEW.state IS NOT 'recorded'
+   BEGIN SELECT RAISE(ABORT, 'sessions.state : seance enregistree, etat fige (EX-38)'); END`,
+  `CREATE TRIGGER sessions_recorded_group_count BEFORE UPDATE OF state ON sessions
+   WHEN NEW.state = 'recorded' AND OLD.state IS NOT 'recorded' AND (
+     (NEW.group_count IS NULL AND EXISTS (SELECT 1 FROM session_groups WHERE session_id = NEW.id))
+     OR NEW.group_count < (SELECT count(*) FROM session_groups WHERE session_id = NEW.id))
+   BEGIN SELECT RAISE(ABORT, 'sessions.group_count requis pour enregistrer (RM-03)'); END`,
+];
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, statements: MIGRATION_1 },
   { version: 2, statements: MIGRATION_2 },
+  { version: 3, statements: MIGRATION_3 },
 ];
 
 export const LATEST_VERSION = MIGRATIONS.length;
