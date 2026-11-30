@@ -63,10 +63,22 @@ Le 052a fait créditer à l'enregistrement les groupes reçus (« groupes crédi
 | Où vit l'aide commune | `validation.ts` ; `src/domain/idList.ts` | `validateGroupIds` exportée de `validation.ts` (300 lignes tout juste) ; `slotRules.ts` l'importe | Un fichier de plus créerait un import circulaire (`InputError`, `isId`) | à relire |
 | Ordre des contrôles | Longueur après lecture ; avant | Liste et longueur vérifiées avant `Array.from` : vide → `GROUP_REQUIRED`, plus de 50 → `TOO_MANY_GROUPS`, puis case vide ou non entier → `GROUP_REQUIRED`, puis doublon | Tableau creux énorme jamais parcouru (testé avec `Array.from` espionné) | à relire |
 | Appel sans créneau à deux fois le même groupe (`[5, 5]`) | `GROUP_REQUIRED` (avant) ; `GROUP_DUPLICATE` | `GROUP_DUPLICATE` : la liste est validée avant la règle « un seul groupe sans créneau » | Refusé dans les deux cas ; inatteignable depuis l'écran | à relire |
-| Créneau existant à plus de 50 groupes, en modification | Accepté tel quel ; refusé | Refusé sous les groupes tant qu'on n'en retire pas (contrôle local de l'écran, puis du dépôt via `FIELD_OF`) | Même borne partout ; le 059 refuse ce créneau à la restauration | à relire |
+| Créneau existant à plus de 50 groupes, en modification | Accepté tel quel ; refusé | Refusé, appliqué en attendant la réponse (voir « Questions pour le porteur ») | Données existantes touchées : question posée | en attente du porteur |
 | Texte de `DRAFT_IN_PROGRESS` (Q16) | — | Non touché | Q16 non tranchée | en attente du porteur |
+| Libellé `TOO_MANY_GROUPS` et constante | Libellé construit sur la constante ; test qui les compare | Texte écrit en clair (les libellés n'importent pas le domaine, comme `TOO_MANY_DATES`), comparé à `ROLL_CALL_GROUPS_MAX` par `slotRules.test.ts` | Revue du 052b2 | changée après revue |
 
 ## Questions pour le porteur
+
+### 052b2
+
+- **Créneau existant à plus de 50 groupes, en modification** (ticket en attente de la réponse). Pour le débloquer, il faut décocher des groupes, ce qui avance `schedule_from` : des données existantes sont touchées.
+  - Options :
+    1. Refuser tant qu'on n'en retire pas (recommandé, appliqué) ;
+    2. accepter le créneau tel quel en modification, tant que ses groupes ne changent pas.
+  - Raison de la recommandation :
+    - même borne partout ;
+    - l'appel de ce créneau est déjà refusé au-delà de 50 groupes (052a) ;
+    - le 059 (branche `ticket/059-sauvegarde-calendrier`, à fusionner après le 052b2) refuse aussi la sauvegarde.
 
 ## À reporter
 
@@ -74,5 +86,9 @@ Le 052a fait créditer à l'enregistrement les groupes reçus (« groupes crédi
 
 - CHANGELOG : « Créneaux : 50 groupes au plus, comme pour un appel (`TOO_MANY_GROUPS`, « 50 groupes au plus. ») ».
 - Architecture : « `validateGroupIds` (`src/domain/validation.ts`) : seule validation d'une liste de groupes (1 à 50, sans doublon), partagée par l'appel (EX-15) et le créneau (EX-34) ».
-- `docs/DECISIONS.md` : les cinq lignes « à relire » ci-dessus.
-- Non vérifié : sur téléphone, le message sous les groupes (seul l'écran de test l'affiche) ; le chemin du dépôt vers `FIELD_OF` (`TOO_MANY_GROUPS`) n'est pas atteint par un test d'écran, le contrôle local de l'écran refuse avant ; `validation.ts` est à 300 lignes : une prochaine règle devra en sortir une partie.
+- `docs/DECISIONS.md` : les lignes 052b2 ci-dessus ; la question vers `docs/QUESTIONS.md`.
+- Renommer `ROLL_CALL_GROUPS_MAX` en `GROUPS_MAX` (il borne aussi les créneaux) sur un ticket qui touche ces fichiers.
+- `ETAT.md` : `validation.ts` est à 300 lignes ; le prochain ticket qui le touche commence par le découper.
+- Non vérifié :
+  - sur téléphone, le message sous les groupes, affiché seulement à l'appui sur « Enregistrer », pas quand on coche une case ;
+  - le chemin du dépôt vers `FIELD_OF` (`TOO_MANY_GROUPS`) n'est atteint par aucun test d'écran : le contrôle local de l'écran refuse avant.

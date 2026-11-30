@@ -1,5 +1,7 @@
 // Règles d'un créneau (EX-07, EX-33, EX-34), sorties de validation.test.ts au ticket 049.
+import { labels } from '@/config/libelles';
 import { type SlotInput, validateSlot } from '@/domain/slotRules';
+import { ROLL_CALL_GROUPS_MAX } from '@/domain/validation';
 
 describe('EX-07 créneau hebdomadaire', () => {
   const slot = {
@@ -129,11 +131,19 @@ describe('EX-34 créneau à plusieurs groupes', () => {
 
   it('EX-34 F-11 tableau creux d’un million de cases refusé sans être parcouru', () => {
     const from = jest.spyOn(Array, 'from');
-    expect(() => validateSlot({ ...slot, groupIds: new Array<number>(1e6) })).toThrow(
-      expect.objectContaining({ code: 'TOO_MANY_GROUPS' }),
-    );
-    expect(from).not.toHaveBeenCalled();
-    from.mockRestore();
+    try {
+      expect(() => validateSlot({ ...slot, groupIds: new Array<number>(1e6) })).toThrow(
+        expect.objectContaining({ code: 'TOO_MANY_GROUPS' }),
+      );
+      expect(from).not.toHaveBeenCalled();
+    } finally {
+      from.mockRestore();
+    }
+  });
+
+  it('EX-34 F-11 le libellé TOO_MANY_GROUPS nomme la borne ROLL_CALL_GROUPS_MAX', () => {
+    expect(ROLL_CALL_GROUPS_MAX).toBe(50);
+    expect(labels.errors.TOO_MANY_GROUPS).toBe(`${ROLL_CALL_GROUPS_MAX} groupes au plus.`);
   });
 });
 
