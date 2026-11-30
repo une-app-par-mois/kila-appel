@@ -70,7 +70,10 @@ describe('Brouillon des groupes appelés (EX-14, RM-03, tickets 051 et 052b1)', 
 
   it('RM-03 EX-34 le brouillon écrit exactement les groupes appelés, pas tous ceux du créneau', async () => {
     const repo = draftsRepo(db);
-    await repo.setStatus({ ...target, groupIds: [s.groupId] }, s.memberId, 'absent', NOW);
+    // L'écriture rend les groupes du brouillon écrit : l'écran les reprend aussitôt.
+    expect(
+      await repo.setStatus({ ...target, groupIds: [s.groupId] }, s.memberId, 'absent', NOW),
+    ).toEqual([{ id: s.groupId, name: 'Poussins' }]);
     expect(await groupsOfDraft()).toEqual([s.groupId]);
     expect(await repo.get()).toMatchObject({ groupName: 'Poussins', resumable: true });
   });
@@ -81,28 +84,21 @@ describe('Brouillon des groupes appelés (EX-14, RM-03, tickets 051 et 052b1)', 
     expect(await groupsOfDraft()).toEqual(sorted([s.groupId, ainesId]));
   });
 
-  it('EX-14 même appel : les groupes reçus doivent être ceux du brouillon (ordre libre), sinon NOT_FOUND', async () => {
+  it('EX-14 même appel : les groupes reçus sont ignorés, ceux du brouillon font foi et sont rendus', async () => {
     const repo = draftsRepo(db);
     await repo.setStatus(target, s.memberId, 'absent', NOW);
-    await repo.setStatus(
-      { ...target, groupIds: [ainesId, s.groupId] },
-      s.otherMemberId,
-      'late',
-      NOW,
-    );
     const cadetsId = await addGroup('Cadets');
+    const drafted = [
+      { id: ainesId, name: 'Aînés' },
+      { id: s.groupId, name: 'Poussins' },
+    ];
     for (const groupIds of [[ainesId], [s.groupId, ainesId, cadetsId]]) {
-      await expect(
-        repo.setStatus({ ...target, groupIds }, s.memberId, 'late', NOW),
-      ).rejects.toMatchObject({ code: 'NOT_FOUND' });
-      await expect(repo.setComment({ ...target, groupIds }, 'x', NOW)).rejects.toMatchObject({
-        code: 'NOT_FOUND',
-      });
+      expect(await repo.setStatus({ ...target, groupIds }, s.otherMemberId, 'late', NOW)).toEqual(
+        drafted,
+      );
+      expect(await repo.setComment({ ...target, groupIds }, 'x', NOW)).toEqual(drafted);
     }
-    expect(await repo.get()).toMatchObject({
-      comment: null,
-      statuses: { [s.memberId]: 'absent', [s.otherMemberId]: 'late' },
-    });
+    expect(await repo.setComment(target, '', NOW)).toEqual(drafted);
     expect(await groupsOfDraft()).toEqual(sorted([s.groupId, ainesId]));
     await expect(
       repo.setStatus({ ...target, date: '2026-11-11' }, s.memberId, 'late', NOW),
@@ -241,10 +237,7 @@ describe('Brouillon des groupes appelés (EX-14, RM-03, tickets 051 et 052b1)', 
     const draft = await repo.get();
     expect(draft).toMatchObject({ groups: [{ id: s.groupId, name: 'Poussins' }], resumable: true });
     expect(draft && sameCall(draft, target)).toBe(true);
-    await expect(repo.setStatus(target, s.otherMemberId, 'late', NOW)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-    });
-    await repo.setStatus({ ...target, groupIds: [s.groupId] }, s.otherMemberId, 'late', NOW);
+    await repo.setStatus(target, s.otherMemberId, 'late', NOW);
     expect(await groupsOfDraft()).toEqual([s.groupId]);
   });
 

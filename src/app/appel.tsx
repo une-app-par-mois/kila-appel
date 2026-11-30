@@ -28,10 +28,10 @@ const t = labels.rollCall;
 export default function RollCallScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ creneau?: string; groupe?: string; date?: string }>();
-  const { target, groupName, problem, blockingDraft, loadFailed, lockToDraft, releaseLock } =
+  const { target, groupName, problem, blockingDraft, loadFailed, draftWritten } =
     useRollCallTarget(params);
-  // Clé de l'appel (créneau et date, ou groupe choisi), pas de ses groupes : un groupe qui sort
-  // avant le premier appui ne fait ni reprendre le brouillon une seconde fois, ni vider la liste.
+  // Clé de l'appel (créneau et date, ou groupe choisi), pas de ses groupes : un groupe qui sort ne
+  // fait ni reprendre le brouillon une seconde fois, ni vider la liste.
   const targetKey =
     target && `${target.slotId}|${target.slotId === null ? target.group.id : ''}|${target.date}`;
   // RM-03 (ticket 052b1) : liste des groupes appelés, fixés à l'ouverture de l'appel.
@@ -73,24 +73,22 @@ export default function RollCallScreen() {
     date: target.date,
     startedAt: target.startedAt,
   };
-  /**
-   * Une écriture du brouillon qui échoue est dite ; l'appel continue à l'écran. Une écriture qui
-   * crée le brouillon (`creates`) verrouille dès l'envoi les groupes appelés sur ceux envoyés
-   * (ticket 052b1) ; un refus NOT_FOUND sans brouillon lu les libère.
-   */
-  const writeDraft = (write: () => Promise<void>, creates: boolean) => {
+  // Écritures du brouillon en file, chacune après la précédente (052b1) : une réussite rend les
+  // groupes du brouillon, repris aussitôt ; un échec est dit, sans changer les groupes appelés.
+  const writes = useRef<Promise<unknown>>(Promise.resolve());
+  const writeDraft = (write: () => Promise<{ id: number; name: string }[] | null>) => {
     // Rien après « Enregistrer » : l'enregistrement efface le brouillon, il ne doit pas renaître.
-    if (saving.current || !draftTarget) return;
-    if (creates) lockToDraft(draftTarget.groupIds);
-    write().then(
-      () => setFormError((f) => (f === labels.draft.writeFailed ? undefined : f)),
+    const run = writes.current.then(() => (saving.current ? null : write()));
+    writes.current = run.catch(() => undefined);
+    run.then(
+      (written) => {
+        if (written) draftWritten(written);
+        setFormError((f) => (f === labels.draft.writeFailed ? undefined : f));
+      },
       (e) => {
-        const code = (e as { code?: string } | null)?.code;
-        if (code === 'COMMENT_TOO_LONG') setCommentError(errorMessage(e));
-        else {
-          if (code === 'NOT_FOUND') releaseLock();
-          setFormError(labels.draft.writeFailed);
-        }
+        if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
+          setCommentError(errorMessage(e));
+        else setFormError(labels.draft.writeFailed);
       },
     );
   };
@@ -99,7 +97,9 @@ export default function RollCallScreen() {
   useSavedReturn(saved);
 
   const statusOf = (memberId: number) => statuses[memberId] ?? 'present';
-  const members = roster ?? [];
+  // Après « Enregistrer », la liste enregistrée reste affichée telle quelle (« Appel enregistré »).
+  const [kept, setKept] = useState<typeof roster>(null);
+  const members = kept ?? roster ?? [];
   const counts = countStatuses(members.map((m) => statusOf(m.memberId)));
   const searchable = members.length >= SEARCH_FROM;
   const shown = searchable ? members.filter((m) => matchesName(query, m)) : members;
@@ -117,6 +117,7 @@ export default function RollCallScreen() {
         statuses: members.map((m) => ({ memberId: m.memberId, status: statusOf(m.memberId) })),
         comment,
       });
+      setKept(members);
       setSaved(true);
     } catch (e) {
       if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
@@ -138,7 +139,7 @@ export default function RollCallScreen() {
         : problem
           ? labels.errors[problem]
           : formError;
-  const ready = target && roster;
+  const ready = target && (kept ?? roster);
   const subtitle = target
     ? t.subtitle(
         labels.weekdaysAbbr[weekdayOfDate(target.date) - 1] ?? '',
@@ -209,7 +210,7 @@ export default function RollCallScreen() {
                     const next = nextStatus(status);
                     setStatuses((s) => ({ ...s, [m.memberId]: next }));
                     if (draftTarget)
-                      writeDraft(() => draft.setStatus(draftTarget, m.memberId, next), true);
+                      writeDraft(() => draft.setStatus(draftTarget, m.memberId, next));
                   }}
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}
                 >
@@ -251,7 +252,7 @@ export default function RollCallScreen() {
             onChangeText={(v) => {
               setComment(v);
               setCommentError(undefined);
-              if (draftTarget) writeDraft(() => draft.setComment(draftTarget, v), v.trim() !== '');
+              if (draftTarget) writeDraft(() => draft.setComment(draftTarget, v));
             }}
             error={commentError}
           />

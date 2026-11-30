@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
 import { type DraftTarget, draftsRepo, type RollCallDraft } from '@/data/draftsRepo';
-import { enrollmentsRepo, type GroupEnrollment } from '@/data/enrollmentsRepo';
+import { enrollmentsRepo } from '@/data/enrollmentsRepo';
 import { DataError } from '@/data/errors';
 import { groupsRepo } from '@/data/groupsRepo';
 import { seasonsRepo } from '@/data/seasonsRepo';
@@ -36,36 +36,43 @@ export type ProposedSession = {
   recorded: boolean;
 };
 
-/** Membres des groupes appelés, chacun une fois (inscription du premier groupe), triés par nom. */
-/** Un membre de la liste et les groupes appelés auxquels il est inscrit à la date. */
-type RosterRow = { entry: GroupEnrollment; groupIds: number[] };
+/** Membre de la liste de l'appel et groupes appelés auxquels il est inscrit à la date. */
+export type RosterMember = {
+  memberId: number;
+  firstName: string;
+  lastName: string;
+  groupIds: number[];
+};
 
-/** Membres des groupes appelés, chacun une fois (inscription du premier groupe), triés par nom. */
+/** Membres des groupes appelés, chacun une fois, triés par nom. */
 const loadRoster = async (db: Db, groupIds: number[], date: string) => {
   const repo = enrollmentsRepo(db);
-  const rows = new Map<number, RosterRow>();
+  const rows = new Map<number, RosterMember>();
   for (const groupId of groupIds)
-    for (const entry of await repo.listByGroup(groupId, date)) {
-      const row = rows.get(entry.memberId);
+    for (const { memberId, firstName, lastName } of await repo.listByGroup(groupId, date)) {
+      const row = rows.get(memberId);
       if (row) row.groupIds.push(groupId);
-      else rows.set(entry.memberId, { entry, groupIds: [groupId] });
+      else rows.set(memberId, { memberId, firstName, lastName, groupIds: [groupId] });
     }
-  return [...rows.values()].sort((a, b) => byName(a.entry, b.entry));
+  return [...rows.values()].sort(byName);
 };
+
+const idsOf = (key: string | null) => (key ? key.split(',').map(Number) : []);
 
 /**
  * EX-09, RM-03 (ticket 052b1) : membres inscrits aux groupes appelés à la date de la séance.
  * Lecture rejouée quand le contenu de la liste change, pas à chaque nouveau tableau (clé texte).
- * Pendant la relecture du même appel (`callKey`), la liste précédente reste affichée, réduite aux
- * membres d'un groupe encore appelé ; un autre appel, ou aucun groupe, vide la liste.
+ * Pendant la relecture du même appel (`callKey`), la liste déjà lue reste affichée si elle couvre
+ * tous les groupes demandés, réduite aux membres d'un groupe encore appelé ; sinon (groupe qui
+ * entre, autre appel, aucun groupe, lecture en échec) : `null`, en chargement.
  */
 export const useRoster = (groupIds: readonly number[] | null, date: string, callKey = date) => {
   const db = useDatabase();
   const key = groupIds === null ? null : groupIds.join(',');
   const load = useMemo(() => {
-    const ids = key ? key.split(',').map(Number) : [];
+    const ids = idsOf(key);
     return db && ids.length > 0
-      ? async () => ({ callKey, rows: await loadRoster(db, ids, date) })
+      ? async () => ({ callKey, ids, rows: await loadRoster(db, ids, date) })
       : null;
   }, [db, key, date, callKey]);
   const { value, loaded, loadFailed } = useLoaded(
@@ -75,10 +82,11 @@ export const useRoster = (groupIds: readonly number[] | null, date: string, call
     true,
   );
   const roster = useMemo(() => {
-    const ids = key ? key.split(',').map(Number) : [];
-    if (!value || value.callKey !== callKey || ids.length === 0) return null;
-    return value.rows.filter((r) => r.groupIds.some((g) => ids.includes(g))).map((r) => r.entry);
-  }, [value, callKey, key]);
+    const ids = idsOf(key);
+    const covered = value?.callKey === callKey && ids.every((id) => value.ids.includes(id));
+    if (!value || loadFailed || ids.length === 0 || !covered) return null;
+    return value.rows.filter((r) => r.groupIds.some((g) => ids.includes(g)));
+  }, [value, loadFailed, callKey, key]);
   return { roster, loaded: loaded && roster !== null, loadFailed };
 };
 

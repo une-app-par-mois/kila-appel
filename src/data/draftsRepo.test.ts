@@ -151,8 +151,8 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     },
   );
 
-  it('EX-14 un commentaire vide ne crée pas de brouillon', async () => {
-    await draftsRepo(db).setComment(target, '   ', NOW);
+  it('EX-14 un commentaire vide ne crée pas de brouillon (aucun groupe rendu)', async () => {
+    expect(await draftsRepo(db).setComment(target, '   ', NOW)).toBeNull();
     expect(await count(db, 'roll_call_drafts')).toBe(0);
   });
 });
