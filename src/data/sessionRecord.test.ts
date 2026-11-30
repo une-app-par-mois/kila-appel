@@ -267,8 +267,8 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
       [{ groupIds: new Array<number>(1) }, 'GROUP_REQUIRED'],
       [{ groupIds: holes }, 'GROUP_REQUIRED'],
       [{ groupIds: 'tous' as never }, 'GROUP_REQUIRED'],
-      [{ groupIds: many(51) }, 'GROUP_REQUIRED'],
-      [{ groupIds: new Array<number>(1e6) }, 'GROUP_REQUIRED'], // jamais matérialisé
+      [{ groupIds: many(51) }, 'TOO_MANY_GROUPS'],
+      [{ groupIds: new Array<number>(1e6) }, 'TOO_MANY_GROUPS'], // jamais matérialisé
       [{ groupIds: many(50) }, 'NOT_FOUND'],
       [{ slotId: null }, 'GROUP_REQUIRED'],
     ];

@@ -68,6 +68,7 @@ export const commun = {
     DURATION_INVALID: 'Durée de 1 min à 24 h, sous la forme « 1 h 30 » ou en minutes.',
     GROUP_REQUIRED: 'Choisissez un groupe.',
     GROUP_DUPLICATE: 'Ce groupe est choisi deux fois.',
+    TOO_MANY_GROUPS: '50 groupes au plus.',
     DATES_REQUIRED: 'Ajoutez au moins une date.',
     DATE_DUPLICATE: 'Cette date est déjà ajoutée.',
     TOO_MANY_DATES: '60 dates au plus.',

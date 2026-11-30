@@ -55,6 +55,24 @@ Le 052a fait créditer à l'enregistrement les groupes reçus (« groupes crédi
 | Borne du nombre de groupes | Borne de l'appel seule ; même borne partout | Même borne partout (50) | Choix du porteur | décidée par le porteur le 2026-11-30 |
 | Commentaire EX-14 de `staticChecks.test.ts` | 052b ; 054b | 052b | Même constat que l'en-tête de `draftsRepo.ts` | à relire (intégration du lot J4-3) |
 
+### 052b2
+
+| Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- |
+| Code au-delà de 50 groupes | `GROUP_REQUIRED` ; code propre | `TOO_MANY_GROUPS`, « 50 groupes au plus. » (comme `TOO_MANY_DATES`), pour l'appel et le créneau | Consigne du porteur : un code et un libellé qui nomment la borne | à relire |
+| Où vit l'aide commune | `validation.ts` ; `src/domain/idList.ts` | `validateGroupIds` exportée de `validation.ts` (300 lignes tout juste) ; `slotRules.ts` l'importe | Un fichier de plus créerait un import circulaire (`InputError`, `isId`) | à relire |
+| Ordre des contrôles | Longueur après lecture ; avant | Liste et longueur vérifiées avant `Array.from` : vide → `GROUP_REQUIRED`, plus de 50 → `TOO_MANY_GROUPS`, puis case vide ou non entier → `GROUP_REQUIRED`, puis doublon | Tableau creux énorme jamais parcouru (testé avec `Array.from` espionné) | à relire |
+| Appel sans créneau à deux fois le même groupe (`[5, 5]`) | `GROUP_REQUIRED` (avant) ; `GROUP_DUPLICATE` | `GROUP_DUPLICATE` : la liste est validée avant la règle « un seul groupe sans créneau » | Refusé dans les deux cas ; inatteignable depuis l'écran | à relire |
+| Créneau existant à plus de 50 groupes, en modification | Accepté tel quel ; refusé | Refusé sous les groupes tant qu'on n'en retire pas (contrôle local de l'écran, puis du dépôt via `FIELD_OF`) | Même borne partout ; le 059 refuse ce créneau à la restauration | à relire |
+| Texte de `DRAFT_IN_PROGRESS` (Q16) | — | Non touché | Q16 non tranchée | en attente du porteur |
+
 ## Questions pour le porteur
 
 ## À reporter
+
+### 052b2
+
+- CHANGELOG : « Créneaux : 50 groupes au plus, comme pour un appel (`TOO_MANY_GROUPS`, « 50 groupes au plus. ») ».
+- Architecture : « `validateGroupIds` (`src/domain/validation.ts`) : seule validation d'une liste de groupes (1 à 50, sans doublon), partagée par l'appel (EX-15) et le créneau (EX-34) ».
+- `docs/DECISIONS.md` : les cinq lignes « à relire » ci-dessus.
+- Non vérifié : sur téléphone, le message sous les groupes (seul l'écran de test l'affiche) ; le chemin du dépôt vers `FIELD_OF` (`TOO_MANY_GROUPS`) n'est pas atteint par un test d'écran, le contrôle local de l'écran refuse avant ; `validation.ts` est à 300 lignes : une prochaine règle devra en sortir une partie.

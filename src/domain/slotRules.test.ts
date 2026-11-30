@@ -117,6 +117,24 @@ describe('EX-34 créneau à plusieurs groupes', () => {
       expect.objectContaining({ code: 'GROUP_DUPLICATE' }),
     );
   });
+
+  // Ticket 052b2 (décision du porteur du 2026-11-30, « même borne partout ») : 50 groupes au plus.
+  it('EX-34 F-11 50 groupes acceptés, 51 refusés (TOO_MANY_GROUPS)', () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+    expect(validateSlot({ ...slot, groupIds: many(50) }).groupIds).toHaveLength(50);
+    expect(() => validateSlot({ ...slot, groupIds: many(51) })).toThrow(
+      expect.objectContaining({ code: 'TOO_MANY_GROUPS' }),
+    );
+  });
+
+  it('EX-34 F-11 tableau creux d’un million de cases refusé sans être parcouru', () => {
+    const from = jest.spyOn(Array, 'from');
+    expect(() => validateSlot({ ...slot, groupIds: new Array<number>(1e6) })).toThrow(
+      expect.objectContaining({ code: 'TOO_MANY_GROUPS' }),
+    );
+    expect(from).not.toHaveBeenCalled();
+    from.mockRestore();
+  });
 });
 
 describe('EX-33 dates d’un ponctuel (F-10)', () => {
