@@ -100,6 +100,18 @@ describe('Contrôles du brouillon d’appel (EX-14, RM-03, RM-05, ticket 054b3)'
   });
 
   it.each([
+    ['avec un group_count', 2, () => s.seasonId],
+    ['d’une autre saison', null, () => s.otherSeasonId],
+  ])('SEC-10 séance préparée %s (copie modifiée) : NOT_FOUND', async (_c, groupCount, season) => {
+    await db.execute(
+      `INSERT INTO sessions (season_id, slot_id, date, start_time, state, group_count)
+       VALUES (?, ?, '2026-11-18', '17:30', 'prepared', ?)`,
+      [season(), s.slotId, groupCount],
+    );
+    await refusedAtBirth(target, 'NOT_FOUND');
+  });
+
+  it.each([
     ['cancelled', 'SESSION_CANCELLED'],
     ['unscheduled', 'SESSION_UNSCHEDULED'],
   ])('EX-38 séance %s : brouillon refusé (%s)', async (state, code) => {
@@ -248,19 +260,18 @@ describe('Contrôles du brouillon d’appel (EX-14, RM-03, RM-05, ticket 054b3)'
 
   it('ABS-04 un refus ne nomme aucun groupe ni membre', async () => {
     await addSession('2026-11-18', 'recorded');
-    const errors = await Promise.all([
-      draftsRepo(db)
-        .setStatus(target, s.memberId, 'absent', NOW)
-        .catch((e: unknown) => e),
-      draftsRepo(db)
-        .setStatus({ ...target, date: '2026-11-17' }, s.memberId, 'absent', NOW)
-        .catch((e: unknown) => e),
-      draftsRepo(db)
-        .setStatus({ ...free, date: '2026-11-19' }, 9999, 'absent', NOW)
-        .catch((e: unknown) => e),
-    ]);
-    for (const error of errors) {
+    const refusals: [DraftTarget, number, string][] = [
+      [target, s.memberId, 'ALREADY_RECORDED'],
+      [{ ...target, date: '2026-11-17' }, s.memberId, 'NOT_A_SLOT_SESSION'],
+      [{ ...free, date: '2026-11-19' }, s.memberId, 'DATE_IN_FUTURE'],
+      [free, 9999, 'NOT_ENROLLED'],
+    ];
+    for (const [t, memberId, code] of refusals) {
+      const error = await draftsRepo(db)
+        .setStatus(t, memberId, 'absent', NOW)
+        .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(Error);
+      expect(error).toMatchObject({ code });
       expect(String(error)).not.toMatch(/Poussins|Alix|Exemple|Sam|Fictif/);
       expect(JSON.stringify(error)).not.toMatch(/Poussins|Alix|Exemple|Sam|Fictif/);
     }

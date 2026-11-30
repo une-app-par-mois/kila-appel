@@ -193,7 +193,7 @@ export const draftsRepo = (db: Db) => {
     }
     const { seasonId, groups } = await calledGroups(tx, target.slotId, ids);
     await checkCallDate(tx, target, seasonId, today);
-    if (target.slotId !== null) await checkSessionState(tx, target.slotId, target.date);
+    if (target.slotId !== null) await checkSessionState(tx, target.slotId, target.date, seasonId);
     await tx.execute(
       `INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at)
        VALUES (1, ?, ?, ?, ?, ?)`,

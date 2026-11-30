@@ -7,6 +7,7 @@ import type { Db } from '@/data/db';
 import { current } from '@/data/enrollmentsRepo';
 import { DataError, expectFound } from '@/data/errors';
 import { type IsoDate, isSlotDate } from '@/domain/occurrences';
+import { isSessionState } from '@/domain/reminders';
 import { InputError } from '@/domain/validation';
 
 type Slot = { weekday: number | null; schedule_from: string };
@@ -53,25 +54,36 @@ export const checkCallDate = async (
 };
 
 /**
- * RM-05, EX-36, EX-38 : état de la séance du créneau à cette date (appel de créneau seulement).
- * Aucune ligne ou séance préparée : accepté (une préparée se reprend) ; enregistrée, annulée ou
- * non planifiée : refusée avec son code (états bornés en base par la contrainte CHECK).
+ * RM-05, EX-36, EX-38 : état de la séance du créneau à cette date (appel de créneau seulement),
+ * même ordre que sessionOf (sessionRecord, 054b). Aucune ligne ou séance préparée : accepté (une
+ * préparée se reprend) ; enregistrée, annulée ou non planifiée : refusée avec son code. SEC-10 :
+ * état inconnu, ou séance non enregistrée avec un group_count (043d) ou d'une autre saison que le
+ * créneau : copie modifiée (NOT_FOUND).
  */
-export const checkSessionState = async (tx: Db, slotId: number, date: IsoDate): Promise<void> => {
-  const [row] = await tx.query<{ state: string }>(
-    'SELECT state FROM sessions WHERE slot_id = ? AND date = ?',
+export const checkSessionState = async (
+  tx: Db,
+  slotId: number,
+  date: IsoDate,
+  seasonId: number,
+): Promise<void> => {
+  const [row] = await tx.query<{ state: string; group_count: number | null; season_id: number }>(
+    'SELECT state, group_count, season_id FROM sessions WHERE slot_id = ? AND date = ?',
     [slotId, date],
   );
-  if (row?.state === 'recorded') throw new DataError('ALREADY_RECORDED');
-  if (row?.state === 'cancelled') throw new DataError('SESSION_CANCELLED');
-  if (row?.state === 'unscheduled') throw new DataError('SESSION_UNSCHEDULED');
+  if (!row) return;
+  if (!isSessionState(row.state)) throw new DataError('NOT_FOUND');
+  if (row.state === 'recorded') throw new DataError('ALREADY_RECORDED');
+  if (row.group_count !== null || row.season_id !== seasonId) throw new DataError('NOT_FOUND');
+  if (row.state === 'cancelled') throw new DataError('SESSION_CANCELLED');
+  if (row.state === 'unscheduled') throw new DataError('SESSION_UNSCHEDULED');
 };
 
 /**
  * RM-03 : le membre est inscrit, à la date de l'appel, à l'un des groupes du brouillon (archivés
  * depuis compris) et n'est pas archivé ; sinon NOT_ENROLLED (membre inconnu compris). Liste de
- * groupes vide refusée avant la requête. Même règle que sessionRecord et sessionStatesRepo, pour
- * un membre (mise en commun à reporter, fiche 054b3).
+ * groupes vide refusée avant la requête : protection contre un `IN ()`, erreur de syntaxe SQL
+ * (inatteignable depuis setStatus, dont le brouillon a au moins un groupe). Même règle que
+ * sessionRecord et sessionStatesRepo, pour un membre (mise en commun à reporter, fiche 054b3).
  */
 export const checkMemberCalled = async (
   tx: Db,
