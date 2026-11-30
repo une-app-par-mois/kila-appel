@@ -86,7 +86,7 @@ Séance de découpage du jalon 4 (2026-11-30), réponses du porteur : Q3 (prépa
 
 ## Questions pour le porteur
 
-- (Pour l'IA principale, avant le push des corrections) D1 à deux cas casse le typage de deux fichiers hors des 9 prévus : `src/domain/reminders.test.ts` et `src/domain/remindersDue.test.ts`, dont l'aide `slot(over: Partial<ReminderSlot>)` ne compile plus (`Partial` d'une union). Options : (1, recommandée) typer l'aide de ces deux tests en hebdomadaire, `Partial<Extract<ReminderSlot, { weekday: Weekday }>>`, sans changer aucune attente ; (2) garder `ReminderSlot` en type à un cas (`dates?` facultatif) et ne mettre les deux cas que sur `SlotSchedule`, au prix d'une conversion dans `reminders.ts` ; (3) revenir à D1 « dates facultatif ». Le correctif (1) est préparé dans un commit séparé, non poussé.
+- (Pour l'IA principale, avant le push des corrections) D1 à deux cas casse le typage de deux fichiers hors des 9 prévus : `src/domain/reminders.test.ts` et `src/domain/remindersDue.test.ts`, dont l'aide `slot(over: Partial<ReminderSlot>)` ne compile plus (`Partial` d'une union). Options : (1, recommandée) typer l'aide de ces deux tests en hebdomadaire, `Partial<Extract<ReminderSlot, { weekday: Weekday }>>`, sans changer aucune attente ; (2) garder `ReminderSlot` en type à un cas (`dates?` facultatif) et ne mettre les deux cas que sur `SlotSchedule`, au prix d'une conversion dans `reminders.ts` ; (3) revenir à D1 « dates facultatif ». Option (1) appliquée (commit séparé), en attente du porteur : le ticket touche 11 fichiers au lieu de 9.
 
 ## À reporter
 
