@@ -16,7 +16,6 @@ import {
   missingRollCalls,
   type Occurrence,
   proposedSession,
-  type WeeklySlot,
 } from '@/domain/occurrences';
 import type { AttendanceStatus } from '@/domain/validation';
 import { notifyDataChanged } from '@/hooks/dataChanged';
@@ -64,7 +63,7 @@ export const useProposedSession = (now: LocalNow) => {
             );
             // EX-38 (Q11) : une séance annulée ou non planifiée n'est pas proposée.
             const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
-            const found = proposedSession(slots as WeeklySlot[], season, sessions, { date, time });
+            const found = proposedSession(slots, season, sessions, { date, time });
             const slot = slots.find((s) => s.id === found?.slotId);
             const group = slot?.groups.find((g) => active.has(g.id));
             if (!found || !slot || !group) return null;
@@ -191,7 +190,7 @@ export const loadMissingRollCalls = async (
   );
   // EX-36, EX-38 : séances avec leur état ; la même liste pour la carte « Maintenant ».
   const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
-  const usable = slots.filter((s) => groupsOf.has(s.id)) as WeeklySlot[];
+  const usable = slots.filter((s) => groupsOf.has(s.id));
   const shown = keepShown ? null : proposedSession(usable, season, sessions, { date, time });
   return missingRollCalls(usable, season, sessions, { date, time })
     .filter((o) => !(o.slotId === shown?.slotId && o.date === shown.date))

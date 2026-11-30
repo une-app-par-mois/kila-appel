@@ -87,7 +87,7 @@ Plan à valider à la séance de lancement du lot J4-2 (zone sensible).
 | Groupes d'une autre saison liés au créneau (lien forgé, sauvegarde modifiée) | Écrits ; ignorés | Ignorés à l'enregistrement et dans le brouillon (`g.season_id = sl.season_id`) ; leur membre est refusé (`NOT_ENROLLED`) | Revue de sécurité M1 (RM-03) : l'ancien `record` contrôlait la saison du groupe | changée après revue |
 | Brouillon d'un créneau : groupe de l'appel hors du créneau ou archivé | Accepté comme avant ; refusé | Refusé (`NOT_FOUND`) à la création | Plan validé (« groupId groupe actif du créneau sinon NOT_FOUND ») ; l'écran ne passe que des groupes actifs du créneau | à relire |
 | `group_count` | Nombre de groupes de la liste ; `count(*)` des lignes `session_groups` écrites | `count(*)` des lignes écrites, comme avant | Garde verts sans changement les tests du 043 (`sessionsRepo.test.ts`) | à relire |
-| Casts `as WeeklySlot[]` de `useRollCall.ts` (fiche : retirés) | Retirés ici ; après la fusion du 049b | Gardés : retirés dans un second tour sur le type `Slot` du 049b ; `slot_dates` non lues dans le hook | Consigne de l'IA principale (lot J4-2) | à relire |
+| Casts `as WeeklySlot[]` de `useRollCall.ts` (fiche : retirés) | Retirés ici ; après la fusion du 049b | Retirés tous les deux, avec l'import de `WeeklySlot` : le type `Slot` à deux cas du 049b suffit ; `slot_dates` non lues dans le hook | Consigne de l'IA principale (lot J4-2) ; test « EX-33 EX-17 appel manquant d'un ponctuel créé par slotsRepo » | faite au second tour, après la fusion du 049b |
 
 ## Questions pour le porteur
 
@@ -101,7 +101,7 @@ Aucune nouvelle : aucun test existant hors des fichiers du plan n'a dû changer 
 - Fiches 050 et 052 : `joinNames` de `commun.ts` remplacé par `joinFr` (`src/config/libelles/outils.ts`).
 - Fiche 057 : le filtre des appels manquants de `useHistory.ts` passe de `groupId` à `groupIds` (`MissingRollCall.groupIds`, ticket 051).
 - Fiche 054 : `canRecord` toujours pas appliqué dans `recordSession` (`src/data/sessionRecord.ts`).
-- Second tour du 051 après la fusion du 049b : retirer les deux `as WeeklySlot[]` de `src/hooks/useRollCall.ts` sur le type `Slot` à deux cas.
+- `src/hooks/useHistory.ts` (l. 113) garde un `slot as WeeklySlot` (hors des fichiers du 051) : à retirer sur le type `Slot` du 049b, au 057 ou sur un ticket.
 - `docs/ARCHITECTURE.md` §4.2 : la liste EX-14 cite `sessionRecord.ts` à la place de `sessionsRepo.ts`.
 - Fiche 052 : l'écran actuel n'envoie que la liste d'un groupe alors que `recordSession` crédite tous les groupes actifs du créneau (inatteignable avant le 050 : aucun créneau à plusieurs groupes ne se crée depuis l'écran ; le jalon ne part pas vers `main` sans 050 et 052) ; texte « Ce groupe n'est plus actif » à mettre au pluriel possible (`src/config/libelles/appel.ts`) ; filtrer les statuts sur la liste de l'appel avant `record` (F1).
 - Fiche 057 : le filtre de `useHistory.ts` sur `groupIds`, et `recentGroups`.
@@ -110,5 +110,5 @@ Aucune nouvelle : aucun test existant hors des fichiers du plan n'a dû changer 
 ## Non vérifié
 
 - Écran de l'appel d'un créneau à plusieurs groupes (052) : non construit ; le brouillon et l'enregistrement ne sont vérifiés que par les tests de dépôt et les tests d'écran existants (`draft.test.tsx`, `rollCall.test.tsx`, verts).
-- Créneau ponctuel venu de `slotsRepo` (049b) : non essayé, ponctuels insérés en SQL.
+- Créneau ponctuel venu de `slotsRepo` (049b) : un seul test de bout en bout (appel manquant puis enregistrement) ; les autres ponctuels des tests sont insérés en SQL.
 - Pas d'essai sur appareil ni sous Hermes.

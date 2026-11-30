@@ -13,9 +13,11 @@ import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import { reportRepo } from '@/data/reportRepo';
 import { recordSession } from '@/data/sessionRecord';
+import { slotsRepo } from '@/data/slotsRepo';
 import { statsRepo } from '@/data/statsRepo';
 import { customPeriod } from '@/domain/statsPeriod';
 import type { RollCallInput } from '@/domain/validation';
+import { loadMissingRollCalls } from '@/hooks/useRollCall';
 
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
@@ -180,6 +182,23 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     await expect(
       recordSession(db, TODAY, poussins({ slotId: empty, date: '2026-11-21', startTime: '10:00' })),
     ).rejects.toMatchObject({ code: 'NOT_A_SLOT_SESSION' });
+  });
+
+  it('EX-33 EX-17 appel manquant d’un ponctuel créé par slotsRepo : la date passée, puis enregistrée', async () => {
+    const dates = ['2026-11-21', '2026-12-19'];
+    const input = { weekday: null, startTime: '10:00', durationMin: 60, place: null, name: null };
+    const slotId = await slotsRepo(db).create(
+      s.seasonId,
+      { ...input, groupIds: [s.groupId], dates },
+      TODAY,
+    );
+    const missing = async () =>
+      (await loadMissingRollCalls(db, { date: TODAY, time: '12:00' }, { keepShown: true }))
+        .filter((m) => m.slotId === slotId)
+        .map((m) => [m.date, m.groupName]);
+    expect(await missing()).toEqual([['2026-11-21', 'Poussins']]);
+    await recordSession(db, TODAY, poussins({ slotId, date: '2026-11-21', startTime: '10:00' }));
+    expect(await missing()).toEqual([]);
   });
 
   it('RM-03 membre inscrit à aucun des groupes refusé, rien n’est écrit ; inscrit aux deux : une présence', async () => {
