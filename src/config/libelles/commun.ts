@@ -67,6 +67,7 @@ export const commun = {
     TIME_INVALID: 'Heure à écrire sous la forme HH:MM.',
     DURATION_INVALID: 'Durée de 1 min à 24 h, sous la forme « 1 h 30 » ou en minutes.',
     GROUP_REQUIRED: 'Choisissez un groupe.',
+    GROUP_DUPLICATE: 'Ce groupe est choisi deux fois.',
     STATUS_INVALID: 'Statut de présence inconnu.',
     COMMENT_TOO_LONG: '500 caractères au plus.',
     RETENTION_INVALID: 'Choisissez de garder 1, 2 ou 3 saisons.',

@@ -7,8 +7,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { toIsoDate } from '@/domain/formats';
+import { type SlotInput, validateSlot } from '@/domain/slotRules';
 import { normalizeTime, parseDuration } from '@/domain/slots';
-import { InputError, type SlotInput, validateSlot } from '@/domain/validation';
+import { InputError } from '@/domain/validation';
 import { useGroups } from '@/hooks/useGroups';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSlot, useSlots } from '@/hooks/useSlots';
@@ -21,23 +22,22 @@ import { Select } from '@/ui/Select';
 import { FieldError, FieldLabel, TextField } from '@/ui/TextField';
 
 const t = labels.slotForm;
-type Field = 'weekday' | 'startTime' | 'durationMin' | 'groupId' | 'place' | 'name';
+type Field = 'weekday' | 'startTime' | 'durationMin' | 'groupIds' | 'place' | 'name';
 const FIELD_OF: Record<string, Field> = {
   WEEKDAY_INVALID: 'weekday',
   TIME_INVALID: 'startTime',
   DURATION_INVALID: 'durationMin',
-  GROUP_REQUIRED: 'groupId',
+  GROUP_REQUIRED: 'groupIds',
 };
-const CHECKS: Field[] = ['weekday', 'startTime', 'durationMin', 'groupId', 'place', 'name'];
-// Toutes les erreurs à la fois, sous leurs champs : chaque champ vérifié seul, les autres
-// remplacés par une valeur valide (lieu et nom compris, SEC-06, ticket 044c).
+const CHECKS: Field[] = ['weekday', 'startTime', 'durationMin', 'groupIds', 'place', 'name'];
+// Toutes les erreurs sous leurs champs : chacun vérifié seul, les autres valides (SEC-06, 044c).
 const VALID: SlotInput = {
   weekday: 1,
   startTime: '00:00',
   durationMin: 1,
   place: null,
   name: null,
-  groupId: 1,
+  groupIds: [1],
 };
 const fieldErrors = (input: SlotInput, fields: Field[]) => {
   const found: Partial<Record<Field, string>> = {};
@@ -132,7 +132,7 @@ export default function SlotScreen() {
       durationMin: parseDuration(duration) ?? Number.NaN,
       place,
       name,
-      groupId: groupId ?? 0,
+      groupIds: groupId === null ? [] : [groupId],
     };
     const found = fieldErrors(input, CHECKS);
     setErrors(found);
@@ -229,9 +229,9 @@ export default function SlotScreen() {
             placeholder={t.noGroup}
             onChange={(v) => {
               setGroupId(v);
-              clear('groupId');
+              clear('groupIds');
             }}
-            error={errors.groupId}
+            error={errors.groupIds}
           />
           <TextField
             label={t.place}
