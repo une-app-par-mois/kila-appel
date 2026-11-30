@@ -2,7 +2,7 @@
 // le premier jour sans le membre (décision du porteur du 2026-11-26). Requêtes paramétrées.
 import type { Db } from '@/data/db';
 import { DataError, expectChanged } from '@/data/errors';
-import { InputError, validateDate } from '@/domain/validation';
+import { InputError, validateDate, validateGroupIds } from '@/domain/validation';
 
 /** `endDate` : premier jour sans le membre, ou `null` (aucun retrait prévu). */
 export type GroupEnrollment = {
@@ -101,6 +101,33 @@ export const enrollmentsRepo = (db: Db) => ({
     )
       .map(toGroupEnrollment)
       .sort(byName),
+
+  /**
+   * EX-34, NF-01 (ticket 052c2) : inscrits courants de plusieurs groupes à `today` en une requête,
+   * mêmes filtres que `listByGroup` ; une ligne par inscription avec son groupe, triées par nom.
+   * Date contrôlée d'abord ; liste vide : aucun accès à la base ; sinon `validateGroupIds` (1 à 50,
+   * entiers positifs, sans doublon). SEC-05 : un marqueur `?n` par identifiant.
+   */
+  listByGroups: async (
+    groupIds: readonly number[],
+    today: string,
+  ): Promise<(GroupEnrollment & { groupId: number })[]> => {
+    validateDate(today);
+    if (groupIds.length === 0) return [];
+    const ids = validateGroupIds(groupIds);
+    const marks = ids.map((_, i) => `?${i + 2}`).join(', ');
+    return (
+      await db.query<GroupEnrollmentRow & { group_id: number }>(
+        `SELECT ${GROUP_ENROLLMENT_COLUMNS}, e.group_id
+         FROM enrollments e JOIN members m ON m.id = e.member_id
+         WHERE e.group_id IN (${marks}) AND m.archived_at IS NULL AND ${current(1)}
+         ORDER BY e.id`,
+        [today, ...ids],
+      )
+    )
+      .map((r) => ({ ...toGroupEnrollment(r), groupId: r.group_id }))
+      .sort(byName);
+  },
 
   /** Inscriptions qui commencent après `today` (section « À venir », décision du 2026-11-26). */
   listUpcomingByGroup: async (groupId: number, today: string): Promise<GroupEnrollment[]> =>

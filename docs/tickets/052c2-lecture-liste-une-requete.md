@@ -57,6 +57,13 @@ Patchs de départ, préparés pendant le 052c et jamais appliqués (dossier de t
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Découpage du 052c | Faire la requête au 052c ; ticket à part | Ticket à part (052c2) | Le 052c passait au-delà de 10 fichiers | décision automatique du 2026-11-30 (intégration du lot J4-5), à relire |
+| Refus au-delà de 50 identifiants, identifiant invalide, doublon | Erreur sans code ; `NOT_FOUND` (patch de départ) ; `validateGroupIds` | `validateGroupIds` : `TOO_MANY_GROUPS` (plus de 50), `GROUP_REQUIRED` (non entier, 0 ou négatif), `GROUP_DUPLICATE` (doublon), codes et libellés existants | Même borne et mêmes codes que l'appel et le créneau (052b2, « même borne partout ») ; aucun code nouveau | décision automatique du 2026-11-30 (pré-analyse du lot J4-6), à relire |
+| Ordre des contrôles | Identifiants puis date ; date puis liste vide puis identifiants | Date d'abord (`DATE_INVALID` même pour une liste vide), puis liste vide → `[]` sans requête, puis `validateGroupIds` (qui refuserait la liste vide) | La liste vide garde le comportement de la boucle (aucune lecture) ; une date fausse est toujours une erreur de programmation | décision automatique du 2026-11-30 (pré-analyse du lot J4-6), à relire |
+| Ordre des marqueurs | Identifiants `?1…?n` puis date ; date `?1` puis identifiants `?2…?n+1` | Date `?1`, identifiants `?2…?n+1` | `current(1)` réutilisé tel quel ; un marqueur par identifiant, aucune valeur dans le texte SQL (SEC-05, testé) | décision automatique du 2026-11-30 (pré-analyse du lot J4-6), à relire |
+| Ordre des lignes | Tri SQL ; `ORDER BY e.id` puis `byName` stable | `ORDER BY e.id` puis `byName`, comme `listByGroup` : à nom égal (même membre dans deux groupes), ordre des inscriptions | Même tri que `listByGroup` ; testé groupe par groupe contre `listByGroup` | décision automatique du 2026-11-30 (pré-analyse du lot J4-6), à relire |
+| `listByGroup` | Remplacée ; gardée | Gardée (fiche du groupe, `useMembers`, `groupsRepo`) | Elle a d'autres lecteurs | décision automatique du 2026-11-30 (pré-analyse du lot J4-6), à relire |
+| Groupes d'un membre dans `loadRoster` | Ordre des lignes lues ; ordre demandé | Ordre des groupes demandés (`indexOf`), chaque groupe une fois | Comportement de la boucle gardé ; testé avec des lignes dans le désordre et une inscription en double | décision automatique du 2026-11-30 (pré-analyse du lot J4-6), à relire |
+| Liste de groupes invalide reçue par `loadRoster` (doublon, plus de 50, identifiant non entier) | Silencieuse comme la boucle ; erreur | Erreur : la lecture échoue, `ROSTER_LOAD_FAILED` est journalisé sans nom (ABS-04) et l'écran affiche le bandeau d'échec existant | Ces listes viennent de la base (groupes d'un créneau, d'un brouillon) déjà bornées à 50 et sans doublon ; un doublon donnait avant un membre avec deux fois le même groupe | décision automatique du 2026-11-30 (codeur du 052c2), à relire |
 
 ## Questions pour le porteur
 
@@ -65,4 +72,14 @@ Aucune.
 ## À reporter
 
 - CHANGELOG : Appel : la liste d'un appel à plusieurs groupes est lue en une seule requête (NF-01, EX-34).
-- Architecture : `enrollmentsRepo.listByGroups(groupIds, date)`, lu par `loadRoster`.
+- Architecture : `enrollmentsRepo.listByGroups(groupIds, date)` (1 à 50 groupes, `validateGroupIds`, une requête `IN (?2…)`), lu par `loadRoster` de `src/hooks/useRollCall.ts` à la place d'une lecture `listByGroup` par groupe.
+- Mesure NF-01 refaite au 052c2 (`node:sqlite`, Node 22.23.3, poste de développement, 20 inscrits par groupe, base en mémoire, moyenne de 50 lectures après 10 de chauffe, trois passages, script jetable non commité) :
+
+  | Groupes | Boucle `listByGroup` | Une requête `IN (…)` |
+  | --- | --- | --- |
+  | 1 (20 lignes) | 0,04 ms | 0,03 ms |
+  | 2 (40 lignes) | 0,05 à 0,06 ms | 0,04 à 0,05 ms |
+  | 50 (1 000 lignes) | 1,15 à 1,21 ms | 0,89 à 1,00 ms |
+
+  Le tri par nom (collator `fr`) est compris dans les deux colonnes. Le gain réel est attendu sur expo-sqlite, où chaque requête traverse le pont natif : 50 traversées deviennent une.
+- Non vérifié : mesure sur expo-sqlite et sur un téléphone (prétest du jalon) ; limite de marqueurs de SQLite non approchée (51 au plus, bien sous la limite de 32 766) ; appel réel à plusieurs groupes non rejoué sur un téléphone.
