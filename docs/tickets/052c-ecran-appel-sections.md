@@ -1,6 +1,6 @@
 # 052c — Écran : appel de plusieurs groupes (sections, titre, recherche, carte « Maintenant »)
 
-Statut : à faire · Jalon : 4 · Zone sensible : non (écran ; enregistrement au 052a, brouillon et cible au 052b) · Trivial : non
+Statut : fusionné dans le groupe (PR #158) · Jalon : 4 · Zone sensible : non (écran ; enregistrement au 052a, brouillon et cible au 052b) · Trivial : non
 
 Dépend de : **052b** (groupes appelés dans la cible et la liste) · Troisième morceau du 052 (`docs/tickets/052-ecran-appel-plusieurs-groupes.md`), découpé par le porteur le 2026-11-30.
 

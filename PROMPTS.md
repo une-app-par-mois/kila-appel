@@ -715,6 +715,27 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Une conception qui demande une correction à chaque passe de revue (verrou local) est à remplacer, pas à rapiécer : chercher la source unique.
 - Une règle de restauration (059) suppose que l'appli ne peut plus écrire le cas refusé : fusionner d'abord la borne à la saisie (052b2).
 
+### Lot J4-5 (054c, 058b, 052c) — 2026-11-30
+
+**Prompt clé** : cinquième lot du jalon 4 ; à la séance de lancement, valider les plans de zone sensible du 054c (`canRecord` à l'enregistrement) et du 058b (confirmations de membre et de saison, dates d'une saison réduites), trancher la question des dates de ponctuel hors saison et les écarts de maquette du 052c (titre, ordre, sous-titre, éléments gardés) ; agents de code en parallèle, chacun dans son worktree ; `/code-review`, contradicteur, revue de sécurité des deux zones sensibles, relecture du porteur, fusions dans l'ordre 058b, 054c, 052c, puis intégration documentaire.
+
+**Réponses du porteur** : 054c en un seul ticket de 16 fichiers ; refus à l'appui sur « Enregistrer » avec le texte existant ; changement d'heure du créneau pendant un appel accepté ; plan du 058b validé, refus `SLOT_DATES_OUTSIDE_SEASON` ; 052c : sections par ordre alphabétique, titre au nom du créneau dès qu'il existe, sous-titre avec le lieu, éléments de l'appel d'un groupe gardés ; à la relecture : statuts d'une séance annulée non annoncés (accepté), date de ponctuel hors saison acceptée à la restauration (clôt 059 D10), texte « Des séances tombent hors de ces dates. » maintenu.
+
+**Ce que l'IA a fait** :
+- **Développement** : `recordSession(db, now: LocalNow, input)`, `canRecord` dans la transaction, une lecture de l'horloge à l'appui (054c) ; `deletionImpact` filtrés sur `recorded`, `expectDatesFit` avec les dates de ponctuel (058b) ; `RollCallList.tsx`, `sortGroups`, titre et sous-titre de l'appel, carte « Maintenant » aux groupes joints (052c).
+- **Intégration** : 53 lignes de `docs/DECISIONS.md`, Q17 et Q18 ajoutées, question des dates de ponctuel fermée, fiche 052c2 (lecture de la liste en une requête, découpée du 052c), PRD EX-01, maquette « Appel de plusieurs groupes », ARCHITECTURE, PLAN (23 tickets), IDEES (TOCTOU de `remove`), reports dans les fiches 054b, 055, 052d, ETAT.
+
+**Ce que le porteur a corrigé** :
+- 054c : la règle de l'heure de début s'appliquait aussi à l'appel sans créneau (heure d'ouverture) ; contestée par le contradicteur, la revue de code et la revue de sécurité (un recul d'horloge bloquait l'enregistrement avec un message faux) ; le porteur a tranché à la relecture : règle réservée à l'appel d'un créneau.
+
+**Ce qui a été corrigé en revue** :
+- 052c : le titre nommait un groupe supprimé dont la section avait disparu, et l'accueil gardait l'ordre SQL binaire (« Poussins et élite ») : titre aux groupes des sections, comparateur `sortGroups` partagé (contradicteur).
+- 058b : une date de ponctuel déjà hors des anciennes dates (sauvegarde restaurée) bloquait tout changement de dates de la saison : seules comptent les dates que le changement fait sortir.
+- 052c : la lecture en une requête `IN (…)` aurait porté le ticket au-delà de 10 fichiers : sortie dans le 052c2.
+
+**Leçons** :
+- Une règle d'horloge sans heure prévue (appel sans créneau) crée des refus faux au premier recul d'horloge : la borner aux cas qui ont une heure de début.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

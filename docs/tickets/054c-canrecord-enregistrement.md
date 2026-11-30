@@ -1,6 +1,6 @@
 # 054c — Données : pas d'enregistrement avant le début de la séance (`canRecord`)
 
-Statut : à faire · Jalon : 4 · Zone sensible : **oui** (passage à `recorded`, `sessionRecord.ts`) · Trivial : non
+Statut : fusionné dans le groupe (PR #157) · Jalon : 4 · Zone sensible : **oui** (passage à `recorded`, `sessionRecord.ts`) · Trivial : non
 
 Dépend de : **054a** (code `SESSION_NOT_STARTED` et son texte, fusionné) · Deuxième morceau du 054 (`docs/tickets/054-preparer-annuler-retablir-depot.md`), découpé par le porteur le 2026-11-30 en 054a, 054c, 054b, dans cet ordre.
 

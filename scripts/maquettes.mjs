@@ -573,15 +573,16 @@ ${go('creneaux', 'Enregistrer le créneau')}
 
 ecran('appel-multi', 2, 'Appel de plusieurs groupes', 'EX-34', 'appel', `
 ${titre('Stage de Noël', 'accueil-complet')}
-<div class="l-sous sous-titre">Sam. 27/12/2026 · 10:00 · 2 groupes</div>
-${section('Poussins mercredi')}
-${carte(membres.slice(0, 3).map((p) => `<div class="rang"><span class="nom">${p.prenom} ${p.nom}</span>${pastille('present')}</div>`).join(''))}
+<div class="l-sous sous-titre">Sam. 27/12/2026 · 10:00 · Gymnase Jean-Moulin · 2 groupes</div>
 ${section('Benjamins lundi')}
 ${carte(membres.slice(3, 6).map((p, i) => `<div class="rang"><span class="nom">${p.prenom} ${p.nom}</span>${pastille(i === 1 ? 'absent' : 'present')}</div>`).join(''))}
+${section('Poussins mercredi')}
+${carte(membres.slice(0, 3).map((p) => `<div class="rang"><span class="nom">${p.prenom} ${p.nom}</span>${pastille('present')}</div>`).join(''))}
 <button class="btn-s" data-go="ajout-multi">+ Ajouter un membre</button>
 ${go('historique', "Enregistrer l'appel")}
 <p class="note">Chaque présence compte pour le groupe du membre (RM-03).</p>
-<p class="note">Jalon 4 (décision du porteur du 2026-11-30, tickets 051 et 052) : titre = nom du créneau, sinon les groupes joints ; recherche sur toutes les sections ; un membre inscrit aux deux groupes n'apparaît qu'une fois, dans le premier groupe par ordre alphabétique (Q13, en attente du porteur).</p>`);
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, tickets 051 et 052) : titre = nom du créneau dès qu'il en a un, quel que soit le nombre de groupes, sinon les groupes joints par ordre alphabétique ; recherche sur toutes les sections ; un membre inscrit aux deux groupes n'apparaît qu'une fois, dans le premier groupe par ordre alphabétique (Q13, en attente du porteur).</p>
+<p class="note">Jalon 4 (décisions du porteur du 2026-11-30, ticket 052c) : sections par ordre alphabétique des groupes ; sous-titre avec le lieu ; « N groupes » à partir de deux ; éléments de l'appel d'un groupe gardés (compteur, « Brouillon enregistré », recherche au-delà de 20 membres, commentaire, bandeau d'erreur).</p>`);
 
 ecran('ajout-multi', 2, "Ajout d'un membre dans un appel à plusieurs groupes", 'EX-12, EX-34', 'appel', `
 ${titre('Nouveau membre', 'appel-multi')}
