@@ -61,12 +61,16 @@ export const useProposedSession = (now: LocalNow) => {
             const slots = (await slotsRepo(db).listBySeason(season.id)).filter((s) =>
               s.groups.some((g) => active.has(g.id)),
             );
-            const found = proposedSession(slots as WeeklySlot[], season, { date, time });
+            // EX-38 (Q11) : une séance annulée ou non planifiée n'est pas proposée.
+            const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
+            const found = proposedSession(slots as WeeklySlot[], season, sessions, { date, time });
             const slot = slots.find((s) => s.id === found?.slotId);
             const group = slot?.groups.find((g) => active.has(g.id));
             if (!found || !slot || !group) return null;
-            // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé.
-            const recorded = await sessionsRepo(db, date).isRecorded(slot.id, found.date);
+            // RM-05 : l'accueil dit que l'appel est fait plutôt que d'ouvrir un appel refusé. Même
+            // règle que l'écran d'appel (isRecorded) : toute séance en base, préparée comprise ;
+            // le ticket 054 passe la carte et l'écran ensemble à state = 'recorded'.
+            const recorded = sessions.some((s) => s.slotId === slot.id && s.date === found.date);
             return { slot, group, date: found.date, startTime: found.startTime, recorded };
           }
         : null,
@@ -177,10 +181,11 @@ export const loadMissingRollCalls = async (
       return g ? [[s.id, g] as const] : [];
     }),
   );
-  const recorded = await sessionsRepo(db, date).slotSessions(season.id);
+  // EX-36, EX-38 : séances avec leur état ; la même liste pour la carte « Maintenant ».
+  const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
   const usable = slots.filter((s) => groupOf.has(s.id)) as WeeklySlot[];
-  const shown = keepShown ? null : proposedSession(usable, season, { date, time });
-  return missingRollCalls(usable, season, recorded, { date, time })
+  const shown = keepShown ? null : proposedSession(usable, season, sessions, { date, time });
+  return missingRollCalls(usable, season, sessions, { date, time })
     .filter((o) => !(o.slotId === shown?.slotId && o.date === shown.date))
     .reverse()
     .map((o) => {

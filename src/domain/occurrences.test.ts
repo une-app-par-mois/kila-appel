@@ -17,6 +17,9 @@ const wednesday: WeeklySlot = {
   scheduleFrom: '2026-09-01',
 };
 const at = (date: string, time: string): LocalNow => ({ date, time });
+// Sans séance en base : les états sont testés dans occurrencesOneOff.test.ts.
+const propose = (slots: WeeklySlot[], season: Season, now: LocalNow) =>
+  proposedSession(slots, season, [], now);
 
 describe('EX-08 slotDates : dates d’un créneau hebdomadaire sur une période', () => {
   it('donne chaque mercredi de la période, bornes comprises', () => {
@@ -82,7 +85,7 @@ describe('EX-09 proposedSession : séance en cours, sinon la plus proche', () =>
   const evening: WeeklySlot = { ...wednesday, id: 2, startTime: '20:00', durationMin: 60 };
 
   it('propose la séance en cours', () => {
-    expect(proposedSession([wednesday, evening], SEASON, at('2026-11-18', '18:00'))).toEqual({
+    expect(propose([wednesday, evening], SEASON, at('2026-11-18', '18:00'))).toEqual({
       slotId: 1,
       date: '2026-11-18',
       startTime: '17:30',
@@ -90,12 +93,8 @@ describe('EX-09 proposedSession : séance en cours, sinon la plus proche', () =>
   });
 
   it('entre deux séances du jour, propose la plus proche : finie il y a 10 min plutôt que dans 50 min', () => {
-    expect(proposedSession([wednesday, evening], SEASON, at('2026-11-18', '19:10'))?.slotId).toBe(
-      1,
-    );
-    expect(proposedSession([wednesday, evening], SEASON, at('2026-11-18', '19:50'))?.slotId).toBe(
-      2,
-    );
+    expect(propose([wednesday, evening], SEASON, at('2026-11-18', '19:10'))?.slotId).toBe(1);
+    expect(propose([wednesday, evening], SEASON, at('2026-11-18', '19:50'))?.slotId).toBe(2);
   });
 
   it('préfère une séance du jour à une séance plus proche un autre jour', () => {
@@ -108,9 +107,7 @@ describe('EX-09 proposedSession : séance en cours, sinon la plus proche', () =>
     };
     const wednesdayNoon: WeeklySlot = { ...wednesday, id: 4, startTime: '12:00', durationMin: 60 };
     // Mercredi 0 h 40 : mardi s'est fini il y a 1 h 10, mercredi midi commence dans 11 h 20.
-    expect(
-      proposedSession([tuesdayLate, wednesdayNoon], SEASON, at('2026-11-18', '00:40')),
-    ).toEqual({
+    expect(propose([tuesdayLate, wednesdayNoon], SEASON, at('2026-11-18', '00:40'))).toEqual({
       slotId: 4,
       date: '2026-11-18',
       startTime: '12:00',
@@ -120,15 +117,15 @@ describe('EX-09 proposedSession : séance en cours, sinon la plus proche', () =>
   it('à égale distance, préfère la séance finie, puis le créneau au plus petit identifiant', () => {
     // 19 h 30 : la séance de 17 h 30 est finie depuis 30 min, celle de 20 h commence dans 30 min.
     const at20 = { ...evening, durationMin: 60 };
-    expect(proposedSession([at20, wednesday], SEASON, at('2026-11-18', '19:30'))?.slotId).toBe(1);
+    expect(propose([at20, wednesday], SEASON, at('2026-11-18', '19:30'))?.slotId).toBe(1);
     const twin: WeeklySlot = { ...evening, id: 7 };
-    expect(proposedSession([twin, evening], SEASON, at('2026-11-18', '19:30'))?.slotId).toBe(2);
+    expect(propose([twin, evening], SEASON, at('2026-11-18', '19:30'))?.slotId).toBe(2);
   });
 
   it('sans séance ce jour-là, propose la plus proche dans le temps', () => {
     const saturday: WeeklySlot = { ...wednesday, id: 5, weekday: 6, startTime: '10:00' };
     // Jeudi 10 h : mercredi fini il y a 15 h, samedi dans 48 h.
-    expect(proposedSession([wednesday, saturday], SEASON, at('2026-11-19', '10:00'))).toEqual({
+    expect(propose([wednesday, saturday], SEASON, at('2026-11-19', '10:00'))).toEqual({
       slotId: 1,
       date: '2026-11-18',
       startTime: '17:30',
@@ -137,22 +134,16 @@ describe('EX-09 proposedSession : séance en cours, sinon la plus proche', () =>
 
   it('EX-09 ne propose jamais une date future : la veille d’une séance, la dernière passée (décision du 2026-11-27)', () => {
     // Mardi 22 h : la séance de demain mercredi serait la plus proche, mais elle est future.
-    expect(proposedSession([wednesday], SEASON, at('2026-11-17', '22:00'))).toEqual({
+    expect(propose([wednesday], SEASON, at('2026-11-17', '22:00'))).toEqual({
       slotId: 1,
       date: '2026-11-11',
       startTime: '17:30',
     });
     // Aujourd'hui, une séance plus tard dans la journée reste proposée.
-    expect(proposedSession([wednesday], SEASON, at('2026-11-18', '08:00'))?.date).toBe(
-      '2026-11-18',
-    );
+    expect(propose([wednesday], SEASON, at('2026-11-18', '08:00'))?.date).toBe('2026-11-18');
     // Saison qui commence demain : rien.
     expect(
-      proposedSession(
-        [wednesday],
-        { ...SEASON, startDate: '2026-11-18' },
-        at('2026-11-17', '22:00'),
-      ),
+      propose([wednesday], { ...SEASON, startDate: '2026-11-18' }, at('2026-11-17', '22:00')),
     ).toBeNull();
   });
 
@@ -166,7 +157,7 @@ describe('EX-09 proposedSession : séance en cours, sinon la plus proche', () =>
     };
     const wednesdayEvening: WeeklySlot = { ...wednesday, id: 8, startTime: '18:00' };
     // Mercredi 0 h 30 : la séance du mardi a fini à 0 h 20, celle du mercredi commence à 18 h.
-    expect(proposedSession([wednesdayEvening, night], SEASON, at('2026-11-18', '00:30'))).toEqual({
+    expect(propose([wednesdayEvening, night], SEASON, at('2026-11-18', '00:30'))).toEqual({
       slotId: 6,
       date: '2026-11-17',
       startTime: '23:00',
@@ -175,11 +166,11 @@ describe('EX-09 proposedSession : séance en cours, sinon la plus proche', () =>
 
   it('entre deux séances en cours commencées à la même minute, choisit le plus petit identifiant', () => {
     const twin: WeeklySlot = { ...wednesday, id: 9 };
-    expect(proposedSession([twin, wednesday], SEASON, at('2026-11-18', '18:00'))?.slotId).toBe(1);
+    expect(propose([twin, wednesday], SEASON, at('2026-11-18', '18:00'))?.slotId).toBe(1);
   });
 
   it('refuse une heure ou une date mal écrite (RM-04)', () => {
-    expect(() => proposedSession([wednesday], SEASON, at('2026-11-18', '9:05'))).toThrow(/RM-04/);
+    expect(() => propose([wednesday], SEASON, at('2026-11-18', '9:05'))).toThrow(/RM-04/);
     expect(() => missingRollCalls([wednesday], SEASON, [], at('18/11/2026', '09:05'))).toThrow(
       /RM-04/,
     );
@@ -193,7 +184,7 @@ describe('EX-09 proposedSession : séance en cours, sinon la plus proche', () =>
       startTime: '23:00',
       durationMin: 120,
     };
-    expect(proposedSession([night, wednesday], SEASON, at('2026-11-18', '00:30'))).toEqual({
+    expect(propose([night, wednesday], SEASON, at('2026-11-18', '00:30'))).toEqual({
       slotId: 6,
       date: '2026-11-17',
       startTime: '23:00',
@@ -201,13 +192,13 @@ describe('EX-09 proposedSession : séance en cours, sinon la plus proche', () =>
   });
 
   it('ne propose rien sans créneau, ni avant la création ou hors de la saison', () => {
-    expect(proposedSession([], SEASON, at('2026-11-18', '18:00'))).toBeNull();
+    expect(propose([], SEASON, at('2026-11-18', '18:00'))).toBeNull();
     const future = { ...wednesday, scheduleFrom: '2027-01-01' };
     const ended = { startDate: '2026-01-01', endDate: '2026-06-30' };
     expect(
-      proposedSession([future], { ...SEASON, endDate: '2026-12-01' }, at('2026-11-18', '18:00')),
+      propose([future], { ...SEASON, endDate: '2026-12-01' }, at('2026-11-18', '18:00')),
     ).toBeNull();
-    expect(proposedSession([wednesday], ended, at('2026-11-18', '18:00'))).toBeNull();
+    expect(propose([wednesday], ended, at('2026-11-18', '18:00'))).toBeNull();
   });
 });
 
@@ -238,8 +229,8 @@ describe('EX-17 missingRollCalls : séances passées sans appel enregistré', ()
 
   it('RM-05 retire une date dont la séance est enregistrée pour ce créneau', () => {
     const recorded = [
-      { slotId: 1, date: '2026-11-04' },
-      { slotId: 9, date: '2026-11-11' },
+      { slotId: 1, date: '2026-11-04', state: 'recorded' as const },
+      { slotId: 9, date: '2026-11-11', state: 'recorded' as const },
     ];
     expect(missingRollCalls([created], SEASON, recorded, at('2026-11-18', '20:00'))).toEqual([
       { slotId: 1, date: '2026-11-11', startTime: '17:30' },

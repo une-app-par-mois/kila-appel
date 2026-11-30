@@ -1,6 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { onDataChanged } from '@/hooks/dataChanged';
-import { useProposedSession, useRollCall, useRoster } from '@/hooks/useRollCall';
+import {
+  loadMissingRollCalls,
+  useProposedSession,
+  useRollCall,
+  useRoster,
+} from '@/hooks/useRollCall';
 
 // La base et les dépôts sont simulés : les dépôts sont testés sur node:sqlite.
 const mockDb = { fake: true };
@@ -11,7 +16,7 @@ const mockEnrollments = { listByGroup: jest.fn() };
 const mockSeasons = { getActive: jest.fn() };
 const mockSlots = { listBySeason: jest.fn() };
 const mockGroups = { listBySeason: jest.fn() };
-const mockSessions = { record: jest.fn(), isRecorded: jest.fn() };
+const mockSessions = { record: jest.fn(), isRecorded: jest.fn(), reminderSessions: jest.fn() };
 jest.mock('@/data/enrollmentsRepo', () => ({ enrollmentsRepo: () => mockEnrollments }));
 jest.mock('@/data/seasonsRepo', () => ({ seasonsRepo: () => mockSeasons }));
 jest.mock('@/data/slotsRepo', () => ({ slotsRepo: () => mockSlots }));
@@ -33,7 +38,10 @@ const slot = {
 };
 
 describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSessions.reminderSessions.mockResolvedValue([]);
+  });
 
   it('EX-09 liste de l’appel : inscrits au groupe à la date de la séance', async () => {
     mockEnrollments.listByGroup.mockResolvedValue([{ memberId: 1 }]);
@@ -65,7 +73,34 @@ describe('useRoster, useProposedSession, useRollCall (EX-09, EX-15)', () => {
       startTime: '17:30',
       recorded: false,
     });
-    expect(mockSessions.isRecorded).toHaveBeenCalledWith(3, '2026-12-02');
+    expect(mockSessions.reminderSessions).toHaveBeenCalledWith(1);
+  });
+
+  it('EX-36, EX-38 séances avec leur état : préparée due, annulée retirée', async () => {
+    mockSeasons.getActive.mockResolvedValue(season);
+    mockSlots.listBySeason.mockResolvedValue([slot]);
+    mockGroups.listBySeason.mockResolvedValue([{ id: 2, name: 'Poussins' }]);
+    mockSessions.reminderSessions.mockResolvedValue([
+      { slotId: 3, date: '2026-11-18', state: 'cancelled' },
+      { slotId: 3, date: '2026-11-25', state: 'prepared' },
+      { slotId: 3, date: '2026-12-02', state: 'prepared' },
+    ]);
+    const now = { date: '2026-12-02', time: '18:00' };
+    const { result } = await renderHook(() => useProposedSession(now));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    // Jusqu'au 054, la carte suit la règle de l'écran d'appel (isRecorded, record()) : toute
+    // séance en base, préparée comprise, compte comme appel fait. Le 054 les passe ensemble à
+    // state = 'recorded'.
+    expect(result.current.session?.recorded).toBe(true);
+    expect(mockSessions.isRecorded).not.toHaveBeenCalled();
+    const missing = await loadMissingRollCalls(mockDb as never, now, { keepShown: true });
+    const dates = missing.map((m) => m.date);
+    expect(dates).toContain('2026-11-25');
+    expect(dates).not.toContain('2026-11-18');
+    mockSessions.reminderSessions.mockResolvedValue([]);
+    const { result: none } = await renderHook(() => useProposedSession(now));
+    await waitFor(() => expect(none.current.loaded).toBe(true));
+    expect(none.current.session?.recorded).toBe(false);
   });
 
   it('EX-09 un créneau dont le groupe est archivé n’est pas proposé (l’enregistrement le refuserait)', async () => {
