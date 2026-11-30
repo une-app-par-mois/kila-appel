@@ -5,6 +5,7 @@ import { count, type Seeded, seed } from '@/__fixtures__/seed';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
+import { sessionStatesRepo } from '@/data/sessionStatesRepo';
 import { type RollCall, sessionsRepo } from '@/data/sessionsRepo';
 
 // Mercredi 2026-12-02 : jour du créneau du jeu fictif (mercredi 17:30 depuis 2025-09-01).
@@ -216,11 +217,17 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
     expect(await repo.isGroupRecorded(s.groupId, '2026-11-24')).toBe(true);
   });
 
-  it('EX-17 séances des créneaux de la saison (pour les appels manquants), sans les appels sans créneau', async () => {
-    const repo = sessionsRepo(db, '2026-11-25');
-    await repo.record(call({ slotId: null, date: '2026-11-24', startTime: '10:05' }), TIME);
-    expect(await repo.slotSessions(s.seasonId)).toEqual([{ slotId: s.slotId, date: '2026-11-25' }]);
-    expect(await repo.slotSessions(s.otherSeasonId)).toEqual([]);
+  it('EX-36 EX-38 RM-05 isRecorded : seule une séance enregistrée compte, pas préparée ni annulée', async () => {
+    // Ticket 054b : une séance préparée s'ouvre pour être reprise ; annulée, l'écran la refuse
+    // à l'enregistrement (SESSION_CANCELLED).
+    const repo = sessionsRepo(db, TODAY);
+    const states = sessionStatesRepo(db, { date: TODAY, time: TIME });
+    await states.prepare(s.slotId, '2026-12-09', [{ memberId: s.memberId, status: 'excused' }]);
+    await states.cancel(s.slotId, '2026-12-16');
+    await states.unschedule(s.slotId, '2026-12-23');
+    for (const date of ['2026-12-09', '2026-12-16', '2026-12-23', '2026-12-30'])
+      expect(await repo.isRecorded(s.slotId, date)).toBe(false);
+    expect(await repo.isRecorded(s.slotId, '2026-11-25')).toBe(true);
   });
 
   it('EX-28 EX-36 EX-38 séances des créneaux avec leur état, futures comprises (relances)', async () => {

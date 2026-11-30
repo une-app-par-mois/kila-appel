@@ -219,19 +219,20 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
     const now = { date: '2026-12-02', time: '18:00' };
     const { result } = await renderHook(() => useProposedSession(now));
     await waitFor(() => expect(result.current.loaded).toBe(true));
-    // Jusqu'au 054, la carte suit la règle de l'écran d'appel (isRecorded, record()) : toute
-    // séance en base, préparée comprise, compte comme appel fait. Le 054 les passe ensemble à
-    // state = 'recorded'.
-    expect(result.current.session?.recorded).toBe(true);
+    // 054b : comme l'écran d'appel (isRecorded), seule une séance enregistrée compte comme appel
+    // fait ; une séance préparée s'ouvre pour être reprise (EX-36).
+    expect(result.current.session?.recorded).toBe(false);
     expect(mockSessions.isRecorded).not.toHaveBeenCalled();
     const missing = await loadMissingRollCalls(mockDb as never, now, { keepShown: true });
     const dates = missing.map((m) => m.date);
     expect(dates).toContain('2026-11-25');
     expect(dates).not.toContain('2026-11-18');
-    mockSessions.reminderSessions.mockResolvedValue([]);
-    const { result: none } = await renderHook(() => useProposedSession(now));
-    await waitFor(() => expect(none.current.loaded).toBe(true));
-    expect(none.current.session?.recorded).toBe(false);
+    mockSessions.reminderSessions.mockResolvedValue([
+      { slotId: 3, date: '2026-12-02', state: 'recorded' },
+    ]);
+    const { result: done } = await renderHook(() => useProposedSession(now));
+    await waitFor(() => expect(done.current.loaded).toBe(true));
+    expect(done.current.session?.recorded).toBe(true);
   });
 
   it('EX-09 un créneau dont le groupe est archivé n’est pas proposé (l’enregistrement le refuserait)', async () => {
