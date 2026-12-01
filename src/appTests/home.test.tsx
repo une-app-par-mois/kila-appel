@@ -63,6 +63,55 @@ describe('Onglets et accueil (ticket 012)', () => {
     await open();
     expect(await screen.findByText(h.recorded)).toBeTruthy();
     expect(screen.queryByRole('button', { name: h.start })).toBeNull();
+    expect(screen.queryByRole('button', { name: h.cancel })).toBeNull();
+  });
+
+  it('EX-38 carte « Maintenant » : « Annuler » sur un tiers, « Faire l’appel » sur deux tiers', async () => {
+    await open();
+    const cancel = await button(h.cancel);
+    const start = await button(h.start);
+    expect(cancel.props.style).toEqual(expect.arrayContaining([{ flex: 1 }]));
+    expect(start.props.style).toEqual(expect.arrayContaining([{ flex: 2 }]));
+  });
+
+  it('EX-38 Q5 appel manquant : « Annuler » sur la ligne, nommant la séance', async () => {
+    await open();
+    expect(await button(h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '17:30'))).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Annuler, Poussins/ })).toHaveLength(5);
+  });
+
+  it('NF-06 deux séances du même groupe le même jour : « Annuler » de ligne nommé avec l’heure', async () => {
+    const later = (
+      await db.execute(
+        "INSERT INTO slots (season_id, weekday, start_time, duration_min, place, schedule_from) VALUES (?, 3, '19:30', 60, 'Salle', '2026-11-11')",
+        [s.seasonId],
+      )
+    ).lastInsertRowId;
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      later,
+      s.groupId,
+    ]);
+    await open();
+    expect(await button(h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '17:30'))).toBeTruthy();
+    expect(await button(h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '19:30'))).toBeTruthy();
+  });
+
+  it('EX-14 appel manquant dont l’appel est en cours : pas de « Annuler » sur sa ligne', async () => {
+    await db.execute(
+      "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, '2026-11-11', '17:30', '2026-11-18T17:31')",
+      [s.seasonId, s.slotId],
+    );
+    await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+      s.groupId,
+    ]);
+    await open();
+    expect(await screen.findByText(labels.draft.title)).toBeTruthy();
+    expect(await button(h.cancelRow('Poussins', 'Mercredi', 14, 'oct.', '17:30'))).toBeTruthy();
+    expect(
+      screen.queryByRole('button', {
+        name: h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '17:30'),
+      }),
+    ).toBeNull();
   });
 
   it('EX-17 appels manquants : les 5 plus récents, puis « et N autres » ; un appui ouvre l’appel', async () => {
@@ -75,7 +124,8 @@ describe('Onglets et accueil (ticket 012)', () => {
     expect(screen.getByText(h.missingRow('Mercredi', 14, 'oct.', '17:30'))).toBeTruthy();
     expect(screen.queryByText(h.missingRow('Mercredi', 7, 'oct.', '17:30'))).toBeNull();
     expect(screen.getByText(h.more(6))).toBeTruthy();
-    await fireEvent.press(rows[0] as (typeof rows)[number]);
+    // L'appui sur la ligne, hors de « Annuler » (ticket 056), ouvre l'appel.
+    await fireEvent.press(await button(/^Poussins, Mercredi 11 nov\./));
     expect(router.getPathname()).toBe('/appel');
     expect(router.getSearchParams()).toMatchObject({
       creneau: String(s.slotId),
