@@ -1,12 +1,14 @@
 // États d'une séance de créneau (F-13, ticket 054a, zone sensible) : préparer (EX-36), annuler
 // ou non planifier, rétablir (EX-38). Règles du domaine (sessionStates.ts) relues dans la
 // transaction, sur l'état en base ; requêtes paramétrées seulement (SEC-05) ; codes seuls dans les
-// erreurs (ABS-04). Une séance non enregistrée garde `group_count` NULL (043d) : seul
-// sessionRecord.ts l'écrit (staticChecksSessions). Les déclencheurs de la migration 3 (053)
-// refusent aussi en base tout changement d'une séance enregistrée.
+// erreurs (ABS-04). Contrôles communs avec l'appel : sessionChecks.ts (054b2). Une séance non
+// enregistrée garde `group_count` NULL (043d) : seul sessionRecord.ts l'écrit
+// (staticChecksSessions). Les déclencheurs de la migration 3 (053) refusent aussi en base tout
+// changement d'une séance enregistrée.
 import type { Db } from '@/data/db';
 import { current } from '@/data/enrollmentsRepo';
 import { DataError, expectChanged } from '@/data/errors';
+import { activeSlot, checkEnrolled, oneOffDates, refuseState } from '@/data/sessionChecks';
 import {
   type IsoDate,
   type LocalNow,
@@ -32,24 +34,9 @@ export type SessionStateView = { state: SessionState | null; statuses: MemberSta
 const PREPARED_STATUSES: readonly string[] = ['present', 'excused'];
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
-type SlotRow = {
-  season_id: number;
-  start_date: string;
-  end_date: string;
-  weekday: number | null;
-  start_time: string;
-  schedule_from: string;
-};
 type Target = Occurrence & { seasonId: number; groupIds: number[] };
 type Existing = { id: number; state: SessionState; startTime: string };
 type Row = { id: number; state: string; start_time: string; group_count: number | null };
-
-/** Refus propre à l'état de la séance, avant la règle du domaine. */
-const refuseState = (state: SessionState | null) => {
-  if (state === 'recorded') throw new DataError('ALREADY_RECORDED');
-  if (state === 'cancelled') throw new DataError('SESSION_CANCELLED');
-  if (state === 'unscheduled') throw new DataError('SESSION_UNSCHEDULED');
-};
 
 /**
  * Séance du créneau à cette date : créneau de la saison active (sinon NOT_FOUND), au moins un
@@ -57,13 +44,7 @@ const refuseState = (state: SessionState | null) => {
  * créneau, dates futures comprises (slotDates ; sinon NOT_A_SLOT_SESSION).
  */
 const target = async (tx: Db, slotId: number, date: IsoDate): Promise<Target> => {
-  const [slot] = await tx.query<SlotRow>(
-    `SELECT sl.season_id, se.start_date, se.end_date, sl.weekday, sl.start_time, sl.schedule_from
-     FROM slots sl JOIN seasons se ON se.id = sl.season_id
-     WHERE sl.id = ? AND se.is_active = 1`,
-    [slotId],
-  );
-  if (!slot) throw new DataError('NOT_FOUND');
+  const slot = await activeSlot(tx, slotId);
   // F-11, RM-03 : groupes actifs du créneau et de sa saison (un lien forgé n'est pas compté).
   const groupIds = (
     await tx.query<{ id: number }>(
@@ -82,15 +63,8 @@ const target = async (tx: Db, slotId: number, date: IsoDate): Promise<Target> =>
   let schedule: SlotSchedule | null;
   if (slot.weekday === null) {
     // EX-33 : les dates d'un ponctuel ne sont lues que pour lui.
-    const own = await tx.query<{ date: string }>('SELECT date FROM slot_dates WHERE slot_id = ?', [
-      slotId,
-    ]);
-    schedule = {
-      ...base,
-      scheduleFrom: slot.schedule_from,
-      weekday: null,
-      dates: own.map((d) => d.date),
-    };
+    const dates = await oneOffDates(tx, slotId);
+    schedule = { ...base, scheduleFrom: slot.schedule_from, weekday: null, dates };
   } else {
     const weekday = WEEKDAYS.find((d) => d === slot.weekday);
     schedule =
@@ -114,24 +88,6 @@ const existing = async (tx: Db, slotId: number, date: IsoDate): Promise<Existing
   if (!isSessionState(row.state) || (row.state !== 'recorded' && row.group_count !== null))
     throw new DataError('NOT_FOUND');
   return { id: row.id, state: row.state, startTime: row.start_time };
-};
-
-/**
- * RM-03 : chaque membre est inscrit, à la date, à l'un des groupes actifs du créneau ; membres
- * archivés refusés. Même règle que sessionRecord.ts, mise en commun au 054b.
- */
-const checkEnrolled = async (tx: Db, date: IsoDate, groupIds: number[], ids: number[]) => {
-  if (ids.length === 0) return;
-  const groups = groupIds.map((_, i) => `?${i + 2}`).join(', ');
-  const members = ids.map((_, i) => `?${i + 2 + groupIds.length}`).join(', ');
-  const [row] = await tx.query<{ n: number }>(
-    `SELECT COUNT(DISTINCT e.member_id) AS n FROM enrollments e
-     JOIN members m ON m.id = e.member_id
-     WHERE e.group_id IN (${groups}) AND m.archived_at IS NULL AND ${current(1)}
-       AND e.member_id IN (${members})`,
-    [date, ...groupIds, ...ids],
-  );
-  if (row?.n !== ids.length) throw new DataError('NOT_ENROLLED');
 };
 
 /** Ligne de la séance dans cet état : créée, ou état changé ; groupes = groupes actifs. */
@@ -244,6 +200,7 @@ export const sessionStatesRepo = (db: Db, now: LocalNow) => {
         refuseState(found?.state ?? null);
         if (!canPrepare(t, found?.state ?? null, now))
           throw new DataError('SESSION_NOT_PREPARABLE');
+        // RM-03 : chaque membre est inscrit à l'un des groupes actifs du créneau (sessionChecks).
         const ids = statuses.map((x) => x.memberId);
         await checkEnrolled(tx, date, t.groupIds, ids);
         await draftBusy(tx, slotId, date);
