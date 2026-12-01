@@ -76,8 +76,24 @@ describe('Onglets et accueil (ticket 012)', () => {
 
   it('EX-38 Q5 appel manquant : « Annuler » sur la ligne, nommant la séance', async () => {
     await open();
-    expect(await button(h.cancelRow('Poussins', 'Mercredi', 11, 'nov.'))).toBeTruthy();
+    expect(await button(h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '17:30'))).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /^Annuler, Poussins/ })).toHaveLength(5);
+  });
+
+  it('NF-06 deux séances du même groupe le même jour : « Annuler » de ligne nommé avec l’heure', async () => {
+    const later = (
+      await db.execute(
+        "INSERT INTO slots (season_id, weekday, start_time, duration_min, place, schedule_from) VALUES (?, 3, '19:30', 60, 'Salle', '2026-11-11')",
+        [s.seasonId],
+      )
+    ).lastInsertRowId;
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      later,
+      s.groupId,
+    ]);
+    await open();
+    expect(await button(h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '17:30'))).toBeTruthy();
+    expect(await button(h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '19:30'))).toBeTruthy();
   });
 
   it('EX-14 appel manquant dont l’appel est en cours : pas de « Annuler » sur sa ligne', async () => {
@@ -90,9 +106,11 @@ describe('Onglets et accueil (ticket 012)', () => {
     ]);
     await open();
     expect(await screen.findByText(labels.draft.title)).toBeTruthy();
-    expect(await button(h.cancelRow('Poussins', 'Mercredi', 14, 'oct.'))).toBeTruthy();
+    expect(await button(h.cancelRow('Poussins', 'Mercredi', 14, 'oct.', '17:30'))).toBeTruthy();
     expect(
-      screen.queryByRole('button', { name: h.cancelRow('Poussins', 'Mercredi', 11, 'nov.') }),
+      screen.queryByRole('button', {
+        name: h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '17:30'),
+      }),
     ).toBeNull();
   });
 

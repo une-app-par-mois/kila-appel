@@ -56,7 +56,11 @@ export const MissingCalls = ({ missing, draft }: Props) => {
                   <Button
                     label={h.cancel}
                     variant="compact"
-                    accessibilityLabel={h.cancelRow(call.groupName, ...dayParts(call.date))}
+                    accessibilityLabel={h.cancelRow(
+                      call.groupName,
+                      ...dayParts(call.date),
+                      call.startTime,
+                    )}
                     onPress={() => router.push({ pathname: '/seances/annuler', params })}
                   />
                 )

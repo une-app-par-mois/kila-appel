@@ -2,8 +2,9 @@
 // recherche d'un contact d'urgence (EX-06), appel en cours ou séance du moment (EX-09, EX-14),
 // appels manquants (EX-17), bandeau de sauvegarde en bas (EX-21, ticket 014d), même pendant un
 // appel en cours. Alertes d'assiduité (EX-25, ticket 022) entre les appels manquants et le bandeau,
-// appel en cours compris ; illisibles : section cachée, avec l'erreur. « Annuler » une séance
-// depuis la carte ou un appel manquant (EX-38, ticket 056) ; décisions du porteur du 2026-11-27. Bienvenue (P1, ticket 012b) remplace l'accueil tant qu'une étape reste et qu'aucun
+// appel en cours compris ; illisibles : section cachée, avec l'erreur ; décisions du porteur du
+// 2026-11-27. « Annuler » une séance depuis la carte ou un appel manquant (EX-38, ticket 056 ;
+// décision du porteur du 2026-11-30, Q5). Bienvenue (P1, ticket 012b) remplace l'accueil tant qu'une étape reste et qu'aucun
 // appel n'est fait, jamais pendant un appel en cours ; si l'avancement ne se lit pas, l'accueil
 // s'affiche avec l'erreur (rien n'y est caché).
 import { useRouter } from 'expo-router';

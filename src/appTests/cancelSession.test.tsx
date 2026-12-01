@@ -2,7 +2,8 @@
 // planifiée, depuis la carte « Maintenant » ou un appel manquant. Vraie base node:sqlite et jeu
 // fictif : créneau du mercredi 17:30 au Gymnase, groupe Poussins, séance du 25/11 enregistrée.
 // Horloge figée au mercredi 18/11/2026 18:00, pendant la séance.
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { router as appRouter } from 'expo-router';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { count, type Seeded, seed } from '@/__fixtures__/seed';
 import RollCall from '@/app/appel';
 import CancelSession from '@/app/seances/annuler';
@@ -78,7 +79,7 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     });
     expect(await screen.findByRole('header', { name: c.title })).toBeTruthy();
     expect(screen.getByText(c.subtitle('Poussins', 'Mer.', '18/11/2026', '17:30'))).toBeTruthy();
-    expect(screen.getByText(c.unscheduledHint)).toBeTruthy();
+    expect(screen.getByText(c.unscheduledHint, { includeHiddenElements: true })).toBeTruthy();
     await fireEvent.press(await button(c.cancelled));
     await waitFor(() => expect(router.getPathname()).toBe('/'));
     expect(await stateOf('2026-11-18')).toBe('cancelled');
@@ -89,7 +90,7 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
 
   it('Q5 depuis un appel manquant : « Aucune séance prévue ce jour-là », la ligne disparaît', async () => {
     const router = await renderRouter(routes, { initialUrl: '/' });
-    const row = h.cancelRow('Poussins', 'Mercredi', 11, 'nov.');
+    const row = h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '17:30');
     await fireEvent.press(await button(row));
     expect(router.getSearchParams()).toMatchObject({ date: '2026-11-11' });
     await fireEvent.press(await button(c.unscheduled));
@@ -147,6 +148,8 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     ['identifiant invalide', 'creneau=abc&date=2026-11-11'],
     ['date invalide', 'creneau=SLOT&date=2026-13-45'],
     ['créneau inconnu', 'creneau=999&date=2026-11-11'],
+    ['jour qui n’est pas celui du créneau', 'creneau=SLOT&date=2026-11-12'],
+    ['date hors de la saison active', 'creneau=SLOT&date=2026-08-26'],
   ])('paramètres refusés (%s) : « Cet élément n’existe plus. », sans issue', async (_, query) => {
     await openScreen(query.replace('SLOT', String(s.slotId)));
     expect(await screen.findByText(labels.errors.NOT_FOUND)).toBeTruthy();
@@ -190,8 +193,39 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     expect(await button(c.keep)).toBeEnabled();
   });
 
-  it('NF-06 l’aide « Vacances, salle fermée… » est lue avec son issue', async () => {
+  it('NF-06 l’aide « Vacances, salle fermée… » est lue une fois, avec son issue', async () => {
     await openScreen(`creneau=${s.slotId}&date=2026-11-11`);
     expect((await button(c.unscheduled)).props.accessibilityHint).toBe(c.unscheduledHint);
+    const shown = screen.getByText(c.unscheduledHint, { includeHiddenElements: true });
+    expect(shown.props.accessibilityElementsHidden).toBe(true);
+    expect(shown.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(screen.queryByText(c.unscheduledHint)).toBeNull();
+  });
+
+  it('pendant l’écriture, ni « ‹ » ni le retour système ; un seul retour à la fin', async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const real = db;
+    mockDb = new Proxy(real, {
+      get: (target, key) =>
+        key === 'transaction'
+          ? (fn: Parameters<Db['transaction']>[0]) => gate.then(() => target.transaction(fn))
+          : Reflect.get(target, key),
+    });
+    const router = await renderRouter(routes, { initialUrl: '/' });
+    await fireEvent.press(await button(h.cancel));
+    await fireEvent.press(await button(c.cancelled));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: labels.common.back })).toBeNull(),
+    );
+    await act(async () => appRouter.back());
+    expect(router.getPathname()).toBe('/seances/annuler');
+    await act(async () => release());
+    await waitFor(() => expect(router.getPathname()).toBe('/'));
+    expect(await stateOf('2026-11-18')).toBe('cancelled');
+    expect(appRouter.canGoBack()).toBe(false);
+    expect(await screen.findByText(h.now)).toBeTruthy();
   });
 });

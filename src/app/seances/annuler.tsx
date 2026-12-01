@@ -4,15 +4,15 @@
 // (Q5) ; les règles sont celles du dépôt (054a), qui garde une préparation. Paramètres validés
 // avant toute lecture ; un refus lu à l'ouverture s'affiche sans issue. Après une réussite, retour
 // à l'écran précédent, sans message. Seul `slotId` irait dans un journal (ABS-04).
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { joinFr } from '@/config/libelles/outils';
 import { theme } from '@/config/theme';
 import { sortGroups } from '@/domain/attendance';
 import { isIsoDate, toDisplayDate } from '@/domain/formats';
-import { weekdayOfDate } from '@/domain/occurrences';
+import { slotDates, weekdayOfDate } from '@/domain/occurrences';
 import { isId } from '@/domain/validation';
 import { useGroups } from '@/hooks/useGroups';
 import { useSeasons } from '@/hooks/useSeasons';
@@ -29,6 +29,10 @@ const FINAL: Record<string, string> = {
   ALREADY_RECORDED: c.recorded,
   SESSION_CANCELLED: labels.errors.SESSION_CANCELLED,
   SESSION_UNSCHEDULED: labels.errors.SESSION_UNSCHEDULED,
+  // Créneau ou saison changés entre l'ouverture et l'appui.
+  NOT_A_SLOT_SESSION: labels.errors.NOT_FOUND,
+  DATE_OUTSIDE_SEASON: labels.errors.NOT_FOUND,
+  NOT_FOUND: labels.errors.NOT_FOUND,
 };
 const STATE_CODE = {
   recorded: 'ALREADY_RECORDED',
@@ -57,15 +61,29 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
   const { session, loaded, loadFailed, cancel, unschedule } = useSessionState(slotId, date);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<{ text: string; final: boolean } | undefined>();
+  const [leaving, setLeaving] = useState(false);
   const running = useRef(false);
+  // Pendant l'écriture, ni « ‹ » ni le retour système : l'écran ne se quitte qu'une fois, à la fin.
+  usePreventRemove(busy);
+  // Retour une fois le blocage levé (effet déclaré après usePreventRemove), une seule fois.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `onDone` relit le routeur à l'appel.
+  useEffect(() => {
+    if (leaving) onDone();
+  }, [leaving]);
 
   const failed = seasonsFailed || slotFailed || groupsFailed || loadFailed;
   const ready = seasons !== null && slotLoaded && loaded && (active === null || groups !== null);
   // Comme la carte « Maintenant » : seuls les groupes actifs du créneau, dans l'ordre de l'appel.
   const activeIds = new Set((groups ?? []).map((g) => g.id));
   const shown = slot ? sortGroups(slot.groups.filter((g) => activeIds.has(g.id))) : [];
-  // Créneau hors de la saison active (toute écriture y répond NOT_FOUND, 054a) : rien à proposer.
-  const found = slot !== null && active !== null && slot.seasonId === active.id && shown.length > 0;
+  // Créneau hors de la saison active, ou date qui n'est pas une séance du créneau dans la saison
+  // (même contrôle que le dépôt, 054a, dates futures comprises) : rien à proposer.
+  const found =
+    slot !== null &&
+    active !== null &&
+    slot.seasonId === active.id &&
+    shown.length > 0 &&
+    slotDates(slot, active, date, date).includes(date);
   const state = session?.state;
   const closed = state === 'recorded' || state === 'cancelled' || state === 'unscheduled';
   const opening = !ready
@@ -85,7 +103,8 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
     setRefusal(undefined);
     try {
       await action();
-      onDone();
+      setBusy(false);
+      setLeaving(true);
     } catch (e) {
       const code = (e as { code?: unknown } | null)?.code;
       const text = typeof code === 'string' && Object.hasOwn(FINAL, code) ? FINAL[code] : undefined;
@@ -108,24 +127,36 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
     ) : undefined;
 
   return (
-    <Screen title={c.title} subtitle={subtitle} onBack={onDone} error={error}>
+    <Screen
+      title={c.title}
+      subtitle={subtitle}
+      onBack={busy || leaving ? undefined : onDone}
+      error={error}
+    >
       {ready && !failed && !final && (
         <View style={styles.issues}>
           <Button
             label={c.cancelled}
             variant="choice"
-            disabled={busy}
+            disabled={busy || leaving}
             onPress={() => void run(cancel)}
           />
           <Button
             label={c.unscheduled}
             variant="choice"
             accessibilityHint={c.unscheduledHint}
-            disabled={busy}
+            disabled={busy || leaving}
             onPress={() => void run(unschedule)}
           />
-          <Text style={styles.hint}>{c.unscheduledHint}</Text>
-          <Button label={c.keep} disabled={busy} onPress={onDone} />
+          {/* Déjà lue en aide du bouton (NF-06) : pas une seconde fois. */}
+          <Text
+            style={styles.hint}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {c.unscheduledHint}
+          </Text>
+          <Button label={c.keep} disabled={busy || leaving} onPress={onDone} />
         </View>
       )}
     </Screen>
