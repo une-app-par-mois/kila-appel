@@ -1,4 +1,5 @@
-// Textes de l'Historique et du détail d'une séance (ticket 013, EX-16 à EX-18).
+// Textes de l'Historique et du détail d'une séance (ticket 013, EX-16 à EX-18) ; séances annulées
+// ou non planifiées et « Rétablir la séance » (ticket 057, EX-38).
 
 export const historique = {
   history: {
@@ -22,6 +23,10 @@ export const historique = {
     /** « Mer. 19/11 · 19/22 présents » (RM-01 : Présent + Retard sur le total). */
     sessionWhen: (day: string, present: number, total: number) =>
       `${day} · ${present}/${total} ${present > 1 ? 'présents' : 'présent'}`,
+    /** EX-38, NF-06 : état écrit, pas seulement gris (Texte secondaire 600). */
+    closedStates: { cancelled: 'Annulée', unscheduled: 'Non planifiée' },
+    /** « Annulée · Poussins mercredi » (maquette Historique), sans motif (Q7). */
+    closedRow: (state: string, group: string) => `${state} · ${group}`,
     /** Groupe supprimé depuis la séance (EX-02). */
     removedGroup: 'Groupe supprimé',
     /** État vide (maquette « États vides », P1). */
@@ -47,5 +52,17 @@ export const historique = {
     reappears: 'La date réapparaîtra comme appel manquant.',
     keep: 'Garder',
     deleteConfirm: 'Supprimer définitivement',
+  },
+  /** Séance annulée ou non planifiée (maquette Séance annulée : rétablir, EX-38). */
+  closedSession: {
+    /** « Mer. 03/12/2026 · », suivi de l'état en Texte secondaire 600. */
+    when: (day: string, date: string) => `${day} ${date} · `,
+    messages: {
+      cancelled:
+        'Cette séance est marquée annulée. Elle ne réclame pas d’appel et ne compte pas dans les statistiques.',
+      unscheduled:
+        'Cette séance est marquée non planifiée. Elle ne réclame pas d’appel et ne compte pas dans les statistiques.',
+    },
+    restore: 'Rétablir la séance',
   },
 } as const;

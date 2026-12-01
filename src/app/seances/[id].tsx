@@ -2,11 +2,13 @@
 // 013) : un appui fait défiler les statuts comme à l'appel (EX-10) ; seuls les membres de la séance,
 // sans ajout ; commentaire de la séance entre la liste et les boutons (décision du porteur du
 // 2026-11-27). « Enregistrer les corrections » attend un changement ; suppression confirmée.
+// Séance annulée ou non planifiée : « Rétablir la séance » (ClosedSession, ticket 057).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
+import type { ClosedSessionView } from '@/data/sessionsRepo';
 import { countStatuses, nextStatus } from '@/domain/attendance';
 import { toDisplayDate } from '@/domain/formats';
 import { weekdayOfDate } from '@/domain/occurrences';
@@ -16,6 +18,7 @@ import { useLocalNow } from '@/hooks/useLocalNow';
 import { AttendanceCounter, StatusPill } from '@/ui/Attendance';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { ClosedSession } from '@/ui/ClosedSession';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { errorMessage } from '@/ui/errorMessage';
 import { Screen } from '@/ui/Screen';
@@ -27,10 +30,8 @@ const r = labels.rollCall;
 export default function SessionDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, reappears, loaded, loadFailed, correct, remove } = useSessionDetail(
-    Number(id),
-    useLocalNow(),
-  );
+  const { session, reappears, closed, restorable, loaded, loadFailed, correct, remove } =
+    useSessionDetail(Number(id), useLocalNow());
   const [statuses, setStatuses] = useState<Record<number, AttendanceStatus>>({});
   const [comment, setComment] = useState('');
   const [commentError, setCommentError] = useState<string | undefined>();
@@ -38,6 +39,9 @@ export default function SessionDetailScreen() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const done = useRef(false);
+  // Séance fermée gardée à l'écran après son rétablissement, le temps du retour (relecture nulle).
+  const lastClosed = useRef<ClosedSessionView | null>(null);
+  if (closed) lastClosed.current = closed;
 
   // Valeurs enregistrées reprises une fois, à l'ouverture ; une relecture n'efface rien de saisi.
   const started = useRef(false);
@@ -80,6 +84,18 @@ export default function SessionDetailScreen() {
       }),
     );
 
+  const shownClosed = closed ?? (done.current ? lastClosed.current : null);
+  if (shownClosed)
+    return (
+      <ClosedSession
+        closed={shownClosed}
+        restorable={restorable}
+        onRestored={() => {
+          done.current = true;
+        }}
+        onDone={back}
+      />
+    );
   const missing = loaded && !session && !done.current;
   const error = loadFailed
     ? labels.common.loadFailed
