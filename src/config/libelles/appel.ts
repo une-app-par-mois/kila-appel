@@ -51,6 +51,8 @@ export const appel = {
       expected: 'Attendu',
       rowHint: 'Touchez pour basculer entre Attendu et Excusé',
       save: 'Enregistrer la préparation',
+      /** Ouvre « Que s'est-il passé ? » pour cette séance (EX-38, ticket 062). */
+      cancel: 'Annuler la séance',
       /** Séance commencée avant « Enregistrer la préparation » : l'appel prend le relais. */
       started: 'La séance a commencé : faites l’appel.',
     },

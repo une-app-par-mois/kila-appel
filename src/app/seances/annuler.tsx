@@ -1,8 +1,11 @@
 // « Que s'est-il passé ? » (maquette Annuler une séance, EX-38, ticket 056) : une séance de
 // créneau est annulée ou marquée non planifiée (sans motif, Q7), ou gardée sans rien écrire.
-// Ouvert depuis la carte « Maintenant » ou un appel manquant, tant qu'aucun appel n'est enregistré
-// (Q5) ; les règles sont celles du dépôt (054a), qui garde une préparation. Paramètres validés
-// avant toute lecture ; un refus lu à l'ouverture s'affiche sans issue. Après une réussite, retour
+// Ouvert depuis la carte « Maintenant » ou un appel manquant, et, pour une séance à venir
+// (jusqu'à J+7), depuis l'écran de préparation (ticket 062, qui rend ensuite la main à
+// l'accueil) ou par l'appui long, ou l'action du lecteur d'écran, sur une pastille « À venir » ou
+// « Préparée » de la frise (ticket 062b) ; tant qu'aucun appel n'est enregistré (Q5) ; les
+// règles sont celles du dépôt (054a), qui garde une préparation. Paramètres validés avant toute
+// lecture ; un refus lu à l'ouverture s'affiche sans issue. Après une réussite, retour
 // à l'écran précédent, sans message. Seul `slotId` irait dans un journal (ABS-04).
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
