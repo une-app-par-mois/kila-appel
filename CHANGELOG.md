@@ -6,6 +6,8 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Accueil : frise des séances (28 jours passés, 7 à venir), chacune marquée faite, manquante, maintenant, préparée, à venir, annulée ou non planifiée ; un appui ouvre l'appel ou la séance (F-12, EX-35) — ticket 060 (PR #175).
+- Historique : annuler un appel manquant depuis sa ligne, comme sur l'accueil (F-13, EX-38) ; plus de chevron sur les lignes d'appel manquant (historique et accueil, maquette) — ticket 057b (PR #174).
 - Historique : séances annulées et non planifiées affichées à part, rétablissables ; séance commune nommée par tous ses groupes (F-13, EX-16, EX-38) — ticket 057 (PR #172).
 - Appel : à l'heure de début, l'appel d'une séance préparée reprend la préparation (Excusés gardés, brouillon par-dessus, inscrits depuis à Présent) ; refus du brouillon expliqués par leur texte (F-13, EX-36, EX-14) — ticket 055b (PR #171).
 - Accueil : annuler une séance ou la marquer non planifiée (« Que s'est-il passé ? »), depuis la séance du moment ou un appel manquant (F-13, EX-38) — ticket 056 (PR #168).

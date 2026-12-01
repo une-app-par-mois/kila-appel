@@ -395,7 +395,7 @@ ${section("Membre sans contact d'urgence")}${carte(`<p>Aucun contact d'urgence p
 const barre = (p, r, e, a) => `<div class="barre"><i class="s-present" style="width:${p}%"></i><i class="s-late" style="width:${r}%"></i><i class="s-excused" style="width:${e}%"></i><i class="s-absent" style="width:${a}%"></i></div>`;
 const taux = (t) => `<span class="mono taux">${t}</span>`;
 const frise = () => {
-  const jours = [['Lun 24', 'manquant', 'Benjamins'], ['Mer 19', 'fait', 'Poussins'], ['Jeu 20', 'fait', 'Adultes'], ['Mer 26', 'maintenant', 'Poussins'], ['Jeu 27', 'preparee', 'Adultes'], ['Lun 01', 'avenir', 'Benjamins'], ['Mer 03', 'annulee', 'Poussins']];
+  const jours = [['Lun. 24', 'manquant', 'Benjamins'], ['Mer. 19', 'fait', 'Poussins'], ['Jeu. 20', 'fait', 'Adultes'], ['Mer. 26', 'maintenant', 'Poussins'], ['Jeu. 27', 'preparee', 'Adultes'], ['Lun. 01', 'avenir', 'Benjamins'], ['Mer. 03', 'annulee', 'Poussins']];
   const lib = { manquant: 'Appel manquant', fait: 'Fait', maintenant: 'Maintenant', preparee: 'Préparée', avenir: 'À venir', annulee: 'Annulée' };
   return `<div class="frise">${jours.map(([d, k, g]) => `<div class="pastel f-${k}" data-go="${k === 'manquant' || k === 'maintenant' ? 'appel' : k === 'avenir' || k === 'preparee' ? 'preparation' : k === 'fait' ? 'seance' : 'seance-annulee'}"><div class="mono">${d}</div><div class="l-titre">${g}</div><div class="etat">${lib[k]}</div></div>`).join('')}</div>`;
 };

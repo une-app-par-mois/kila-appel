@@ -1,6 +1,6 @@
 # 057b — Historique : « Annuler » sur un appel manquant
 
-Statut : à faire · Jalon : 4 · Zone sensible : non (écran ; écriture par « Que s'est-il passé ? », 056 ; le contrôle statique EX-14 est élargi d'un fichier, sur décision du porteur) · Trivial : non
+Statut : fusionné dans le groupe (PR #174) · Jalon : 4 · Zone sensible : non (écran ; écriture par « Que s'est-il passé ? », 056 ; le contrôle statique EX-14 est élargi d'un fichier, sur décision du porteur) · Trivial : non
 
 Dépend de : **057** (historique des séances fermées, rétablir, fusionné, PR #172), **056** (`MissingCalls.tsx`, écran « Que s'est-il passé ? », PR #168) · Découpé du 057 le 2026-12-01 (décision automatique, plus de 10 fichiers) · **Requis avant la PR du jalon vers `main`** · Fichiers touchés (à préciser au plan) : `src/app/(tabs)/historique.tsx` (bouton de ligne, appel en cours lu), `src/staticChecks.test.ts` (**300 lignes** : liste autorisée du contrôle EX-14), `src/hooks/useHistory.ts` si la ligne doit porter le créneau, `src/appTests/historyStates.test.tsx` ou un nouveau test, la fiche — environ 4 à 5 fichiers
 

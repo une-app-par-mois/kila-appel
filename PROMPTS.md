@@ -796,6 +796,25 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Dans un test d'écran, un `findAll…` dans un `waitFor` laisse les tests suivants du fichier sans rendu : ne jamais imbriquer.
 - Une lecture asynchrone liée à un appel se range avec sa clé : un écran resté monté peut changer d'appel.
 
+### Lot J4-9 (057b, 060) — 2026-12-01
+
+**Prompt clé** : neuvième lot du jalon 4 ; à la séance du lot, trancher le chevron des lignes d'appel manquant, la date et l'ordre des pastilles de la frise, et l'annulation d'une séance à venir ; deux agents de code en parallèle, chacun dans son worktree ; `/code-review` high et contradicteur sur chaque ticket, fusions une par une (PR #174 057b, #175 060), puis intégration documentaire.
+
+**Réponses du porteur** : chevron retiré des lignes d'appel manquant (historique et accueil) ; pastilles datées « Mer. 26 » et rangées par date et heure ; annuler une séance d'un jour à venir hors du 060, ticket à suivre (fiche 062, jalon à placer).
+
+**Ce que l'IA a fait** :
+- **Développement** : « Annuler » sur les appels manquants de l'historique, caché sur la ligne de l'appel en cours, lue par `useRollCallStart` (créneau et date seulement), `historique.tsx` dans la liste du contrôle EX-14 et motif élargi (057b) ; frise des séances sur l'accueil, `strip.ts`, `stripRepo.ts`, `useStrip.ts`, `SessionStrip.tsx`, états calculés avec les fonctions de la carte et des appels manquants, centrage borné (060).
+- **Intégration** : 38 lignes de `docs/DECISIONS.md` (ajout seul), Q17 complétée (frise), fiche 062, maquette de la frise « Mer. 26 », report dans `docs/IDEES.md` (appels sans créneau face à la carte « Aucun créneau déclaré »), ARCHITECTURE, SECURITE (contrôle EX-14), PLAN (28 sur 29), CHANGELOG, ETAT.
+
+**Contestations retenues** :
+- Contradicteur du 057b : `useDraft()` donnait tout le brouillon et ses écritures à l'historique ; accès réduit au créneau et à la date (D1).
+- Contradicteur du 060 : une séance préparée le soir s'affichait « Maintenant » dès le matin ; Préparée passe avant Maintenant. Rayon des pastilles : jeton `champ` (12), comme la maquette.
+- Aucune décision contestée maintenue, aucune annulée.
+
+**Leçons** :
+- Élargir une liste autorisée d'un contrôle statique peut exiger d'en élargir le motif, sinon le fichier sort de la détection : le contrôle devient plus strict, pas plus lâche.
+- Une ligne qui gagne un bouton après une lecture garde une structure stable (un `right` vide d'abord), sinon le lecteur d'écran perd le focus.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
