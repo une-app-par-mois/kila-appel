@@ -57,8 +57,8 @@ export default function RollCallScreen() {
   const [saved, setSaved] = useState(false);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
-  // Séance commencée avant « Enregistrer la préparation » : l'appel prend le relais (055).
-  const [started, setStarted] = useState(false);
+  // Préparation dont la séance a commencé : message du relais vers l'appel (055).
+  const [started, setStarted] = useState<string | undefined>();
 
   // EX-14 : un brouillon de cet appel est repris tel quel, une seule fois par appel.
   const resumed = useRef<string | null>(null);
@@ -149,7 +149,7 @@ export default function RollCallScreen() {
           )
         : problem
           ? labels.errors[problem]
-          : formError;
+          : (formError ?? started);
   const ready = target && (kept ?? roster);
   // EX-34 (ticket 052c) : nom du créneau, sinon les groupes des sections, joints.
   const screenTitle = target
@@ -201,12 +201,12 @@ export default function RollCallScreen() {
         subtitle={subtitle}
         loadFailed={loadFailed || rosterFailed}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        otherDraft={draft.draft}
         onStarted={(prepared) => {
-          setStarted(true);
+          setStarted(t.prepare.started);
           setStatuses(prepared);
           for (const [id, status] of Object.entries(prepared))
-            if (status !== 'present' && draftTarget)
-              writeDraft(() => draft.setStatus(draftTarget, Number(id), status));
+            if (draftTarget) writeDraft(() => draft.setStatus(draftTarget, Number(id), status));
         }}
       />
     );

@@ -78,7 +78,12 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing * 1.5,
     borderRadius: theme.radii.pastille,
   },
-  outlined: { borderWidth: 1.5 },
+  // Contour retranché du remplissage : la pastille « Attendu » garde la taille des autres.
+  outlined: {
+    borderWidth: 1.5,
+    paddingHorizontal: theme.spacing * 2 - 1.5,
+    paddingVertical: theme.spacing * 1.5 - 1.5,
+  },
   pillText: { fontFamily: theme.fonts.textSemi, fontSize: 14 },
   counter: { flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing * 3.5, rowGap: 6 },
   count: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing * 1.5 },

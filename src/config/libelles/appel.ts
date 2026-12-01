@@ -51,6 +51,8 @@ export const appel = {
       expected: 'Attendu',
       rowHint: 'Touchez pour basculer entre Attendu et Excusé',
       save: 'Enregistrer la préparation',
+      /** Séance commencée avant « Enregistrer la préparation » : l'appel prend le relais. */
+      started: 'La séance a commencé : faites l’appel.',
     },
   },
   /** Brouillon d'appel (maquettes Accueil avec un appel interrompu, Abandon, EX-14, ticket 011). */

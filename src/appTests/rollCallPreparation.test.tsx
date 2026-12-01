@@ -1,6 +1,7 @@
 // Préparation d'un appel (ticket 055, EX-36, Q3, Q12), sur node:sqlite et le jeu fictif : créneau
 // du mercredi 17:30, groupe Poussins, membres Alix Exemple et Sam Fictif. Heure simulée.
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import { count, type Seeded, seed } from '@/__fixtures__/seed';
 import RollCall from '@/app/appel';
 import { tabRoutes } from '@/appTests/tabRoutes';
@@ -9,6 +10,8 @@ import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import { sessionStatesRepo } from '@/data/sessionStatesRepo';
+import { notifyDataChanged } from '@/hooks/dataChanged';
+import { StatusPill } from '@/ui/Attendance';
 
 let mockDb: Db | null = null;
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
@@ -133,12 +136,21 @@ describe('Préparation d’un appel (EX-36, ticket 055)', () => {
     expect(screen.queryByText(labels.errors.DRAFT_IN_PROGRESS)).toBeNull();
   });
 
-  it('EX-14 brouillon de cette séance déjà écrit avant l’heure : appel, jamais préparation', async () => {
+  it('EX-14 F-13 Q3 brouillon de cette séance écrit avant l’heure : appel, refusé avant 17:30 (brouillon gardé), accepté à 17:30', async () => {
     await draftOf(DATE);
     await openCall();
-    expect(await row('Alix Exemple', st.present)).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.save })).toBeTruthy();
+    await fireEvent.press(await row('Sam Fictif', st.present));
     expect(screen.queryByRole('button', { name: p.save })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t.save }));
+    expect(await screen.findByText(labels.errors.SESSION_NOT_STARTED)).toBeTruthy();
+    expect(await row('Sam Fictif', st.absent)).toBeTruthy();
+    expect(await count(db, 'sessions', 'date = ?', [DATE])).toBe(0);
+    expect(await db.query('SELECT member_id, status FROM roll_call_draft_statuses')).toEqual([
+      { member_id: s.otherMemberId, status: 'absent' },
+    ]);
+    jest.setSystemTime(new Date(2026, 10, 18, 17, 30));
+    await fireEvent.press(screen.getByRole('button', { name: t.save }));
+    expect(await screen.findByText(t.saved)).toBeTruthy();
   });
 
   it('EX-39 appel sans créneau avant l’heure du créneau : jamais en préparation', async () => {
@@ -147,7 +159,7 @@ describe('Préparation d’un appel (EX-36, ticket 055)', () => {
     expect(screen.queryByRole('button', { name: p.save })).toBeNull();
   });
 
-  it('Q3 préparation ouverte avant l’heure, enregistrée après : l’appel prend le relais sans rien perdre', async () => {
+  it('EX-36 EX-14 Q3 préparation ouverte avant l’heure, enregistrée après : l’appel prend le relais sans rien perdre, avec un message', async () => {
     jest.setSystemTime(new Date(2026, 10, 18, 17, 29));
     await openCall();
     await fireEvent.press(await row('Sam Fictif', p.expected));
@@ -156,6 +168,7 @@ describe('Préparation d’un appel (EX-36, ticket 055)', () => {
     expect(await row('Alix Exemple', st.present)).toBeTruthy();
     expect(await row('Sam Fictif', st.excused)).toBeTruthy();
     expect(screen.getByRole('button', { name: t.save })).toBeTruthy();
+    expect(screen.getByText(p.started)).toBeTruthy();
     await waitFor(async () =>
       expect(await db.query('SELECT member_id, status FROM roll_call_draft_statuses')).toEqual([
         { member_id: s.otherMemberId, status: 'excused' },
@@ -168,13 +181,67 @@ describe('Préparation d’un appel (EX-36, ticket 055)', () => {
     expect(await count(db, 'attendances', excused, [DATE])).toBe(1);
   });
 
+  it('EX-36 EX-14 Q3 séance commencée avant l’appui et brouillon d’un autre appel : reste en préparation, « Un appel est en cours »', async () => {
+    await draftOf('2026-11-11');
+    jest.setSystemTime(new Date(2026, 10, 18, 17, 29));
+    await openCall();
+    await fireEvent.press(await row('Sam Fictif', p.expected));
+    jest.setSystemTime(new Date(2026, 10, 18, 17, 30));
+    await fireEvent.press(screen.getByRole('button', { name: p.save }));
+    expect(await screen.findByText(labels.draft.inProgress('Poussins', '11/11/2026'))).toBeTruthy();
+    expect(await row('Sam Fictif', st.excused)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.save })).toBeNull();
+    expect(await db.query('SELECT date FROM roll_call_drafts')).toEqual([{ date: '2026-11-11' }]);
+  });
+
+  it('EX-36 EX-14 relais vers l’appel : seuls les membres de la liste passent au brouillon', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 17, 29));
+    await openCall();
+    await fireEvent.press(await row('Alix Exemple', p.expected));
+    await fireEvent.press(await row('Sam Fictif', p.expected));
+    // Alix est archivée pendant la préparation : elle sort de la liste, son statut reste en mémoire.
+    await db.execute("UPDATE members SET archived_at = '2026-11-18' WHERE id = ?", [s.memberId]);
+    await act(async () => notifyDataChanged());
+    await waitFor(() => expect(screen.queryByText('Alix Exemple')).toBeNull());
+    jest.setSystemTime(new Date(2026, 10, 18, 17, 30));
+    await fireEvent.press(screen.getByRole('button', { name: p.save }));
+    expect(await screen.findByText(p.started)).toBeTruthy();
+    await waitFor(async () =>
+      expect(await db.query('SELECT member_id, status FROM roll_call_draft_statuses')).toEqual([
+        { member_id: s.otherMemberId, status: 'excused' },
+      ]),
+    );
+    expect(screen.queryByText(labels.draft.writeFailed)).toBeNull();
+  });
+
+  it('EX-36 au-delà de 7 jours, séance annulée : « annulée » sans afficher « ne se prépare pas » pendant le chargement', async () => {
+    jest.setSystemTime(new Date(2026, 10, 11, 18, 0));
+    await sessionStatesRepo(db, { date: '2026-11-11', time: '18:00' }).cancel(
+      s.slotId,
+      '2026-12-02',
+    );
+    let flashed = false;
+    await openCall('2026-12-02');
+    await waitFor(
+      () => {
+        if (screen.queryByText(labels.errors.SESSION_NOT_PREPARABLE)) flashed = true;
+        expect(screen.getByText(labels.errors.SESSION_CANCELLED)).toBeTruthy();
+      },
+      { interval: 1 },
+    );
+    expect(flashed).toBe(false);
+  });
+
   it('EX-36 refus à l’enregistrement : le message, statuts gardés à l’écran', async () => {
     await openCall();
     await fireEvent.press(await row('Sam Fictif', p.expected));
     await sessionStatesRepo(db, { date: DATE, time: '09:00' }).cancel(s.slotId, DATE);
     await fireEvent.press(screen.getByRole('button', { name: p.save }));
     expect(await screen.findByText(labels.errors.SESSION_CANCELLED)).toBeTruthy();
-    expect(await row('Sam Fictif', st.excused)).toBeTruthy();
+    // Une bascule efface le message.
+    await fireEvent.press(await row('Sam Fictif', st.excused));
+    expect(await row('Sam Fictif', p.expected)).toBeTruthy();
+    expect(screen.queryByText(labels.errors.SESSION_CANCELLED)).toBeNull();
   });
 
   it('EX-36 groupe vide : texte gardé, sans « Ajouter des membres » ; préparation vide enregistrée', async () => {
@@ -202,5 +269,24 @@ describe('Préparation d’un appel (EX-36, ticket 055)', () => {
       screen.getByText(`Mer. 18/11/2026 · 17:30 · Gymnase · 2 groupes · ${p.mode}`),
     ).toBeTruthy();
     expect(screen.getByTestId(`roll-call-section-${s.groupId}`)).toBeTruthy();
+  });
+
+  it('NF-06 pastille « Attendu » : contour 1,5 sans changer la taille de la pastille', () => {
+    const box = (prepared: boolean, status: 'present' | 'excused') => {
+      // Composant sans état : son élément racine porte le style de la pastille.
+      const view = StatusPill({ status, prepared }) as { props: { style: ViewStyle } };
+      const style = StyleSheet.flatten(view.props.style) ?? {};
+      const border = Number(style.borderWidth ?? 0);
+      return {
+        border,
+        vertical: Number(style.paddingVertical) + border,
+        horizontal: Number(style.paddingHorizontal) + border,
+      };
+    };
+    const expected = box(true, 'present');
+    const excused = box(true, 'excused');
+    expect(expected.border).toBe(1.5);
+    expect(expected.vertical).toBe(excused.vertical);
+    expect(expected.horizontal).toBe(excused.horizontal);
   });
 });

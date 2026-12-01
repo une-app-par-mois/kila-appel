@@ -83,13 +83,13 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   const groupId = id(params.groupe);
   const date = isIsoDate(params.date ?? '') ? (params.date ?? '') : '';
   const today = toIsoDate(new Date());
-  // EX-36 : une séance se prépare jusqu'à aujourd'hui + 7 jours inclus.
-  const horizon = isoFromDay(dayNumber(today) + PREPARE_DAYS);
   // Ouverture de l'écran, lue une fois (CONV-11) : heure d'un appel sans créneau, et mode.
   const [opened] = useState(() => {
     const now = new Date();
     return { date: toIsoDate(now), time: toLocalTime(now) };
   });
+  // EX-36 : une séance se prépare jusqu'au jour d'ouverture + 7 jours inclus (comme canPrepare).
+  const horizon = isoFromDay(dayNumber(opened.date) + PREPARE_DAYS);
   const openedAt = opened.time;
   const { slot, loaded: slotLoaded, loadFailed: slotFailed } = useSlot(slotId);
   const { seasons, loadFailed: seasonsFailed } = useSeasons();
@@ -142,7 +142,6 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     !!slot &&
     fresh &&
     state !== undefined &&
-    date <= horizon &&
     canPrepare({ slotId: slot.id, date, startTime: slot.startTime }, state, opened);
   const mode: RollCallMode = frozenMode ?? (preparable ? 'prepare' : 'call');
   const refused = state && (state === 'recorded' || fresh) ? REFUSED[state] : undefined;
@@ -163,7 +162,9 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
       problem = 'NOT_A_SLOT_SESSION';
     else if (slot && seasons !== null && groups !== null && !group) problem = 'NOT_FOUND';
     else if (seasons !== null && refused) problem = refused;
-    else if (date > horizon) problem = 'SESSION_NOT_PREPARABLE';
+    // Gardé comme les autres refus : rien ne s'affiche avant l'état, puis ne change.
+    else if (slot && seasons !== null && state !== undefined && date > horizon)
+      problem = 'SESSION_NOT_PREPARABLE';
     // Plus de groupes que l'appel n'en écrit : refusé dès l'ouverture (052b2 : code propre), une
     // fois l'état de la séance écarté.
     else if (state !== undefined && groups !== null && called.length > ROLL_CALL_GROUPS_MAX)
