@@ -14,7 +14,7 @@ import type { HistoryPeriod } from '@/domain/history';
 import { weekdayOfDate } from '@/domain/occurrences';
 import { type HistoryRow, useHistory } from '@/hooks/useHistory';
 import { useLocalNow } from '@/hooks/useLocalNow';
-import { useDraft, useNewRollCallRoute } from '@/hooks/useRollCall';
+import { useRollCallStart } from '@/hooks/useRollCall';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { FilterChip } from '@/ui/FilterChip';
@@ -64,13 +64,12 @@ export default function HistoryScreen() {
   const [choosing, setChoosing] = useState<'group' | 'period' | null>(null);
   const { history, rows, loadFailed } = useHistory(now, { groupId, period });
   // « Faire l'appel » de l'état vide mène où mène l'onglet « Nouvel appel ».
-  const newRollCall = useNewRollCallRoute(now);
-  // EX-14 (057b, décision du porteur du 2026-12-01) : du brouillon, seuls le créneau et la date de
-  // l'appel en cours servent, pour cacher « Annuler » sur sa ligne (le dépôt la refuserait). Rien
-  // avant sa lecture ; en échec de lecture, le refus du dépôt reste le garde-fou.
-  const { draft, loaded: draftLoaded, loadFailed: draftFailed } = useDraft();
+  // EX-14 (057b, porteur 2026-12-01) : de l'appel en cours, son créneau et sa date seuls, lus une
+  // fois, pour cacher « Annuler » sur sa ligne. Rien avant la lecture ; en échec, le refus du dépôt
+  // reste le garde-fou.
+  const { route: newRollCall, inProgress, inProgressKnown } = useRollCallStart(now);
   const canCancel = (row: HistoryRow & { kind: 'missing' }) =>
-    (draftLoaded || draftFailed) && !(draft?.slotId === row.slotId && draft.date === row.date);
+    inProgressKnown && !(inProgress?.slotId === row.slotId && inProgress.date === row.date);
 
   // Un groupe choisi qui n'est plus proposé (groupe supprimé ailleurs) : retour à tous.
   const groupGone =
@@ -100,8 +99,11 @@ export default function HistoryScreen() {
       ? router.push({ pathname: '/appel', params: { creneau: row.slotId, date: row.date } })
       : router.push({ pathname: '/seances/[id]', params: { id: row.id } });
 
-  const cancelButton = (row: HistoryRow) =>
-    row.kind === 'missing' && canCancel(row) ? (
+  // Appel manquant : toujours un contenu à droite (bouton ou espace vide), pour que la zone d'appui
+  // ne soit pas recréée quand « Annuler » apparaît (focus du lecteur d'écran, NF-06).
+  const cancelButton = (row: HistoryRow) => {
+    if (row.kind !== 'missing') return undefined;
+    return canCancel(row) ? (
       <Button
         label={labels.home.cancel}
         variant="compact"
@@ -117,7 +119,10 @@ export default function HistoryScreen() {
           })
         }
       />
-    ) : undefined;
+    ) : (
+      <View />
+    );
+  };
 
   return (
     <Screen title={h.title} error={loadFailed ? labels.common.loadFailed : undefined}>

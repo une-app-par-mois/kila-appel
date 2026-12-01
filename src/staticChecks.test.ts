@@ -262,8 +262,9 @@ describe('Le code du dépôt respecte les contrôles', () => {
     expect(naming.sort()).toEqual(allowed.sort());
   });
 
-  // EX-14 (revue de sécurité du 011) : l'appel et l'accueil seuls, par son dépôt ou son hook.
-  it('EX-14 seuls l’appel et l’accueil importent le dépôt ou le hook du brouillon', () => {
+  // EX-14 (revue de sécurité du 011) : appel, accueil, historique (057b) seuls, par dépôt ou hook.
+  it('EX-14 seuls l’appel, l’accueil et l’historique importent le dépôt ou un hook du brouillon', () => {
+    const reads = /draftsRepo|useDraft|draftRoute|useRollCallStart/;
     const allowed = [
       'src/hooks/useRollCall.ts',
       'src/hooks/useRollCallTarget.ts',
@@ -273,14 +274,13 @@ describe('Le code du dépôt respecte les contrôles', () => {
       'src/ui/RollCallEntry.tsx',
       // Ticket 012b : seulement l'existence d'un appel en cours (pas de Bienvenue pendant un appel).
       'src/app/(tabs)/index.tsx',
-      'src/app/(tabs)/historique.tsx', // 057b : créneau et date de l'appel en cours seulement, pour cacher « Annuler » (décision du porteur du 2026-12-01)
+      // 057b (porteur, 2026-12-01) : créneau et date de l'appel en cours, pour cacher « Annuler ».
+      'src/app/(tabs)/historique.tsx',
     ];
     const reading = walk(join(root, 'src'))
       .map((path) => relative(root, path))
       .filter((file) => !TEST_FILE.test(file) && file !== 'src/data/draftsRepo.ts')
-      .filter((file) =>
-        /draftsRepo|useDraft|draftRoute/.test(readFileSync(join(root, file), 'utf8')),
-      );
+      .filter((file) => reads.test(readFileSync(join(root, file), 'utf8')));
     expect(reading.sort()).toEqual(allowed.sort());
   });
 
