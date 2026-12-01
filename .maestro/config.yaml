@@ -1,7 +1,7 @@
-# Campagne Maestro des jalons 1 à 3 (tickets 016, 030 et 042, docs/CONVENTIONS.md §5.2). Lancée
-# par scripts/e2e.sh, qui installe l'APK et dépose les sauvegardes et les CSV fictifs. Chaque
-# parcours repart d'une appli vierge (clearState) ; ceux de chaque jalon viennent après ceux du
-# jalon précédent.
+# Campagne Maestro des jalons 1 à 4 (tickets 016, 030, 042 et 061, docs/CONVENTIONS.md §5.2).
+# Lancée par scripts/e2e.sh, qui installe l'APK, dépose les sauvegardes et les CSV fictifs et passe
+# les dates du calendrier (-e). Chaque parcours repart d'une appli vierge (clearState) ; ceux de
+# chaque jalon viennent après ceux du jalon précédent.
 # Les sous-parcours (sous-parcours/) ne sont pas lancés seuls.
 flows:
   - '*'
@@ -18,3 +18,6 @@ executionOrder:
     - import-csv
     - export-csv
     - rapport-pdf
+    - stage-plusieurs-groupes
+    - seance-preparee
+    - seance-annulee

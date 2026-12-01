@@ -1,0 +1,110 @@
+# Séance annulée puis rétablie (ticket 061, EX-38, tickets 056, 057, 057b, 062b) : sauvegarde du
+# calendrier (`kila-e2e-calendrier.db`, src/__fixtures__/e2eBackup.ts). Trois chemins :
+# - carte « Maintenant » (Poussins, 00:00 pour 1439 min) → « Annuler » → la séance suivante du jour
+#   (Benjamins, 23:59) est proposée → Historique « Annulée » → « Rétablir la séance » ;
+# - appui long sur la pastille « À venir » du stage à J+3 → « Annulée » (062b) ;
+# - appel manquant du stage à J-1 → « Annuler » dans l'Historique (057b) → « Rétablir la séance »
+#   → l'appel manquant revient.
+# JOUR_J et JOUR_J3 (jours du mois du jour et de J+3), DATE_J_1 (J-1, JJ/MM/AAAA) : passés par
+# scripts/e2e.sh. Le jour du mois distingue la pastille de 23:59 du jour de celle de J+7.
+appId: com.jitavision.kila
+# scripts/e2e.sh exclut ce tag hors de sa fenêtre (jour et heure de l'appareil).
+tags:
+  - calendrier
+---
+- runFlow:
+    file: sous-parcours/restaurer.yaml
+    env:
+      FICHIER: 'kila-e2e-calendrier.db'
+      RESUME: '5 membres · 2 groupes · 0 séance'
+
+# Carte « Maintenant » → « Annuler » (056) → « Que s'est-il passé ? ».
+- scrollUntilVisible:
+    element: 'Faire l’appel'
+- assertVisible: '00:00 – 23:59 · Gymnase · 3 membres'
+- tapOn:
+    text: 'Annuler'
+    leftOf: 'Faire l’appel'
+- extendedWaitUntil:
+    visible: 'Que s’est-il passé ?'
+    timeout: 5000
+- assertVisible: 'Poussins · .* · 00:00'
+- tapOn: 'La séance a été annulée'
+
+# La séance suivante du jour est proposée : Benjamins, 23:59.
+- extendedWaitUntil:
+    visible: '23:59 – 00:00 · Gymnase · 2 membres'
+    timeout: 5000
+- assertNotVisible: '00:00 – 23:59 · .*'
+
+# Historique : « Annulée », puis « Rétablir la séance » ; la carte propose de nouveau Poussins.
+- tapOn: 'Historique'
+- extendedWaitUntil:
+    visible: 'Annulée · Poussins, .*'
+    timeout: 5000
+- tapOn: 'Annulée · Poussins, .*'
+- extendedWaitUntil:
+    visible: 'Rétablir la séance'
+    timeout: 5000
+- tapOn: 'Rétablir la séance'
+- extendedWaitUntil:
+    notVisible: 'Annulée · Poussins, .*'
+    timeout: 5000
+- tapOn: 'Accueil'
+- scrollUntilVisible:
+    element: '00:00 – 23:59 · Gymnase · 3 membres'
+
+# Appui long sur la pastille « À venir » du stage à J+3 (062b) → « Annulée ». La frise est
+# glissée vers la gauche depuis la pastille de la séance de 23:59 du jour, jusqu'à montrer J+3.
+- scrollUntilVisible:
+    element: '.* ${JOUR_J} .*, 23:59, Benjamins, À venir'
+    direction: UP
+- repeat:
+    while:
+      notVisible: '.* ${JOUR_J3} .*, 10:00, .*, À venir'
+    times: 3
+    commands:
+      - swipe:
+          from: '.* ${JOUR_J} .*, 23:59, Benjamins, À venir'
+          direction: LEFT
+- longPressOn: '.* ${JOUR_J3} .*, 10:00, .*, À venir'
+- extendedWaitUntil:
+    visible: 'Que s’est-il passé ?'
+    timeout: 5000
+- assertVisible: 'Benjamins et Poussins · .* · 10:00'
+- tapOn: 'La séance a été annulée'
+- extendedWaitUntil:
+    visible: '.* ${JOUR_J3} .*, 10:00, .*, Annulée'
+    timeout: 5000
+
+# Appel manquant du stage à J-1 : « Annuler » dans l'Historique (057b), puis « Rétablir ».
+- tapOn: 'Historique'
+- extendedWaitUntil:
+    visible: 'Appel manquant · Benjamins et Poussins, .* · 10:00'
+    timeout: 5000
+- tapOn: 'Annuler, Benjamins et Poussins, .* · 10:00'
+- extendedWaitUntil:
+    visible: 'Que s’est-il passé ?'
+    timeout: 5000
+- tapOn: 'La séance a été annulée'
+- extendedWaitUntil:
+    visible: 'Annulée · Benjamins et Poussins, .*'
+    timeout: 5000
+- assertNotVisible: 'Appel manquant · .*'
+- tapOn: 'Annulée · Benjamins et Poussins, .*'
+- extendedWaitUntil:
+    visible: 'Rétablir la séance'
+    timeout: 5000
+# La séance de J-1, pas celle de J+3 annulée plus haut.
+- assertVisible: '.* ${DATE_J_1} · Annulée'
+- tapOn: 'Rétablir la séance'
+- extendedWaitUntil:
+    visible: 'Appel manquant · Benjamins et Poussins, .* · 10:00'
+    timeout: 5000
+
+# L'appel manquant est revenu sur l'accueil aussi.
+- tapOn: 'Accueil'
+- scrollUntilVisible:
+    element: 'Appels manquants'
+- assertVisible:
+    id: 'missing-call'
