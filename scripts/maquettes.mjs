@@ -395,7 +395,7 @@ ${section("Membre sans contact d'urgence")}${carte(`<p>Aucun contact d'urgence p
 const barre = (p, r, e, a) => `<div class="barre"><i class="s-present" style="width:${p}%"></i><i class="s-late" style="width:${r}%"></i><i class="s-excused" style="width:${e}%"></i><i class="s-absent" style="width:${a}%"></i></div>`;
 const taux = (t) => `<span class="mono taux">${t}</span>`;
 const frise = () => {
-  const jours = [['Lun. 24', 'manquant', 'Benjamins'], ['Mer. 19', 'fait', 'Poussins'], ['Jeu. 20', 'fait', 'Adultes'], ['Mer. 26', 'maintenant', 'Poussins'], ['Jeu. 27', 'preparee', 'Adultes'], ['Lun. 01', 'avenir', 'Benjamins'], ['Mer. 03', 'annulee', 'Poussins']];
+  const jours = [['Mer. 19', 'fait', 'Poussins'], ['Jeu. 20', 'fait', 'Adultes'], ['Lun. 24', 'manquant', 'Benjamins'], ['Mer. 26', 'maintenant', 'Poussins'], ['Jeu. 27', 'preparee', 'Adultes'], ['Lun. 01', 'avenir', 'Benjamins'], ['Mer. 03', 'annulee', 'Poussins']];
   const lib = { manquant: 'Appel manquant', fait: 'Fait', maintenant: 'Maintenant', preparee: 'Préparée', avenir: 'À venir', annulee: 'Annulée' };
   return `<div class="frise">${jours.map(([d, k, g]) => `<div class="pastel f-${k}" data-go="${k === 'manquant' || k === 'maintenant' ? 'appel' : k === 'avenir' || k === 'preparee' ? 'preparation' : k === 'fait' ? 'seance' : 'seance-annulee'}"><div class="mono">${d}</div><div class="l-titre">${g}</div><div class="etat">${lib[k]}</div></div>`).join('')}</div>`;
 };
@@ -406,6 +406,7 @@ ${titre('Mercredi 26 nov.')}
 <div class="recherche" data-go="urgence">🔍 Contact d'urgence : rechercher un membre</div>
 ${frise()}
 <p class="note">Frise : 28 jours en arrière, 7 en avant, défilement horizontal ; centrée sur aujourd'hui.</p>
+<p class="note">Jalon 4 (décisions du porteur du 2026-12-01, tickets 062 et 062b) : pastilles dans l'ordre des dates ; un appui long sur une pastille « À venir » ou « Préparée » ouvre <a class="lien" data-go="annuler">Que s'est-il passé ?</a> pour cette séance, avec une action nommée « Annuler la séance » pour le lecteur d'écran (NF-06).</p>
 ${section('Maintenant')}
 ${carte(`<div class="l-titre gros">Poussins mercredi</div><div class="l-sous">14:00 – 15:30 · Gymnase Jean-Moulin · 22 membres</div><div class="duo">${go('annuler', 'Annuler', 'btn-s tiers')}${go('appel', "Faire l'appel", 'btn-p deuxtiers')}</div>`)}
 ${section("Alertes d'assiduité")}
@@ -601,8 +602,10 @@ ${titre('Adultes jeudi', 'accueil-complet')}
 ${carte(`<p class="l-sous">La séance n'a pas commencé : notez les excusés à l'avance. Elle ne compte nulle part avant d'être enregistrée le jour venu.</p>`)}
 ${carte(membres.slice(0, 5).map((p, i) => `<div class="rang"><span class="nom">${p.prenom} ${p.nom}</span>${pastille(i === 2 ? 'excused' : 'preparedPresent')}</div>`).join(''))}
 ${go('accueil-complet', 'Enregistrer la préparation')}
+${go('annuler', 'Annuler la séance', 'btn-s')}
 <p class="note">Deux statuts seulement : Attendu ↔ Excusé. La relance part quand même.</p>
-<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q3, ticket 055) : avant l'heure de début, même le jour même, ouvrir l'appel le prépare (au plus 7 jours avant) ; l'appel ne s'enregistre qu'à partir de l'heure de début. Préparation écrite seulement à l'appui sur « Enregistrer la préparation », sans brouillon (Q12, en attente du porteur).</p>`);
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q3, ticket 055) : avant l'heure de début, même le jour même, ouvrir l'appel le prépare (au plus 7 jours avant) ; l'appel ne s'enregistre qu'à partir de l'heure de début. Préparation écrite seulement à l'appui sur « Enregistrer la préparation », sans brouillon (Q12, en attente du porteur).</p>
+<p class="note">Jalon 4 (décision du porteur du 2026-12-01, ticket 062) : « Annuler la séance », bouton secondaire sous « Enregistrer la préparation », ouvre « Que s'est-il passé ? » pour cette séance (jusqu'à 7 jours avant, et le jour même avant l'heure). Après une annulation ou une séance marquée non planifiée : retour à l'accueil ; « Garder la séance » revient à la préparation, statuts non enregistrés gardés.</p>`);
 
 ecran('annuler', 2, 'Annuler une séance', 'EX-38', 'accueil', `
 ${titre("Que s'est-il passé ?", 'accueil-complet')}
@@ -611,7 +614,8 @@ ${go('accueil-complet', 'La séance a été annulée', 'btn-s choix')}
 ${go('accueil-complet', 'Aucune séance prévue ce jour-là', 'btn-s choix')}
 <p class="l-sous">Vacances, salle fermée…</p>
 ${go('accueil-complet', 'Garder la séance')}
-<p class="note">Annulée et non planifiée : pas de relance, rien dans les statistiques, distinguées dans l'historique. Possible tant qu'aucun appel n'est enregistré, même pour une séance passée, depuis la carte « Maintenant » et depuis un appel manquant (décision du porteur du 2026-11-30, Q5) ; aucun motif (Q7). Après une annulation, la carte « Maintenant » montre la séance suivante (Q11, en attente du porteur). Jour abrégé « Mer. » comme les autres écrans (décision du porteur du 2026-12-01, ticket 056).</p>`);
+<p class="note">Annulée et non planifiée : pas de relance, rien dans les statistiques, distinguées dans l'historique. Possible tant qu'aucun appel n'est enregistré, même pour une séance passée, depuis la carte « Maintenant » et depuis un appel manquant (décision du porteur du 2026-11-30, Q5) ; aucun motif (Q7). Après une annulation, la carte « Maintenant » montre la séance suivante (Q11, en attente du porteur). Jour abrégé « Mer. » comme les autres écrans (décision du porteur du 2026-12-01, ticket 056).</p>
+<p class="note">Séance d'un jour à venir (au plus 7 jours avant, décisions du porteur du 2026-12-01) : ouvert aussi depuis « Annuler la séance » de la <a class="lien" data-go="preparation">préparation</a> (ticket 062) et par un appui long sur une pastille « À venir » ou « Préparée » de la <a class="lien" data-go="accueil-complet">frise</a> (ticket 062b). Ensuite, la pastille passe à « Annulée » ou « Non planifiée » et se rétablit depuis la frise.</p>`);
 
 ecran('seance-annulee', 2, "Séance annulée : rétablir", 'EX-38', 'historique', `
 ${titre('Poussins mercredi', 'historique')}

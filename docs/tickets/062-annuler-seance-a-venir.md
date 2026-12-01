@@ -52,10 +52,30 @@ EX-38 : annuler une séance est « possible tant que la séance n'a pas commenc�
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Annuler une séance à venir | Dans le 060 ; ticket à suivre | Ticket à suivre (ce ticket) | — | décidée par le porteur le 2026-12-01 (séance du lot J4-9) |
+| Placement et entrée | Jalon 4 ou suivant ; préparation, appui long, les deux | Jalon 4, avant le 061 ; les deux entrées (bouton sous « Enregistrer la préparation », appui long sur « À venir » / « Préparée » avec action nommée) ; frise remise dans l'ordre des dates | — | décidée par le porteur le 2026-12-01 (séance de lancement) |
+| Découpage | Un ticket ; 062 (bouton + toute la maquette) et 062b (appui long : `SessionStrip.tsx`, `accueil.ts`, son test) | Découpé en 062 et 062b | Les deux entrées dépassent 10 fichiers ; deux agents en parallèle sans fichier commun | à relire |
+| D1 Quand le bouton s'affiche | Toujours ; liste prête seulement | Liste prête seulement, désactivé pendant l'enregistrement, caché si la relecture échoue | Comme « Enregistrer la préparation » ; rien à annuler sur un écran en erreur | à relire |
+| D2 Après l'annulation ou la non-planification | Rester sur la préparation (écran mort) ; retour à l'accueil | La préparation relit sa séance ; fermée (annulée ou non planifiée) et l'écran revenu au premier plan : `router.replace('/')` ; `annuler.tsx` inchangé | Évite l'écran mort ; attendre le premier plan (`useIsFocused`) évite un remplacement pendant que « Que s'est-il passé ? » couvre l'écran | à relire |
+| D3 « Garder la séance » | Retour à la préparation ; accueil | Retour à la préparation, statuts non enregistrés gardés | Rien n'est écrit, rien ne se perd | à relire |
+| D4 Statuts non enregistrés au moment d'annuler | Avertir ; ne rien dire | Aucun avertissement (comme Q12) | L'annulation se rétablit et garde une préparation enregistrée | à relire |
+| D5 Brouillon d'un autre appel | Cacher le bouton ; l'afficher | Bouton affiché, l'annulation passe | Le dépôt l'accepte ; le brouillon ne concerne pas cette séance | à relire |
+| D6 Séance du jour avant l'heure | Autre entrée ; même bouton | Même bouton | Même écran de préparation (Q3) | à relire |
+| D7 Séance commencée pendant que la préparation est ouverte | Cacher ; garder | Bouton gardé ; « Que s'est-il passé ? » et le dépôt tranchent | Pas de relecture de l'horloge à l'écran (CONV-11) | à relire |
+| D8 Au-delà de J+7 | Nouvelle entrée ; aucune | Aucune entrée (hors périmètre) ; idée notée à reporter | La frise et la préparation s'arrêtent à J+7 | à relire |
+| D9 Validation de « Que s'est-il passé ? » | Changer ; inchangée | Inchangée (seule la phrase d'en-tête du fichier cite la nouvelle entrée) | Le dépôt accepte déjà les dates futures | à relire |
+| D10 Libellé et forme | « Annuler » ; « Annuler la séance » | « Annuler la séance », bouton secondaire, zone d'appui ≥ 44 pt (`minTouchTarget`) | Libellé clair hors d'une ligne ; un seul bouton principal par écran (charte §7) | à relire |
+| D11 Maquette | — | Frise dans l'ordre des dates ; bouton sous « Enregistrer la préparation » vers « Annuler une séance » ; notes de la frise, de la préparation et d'« Annuler une séance » complétées (appui long décrit, codé au 062b) | Validée par le porteur à la séance de lancement | à relire |
+| D12 Tests | — | `cancelUpcoming.test.tsx` (nouveau, `rollCallPreparation.test.tsx` est à 292 lignes), heure simulée, aucun `findAll…` dans un `waitFor` | — | à relire |
+| D13 Recette du 061 | — | La fiche 061 devra couvrir ce parcours (à reporter) | — | à relire |
+| D14 ABS-08 | — | Inchangé : aucune donnée nouvelle, aucune écriture nouvelle | — | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
-- CHANGELOG : [une ligne]
-- Architecture : [une ligne, ou « rien »]
+- CHANGELOG : Préparation d'un appel : bouton « Annuler la séance » qui ouvre « Que s'est-il passé ? » pour une séance à venir (jusqu'à 7 jours avant), puis retour à l'accueil (EX-38, ticket 062).
+- Architecture : `RollCallPreparation` ouvre `/seances/annuler?creneau=&date=` et rend la main à l'accueil quand sa séance relue est annulée ou non planifiée, une fois revenue au premier plan (`useIsFocused`).
+- `docs/IDEES.md` : marquer non planifiées des séances à plus de 7 jours (vacances), hors de la frise et de la préparation (D8).
+- Fiche 061 : la recette couvre l'annulation d'une séance à venir depuis la préparation et depuis la frise (D13).
+- À vérifier sur l'A55 : double navigation (retour depuis « Que s'est-il passé ? » puis remplacement par l'accueil), sans écran qui clignote ; TalkBack et VoiceOver sur « Annuler la séance ».
+- EX-38 : précision du PRD à l'intégration (décision du porteur), pas dans ce ticket.

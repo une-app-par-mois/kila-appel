@@ -3,7 +3,9 @@
 // préparation déjà posée revient intacte. Rien n'est écrit avant « Enregistrer la préparation »
 // (Q12), jamais de brouillon (EX-14) ; sans compteur, commentaire ni ajout de membre (maquette).
 // Quitter sans enregistrer perd les statuts, sans confirmation (lié à Q12, en attente du porteur).
-import { useRouter } from 'expo-router';
+// « Annuler la séance » (EX-38, ticket 062) ouvre « Que s'est-il passé ? » ; la séance relue fermée
+// (annulée ou non planifiée), l'écran rend la main à l'accueil.
+import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
@@ -70,6 +72,17 @@ export const RollCallPreparation = (props: Props) => {
   const list = members ?? [];
   const searchable = list.length >= SEARCH_FROM;
   const ready = members !== null && initialized;
+  const failed = props.loadFailed || loadFailed;
+
+  // EX-38 (ticket 062) : séance annulée ou non planifiée pendant que l'écran est ouvert (depuis
+  // « Annuler la séance ») : plus rien à préparer, retour à l'accueil plutôt qu'un écran mort.
+  const closed = session?.state === 'cancelled' || session?.state === 'unscheduled';
+  // Seulement une fois revenu sur l'écran : jamais pendant que « Que s'est-il passé ? » le couvre.
+  const focused = useIsFocused();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `router` est stable.
+  useEffect(() => {
+    if (closed && focused) router.replace('/');
+  }, [closed, focused]);
 
   /** Séance commencée : l'appel prend le relais, sauf si un autre appel est en cours (EX-14). */
   const start = () => {
@@ -108,7 +121,7 @@ export const RollCallPreparation = (props: Props) => {
         </Text>
       }
       onBack={props.onBack}
-      error={props.loadFailed || loadFailed ? labels.common.loadFailed : error}
+      error={failed ? labels.common.loadFailed : error}
     >
       {ready && (
         <>
@@ -140,6 +153,16 @@ export const RollCallPreparation = (props: Props) => {
             onEnroll={() => undefined}
           />
           <Button label={t.prepare.save} disabled={busy} onPress={() => void save()} />
+          {!failed && (
+            <Button
+              label={t.prepare.cancel}
+              variant="secondary"
+              disabled={busy}
+              onPress={() =>
+                router.push({ pathname: '/seances/annuler', params: { creneau: slotId, date } })
+              }
+            />
+          )}
         </>
       )}
     </Screen>
