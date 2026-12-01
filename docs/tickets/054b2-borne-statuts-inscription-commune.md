@@ -56,10 +56,28 @@ Le contrôle d'inscription (RM-03) existe en trois copies : `checkEnrolled` de `
 | --- | --- | --- | --- | --- |
 | Découpage du 054b | Ticket entier ; 054b, 054b2, 054b3 | 054b2 : borne des statuts et mise en commun de `checkEnrolled`, lot suivant | Zone sensible relue plus facilement | décidée par le porteur le 2026-11-30 |
 | Borne du nombre de statuts | Valeur et code à fixer | 2 000 au plus, `STATUS_INVALID`, refus avant tout parcours | Choix du porteur | décidée par le porteur le 2026-11-30 |
+| Plan (zone sensible) | Un ticket ; deux tickets | Un ticket, 10 fichiers, trois commits relus séparément (découpage de `validation.ts`, borne, mise en commun) ; mise en commun étendue à la lecture de l'état de séance du brouillon | Choix du porteur | décidée par le porteur le 2026-12-01 |
+| Où placer la borne | Dans `validateStatuses` ; dans chaque dépôt | `validateStatuses` (`STATUSES_MAX = 2000`), seul point commun des trois chemins ; `sessionsRepo.ts` inchangé | Une règle, un endroit ; avant toute transaction | à relire (pré-analyse) |
+| Entrée qui n'est pas un tableau | `STATUS_INVALID` ; erreur de type | `STATUS_INVALID`, même contrôle que la borne (`Array.isArray`) | Code existant, libellé existant ; aucune exception non typée | à relire (pré-analyse) |
+| Ordre des contrôles de l'appel | Statuts d'abord ; ordre inchangé | Ordre de `validateRollCall` inchangé (date, heure, groupes, créneau, statuts, commentaire) : 2 001 statuts et un groupe invalide → `GROUP_REQUIRED` | Aucun code de refus existant ne change ; toujours avant la base | à relire (pré-analyse) |
+| Préparation : borne et filtre Présent/Excusé | Borne avant le filtre ; après | Borne avant `PREPARED_STATUSES` (dans `validateStatuses`, déjà appelé avant le filtre) | Le filtre parcourt les statuts : la borne doit le précéder | à relire (pré-analyse) |
+| Découpage de `validation.ts` | Statuts ; caractères invisibles | Caractères invisibles dans `src/domain/invisibleText.ts`, sans changement ; `validation.ts` réexporte `hasInvisible`, `hasVisible`, `isHiddenText` | Bloc autonome (dépend seulement de `combiningMarks`) : aucun import circulaire ; les ~50 imports et `ROLL_CALL_GROUPS_MAX`, `AttendanceStatus`, `MemberStatus` restent à la même adresse (055 en parallèle) | à relire (pré-analyse) |
+| `sessionOf` de `sessionRecord.ts` | Garder une enveloppe ; appel direct | Appel direct de `sessionChecks.sessionToResume`, aussi utilisé par `draftChecks.checkSessionState` ; même ordre de refus | Une seule lecture de l'état de séance, sans couche vide | à relire |
+| `checkEnrolled` : listes vides | Groupes vides d'abord ; membres vides d'abord | Membres vides : accepté sans requête ; puis groupes vides : `NOT_ENROLLED` sans requête | Comportement de l'appel et de la préparation (liste vide admise) et du brouillon (un membre, groupes vides refusés) conservés | à relire |
+| `checkMemberCalled` (brouillon) | Requête propre (`SELECT 1 … LIMIT 1`) ; `checkEnrolled(…, [memberId])` | `checkEnrolled(…, [memberId])`, réexporté par `draftChecks.ts` (`draftsRepo.ts` inchangé) | Même périmètre (membre non archivé, inscription courante, groupes donnés), même code `NOT_ENROLLED` | à relire |
+| Créneau de la saison active | Lecture seule ; lecture et refus | `activeSlot` lit et refuse (`NOT_FOUND`) ; `draftChecks` garde sa lecture sans filtre de saison active | Les deux copies refusaient de la même façon ; aucun code du brouillon ne change | à relire |
+| Test des 2 000 statuts acceptés | Base simulée ; vraie base | Vraie base `node:sqlite`, 2 000 membres fictifs : appel sans créneau (EX-39), correction de cette séance, puis préparation du mercredi suivant | Vérifie le nombre de paramètres SQL (jusqu'à `?2002`) sur une vraie base | à relire |
 
 ## Questions pour le porteur
 
+Aucune.
+
 ## À reporter
 
-- CHANGELOG : [une ligne]
-- Architecture : [une ligne, ou « rien »]
+- CHANGELOG : Données : 2 000 statuts au plus à l'appel, à la correction et à la préparation (SEC-06), refus avant toute lecture ; contrôles d'inscription, d'état de séance et de créneau mis en commun (054b2).
+- Architecture : `src/data/sessionChecks.ts` (nouveau) : contrôles communs de l'appel, de la préparation et du brouillon (inscription RM-03, état de séance, créneau de la saison active, dates d'un ponctuel), lectures seules ; `src/domain/invisibleText.ts` (nouveau) : caractères invisibles et texte visible (SEC-06), réexportés par `validation.ts`.
+- `docs/SECURITE.md`, SEC-06 : nombre de statuts borné à 2 000 (`STATUSES_MAX`), entrée non tableau refusée, `STATUS_INVALID` avant tout parcours (tests `validation.test.ts`, `sessionStatusesMax.test.ts`).
+- Hors ticket (après le 055) : renommage `ROLL_CALL_GROUPS_MAX` en `GROUPS_MAX`, `toWeekday` partagé.
+- Brouillon (`setStatus`) : un statut par écriture, pas de borne (hors ticket, décision du plan).
+- Constat, comportement inchangé : un tableau à cases vides de 2 000 éléments au plus lève une erreur de type à la lecture d'une case (pas `STATUS_INVALID`), avant toute transaction : rien n'est écrit. Entrée forgée seulement ; à traiter sur un ticket si le porteur veut le code `STATUS_INVALID`.
+- Non vérifié : une requête d'inscription peut porter jusqu'à `?2051` paramètres (date, 50 groupes, 2 000 membres) ; `?2002` testé sur `node:sqlite`, rien sur `expo-sqlite` (limite de l'appareil, A55).

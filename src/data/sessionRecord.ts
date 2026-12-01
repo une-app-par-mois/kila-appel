@@ -7,10 +7,9 @@
 // (054b) : une séance préparée devient l'appel enregistré, sur sa ligne ; annulée ou non
 // planifiée, l'appel est refusé (EX-38).
 import type { Db } from '@/data/db';
-import { current } from '@/data/enrollmentsRepo';
 import { DataError, expectChanged } from '@/data/errors';
+import { activeSlot, checkEnrolled, oneOffDates, sessionToResume } from '@/data/sessionChecks';
 import { isSlotDate, type LocalNow, type SessionState, TIME } from '@/domain/occurrences';
-import { isSessionState } from '@/domain/reminders';
 import { canRecord } from '@/domain/sessionStates';
 import {
   InputError,
@@ -23,7 +22,6 @@ type Bounds = { season_id: number; start_date: string; end_date: string };
 type Call = ReturnType<typeof validateRollCall>;
 /** Saison et groupes écrits ; `preparedId` : séance préparée reprise (054b), sinon null. */
 type Target = { seasonId: number; groupIds: number[]; preparedId: number | null };
-type SessionRow = { id: number; state: string; group_count: number | null; season_id: number };
 
 // Paramètres numérotés des n groupes appelés, à partir de `?from` (SEC-05).
 const inList = (n: number, from: number) =>
@@ -72,8 +70,8 @@ const expectAll = async (tx: Db, call: Call, sql: string, params: (number | stri
 /**
  * F-13 EX-36 Q3 (054c) : refus avant l'heure de début, la dernière règle d'un appel de créneau,
  * avant RM-03 (checkEnrolled), avec l'état réel de la séance (054b ; refus d'état déjà faits par
- * sessionOf). Jamais pour un appel sans créneau (EX-39) : son heure est celle de l'ouverture, un
- * recul d'horloge le bloquerait à tort (décision du porteur du 2026-11-30).
+ * sessionToResume). Jamais pour un appel sans créneau (EX-39) : son heure est celle de
+ * l'ouverture, un recul d'horloge le bloquerait à tort (décision du porteur du 2026-11-30).
  */
 const checkStarted = (
   call: Call & { slotId: number },
@@ -81,26 +79,6 @@ const checkStarted = (
   now: LocalNow,
 ) => {
   if (!canRecord(call, state, now)) throw new DataError('SESSION_NOT_STARTED');
-};
-
-/**
- * RM-05, EX-36, EX-38 (054b) : la seule séance du créneau à cette date. Aucune : null ; préparée :
- * son identifiant ; enregistrée, annulée ou non planifiée : refus avec son code (ceux du 054a).
- * SEC-10 : état inconnu, ou séance non enregistrée avec un group_count (043d) ou d'une autre saison
- * que le créneau : copie modifiée, jamais reprise (NOT_FOUND).
- */
-const sessionOf = async (tx: Db, call: Call & { slotId: number }, seasonId: number) => {
-  const [row] = await tx.query<SessionRow>(
-    'SELECT id, state, group_count, season_id FROM sessions WHERE slot_id = ? AND date = ?',
-    [call.slotId, call.date],
-  );
-  if (!row) return null;
-  if (!isSessionState(row.state)) throw new DataError('NOT_FOUND');
-  if (row.state === 'recorded') throw new DataError('ALREADY_RECORDED');
-  if (row.group_count !== null || row.season_id !== seasonId) throw new DataError('NOT_FOUND');
-  if (row.state === 'cancelled') throw new DataError('SESSION_CANCELLED');
-  if (row.state === 'unscheduled') throw new DataError('SESSION_UNSCHEDULED');
-  return row.id;
 };
 
 /**
@@ -133,35 +111,22 @@ const slotCall = async (
   call: Call & { slotId: number },
   now: LocalNow,
 ): Promise<Target> => {
-  const [slot] = await tx.query<
-    Bounds & { weekday: number | null; start_time: string; schedule_from: string }
-  >(
-    `SELECT sl.season_id, se.start_date, se.end_date, sl.weekday, sl.start_time, sl.schedule_from
-     FROM slots sl JOIN seasons se ON se.id = sl.season_id
-     WHERE sl.id = ? AND se.is_active = 1`,
-    [call.slotId],
-  );
-  if (!slot) throw new DataError('NOT_FOUND');
+  // Créneau de la saison active, sinon NOT_FOUND (sessionChecks, 054b2).
+  const slot = await activeSlot(tx, call.slotId);
   // F-11 RM-03 (052a) : groupes connus de l'appel, à la place du contrôle du 051.
   const known = knownGroups(call.groupIds.length);
   await expectAll(tx, call, known, [call.slotId, call.date, ...call.groupIds]);
   if (call.date < slot.start_date || call.date > slot.end_date)
     throw new InputError('DATE_OUTSIDE_SEASON');
   // EX-33 : les dates d'un ponctuel ne sont lues que pour lui.
-  const dates =
-    slot.weekday === null
-      ? (
-          await tx.query<{ date: string }>('SELECT date FROM slot_dates WHERE slot_id = ?', [
-            call.slotId,
-          ])
-        ).map((d) => d.date)
-      : undefined;
+  const dates = slot.weekday === null ? await oneOffDates(tx, call.slotId) : undefined;
   const schedule = { weekday: slot.weekday, scheduleFrom: slot.schedule_from, dates };
   // EX-17 : une vraie séance du créneau : son jour, son heure, jamais future.
   if (call.startTime !== slot.start_time || !isSlotDate(schedule, call.date, now.date))
     throw new DataError('NOT_A_SLOT_SESSION');
-  // RM-05 : une séance par créneau et par date ; seule une préparée se reprend (054b).
-  const preparedId = await sessionOf(tx, call, slot.season_id);
+  // RM-05 : une séance par créneau et par date ; seule une préparée se reprend (054b). États
+  // refusés et copie modifiée (SEC-10) : sessionToResume, même lecture que le brouillon (054b2).
+  const preparedId = await sessionToResume(tx, call.slotId, call.date, slot.season_id);
   await checkDraft(tx, call);
   checkStarted(call, preparedId === null ? null : 'prepared', now);
   return { seasonId: slot.season_id, groupIds: call.groupIds, preparedId };
@@ -180,25 +145,6 @@ const freeCall = async (tx: Db, call: Call, today: string): Promise<Target> => {
     throw new InputError('DATE_OUTSIDE_SEASON');
   if (call.date > today) throw new InputError('DATE_IN_FUTURE');
   return { seasonId: group.season_id, groupIds: call.groupIds, preparedId: null };
-};
-
-/**
- * RM-03 : chaque membre de la liste est inscrit, à la date, à l'un des groupes appelés (un membre
- * de deux groupes n'a qu'une présence, Q13) ; membres archivés refusés. Une requête.
- */
-const checkEnrolled = async (tx: Db, call: Call, groupIds: number[]) => {
-  const ids = call.statuses.map((x) => x.memberId);
-  if (ids.length === 0) return;
-  const groups = groupIds.map((_, i) => `?${i + 2}`).join(', ');
-  const members = ids.map((_, i) => `?${i + 2 + groupIds.length}`).join(', ');
-  const [row] = await tx.query<{ n: number }>(
-    `SELECT COUNT(DISTINCT e.member_id) AS n FROM enrollments e
-     JOIN members m ON m.id = e.member_id
-     WHERE e.group_id IN (${groups}) AND m.archived_at IS NULL AND ${current(1)}
-       AND e.member_id IN (${members})`,
-    [call.date, ...groupIds, ...ids],
-  );
-  if (row?.n !== ids.length) throw new DataError('NOT_ENROLLED');
 };
 
 /** Groupes appelés puis présences de la séance `id` (RM-03, EX-15). */
@@ -236,9 +182,10 @@ const insertSession = async (tx: Db, call: Call, seasonId: number, groupIds: num
 /**
  * F-13 EX-36 (054b) : la séance préparée devient l'appel, sur sa ligne. Ses groupes deviennent les
  * groupes appelés (décision du porteur du 2026-11-30) et ses statuts ceux de l'appel seuls (Excusé
- * préparé absent de l'appel, membre parti : effacés) ; l'état vient d'être lu par sessionOf, dans la
- * même transaction. Puis une seule instruction passe à `recorded` avec group_count (déclencheur du
- * 053, 043d), le commentaire et l'heure de l'appel ; gardée par l'état lu (expectChanged).
+ * préparé absent de l'appel, membre parti : effacés) ; l'état vient d'être lu par
+ * sessionToResume, dans la même transaction. Puis une seule instruction passe à `recorded` avec
+ * group_count (déclencheur du 053, 043d), le commentaire et l'heure de l'appel ; gardée par l'état
+ * lu (expectChanged).
  */
 const resumePrepared = async (tx: Db, call: Call, id: number, groupIds: number[]) => {
   await tx.execute('DELETE FROM session_groups WHERE session_id = ?', [id]);
@@ -275,7 +222,13 @@ export const recordSession = async (
       slotId === null
         ? await freeCall(tx, call, now.date)
         : await slotCall(tx, { ...call, slotId }, now);
-    await checkEnrolled(tx, call, groupIds);
+    // RM-03 : chaque membre de la liste est inscrit à l'un des groupes appelés (sessionChecks).
+    await checkEnrolled(
+      tx,
+      call.date,
+      groupIds,
+      call.statuses.map((x) => x.memberId),
+    );
     const id =
       preparedId === null
         ? await insertSession(tx, call, seasonId, groupIds)
