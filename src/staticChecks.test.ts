@@ -238,10 +238,9 @@ describe('Le code du dépôt respecte les contrôles', () => {
     expect(violations).toEqual([]);
   });
 
-  // EX-14 (ticket 011) : aucune requête de statistiques ou d'historique ne lit le brouillon. Seuls
-  // ces fichiers nomment ses tables : schéma, dépôt du brouillon, enregistrement (groupes appelés
-  // lus, 052a ; effacement), suppressions qui annoncent l'appel en cours (011b), et (054a, porteur,
-  // 2026-11-30) sessionStatesRepo, qui lit son existence pour refuser d'annuler, sans y écrire.
+  // EX-14 (011) : aucune requête de statistiques ou d'historique ne lit le brouillon. Seuls nomment
+  // ses tables : schéma, dépôt, enregistrement (groupes lus, 052a ; effacement), suppressions de
+  // l'appel en cours (011b), sessionStatesRepo (054a, porteur : lit son existence, n'écrit pas).
   it('EX-14 seuls les fichiers autorisés nomment les tables du brouillon', () => {
     const allowed = [
       'src/data/migrations.ts',
@@ -270,6 +269,8 @@ describe('Le code du dépôt respecte les contrôles', () => {
       'src/hooks/useRollCall.ts',
       'src/hooks/useRollCallTarget.ts',
       'src/app/appel.tsx',
+      // 055b : écritures de l'appel, découpées d'appel.tsx (décision du porteur du 2026-12-01).
+      'src/hooks/useRollCallStatuses.ts',
       'src/ui/RollCallEntry.tsx',
       // Ticket 012b : seulement l'existence d'un appel en cours (pas de Bienvenue pendant un appel).
       'src/app/(tabs)/index.tsx',
@@ -283,9 +284,8 @@ describe('Le code du dépôt respecte les contrôles', () => {
     expect(reading.sort()).toEqual(allowed.sort());
   });
 
-  // ABS-01 (décision du porteur du 2026-11-26) : react-native-worklets, imposé par Expo, embarque
-  // fetch et XMLHttpRequest, actifs seulement en « Bundle Mode ». Ce mode s'active par la
-  // configuration Babel ou Metro : aucune configuration du dépôt ne doit le demander.
+  // ABS-01 (porteur, 2026-11-26) : react-native-worklets (Expo) embarque fetch et XMLHttpRequest,
+  // actifs en « Bundle Mode » seul (Babel ou Metro) : aucune configuration ne doit le demander.
   it('ABS-01 le « Bundle Mode » de react-native-worklets (son réseau) n’est demandé nulle part', () => {
     const names = readdirSync(root, { withFileTypes: true }).map((entry) => entry.name);
     const configs = names.filter((name) =>

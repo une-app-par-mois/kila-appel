@@ -232,6 +232,16 @@ describe('Appel : reprise de la préparation à l’heure de début (055b)', () 
     });
   });
 
+  it('EX-36 RM-05 autre séance sur le même écran (paramètres remplacés) : jamais la préparation de la précédente', async () => {
+    await prepareMorning();
+    await open();
+    expect(await row('Sam Fictif', st.excused)).toBeTruthy();
+    await act(() => router.setParams({ date: '2026-11-11' }));
+    expect(await screen.findByText('Mer. 11/11/2026 · 20:00 · Gymnase')).toBeTruthy();
+    expect(await row('Sam Fictif', st.present)).toBeTruthy();
+    expect(screen.getByText(t.counter.excused(0))).toBeTruthy();
+  });
+
   it('EX-36 D10 au-delà de 7 jours, état pas encore lu : jamais « ne se prépare pas » avant « annulée »', async () => {
     jest.setSystemTime(new Date(2026, 10, 11, 18, 0));
     await sessionStatesRepo(db, { date: '2026-11-11', time: '18:00' }).cancel(
@@ -246,12 +256,15 @@ describe('Appel : reprise de la préparation à l’heure de début (055b)', () 
     const spy = jest
       .spyOn(db, 'query')
       .mockImplementation(async (sql: string, params?: readonly SqlValue[]) => {
-        if (sql.startsWith('SELECT id, state, start_time, group_count FROM sessions')) await held;
+        if (sql.startsWith('SELECT state FROM sessions')) await held;
         return query(sql, params);
       });
     await open(`/appel?creneau=${s.slotId}&date=2026-12-02`);
     await waitFor(() =>
-      expect(spy).toHaveBeenCalledWith(expect.stringContaining('group_count'), expect.anything()),
+      expect(spy).toHaveBeenCalledWith(
+        expect.stringContaining('SELECT state FROM sessions'),
+        expect.anything(),
+      ),
     );
     // Créneau, saisons et groupes lus ; l'état, retenu, pas encore.
     await act(() => jest.advanceTimersByTimeAsync(50));

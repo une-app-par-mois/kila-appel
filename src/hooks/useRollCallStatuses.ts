@@ -1,35 +1,32 @@
 // Statuts et commentaire de l'appel en mode `call` (EX-10, EX-14), sortis de l'écran d'appel au
 // ticket 055b. Statuts de départ, une fois par appel (EX-36, décision du porteur du 2026-11-30) :
 // ceux de la séance préparée (Attendu → Présent, Excusé gardé), puis le brouillon de cet appel par-
-// dessus, membre par membre, puis Présent pour les autres (inscrits depuis). Écritures du brouillon en file (052b1) : une réussite rend ses
-// groupes ; un échec ne change rien. « Enregistrer » attend la file ; rien n'est écrit après un
-// enregistrement réussi.
+// dessus, membre par membre, puis Présent pour les autres (inscrits depuis). Écritures du brouillon
+// en file (052b1) : une réussite rend ses groupes ; un échec ne change rien. « Enregistrer » attend
+// la file ; rien n'est écrit après un enregistrement réussi.
 import { useEffect, useRef, useState } from 'react';
 import { labels } from '@/config/libelles';
 import type { AttendanceStatus } from '@/domain/validation';
+import type { useDraft } from '@/hooks/useRollCall';
 import type { RollCallTarget } from '@/hooks/useRollCallTarget';
+import { errorMessage } from '@/ui/errorMessage';
 
 /**
  * EX-14 (055b) : texte d'un refus du brouillon. Code connu : son message (DRAFT_IN_PROGRESS garde
  * son texte actuel, Q16) ; erreur inconnue : `writeFailed`. Jamais le texte de l'erreur (ABS-04).
  */
-const refusalText = (code: unknown): string =>
-  typeof code === 'string' && code !== 'unknown' && Object.hasOwn(labels.errors, code)
-    ? labels.errors[code as keyof typeof labels.errors]
-    : labels.draft.writeFailed;
+const refusalText = (error: unknown): string => {
+  const text = errorMessage(error);
+  return text === labels.errors.unknown ? labels.draft.writeFailed : text;
+};
 
 type Group = { id: number; name: string };
 type Statuses = Record<number, AttendanceStatus>;
-type DraftCall = { slotId: number | null; groupIds: number[]; date: string; startedAt: string };
-/** Écritures du brouillon de l'écran d'appel (seul autorisé à les faire, staticChecks EX-14). */
-type DraftWriter = {
-  setStatus: (
-    call: DraftCall,
-    memberId: number,
-    status: AttendanceStatus,
-  ) => Promise<Group[] | null>;
-  setComment: (call: DraftCall, comment: string) => Promise<Group[] | null>;
-};
+/**
+ * Écritures du brouillon (EX-14), reçues de l'écran d'appel : il lit déjà le brouillon, une seule
+ * lecture par écran. Ce hook est autorisé à les faire (staticChecks EX-14, porteur, 2026-12-01).
+ */
+type DraftWriter = Pick<ReturnType<typeof useDraft>, 'setStatus' | 'setComment'>;
 
 type Options = {
   draft: DraftWriter;
@@ -86,7 +83,7 @@ export const useRollCallStatuses = (options: Options) => {
           setCommentError(labels.errors.COMMENT_TOO_LONG);
           return;
         }
-        refusal.current = refusalText(code);
+        refusal.current = refusalText(e);
         setFormError(refusal.current);
       },
     );
