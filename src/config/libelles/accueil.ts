@@ -108,6 +108,8 @@ export const accueil = {
       group: string,
       state: string,
     ) => `${weekday} ${day} ${month}, ${time}, ${group}, ${state}`,
+    /** Action du lecteur d'écran (appui long à l'écran) sur À venir et Préparée (EX-38, 062b). */
+    cancel: 'Annuler la séance',
     /** État vide (maquette « États vides du lot 2 », Frise). */
     empty: 'Aucun créneau déclaré : la frise se remplira dès votre premier créneau.',
   },
