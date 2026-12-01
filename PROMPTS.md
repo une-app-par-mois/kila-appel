@@ -815,6 +815,25 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Élargir une liste autorisée d'un contrôle statique peut exiger d'en élargir le motif, sinon le fichier sort de la détection : le contrôle devient plus strict, pas plus lâche.
 - Une ligne qui gagne un bouton après une lecture garde une structure stable (un `right` vide d'abord), sinon le lecteur d'écran perd le focus.
 
+### Lot J4-10 (062, 062b) — 2026-12-01
+
+**Prompt clé** : dixième lot du jalon 4 ; à la séance de lancement, placer la fiche 062 et choisir l'entrée pour annuler une séance d'un jour à venir, maquette à l'appui ; 062 découpé en 062 et 062b, deux agents de code en parallèle sans fichier commun ; `/code-review` high et contradicteur sur chaque ticket, fusions une par une (PR #177 062, #178 062b), puis intégration documentaire.
+
+**Réponses du porteur** : 062 au jalon 4, avant le 061 ; deux entrées (bouton « Annuler la séance » de la préparation, appui long sur la pastille « À venir » ou « Préparée » de la frise) ; aucun indice visuel sur la pastille ; EX-38 précisée au PRD.
+
+**Ce que l'IA a fait** :
+- **Développement** : bouton « Annuler la séance » sous « Enregistrer la préparation », retour à l'accueil de la pile par `dismissTo('/')` (aussi après l'enregistrement, défaut du 055 corrigé), boutons bloqués jusqu'à la relecture, maquette de la frise remise dans l'ordre des dates (062) ; appui long de 800 ms et action « Annuler la séance » au lecteur d'écran sur la frise (062b).
+- **Intégration** : 33 lignes de `docs/DECISIONS.md` (ajout seul), EX-38 précisée au PRD, Q12 complétée (062, D4), fiche 061 complétée (parcours d'annulation), `docs/IDEES.md` (séances non planifiées au-delà de J+7), ARCHITECTURE, PLAN (30 sur 31, total 92), CHANGELOG, ETAT.
+
+**Contestations retenues** :
+- Contradicteur du 062 : `replace('/')` empilait un second accueil ; retour à l'accueil de la pile par `dismissTo('/')` (D2).
+- Revue de code du 062b : à 500 ms, un appui simple un peu lent ouvrait l'annulation ; délai porté à 800 ms.
+- Aucune décision contestée maintenue, aucune annulée.
+
+**Leçons** :
+- `router.replace('/')` depuis un écran empilé ajoute un accueil au lieu d'y revenir : revenir à la racine de la pile (`dismissTo`).
+- Un appui long qui partage la cible d'un appui simple demande un délai plus long que le défaut, sinon un appui lent change d'action.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

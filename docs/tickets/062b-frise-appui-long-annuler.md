@@ -1,6 +1,6 @@
 # 062b — Frise : appui long pour annuler une séance à venir
 
-Statut : à faire · Jalon : 4 · Zone sensible : non · Trivial : non
+Statut : fusionné dans le groupe (PR #178) · Jalon : 4 · Zone sensible : non · Trivial : non
 
 Dépend de : **060** (frise), **056** (écran « Que s'est-il passé ? »), **062** (maquette de l'entrée ; le 062b est fusionné après lui) · Fichiers touchés : `src/ui/SessionStrip.tsx`, `src/config/libelles/accueil.ts`, `src/appTests/homeStripCancel.test.tsx`, cette fiche
 
