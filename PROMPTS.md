@@ -757,6 +757,25 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 **Leçons** :
 - Un ticket de zone sensible qui frôle 10 fichiers se découpe dès le lancement ; une extension demandée à la relecture devient un ticket à part plutôt qu'un dépassement.
 
+### Lot J4-7 (054b2, 055, 056) — 2026-12-01
+
+**Prompt clé** : septième lot du jalon 4 ; à la séance de lancement, valider le plan de zone sensible du 054b2 (borne de 2 000 statuts, contrôles communs), le contenu de l'écran de préparation (055) et les écarts de maquette du 056 ; trois agents de code en parallèle, chacun dans son worktree ; `/code-review` high, contradicteur, revue de sécurité du 054b2, relecture du porteur, fusions une par une (PR #166, #167, #168 ; 056 après le 055), puis intégration documentaire.
+
+**Réponses du porteur** : 054b2 en un seul ticket (10 fichiers, trois commits relus séparément), mise en commun étendue à la lecture de l'état de séance du brouillon (`draftChecks.checkSessionState`) ; écran de préparation avec lieu, « N groupes », sections et recherche, sans compteur, brouillon, commentaire ni ajout ; 056 : variante « choix » de `Button`, « Mer. » partout (maquette corrigée), « Annuler » caché sur la ligne de l'appel en cours ; 054b2 relu, fusion acceptée.
+
+**Ce que l'IA a fait** :
+- **Développement** : `invisibleText.ts` sorti de `validation.ts`, `STATUSES_MAX` en tête de `validateStatuses`, `sessionChecks.ts` (`checkEnrolled`, `refuseState`, `sessionToResume`, `activeSlot`, `oneOffDates`) (054b2) ; mode `prepare` figé à l'ouverture, `RollCallPreparation.tsx`, pastille « Attendu », relais vers l'appel si la séance commence avant l'appui (055) ; `seances/annuler.tsx`, « Annuler » sur la carte et les appels manquants, variante `choice` (056).
+- **Découpages (décisions automatiques)** : 055 en 055 et 055b (plus de 10 fichiers) ; 056 gardé à 11 fichiers (dépassement dû aux décisions du porteur).
+- **Intégration** : 55 lignes de `docs/DECISIONS.md` (ajout seul), file du porteur (brouillon d'un autre appel face à une préparation, Q12 complétée), fiches 055b et 054b5 (renommage `GROUPS_MAX`, conversion du jour partagée), risque du 056 dans la fiche 057, ARCHITECTURE (`sessionOf` → `sessionToResume`), SECURITE (SEC-06), PLAN (23 sur 28), CHANGELOG, ETAT.
+
+**Contestations retenues** :
+- Contradicteur : 054b2, `checkCallDate` passe par `activeSlot` ; 055, message « La séance a commencé : faites l'appel. » au relais, pas de relais vers l'appel si un autre brouillon existe (EX-14), « quitter sans enregistrer » posé au porteur avec Q12 ; 056, aide « Vacances, salle fermée… » lue une fois, heure dans le libellé « Annuler » de ligne.
+- Revue de sécurité du 054b2 : copie unique par les indices, case vide, `null` ou non-objet refusées. Revue du 055 : refus passager pendant le chargement (garde ajoutée, sans test : au 055b) ; risque confirmé : jusqu'au 055b, l'appel d'une séance préparée efface les Excusés préparés.
+- Aucune décision contestée maintenue, aucune annulée.
+
+**Leçons** :
+- Un risque connu laissé par un découpage (055b) se note comme point bloquant avant la PR du jalon et dans la liste de ce qu'il ne faut pas tester sur le téléphone.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
