@@ -25,6 +25,8 @@ type Props = {
   testID?: string;
   /** Point Marge devant le titre (maquette Accueil : appel manquant) ; le titre dit déjà pourquoi. */
   dot?: boolean;
+  /** Début du titre en Texte secondaire 600 (maquette Historique : « Annulée » ; NF-06 : écrit). */
+  prefix?: string;
 };
 
 const describe = (title: string, parts: (string | undefined)[]) =>
@@ -45,12 +47,23 @@ export const ListRow = (props: Props) => {
     right,
     testID,
     dot,
+    prefix,
   } = props;
+  const rest = prefix !== undefined && title.startsWith(prefix) ? title.slice(prefix.length) : null;
   const content = (
     <>
       {dot && <View style={styles.dot} />}
       <View style={styles.texts}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.title}>
+          {rest === null ? (
+            title
+          ) : (
+            <>
+              <Text style={styles.prefix}>{prefix}</Text>
+              {rest}
+            </>
+          )}
+        </Text>
         {subtitle !== undefined && (
           <Text style={[styles.subtitle, mono && styles.mono]}>{subtitle}</Text>
         )}
@@ -121,6 +134,7 @@ const styles = StyleSheet.create({
   texts: { flex: 1 },
   title: { fontFamily: theme.fonts.textSemi, fontSize: 17, color: theme.colors.texte },
   subtitle: { fontFamily: theme.fonts.text, fontSize: 14, color: theme.colors.texteSecondaire },
+  prefix: { color: theme.colors.texteSecondaire },
   mono: { fontFamily: theme.fonts.digits },
   badge: {
     overflow: 'hidden',

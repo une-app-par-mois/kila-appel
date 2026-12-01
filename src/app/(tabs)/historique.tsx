@@ -1,7 +1,8 @@
 // Historique (maquette Historique, EX-16, EX-17, ticket 013) : séances enregistrées et appels
 // manquants mêlés, la plus récente en haut ; filtres Groupe et Période (30 derniers jours, saison
 // active, toutes les saisons : décision du porteur du 2026-11-27). Un appel manquant ouvre son
-// appel, une séance son détail. Séances annulées ou non planifiées : jalon 2 (F-13).
+// appel, une séance son détail. Séances annulées ou non planifiées (ticket 057, EX-38) : « Annulée »
+// écrit en gris, sans motif (Q7), ouvrent « Rétablir la séance ». Groupes joints (Q17).
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -26,6 +27,31 @@ const PERIODS: HistoryPeriod[] = ['last30Days', 'season', 'allSeasons'];
 /** « Lun. 24/11 » (maquette). */
 const dayOf = (date: string) =>
   h.day(labels.weekdaysAbbr[weekdayOfDate(date) - 1] ?? '', toDisplayDate(date).slice(0, 5));
+
+/** Clé, textes et marques d'une ligne selon sa sorte (maquette Historique). */
+const rowView = (row: HistoryRow) => {
+  if (row.kind === 'missing')
+    return {
+      key: `m${row.slotId}|${row.date}`,
+      title: h.missingRow(row.groupName),
+      subtitle: h.missingWhen(dayOf(row.date), row.startTime),
+      dot: true,
+    };
+  const group = row.groupName ?? h.removedGroup;
+  if (row.kind === 'session')
+    return {
+      key: `s${row.id}`,
+      title: group,
+      subtitle: h.sessionWhen(dayOf(row.date), row.present, row.total),
+    };
+  const state = h.closedStates[row.state];
+  return {
+    key: `c${row.id}`,
+    title: h.closedRow(state, group),
+    subtitle: dayOf(row.date),
+    prefix: state,
+  };
+};
 
 export default function HistoryScreen() {
   const router = useRouter();
@@ -68,7 +94,7 @@ export default function HistoryScreen() {
   return (
     <Screen title={h.title} error={loadFailed ? labels.common.loadFailed : undefined}>
       {history !== null && !history.anything && (
-        // État vide (maquette « États vides », P1) : rien d'enregistré ni de manquant.
+        // État vide (maquette « États vides », P1) : rien d'enregistré, de manquant ni de fermé.
         <Card testID="history-empty">
           <Text style={styles.text}>{h.empty}</Text>
           <Button
@@ -90,24 +116,12 @@ export default function HistoryScreen() {
           </View>
           {rows !== null && (
             <Card>
-              {rows.map((row) => (
-                <ListRow
-                  key={row.kind === 'missing' ? `m${row.slotId}|${row.date}` : `s${row.id}`}
-                  testID="history-row"
-                  dot={row.kind === 'missing'}
-                  title={
-                    row.kind === 'missing'
-                      ? h.missingRow(row.groupName)
-                      : (row.groupName ?? h.removedGroup)
-                  }
-                  subtitle={
-                    row.kind === 'missing'
-                      ? h.missingWhen(dayOf(row.date), row.startTime)
-                      : h.sessionWhen(dayOf(row.date), row.present, row.total)
-                  }
-                  onPress={() => open(row)}
-                />
-              ))}
+              {rows.map((row) => {
+                const { key, ...view } = rowView(row);
+                return (
+                  <ListRow key={key} testID="history-row" {...view} onPress={() => open(row)} />
+                );
+              })}
               {rows.length === 0 && <Text style={styles.text}>{h.noMatch}</Text>}
             </Card>
           )}
