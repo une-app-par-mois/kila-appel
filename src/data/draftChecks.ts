@@ -5,11 +5,9 @@
 // ceux-ci gardent la base d'une cible forgée ou périmée.
 import type { Db } from '@/data/db';
 import { DataError, expectFound } from '@/data/errors';
-import { checkEnrolled, oneOffDates, sessionToResume } from '@/data/sessionChecks';
+import { activeSlot, checkEnrolled, oneOffDates, sessionToResume } from '@/data/sessionChecks';
 import { type IsoDate, isSlotDate } from '@/domain/occurrences';
 import { InputError } from '@/domain/validation';
-
-type Slot = { weekday: number | null; schedule_from: string };
 
 /**
  * Date de l'appel, dans la saison du brouillon (DATE_OUTSIDE_SEASON). Créneau (EX-17) : une de
@@ -34,12 +32,9 @@ export const checkCallDate = async (
     if (target.date > today) throw new InputError('DATE_IN_FUTURE');
     return;
   }
-  // Horaire du créneau, sans filtre de saison active (la saison du brouillon vient d'être lue) ;
-  // dates d'un ponctuel : sessionChecks (054b2).
-  const [row] = await tx.query<Slot>('SELECT weekday, schedule_from FROM slots WHERE id = ?', [
-    target.slotId,
-  ]);
-  const slot = expectFound(row);
+  // Horaire du créneau et dates d'un ponctuel : sessionChecks (054b2). activeSlot filtre la saison
+  // active, comme calledGroups juste avant dans la même transaction : aucun refus nouveau.
+  const slot = await activeSlot(tx, target.slotId);
   const dates = slot.weekday === null ? await oneOffDates(tx, target.slotId) : undefined;
   const schedule = { weekday: slot.weekday, scheduleFrom: slot.schedule_from, dates };
   if (!isSlotDate(schedule, target.date, today)) throw new DataError('NOT_A_SLOT_SESSION');

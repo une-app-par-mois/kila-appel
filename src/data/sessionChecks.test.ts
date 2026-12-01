@@ -6,7 +6,7 @@
 // et dates d'un ponctuel ; SEC-05, ABS-04. Données fictives seulement (SEC-13).
 import { type Seeded, seed } from '@/__fixtures__/seed';
 import type { Db } from '@/data/db';
-import { checkSessionState } from '@/data/draftChecks';
+import { checkCallDate, checkSessionState } from '@/data/draftChecks';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import {
@@ -160,7 +160,7 @@ describe('Contrôles communs des séances (ticket 054b2)', () => {
     );
   });
 
-  it('priorité des refus par chemin : appel, brouillon, préparation', async () => {
+  it('RM-05 EX-38 SEC-10 priorité des refus par chemin : appel, brouillon, préparation', async () => {
     // Sans brouillon : la préparation et l'appel ne sont pas bloqués par lui (EX-14).
     await db.execute('DELETE FROM roll_call_drafts');
     const record = () =>
@@ -210,7 +210,7 @@ describe('Contrôles communs des séances (ticket 054b2)', () => {
     }
   });
 
-  it('créneau de la saison active seulement (NOT_FOUND sinon) ; dates d’un ponctuel', async () => {
+  it('EX-33 RM-03 créneau de la saison active seulement (NOT_FOUND sinon) ; dates d’un ponctuel', async () => {
     expect(await activeSlot(db, s.slotId)).toEqual({
       season_id: s.seasonId,
       start_date: '2026-09-01',
@@ -222,6 +222,9 @@ describe('Contrôles communs des séances (ticket 054b2)', () => {
     await expect(activeSlot(db, 9999)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await db.execute('UPDATE seasons SET is_active = 0 WHERE id = ?', [s.seasonId]);
     await expect(activeSlot(db, s.slotId)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    // Brouillon : même lecture du créneau (activeSlot, changée après contradiction).
+    const draftDate = checkCallDate(db, { slotId: s.slotId, date: '2026-11-25' }, s.seasonId, WED);
+    await expect(draftDate).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await db.execute("INSERT INTO slot_dates (slot_id, date) VALUES (?, '2026-12-05')", [s.slotId]);
     expect(await oneOffDates(db, s.slotId)).toEqual(['2026-12-05']);
     expect(await oneOffDates(db, 9999)).toEqual([]);

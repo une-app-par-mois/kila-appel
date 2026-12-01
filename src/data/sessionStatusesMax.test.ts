@@ -12,7 +12,12 @@ import { recordSession } from '@/data/sessionRecord';
 import { sessionStatesRepo } from '@/data/sessionStatesRepo';
 import { sessionsRepo } from '@/data/sessionsRepo';
 import type { LocalNow } from '@/domain/occurrences';
-import type { AttendanceStatus, MemberStatus, RollCallInput } from '@/domain/validation';
+import {
+  type AttendanceStatus,
+  type MemberStatus,
+  type RollCallInput,
+  validateStatuses,
+} from '@/domain/validation';
 
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 
@@ -111,6 +116,68 @@ describe('SEC-06 borne de 2 000 statuts (ticket 054b2)', () => {
     );
     await refusedBeforeDb(() => sessionStatesRepo(db, NOW).prepare(s.slotId, WED, forged));
     await refusedBeforeDb(() => recordSession(db, NOW, freeCall(forged)));
+  });
+
+  it('SEC-06 case vide, null ou nombre : STATUS_INVALID avant la base, sur les trois chemins', async () => {
+    // Tableau à trous : case 0 vide, case 1 valide (entrée forgée).
+    const sparse: unknown[] = new Array(2);
+    sparse[1] = { memberId: s.memberId, status: 'present' };
+    for (const forged of [[null], new Array(3), sparse, [1], ['present']]) {
+      const statuses = forged as unknown as MemberStatus[];
+      expect(() => validateStatuses(statuses)).toThrow(
+        expect.objectContaining({ code: 'STATUS_INVALID' }),
+      );
+      await refusedBeforeDb(() =>
+        sessionsRepo(db, NOW.date).correct(s.sessionId, { statuses, comment: null }),
+      );
+      await refusedBeforeDb(() => sessionStatesRepo(db, NOW).prepare(s.slotId, WED, statuses));
+      await refusedBeforeDb(() => recordSession(db, NOW, freeCall(statuses)));
+    }
+  });
+
+  it('SEC-06 chaque case et chaque champ lus une fois ; la copie validée est rendue', () => {
+    const memberId = jest.fn().mockReturnValueOnce(7).mockReturnValue(0);
+    const changing = {
+      get memberId() {
+        return memberId();
+      },
+      status: 'present',
+    };
+    const copy = validateStatuses([changing] as unknown as MemberStatus[]);
+    expect(copy).toEqual([{ memberId: 7, status: 'present' }]);
+    expect(copy[0]).not.toBe(changing);
+    expect(memberId).toHaveBeenCalledTimes(1);
+  });
+
+  it('SEC-06 les cases sont lues par leurs indices, jamais par un itérateur propre', () => {
+    const iterator = jest.fn(function* () {
+      yield { memberId: 1, status: 'present' };
+    });
+    const invalid = Object.assign([{ memberId: 0, status: 'present' }], {
+      [Symbol.iterator]: iterator,
+    });
+    expect(() => validateStatuses(invalid as unknown as MemberStatus[])).toThrow(
+      expect.objectContaining({ code: 'STATUS_INVALID' }),
+    );
+    const valid = Object.assign([{ memberId: 2, status: 'late' }], {
+      [Symbol.iterator]: iterator,
+    });
+    expect(validateStatuses(valid as unknown as MemberStatus[])).toEqual([
+      { memberId: 2, status: 'late' },
+    ]);
+    expect(iterator).not.toHaveBeenCalled();
+  });
+
+  it('SEC-06 la longueur est lue une fois : une longueur qui varie ne contourne pas la borne', () => {
+    const lengths = jest.fn().mockReturnValueOnce(1).mockReturnValue(1_000_000);
+    const varying = new Proxy([{ memberId: 3, status: 'absent' }], {
+      get: (target, key, receiver) =>
+        key === 'length' ? lengths() : Reflect.get(target, key, receiver),
+    });
+    expect(validateStatuses(varying as unknown as MemberStatus[])).toEqual([
+      { memberId: 3, status: 'absent' },
+    ]);
+    expect(lengths).toHaveBeenCalledTimes(1);
   });
 
   it('SEC-06 2 000 statuts acceptés : appel, correction et préparation', async () => {

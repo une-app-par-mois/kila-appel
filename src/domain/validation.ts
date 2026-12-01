@@ -164,18 +164,34 @@ export const STATUSES_MAX = 2000;
 /**
  * EX-10 : statuts connus, sans membre en double (appel EX-15, correction EX-18, préparation EX-36).
  * SEC-06 : un tableau de 2 000 statuts au plus, contrôlé avant tout parcours (un tableau creux
- * énorme n'est jamais lu).
+ * énorme n'est jamais lu). La longueur, chaque case (par son indice, jamais par un itérateur) et
+ * chacun de ses deux champs sont lus une seule fois, dans une copie neuve : c'est elle qui est
+ * validée et rendue (une valeur qui change à la relecture ne passe pas). Case vide, `null` ou
+ * autre chose qu'un objet : STATUS_INVALID.
  */
 export const validateStatuses = (statuses: MemberStatus[]): MemberStatus[] => {
-  if (!Array.isArray(statuses) || statuses.length > STATUSES_MAX)
-    throw new InputError('STATUS_INVALID');
+  if (!Array.isArray(statuses)) throw new InputError('STATUS_INVALID');
+  const { length } = statuses;
+  if (length > STATUSES_MAX) throw new InputError('STATUS_INVALID');
+  const copy = Array.from({ length }, (_, i) => {
+    const item: unknown = statuses[i];
+    if (typeof item !== 'object' || item === null) throw new InputError('STATUS_INVALID');
+    const { memberId, status } = item as { memberId: unknown; status: unknown };
+    return { memberId, status };
+  });
   const seen = new Set<number>();
-  for (const { memberId, status } of statuses) {
-    if (!isId(memberId) || !STATUSES.includes(status) || seen.has(memberId))
+  for (const { memberId, status } of copy) {
+    if (
+      typeof memberId !== 'number' ||
+      !isId(memberId) ||
+      typeof status !== 'string' ||
+      !STATUSES.includes(status) ||
+      seen.has(memberId)
+    )
       throw new InputError('STATUS_INVALID');
     seen.add(memberId);
   }
-  return statuses.map(({ memberId, status }) => ({ memberId, status }));
+  return copy as MemberStatus[];
 };
 
 /**
