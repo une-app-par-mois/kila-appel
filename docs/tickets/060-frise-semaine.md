@@ -22,6 +22,8 @@ EX-35 : « Sur l'accueil, les séances passées et à venir, chacune marquée fa
 - Appui (EX-35) : Appel manquant et Maintenant → appel ; À venir et Préparée → appel en préparation (055) ; Fait → détail de la séance ; Annulée et Non planifiée → « Rétablir la séance » (057).
 - Accueil : frise sous la recherche du contact d'urgence, au-dessus de « Maintenant » ; sans créneau, l'état vide de la maquette : « Aucun créneau déclaré : la frise se remplira dès votre premier créneau. » avec « Nouveau créneau ».
 - La frise suit l'heure (`useLocalNow`) et les écritures (`notifyDataChanged`).
+- Report du lot J4-8 (057, fusionné, PR #172) : l'historique s'arrête à aujourd'hui ; **une séance à venir annulée ou non planifiée par erreur ne se rétablit qu'au 060** (appui sur la pastille → « Rétablir la séance », `src/ui/ClosedSession.tsx` dans `seances/[id].tsx`, bouton masqué quand la séance n'est plus due). Une séance commune y est nommée par ses groupes joints (Q17).
+- Fichiers pleins (intégration du lot J4-8) : `src/data/sessionsRepo.ts` est à 299 lignes (si la frise y ajoute une lecture, le scinder d'abord, par exemple `sessionsHistoryRepo.ts`) ; `src/staticChecks.test.ts` à 300.
 
 ## Critères d'acceptation
 

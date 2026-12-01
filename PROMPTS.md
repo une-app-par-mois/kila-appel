@@ -776,6 +776,26 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 **Leçons** :
 - Un risque connu laissé par un découpage (055b) se note comme point bloquant avant la PR du jalon et dans la liste de ce qu'il ne faut pas tester sur le téléphone.
 
+### Lot J4-8 (054b5, 055b, 057) — 2026-12-01
+
+**Prompt clé** : huitième lot du jalon 4 ; à la séance de lancement, trancher le périmètre du 054b5 (zone sensible ou non), les décisions « à relire » du lot J4-7 et le retour après « Rétablir la séance » ; trois agents de code en parallèle, chacun dans son worktree ; `/code-review` high et contradicteur sur chaque ticket, fusions une par une (PR #170 054b5, #171 055b, #172 057), puis intégration documentaire.
+
+**Réponses du porteur** : 054b5 réduit à la conversion du jour (hors zone sensible), renommage `ROLL_CALL_GROUPS_MAX` → `GROUPS_MAX` reporté au prochain ticket de zone sensible qui touche `backupRows.ts` ; pendant le lot, `useRollCallStatuses.ts` (055b) ajouté à la liste du contrôle EX-14 ; l'historique y sera autorisé pour cacher « Annuler » sur la ligne de l'appel en cours (au 057b) ; après « Rétablir la séance », retour à l'écran précédent sans message (écart de maquette validé).
+
+**Ce que l'IA a fait** :
+- **Développement** : `WEEKDAYS` et `toWeekday` dans `occurrences.ts`, utilisés par trois dépôts et `slotRules.ts` (054b5) ; `appel.tsx` découpé vers `useRollCallStatuses.ts`, reprise de la préparation à l'heure de début (Excusés gardés, brouillon par-dessus), lecture rangée avec la clé de l'appel, refus du brouillon expliqués (055b) ; séances fermées dans l'historique, noms joints, `ClosedSession.tsx` et « Rétablir la séance » (057).
+- **Découpage (décision automatique)** : 057 en 057 et 057b (11 fichiers avec l'autorisation EX-14) ; ordre de fusion 054b5 avant 055b (plus de fichier commun après le report du renommage).
+- **Intégration** : 48 lignes de `docs/DECISIONS.md` (ajout seul), Q16 et Q17 élargies, fiche 057b, reports dans `docs/IDEES.md` et la fiche 060, en-tête du 054b5 corrigé, ARCHITECTURE, SECURITE (contrôle EX-14), PLAN (26 sur 29), CHANGELOG, ETAT.
+
+**Contestations retenues** :
+- Contradicteur du 057 : une séance fermée est nommée par ses groupes actifs, comme « Que s'est-il passé ? » (une même séance, un seul nom).
+- Revues : 054b5, `slotRules.ts` inclus et `backupRows.ts` reporté ; 055b, lecture de la préparation en deux temps (D2), `sessionState` gardé (D14), lecture rangée avec la clé de l'appel (D15 : sinon les Excusés d'une autre séance étaient copiés), `errorMessage` seul (D16) ; 057, écran parent marqué « en cours » avant l'écriture, `useSessionState` abandonné.
+- Aucune décision contestée maintenue, aucune annulée.
+
+**Leçons** :
+- Dans un test d'écran, un `findAll…` dans un `waitFor` laisse les tests suivants du fichier sans rendu : ne jamais imbriquer.
+- Une lecture asynchrone liée à un appel se range avec sa clé : un écran resté monté peut changer d'appel.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

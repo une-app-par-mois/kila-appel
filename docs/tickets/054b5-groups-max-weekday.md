@@ -1,8 +1,8 @@
-# 054b5 — Code : `GROUPS_MAX` et conversion du jour de la semaine partagée
+# 054b5 — Code : conversion du jour de la semaine partagée
 
-Statut : à faire · Jalon : 4 · Zone sensible : **oui** (renommage dans les dépôts du brouillon, des états de séance et de la sauvegarde ; aucun changement de comportement) · Trivial : non
+Statut : fusionné dans le groupe (PR #170) · Jalon : 4 · Zone sensible : non (lecture des créneaux, sans changement de comportement ; le renommage, qui touchait la zone sensible, est reporté par décision du porteur du 2026-12-01) · Trivial : non
 
-Dépend de : **054b2** (fusionné, PR #166) ; après le 055 (fusionné, PR #167) · Créé le 2026-12-01 à l'intégration du lot J4-7 (reports J4-4 de la fiche 054b, confirmés par la fiche 054b2) · Fichiers touchés (à préciser au plan) : `src/domain/validation.ts`, `src/config/libelles/commun.ts`, `src/app/membres/nouveau.tsx`, `src/data/backupRows.ts`, `src/data/draftsRepo.ts`, `src/hooks/useRollCallTarget.ts`, `src/domain/slotRules.test.ts` (renommage) ; `src/data/slotsRepo.ts` (299 lignes), `src/data/sessionStatesRepo.ts`, `src/data/slotSessions.ts` (conversion du jour) — environ 10 fichiers avec la fiche : redécoupage possible au plan (renommage seul, puis jour seul).
+Dépend de : **054b2** (fusionné, PR #166) ; après le 055 (fusionné, PR #167) · Créé le 2026-12-01 à l'intégration du lot J4-7 (reports J4-4 de la fiche 054b, confirmés par la fiche 054b2) ; réduit à la conversion du jour par le porteur le 2026-12-01 · Fichiers touchés : `src/domain/occurrences.ts`, `src/domain/weekday.test.ts` (nouveau), `src/domain/slotRules.ts`, `src/data/slotsRepo.ts`, `src/data/sessionStatesRepo.ts`, `src/data/slotSessions.ts`, la fiche — 7 fichiers. Renommage `ROLL_CALL_GROUPS_MAX` → `GROUPS_MAX` reporté (`docs/IDEES.md`).
 
 ## Contexte
 
@@ -14,13 +14,13 @@ Dépend de : **054b2** (fusionné, PR #166) ; après le 055 (fusionné, PR #167)
 
 ## Ce qui change
 
-- Renommer `ROLL_CALL_GROUPS_MAX` en `GROUPS_MAX`, sans changer sa valeur ni les messages.
+- ~~Renommer `ROLL_CALL_GROUPS_MAX` en `GROUPS_MAX`, sans changer sa valeur ni les messages.~~ Reporté (décision du porteur du 2026-12-01 : au prochain ticket de zone sensible qui touche `backupRows.ts`, `docs/IDEES.md`).
 - Une seule fonction de conversion du jour de la semaine (domaine), utilisée par `slotsRepo.ts`, `sessionStatesRepo.ts` et `slotSessions.ts` (et tout autre lecteur trouvé au plan).
 
 ## Critères d'acceptation
 
 - [ ] Aucun changement de comportement : suites existantes vertes sans changement d'attente.
-- [ ] Plus aucune occurrence de `ROLL_CALL_GROUPS_MAX` ; une seule conversion du jour.
+- [ ] ~~Plus aucune occurrence de `ROLL_CALL_GROUPS_MAX` ;~~ (reporté, décision du porteur du 2026-12-01, `docs/IDEES.md`) une seule conversion du jour.
 - [ ] Fichiers à 300 lignes au plus.
 
 ## Tests attendus
