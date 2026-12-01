@@ -91,6 +91,28 @@ describe('Annuler une séance à venir depuis la préparation (ticket 062)', () 
     await waitFor(() => expect(router.getPathname()).toBe('/'));
     expect(await button(pill(st.cancelled))).toBeTruthy();
     expect(await stateOf()).toBe('cancelled');
+    // Un seul accueil dans la pile : le retour du système ne rouvre pas un second accueil.
+    expect(appRouter.canGoBack()).toBe(false);
+  });
+
+  it('EX-36 EX-38 « Enregistrer la préparation » : retour à l’accueil, un seul accueil dans la pile', async () => {
+    const router = await openPreparation();
+    await fireEvent.press(screen.getByRole('button', { name: p.save }));
+    await waitFor(() => expect(router.getPathname()).toBe('/'));
+    expect(await stateOf()).toBe('prepared');
+    expect(appRouter.canGoBack()).toBe(false);
+  });
+
+  it('EX-38 double appui sur « Annuler la séance » : un seul écran « Que s’est-il passé ? »', async () => {
+    const router = await openPreparation();
+    const cancel = screen.getByRole('button', { name: p.cancel });
+    await act(async () => {
+      fireEvent.press(cancel);
+      fireEvent.press(cancel);
+    });
+    await fireEvent.press(await button(c.keep));
+    await waitFor(() => expect(router.getPathname()).toBe('/appel'));
+    expect(await row('Alix Exemple', p.expected)).toBeTruthy();
   });
 
   it('EX-38 « La séance n’était pas prévue » : retour à l’accueil, pastille « Non planifiée »', async () => {
@@ -110,6 +132,11 @@ describe('Annuler une séance à venir depuis la préparation (ticket 062)', () 
     await waitFor(() => expect(router.getPathname()).toBe('/appel'));
     expect(await row('Sam Fictif', labels.statuses.excused)).toBeTruthy();
     expect(await stateOf()).toBeNull();
+    // Séance relue ouverte : les deux boutons reviennent, l'écran n'est jamais bloqué.
+    const enabled = (name: string) =>
+      expect(screen.getByRole('button', { name }).props.accessibilityState.disabled).toBe(false);
+    await waitFor(() => enabled(p.cancel));
+    enabled(p.save);
   });
 
   it('EX-38 EX-36 préparation annulée, rétablie puis rouverte : elle revient intacte', async () => {
@@ -142,22 +169,47 @@ describe('Annuler une séance à venir depuis la préparation (ticket 062)', () 
     expect(await stateOf()).toBe('cancelled');
   });
 
-  it('EX-38 relecture de la séance en échec : erreur affichée, « Annuler la séance » caché', async () => {
+  /**
+   * Séance préparée, puis lectures de ses présences (table `attendances`, identifiant de la séance
+   * en paramètre) en échec une fois armées : la liste de l'appel reste lisible.
+   */
+  const failingAttendances = async () => {
     await repo().prepare(s.slotId, DATE, [{ memberId: s.otherMemberId, status: 'excused' }]);
-    let failing = false;
+    const rows = await db.query<{ id: number }>(
+      'SELECT id FROM sessions WHERE slot_id = ? AND date = ?',
+      [s.slotId, DATE],
+    );
+    const id = rows[0]?.id ?? 0;
+    expect(id).toBeGreaterThan(0);
+    const armed = { on: false };
     mockDb = {
       ...db,
-      // Statuts préparés relus par l'écran (sessionStatesRepo.get) : la liste reste affichée.
       query: async (sql, params) => {
-        if (failing && sql.includes('a.session_id = ?2')) throw new Error('lecture');
+        if (armed.on && /\battendances\b/.test(sql) && params?.includes(id))
+          throw new Error('lecture');
         return db.query(sql, params);
       },
     };
+    return armed;
+  };
+
+  it('EX-38 relecture de la séance en échec : erreur affichée, « Annuler la séance » caché', async () => {
+    const armed = await failingAttendances();
     await openPreparation();
-    failing = true;
+    armed.on = true;
     await act(async () => notifyDataChanged());
     expect(await screen.findByText(labels.common.loadFailed)).toBeTruthy();
     expect(screen.queryByRole('button', { name: p.cancel })).toBeNull();
+  });
+
+  it('EX-38 relecture en échec après « La séance a été annulée » : retour à l’accueil, pas d’écran mort', async () => {
+    const armed = await failingAttendances();
+    const router = await openPreparation();
+    await fireEvent.press(screen.getByRole('button', { name: p.cancel }));
+    armed.on = true;
+    await fireEvent.press(await button(c.cancelled));
+    await waitFor(() => expect(router.getPathname()).toBe('/'));
+    expect(await stateOf()).toBe('cancelled');
   });
 
   it('EX-38 Q3 séance du jour avant l’heure : même bouton, l’annulation passe', async () => {

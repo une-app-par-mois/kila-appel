@@ -3,16 +3,17 @@
 // préparation déjà posée revient intacte. Rien n'est écrit avant « Enregistrer la préparation »
 // (Q12), jamais de brouillon (EX-14) ; sans compteur, commentaire ni ajout de membre (maquette).
 // Quitter sans enregistrer perd les statuts, sans confirmation (lié à Q12, en attente du porteur).
-// « Annuler la séance » (EX-38, ticket 062) ouvre « Que s'est-il passé ? » ; la séance relue fermée
-// (annulée ou non planifiée), l'écran rend la main à l'accueil.
+// « Annuler la séance » (EX-38, ticket 062) ouvre « Que s'est-il passé ? » ; au retour, la séance
+// est relue : fermée (annulée ou non planifiée) ou illisible, l'écran rend la main à l'accueil.
 import { useIsFocused, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { SEARCH_FROM } from '@/domain/attendance';
 import { toDisplayDate } from '@/domain/formats';
 import type { AttendanceStatus } from '@/domain/validation';
+import { notifyDataChanged } from '@/hooks/dataChanged';
 import type { RosterMember } from '@/hooks/useRollCall';
 import { useSessionState } from '@/hooks/useSessionState';
 import { Button } from '@/ui/Button';
@@ -23,6 +24,12 @@ import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 
 const t = labels.rollCall;
+
+/**
+ * « Que s'est-il passé ? » ouvert depuis l'écran : en route (pas encore couvert), couvert, puis
+ * revenu au premier plan avec la séance lue à ce moment, en attente d'une relecture plus récente.
+ */
+type CancelTrip = 'opening' | 'away' | { stale: unknown };
 
 type Statuses = Record<number, AttendanceStatus>;
 
@@ -74,15 +81,46 @@ export const RollCallPreparation = (props: Props) => {
   const ready = members !== null && initialized;
   const failed = props.loadFailed || loadFailed;
 
-  // EX-38 (ticket 062) : séance annulée ou non planifiée pendant que l'écran est ouvert (depuis
-  // « Annuler la séance ») : plus rien à préparer, retour à l'accueil plutôt qu'un écran mort.
-  const closed = session?.state === 'cancelled' || session?.state === 'unscheduled';
-  // Seulement une fois revenu sur l'écran : jamais pendant que « Que s'est-il passé ? » le couvre.
+  // Sortie vers l'accueil (055, 062) : revenir à celui de la pile, jamais en empiler un second
+  // (comme le retour à l'Historique, useSavedReturn) ; sans pile, le remplacer.
+  const leaving = useRef(false);
+  const leave = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (router.canDismiss()) router.dismissTo('/');
+    else router.replace('/');
+  }, [router]);
+
+  // EX-38 (ticket 062) : aller-retour par « Que s'est-il passé ? ». Un seul écran ouvert à la fois ;
+  // au retour, une relecture est demandée et les boutons attendent qu'elle dise la séance ouverte.
   const focused = useIsFocused();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `router` est stable.
+  const [trip, setTrip] = useState<CancelTrip | null>(null);
+  const tripping = useRef(false);
+  const back = typeof trip === 'object' && trip !== null;
+  const closed = session?.state === 'cancelled' || session?.state === 'unscheduled';
   useEffect(() => {
-    if (closed && focused) router.replace('/');
-  }, [closed, focused]);
+    if (trip === 'opening' && !focused) setTrip('away');
+    else if (trip === 'away' && focused) {
+      setTrip({ stale: session });
+      notifyDataChanged();
+    } else if (back && session !== trip.stale && !closed && !loadFailed) {
+      tripping.current = false;
+      setTrip(null);
+    }
+  }, [trip, back, focused, session, closed, loadFailed]);
+  // Séance fermée, ou relecture en échec au retour (état inconnu) : plus rien à préparer ici,
+  // retour à l'accueil plutôt qu'un écran mort. Jamais pendant que l'autre écran le couvre.
+  useEffect(() => {
+    if (focused && (closed || (back && loadFailed))) leave();
+  }, [focused, closed, back, loadFailed, leave]);
+  const locked = busy || trip !== null || closed;
+
+  const openCancel = () => {
+    if (tripping.current) return;
+    tripping.current = true;
+    setTrip('opening');
+    router.push({ pathname: '/seances/annuler', params: { creneau: slotId, date } });
+  };
 
   /** Séance commencée : l'appel prend le relais, sauf si un autre appel est en cours (EX-14). */
   const start = () => {
@@ -102,7 +140,7 @@ export const RollCallPreparation = (props: Props) => {
     try {
       // Seuls les membres de la liste sont envoyés : jamais un membre parti (NOT_ENROLLED).
       await prepare(list.map((m) => ({ memberId: m.memberId, status: statusOf(m.memberId) })));
-      router.replace('/');
+      leave();
     } catch (e) {
       saving.current = false;
       setBusy(false);
@@ -152,15 +190,13 @@ export const RollCallPreparation = (props: Props) => {
             }}
             onEnroll={() => undefined}
           />
-          <Button label={t.prepare.save} disabled={busy} onPress={() => void save()} />
+          <Button label={t.prepare.save} disabled={locked} onPress={() => void save()} />
           {!failed && (
             <Button
               label={t.prepare.cancel}
               variant="secondary"
-              disabled={busy}
-              onPress={() =>
-                router.push({ pathname: '/seances/annuler', params: { creneau: slotId, date } })
-              }
+              disabled={locked}
+              onPress={openCancel}
             />
           )}
         </>
