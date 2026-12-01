@@ -6,6 +6,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Tests : campagne Maestro du jalon 4 (stage à deux groupes, séance préparée, séance annulée puis rétablie) — ticket 061 (PR #180).
 - Accueil : un appui long sur une séance à venir ou préparée de la frise propose de l'annuler (« Que s'est-il passé ? ») ; action « Annuler la séance » au lecteur d'écran (F-12, F-13, EX-38) — ticket 062b (PR #178).
 - Préparation d'un appel : bouton « Annuler la séance » qui ouvre « Que s'est-il passé ? » pour une séance à venir (jusqu'à 7 jours avant), puis retour à l'accueil (EX-38) — ticket 062 (PR #177).
 - Accueil : frise des séances (28 jours passés, 7 à venir), chacune marquée faite, manquante, maintenant, préparée, à venir, annulée ou non planifiée ; un appui ouvre l'appel ou la séance (F-12, EX-35) — ticket 060 (PR #175).

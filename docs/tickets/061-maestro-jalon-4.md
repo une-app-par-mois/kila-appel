@@ -1,6 +1,6 @@
 # 061 — Campagne Maestro du jalon 4
 
-Statut : à faire · Jalon : 4 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
+Statut : fusionné dans le groupe (PR #180) · Jalon : 4 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
 
 Dépend de : tous les tickets du jalon 4 (048 à 060, 062 et 062b) · Fichiers touchés : `.maestro/stage-plusieurs-groupes.yaml`, `.maestro/seance-preparee.yaml`, `.maestro/seance-annulee.yaml` (nouveaux), `scripts/e2e/sauvegarde-fictive.mjs` et `scripts/e2e/sauvegarde-fictive.test.ts` (jeu du jalon 4), `src/__fixtures__/e2eBackup.ts`, `scripts/e2e.sh` (si un fichier de plus est poussé) — 6 à 7 fichiers
 
