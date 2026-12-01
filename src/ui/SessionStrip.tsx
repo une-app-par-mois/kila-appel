@@ -4,6 +4,8 @@
 // Non planifiée → la séance (détail, ou « Rétablir la séance », 057) ; les autres → l'appel, qui
 // s'ouvre en préparation avant l'heure (055) ou reprend l'appel en cours (EX-14). Sans
 // créneau : la carte de la maquette ; sans saison active ou sans séance dans la période : rien.
+// Appui long (ou action du lecteur d'écran) sur À venir et Préparée → « Que s'est-il passé ? »
+// (EX-38, ticket 062b) ; Maintenant a déjà « Annuler » sur sa carte.
 import { useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -32,6 +34,10 @@ const LOOKS: Record<StripState, { border?: object; state: string }> = {
   unscheduled: { state: theme.sessionStates.unscheduled.texte },
 };
 const OPENS_SESSION: readonly StripState[] = ['done', 'cancelled', 'unscheduled'];
+const CANCELLABLE: readonly StripState[] = ['upcoming', 'prepared'];
+const CANCEL_ACTIONS = [{ name: 'cancel', label: l.cancel }];
+/** Plus long que le défaut (500 ms) : un appui lent ouvre encore la préparation (062b). */
+const LONG_PRESS_MS = 800;
 
 const pillLabel = (item: StripItem) => {
   const [, month, day] = item.date.split('-').map(Number);
@@ -83,6 +89,15 @@ export const SessionStrip = ({ strip, today }: Props) => {
     OPENS_SESSION.includes(item.state) && item.sessionId !== null
       ? router.push({ pathname: '/seances/[id]', params: { id: item.sessionId } })
       : router.push({ pathname: '/appel', params: { creneau: item.slotId ?? 0, date: item.date } });
+  /** Sans créneau (appel libre), rien à annuler : l'écran attend un créneau. */
+  const cancel = (item: StripItem) =>
+    CANCELLABLE.includes(item.state) && item.slotId !== null
+      ? () =>
+          router.push({
+            pathname: '/seances/annuler',
+            params: { creneau: item.slotId, date: item.date },
+          })
+      : undefined;
 
   return (
     <ScrollView
@@ -95,12 +110,19 @@ export const SessionStrip = ({ strip, today }: Props) => {
     >
       {items.map((item) => {
         const look = LOOKS[item.state];
+        const onCancel = cancel(item);
         return (
           <Pressable
             key={item.key}
             accessibilityRole="button"
             accessibilityLabel={pillLabel(item)}
             onPress={() => open(item)}
+            onLongPress={onCancel}
+            delayLongPress={LONG_PRESS_MS}
+            accessibilityActions={onCancel && CANCEL_ACTIONS}
+            onAccessibilityAction={
+              onCancel && ((e) => e.nativeEvent.actionName === 'cancel' && onCancel())
+            }
             style={({ pressed }) => [
               styles.pill,
               { width },
