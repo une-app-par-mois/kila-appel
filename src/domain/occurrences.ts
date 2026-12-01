@@ -11,8 +11,9 @@ export type IsoDate = string; // AAAA-MM-JJ (RM-04)
 export type Time = string; // HH:MM
 
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7; // 1 = lundi … 7 = dimanche
-export const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
-/** Jour lu en base vers `Weekday` (054b5) ; undefined sinon, chaque appelant choisit sa réaction. */
+export const WEEKDAYS: readonly Weekday[] = Object.freeze([1, 2, 3, 4, 5, 6, 7] as const);
+/** Jour (lu en base ou saisie validée) vers `Weekday` (054b5) ; undefined sinon : réaction à
+ * l'appelant. */
 export const toWeekday = (value: number | null): Weekday | undefined =>
   WEEKDAYS.find((d) => d === value);
 export type WeeklySlot = {

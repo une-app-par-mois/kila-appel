@@ -18,4 +18,8 @@ describe('toWeekday (054b5)', () => {
   it('WEEKDAYS liste les sept jours dans l’ordre', () => {
     expect(WEEKDAYS).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
+
+  it('WEEKDAYS est gelé : aucun appelant ne peut le modifier', () => {
+    expect(Object.isFrozen(WEEKDAYS)).toBe(true);
+  });
 });
