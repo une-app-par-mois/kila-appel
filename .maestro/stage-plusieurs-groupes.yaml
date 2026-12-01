@@ -1,0 +1,144 @@
+# Stage à deux groupes (ticket 061, F-10, F-11, EX-33, EX-34, EX-17) : sur la sauvegarde du jalon 1
+# (`kila-e2e-sauvegarde-fictive.db`, sans créneau), un créneau « À des dates précises » saisi à
+# l'écran : J-1, J+1, J+2 (DATE_J_1, DATE_J1, DATE_J2, passées par scripts/e2e.sh ; JOUR_J_1 :
+# jour du mois de J-1), les deux groupes, un lieu et un nom. Puis l'appel manquant de J-1, commun
+# aux deux groupes (deux sections), est enregistré : l'Historique montre une seule séance, des deux
+# groupes.
+appId: com.jitavision.kila
+# scripts/e2e.sh exclut ce tag hors de sa fenêtre (jour et heure de l'appareil).
+tags:
+  - calendrier
+---
+- runFlow:
+    file: sous-parcours/restaurer.yaml
+    env:
+      FICHIER: 'kila-e2e-sauvegarde-fictive.db'
+      RESUME: '5 membres · 2 groupes · 3 séances'
+
+# Créneaux → Nouveau créneau → À des dates précises.
+- tapOn: 'Paramètres'
+- scrollUntilVisible:
+    element: 'Créneaux, .*'
+- tapOn: 'Créneaux, .*'
+- extendedWaitUntil:
+    visible: 'Nouveau créneau'
+    timeout: 5000
+- tapOn: 'Nouveau créneau'
+- extendedWaitUntil:
+    visible: 'À des dates précises'
+    timeout: 5000
+- tapOn: 'À des dates précises'
+
+# Trois dates : « + date » ouvre le champ, Entrée ajoute la date tapée (le champ reste ouvert).
+- tapOn: 'Saisir une date'
+- tapOn: 'Date à ajouter'
+- inputText: ${DATE_J_1}
+- pressKey: Enter
+- assertVisible: 'Retirer le ${DATE_J_1}'
+- inputText: ${DATE_J1}
+- pressKey: Enter
+- assertVisible: 'Retirer le ${DATE_J1}'
+- inputText: ${DATE_J2}
+- pressKey: Enter
+- assertVisible: 'Retirer le ${DATE_J2}'
+# hideKeyboard seulement clavier ouvert (champ touché juste avant) : clavier fermé, il ferait un
+# retour qui quitte le formulaire.
+- tapOn: 'Date à ajouter'
+- hideKeyboard
+
+# Début, durée, les deux groupes, lieu, nom.
+- tapOn: 'Début'
+- inputText: '10:00'
+- hideKeyboard
+- tapOn: 'Durée'
+- inputText: '1 h 30'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Benjamins samedi'
+- tapOn: 'Poussins mercredi'
+- tapOn: 'Benjamins samedi'
+- assertVisible:
+    text: 'Poussins mercredi'
+    checked: true
+- assertVisible:
+    text: 'Benjamins samedi'
+    checked: true
+# Lieu et Nom : l'étiquette (index 0) ne prend pas le focus, le champ (index 1) porte le même
+# libellé accessible. Le formulaire est d'abord défilé jusqu'au bouton, les deux champs en vue.
+- scrollUntilVisible:
+    element: 'Enregistrer le créneau'
+- tapOn:
+    text: 'Lieu'
+    index: 1
+- inputText: 'Gymnase'
+- hideKeyboard
+- tapOn:
+    text: 'Nom'
+    index: 1
+- inputText: 'Stage'
+- hideKeyboard
+- assertVisible: '1 h 30'
+- assertVisible: 'Gymnase'
+- assertVisible: 'Stage'
+- scrollUntilVisible:
+    element: 'Enregistrer le créneau'
+- tapOn: 'Enregistrer le créneau'
+
+# Liste des créneaux (EX-33, D11) : le nom, puis « dates · groupes ».
+- extendedWaitUntil:
+    visible: 'Stage, [0-9/]+(, [0-9/]+)* et [0-9/]+ · Benjamins samedi et Poussins mercredi'
+    timeout: 5000
+
+# Accueil (retour aux Paramètres, puis l'onglet) : sans séance du jour, la carte « Maintenant »
+# propose la séance passée la plus proche (EX-09), celle du stage à J-1, des deux groupes.
+- back
+- tapOn: 'Accueil'
+- extendedWaitUntil:
+    visible: '10:00 – 11:30 · Gymnase · 5 membres'
+    timeout: 5000
+- assertVisible: '.* ${JOUR_J_1} .*, 10:00, Benjamins samedi et Poussins mercredi, .*'
+
+# Historique : l'appel manquant du stage nomme les deux groupes ; il ouvre l'appel commun.
+- tapOn: 'Historique'
+- extendedWaitUntil:
+    visible: 'Appel manquant · Benjamins samedi et Poussins mercredi, .* · 10:00'
+    timeout: 5000
+- tapOn: 'Appel manquant · Benjamins samedi et Poussins mercredi, .* · 10:00'
+
+# Appel commun (F-11, EX-34) : deux sections, une par groupe.
+- extendedWaitUntil:
+    visible: '.* · 10:00 · Gymnase · 2 groupes'
+    timeout: 5000
+- scrollUntilVisible:
+    element: 'Sam Fictif, Présent'
+- assertVisible:
+    id: 'roll-call-section-\d+'
+    index: 0
+- tapOn: 'Sam Fictif, Présent'
+- assertVisible: 'Sam Fictif, Absent'
+- scrollUntilVisible:
+    element:
+      id: 'roll-call-section-\d+'
+      index: 1
+- scrollUntilVisible:
+    element: 'Noa Essai, Présent'
+- assertVisible: 'Eden Témoin, Présent'
+- scrollUntilVisible:
+    element: 'Enregistrer l’appel'
+- tapOn: 'Enregistrer l’appel'
+- extendedWaitUntil:
+    visible: 'Appel enregistré'
+    timeout: 5000
+
+# Historique : une seule séance de J-1, des deux groupes (4 présents sur 5), plus d'appel manquant.
+- tapOn: 'Historique'
+- extendedWaitUntil:
+    visible: 'Benjamins samedi et Poussins mercredi, .* · 4/5 présents'
+    timeout: 5000
+- assertNotVisible: 'Appel manquant · .*'
+- assertVisible:
+    id: 'history-row'
+    index: 3
+- assertNotVisible:
+    id: 'history-row'
+    index: 4

@@ -159,19 +159,24 @@ describe('030 sauvegardes fictives de la campagne du jalon 2', () => {
     expect(orphans?.n).toBe(0);
   });
 
-  it('écrit les quatre sauvegardes de la campagne, jalon 1 compris, sous leurs noms', async () => {
+  it('écrit les cinq sauvegardes de la campagne, jalon 1 et calendrier compris (061)', async () => {
     expect(await writeE2eBackups(dir.path('.'), '2026-11-27')).toEqual(Object.values(E2E_FILES));
     expect(readdirSync(dir.path('.')).sort()).toEqual(Object.values(E2E_FILES).sort());
     expect(E2E_FILES.milestone1).toBe('kila-e2e-sauvegarde-fictive.db');
   });
 
   // Hors du jeu du 023, seule la sauvegarde des statistiques manque : le reste de la campagne,
-  // jalon 1 compris, tourne à n'importe quelle date.
+  // jalon 1 compris, tourne à n'importe quelle date (le calendrier hors de sa fenêtre, 061).
   it.each(['2026-11-20', '2027-08-15'])(
     'le %s, les sauvegardes sont écrites et passent, sauf celle des statistiques',
     async (today) => {
       const written = await writeE2eBackups(dir.path('.'), today);
-      const expected = [E2E_FILES.milestone1, E2E_FILES.alerts, E2E_FILES.volume];
+      const expected = [
+        E2E_FILES.milestone1,
+        E2E_FILES.alerts,
+        E2E_FILES.volume,
+        E2E_FILES.calendar,
+      ];
       expect(written).toEqual(expected);
       expect(readdirSync(dir.path('.')).sort()).toEqual([...expected].sort());
       for (const name of expected) {
