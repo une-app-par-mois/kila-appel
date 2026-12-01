@@ -1,6 +1,6 @@
 # 052c2 — Données : liste de l'appel lue en une seule requête (`listByGroups`)
 
-Statut : à faire · Jalon : 4 · Zone sensible : non (lecture seule, aucune écriture changée) · Trivial : non
+Statut : fusionné dans le groupe (PR #160) · Jalon : 4 · Zone sensible : non (lecture seule, aucune écriture changée) · Trivial : non
 
 Dépend de : **052c** (sections de l'appel, fusionné, PR #158) · Découpé du 052c à l'intégration du lot J4-5 (décision automatique du 2026-11-30 : le 052c serait passé au-delà de 10 fichiers) · Fichiers touchés : `src/data/enrollmentsRepo.ts` (`listByGroups`), `src/data/enrollmentsRepo.test.ts` (258 lignes, ou un nouveau fichier de test), `src/hooks/useRollCall.ts` (`loadRoster`), `src/hooks/useRollCall.test.tsx` (simulation `listByGroups`) — environ 4 fichiers, fiche comprise : 5.
 

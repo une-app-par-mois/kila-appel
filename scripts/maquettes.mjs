@@ -589,10 +589,10 @@ ${titre('Nouveau membre', 'appel-multi')}
 <label>Prénom</label><div class="champ">Yanis</div>
 <label>Nom</label><div class="champ">Colin</div>
 <label>Date de naissance <span class="facultatif">facultative</span></label><div class="champ vide">JJ/MM/AAAA</div>
-<label>Groupe</label><div class="filtres"><span class="filtre on">Poussins mercredi</span><span class="filtre">Benjamins lundi</span></div>
+<label>Groupe</label><div class="filtres"><span class="filtre">Benjamins lundi</span><span class="filtre on">Poussins mercredi</span></div>
 <p class="aide">Il sera inscrit à « Poussins mercredi » à partir du 27/12/2026.</p>
 ${go('appel-multi', "Ajouter et revenir à l'appel")}
-<p class="note">Choix du groupe seulement quand l'appel a plusieurs groupes (décision du porteur du 2026-11-30, Q8, ticket 052) : aucun choisi d'avance, « Ajouter » désactivé tant qu'aucun groupe n'est choisi ; montré ici après le choix. Un seul groupe : écran « Ajout d'un membre pendant l'appel » inchangé.</p>`);
+<p class="note">Choix du groupe seulement quand l'appel a plusieurs groupes (décision du porteur du 2026-11-30, Q8, ticket 052) : aucun choisi d'avance, « Ajouter » désactivé tant qu'aucun groupe n'est choisi ; montré ici après le choix. Pastilles dans l'ordre des sections, par ordre alphabétique (décision du porteur du 2026-11-30, ticket 052d). Un seul groupe : écran « Ajout d'un membre pendant l'appel » inchangé.</p>`);
 
 // F-13 — Préparer, annuler, rétablir
 ecran('preparation', 2, "Préparation d'un appel", 'EX-36', 'appel', `

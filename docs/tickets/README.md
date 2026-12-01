@@ -16,7 +16,7 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 1 | Organiser, appeler, retrouver | Voir `docs/PLAN.md` §2 | `groupe/jalon-1-organiser-appeler-retrouver` | fait (PR #63) |
 | 2 | Suivre l'assiduité (F-04, F-05, F-06) | Voir `docs/PLAN.md` §2 | `groupe/jalon-2-suivre-assiduite` | fait (PR #88), sans le prétest sur l'A55 (décision du porteur du 2026-11-28) |
 | 3 | Entrer et sortir les données (F-07, F-08, F-09) | Voir `docs/PLAN.md` §2 | `groupe/jalon-3-entrer-sortir-donnees` | fait (PR #136), 27 tickets (031 à 046, avec 032b, 039b, 040a, 040b, 043b à 043d, 044b à 044e, 044h) ; contrôle bloquant du porteur fait (PDF ouvert sur l'ordinateur, 2026-11-29) ; CSV ouvert sur l'ordinateur, orientation du PDF et reste du prétest sur l'A55 à faire, non bloquant |
-| 4 | Calendrier complet (F-10, F-11, F-12, F-13) | Voir `docs/PLAN.md` §2 | `groupe/jalon-4-calendrier-complet` | découpé (15 tickets : 048 à 061, avec 049b ; 14 validés par le porteur le 2026-11-30, le 049 coupé en 049 et 049b) ; branche partie de `main` à `4b1bddc` (2026-11-29) ; lot J4-1 (048, 049, 053), lot J4-2 (049b, 051), lot J4-3 (052a, 050, 054a), lot J4-4 (052b2, 052b1, 058a, 059) et lot J4-5 (058b, 054c, 052c) fusionnés dans le groupe le 2026-11-30 ; 052 découpé en 052a à 052d et 054 en 054a, 054c, 054b, puis 052b en 052b1 et 052b2 et 058 en 058a et 058b (décisions du porteur du 2026-11-30) ; 052c2 découpé du 052c à l'intégration du lot J4-5 (décision automatique) : **15 tickets sur 23** |
+| 4 | Calendrier complet (F-10, F-11, F-12, F-13) | Voir `docs/PLAN.md` §2 | `groupe/jalon-4-calendrier-complet` | découpé (15 tickets : 048 à 061, avec 049b ; 14 validés par le porteur le 2026-11-30, le 049 coupé en 049 et 049b) ; branche partie de `main` à `4b1bddc` (2026-11-29) ; lot J4-1 (048, 049, 053), lot J4-2 (049b, 051), lot J4-3 (052a, 050, 054a), lot J4-4 (052b2, 052b1, 058a, 059), lot J4-5 (058b, 054c, 052c) et lot J4-6 (052c2, 054b, 052d, 054b3, 054b4) fusionnés dans le groupe le 2026-11-30 ; 052 découpé en 052a à 052d et 054 en 054a, 054c, 054b, puis 052b en 052b1 et 052b2, 058 en 058a et 058b, 054b en 054b, 054b2 et 054b3, et 054b4 sorti du 054b3 (décisions du porteur du 2026-11-30) ; 052c2 découpé du 052c à l'intégration du lot J4-5 (décision automatique) : **20 tickets sur 26** ; **le 055 est requis avant la PR du jalon vers `main`** |
 | 5 | Confort (F-14 seul : F-12 avancé au jalon 4, décision du porteur du 2026-11-30) | `docs/PLAN.md` §2 | — | à faire, détaillé au début du jalon 4 |
 | 6 et 7 | Détaillés au début du jalon précédent | `docs/PLAN.md` §2 | — | à faire |
 
@@ -120,13 +120,16 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 052b1 | [Brouillon et cible : groupes appelés, brouillon seule source](052b-brouillon-cible-groupes-appeles.md) | 4 | F-11, RM-03, EX-14 | oui | fusionné dans le groupe (PR #152) |
 | 052b2 | [Créneaux : 50 groupes au plus, validation partagée](052b-brouillon-cible-groupes-appeles.md#052b2) | 4 | F-11, EX-34 | non | fusionné dans le groupe (PR #151) |
 | 052c | [Écran : sections, titre, recherche, carte « Maintenant »](052c-ecran-appel-sections.md) (dépend du 052b) | 4 | F-11 | non | fusionné dans le groupe (PR #158) |
-| 052c2 | [Liste de l'appel lue en une seule requête](052c2-lecture-liste-une-requete.md) (dépend du 052c) | 4 | EX-34, NF-01 | non | à faire |
-| 052d | [Ajout d'un membre avec choix du groupe](052d-ajout-membre-choix-groupe.md) (dépend du 052c) | 4 | F-11 | non | à faire |
+| 052c2 | [Liste de l'appel lue en une seule requête](052c2-lecture-liste-une-requete.md) (dépend du 052c) | 4 | EX-34, NF-01 | non | fusionné dans le groupe (PR #160) |
+| 052d | [Ajout d'un membre avec choix du groupe](052d-ajout-membre-choix-groupe.md) (dépend du 052c) | 4 | F-11 | non | fusionné dans le groupe (PR #162) |
 | 053 | [Migration 3 : la base refuse d'annuler une séance enregistrée](053-migration-3-seance-enregistree.md) | 4 | F-13 | oui | fusionné dans le groupe (PR #142) |
-| 054 | [Préparer, annuler, rétablir : dépôt](054-preparer-annuler-retablir-depot.md) | 4 | F-13, RM-03 | — | découpé en 054a, 054c, 054b (décision du porteur du 2026-11-30) |
+| 054 | [Préparer, annuler, rétablir : dépôt](054-preparer-annuler-retablir-depot.md) | 4 | F-13, RM-03 | — | découpé en 054a, 054c, 054b, puis 054b en 054b, 054b2, 054b3, puis 054b4 du 054b3 (décisions du porteur du 2026-11-30) |
 | 054a | [Dépôt des états de séance et garde-fous](054a-depot-etats-seance.md) | 4 | F-13, EX-36, EX-38 | oui | fusionné dans le groupe (PR #149, 9 fichiers) |
 | 054c | [Pas d'enregistrement avant le début de la séance](054c-canrecord-enregistrement.md) (dépend du 054a) | 4 | F-13 | oui | fusionné dans le groupe (PR #157, 16 fichiers) |
-| 054b | [Enregistrer une séance préparée](054b-enregistrer-seance-preparee.md) (dépend du 054c) | 4 | F-13, RM-03 | oui | à faire |
+| 054b | [Enregistrer une séance préparée](054b-enregistrer-seance-preparee.md) (dépend du 054c) | 4 | F-13, RM-03 | oui | fusionné dans le groupe (PR #161) |
+| 054b2 | [Borne du nombre de statuts et contrôle d'inscription commun](054b2-borne-statuts-inscription-commune.md) (dépend du 054b et du 054b3) | 4 | F-13, RM-03, SEC-06 | oui | à faire |
+| 054b3 | [Contrôles du brouillon d'appel](054b3-controles-brouillon.md) (dépend du 054c) | 4 | EX-14, RM-03, RM-05 | oui | fusionné dans le groupe (PR #163) |
+| 054b4 | [Refus à l'ouverture d'une séance annulée, non planifiée ou hors saison](054b4-refus-ouverture-appel.md) (dépend du 054b et du 054b3) | 4 | EX-14, EX-38, RM-05 | non | fusionné dans le groupe (PR #164) |
 | 055 | [Écran : préparation d'un appel](055-ecran-preparation.md) | 4 | F-13 | non | à faire |
 | 056 | [Écran : « Que s'est-il passé ? »](056-ecran-que-s-est-il-passe.md) | 4 | F-13 | non | à faire |
 | 057 | [Historique : séances annulées et non planifiées, rétablir](057-historique-annulees-retablir.md) | 4 | F-13 | non | à faire |

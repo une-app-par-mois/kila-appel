@@ -736,6 +736,27 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 **Leçons** :
 - Une règle d'horloge sans heure prévue (appel sans créneau) crée des refus faux au premier recul d'horloge : la borner aux cas qui ont une heure de début.
 
+### Lot J4-6 (052c2, 054b, 052d, 054b3, 054b4) — 2026-11-30 et 2026-12-01
+
+**Prompt clé** : sixième lot du jalon 4 ; à la séance de lancement, valider le plan de zone sensible du 054b (reprise d'une séance préparée), trancher son découpage, la borne du nombre de statuts, le sort d'un brouillon face à une préparation et l'ordre des pastilles du 052d ; agents de code en parallèle (au plus trois), chacun dans son worktree ; `/code-review`, contradicteur, revue de sécurité des zones sensibles, relecture du porteur, fusions une par une (PR #160 à #164), puis intégration documentaire relancée depuis zéro après la pause.
+
+**Réponses du porteur** : 054 découpé une fois de plus, en 054b (réduit), 054b2 (borne de 2 000 statuts, code `STATUS_INVALID`, `checkEnrolled` commun, lot suivant) et 054b3 (contrôles du brouillon, dans ce lot, module à part) ; brouillon refusé sur une séance annulée ou non planifiée ; date de l'appel sans créneau contrôlée ; au 055, préparation comme base et brouillon par-dessus ; pastilles du 052d dans l'ordre des sections.
+
+**Ce que l'IA a fait** :
+- **Développement** : `enrollmentsRepo.listByGroups` en une requête (052c2) ; reprise d'une préparée par UPDATE de la même ligne, refus `SESSION_CANCELLED` et `SESSION_UNSCHEDULED`, `slotSessions` retiré (054b) ; pastilles de choix du groupe dans Nouveau membre, paramètre `groupes` validé (052d) ; `draftChecks.ts` (date, état, inscription à la naissance du brouillon et à chaque statut) (054b3) ; `sessionState` à la place de `isRecorded`, refus à l'ouverture de l'appel (054b4).
+- **Intégration** : 74 lignes de `docs/DECISIONS.md` (ajout seul), Q18 complétée, fiche 054b2, reports vers les fiches 055 et 054b, maquette « ajout-multi », ARCHITECTURE (`isRecorded` → `sessionState`), PLAN (26 tickets), IDEES, CHANGELOG, ETAT (point bloquant du 055).
+
+**Ce que le porteur a corrigé ou découpé** :
+- 054 découpé en trois (054b, 054b2, 054b3) à la séance de lancement, puis, à la relecture du 054b3, l'extension « refus à l'ouverture de l'appel » sortie en 054b4 (11 fichiers sinon), faite dans le même lot.
+- Relecture du 054b : fusion acceptée, mais **le 055 est requis avant la PR du jalon vers `main`** (statuts préparés non affichés à l'écran d'appel).
+- Pause demandée par le porteur le 2026-11-30 pour le quota (crédit à 94 %), avant tout push de l'intégration ; reprise le 2026-12-01 depuis zéro.
+
+**Ce qui a été corrigé en revue** :
+- 054b : garde d'état redondante des DELETE retirée. 052d : groupes déliés du créneau écartés, groupe unique figé, appui sur une pastille sans effet pendant l'enregistrement. 054b3 : SEC-10 aligné sur `sessionOf`. 054b4 : refus attendant les saisons, échec de lecture journalisé puis oublié.
+
+**Leçons** :
+- Un ticket de zone sensible qui frôle 10 fichiers se découpe dès le lancement ; une extension demandée à la relecture devient un ticket à part plutôt qu'un dépassement.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
