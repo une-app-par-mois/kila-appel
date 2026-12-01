@@ -2,9 +2,11 @@
 // et action accessible sur une pastille « À venir » ou « Préparée » → « Que s'est-il passé ? ».
 // Vraie base node:sqlite et jeu fictif : Poussins le mercredi 17:30, séance du 25/11 enregistrée.
 // Horloge figée au mercredi 11/11/2026 18:00 : la séance du 18/11 est à venir.
+import { userEvent } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { type Seeded, seed } from '@/__fixtures__/seed';
+import CancelSession from '@/app/seances/annuler';
 import { tabRoutes } from '@/appTests/tabRoutes';
 import { labels } from '@/config/libelles';
 import type { Db } from '@/data/db';
@@ -20,7 +22,7 @@ const routes = {
   ...tabRoutes,
   appel: () => null,
   'seances/[id]': () => null,
-  'seances/annuler': () => null,
+  'seances/annuler': CancelSession,
   'creneaux/nouveau': () => null,
 };
 const st = labels.strip.states;
@@ -94,21 +96,56 @@ describe('Frise : annuler une séance à venir (ticket 062b)', () => {
     expect(target.props.accessibilityActions).toEqual([cancelAction]);
   });
 
-  it('EX-38 NF-06 ni appui long ni action sur Maintenant, Fait, Appel manquant, Annulée', async () => {
+  it('EX-38 NF-06 ni appui long ni action sur Maintenant, Fait, Appel manquant, Annulée, Non planifiée', async () => {
     jest.setSystemTime(new Date(2026, 10, 18, 18, 0));
     await add('2026-11-04', 'cancelled');
+    await add('2026-10-28', 'unscheduled');
     const { router } = await open(pill(18, 'novembre', st.now));
     for (const name of [
       pill(18, 'novembre', st.now),
       pill(25, 'novembre', st.done),
       pill(11, 'novembre', st.missing),
       pill(4, 'novembre', st.cancelled),
+      pill(28, 'octobre', st.unscheduled),
     ]) {
       const other = screen.getByRole('button', { name });
       expect(other.props.accessibilityActions).toBeUndefined();
-      await fireEvent(other, 'longPress');
+      expect(other.props.onAccessibilityAction).toBeUndefined();
+      expect(other.props.onLongPress).toBeUndefined();
     }
     expect(router.getPathname()).toBe('/');
+  });
+
+  it('EX-35 EX-36 un appui lent (0,7 s) ouvre encore la préparation, pas l’annulation', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const { router, target } = await open(pill(18, 'novembre', st.upcoming));
+    await user.longPress(target, { duration: 700 });
+    expect(at(router)).toEqual(opened('/appel', '2026-11-18'));
+  });
+
+  it('EX-38 un appui tenu 0,9 s ouvre l’annulation', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const { router, target } = await open(pill(18, 'novembre', st.upcoming));
+    await user.longPress(target, { duration: 900 });
+    expect(at(router)).toEqual(opened('/seances/annuler', '2026-11-18'));
+  });
+
+  it('EX-38 F-12 parcours : appui long, « La séance a été annulée », la pastille dit « Annulée »', async () => {
+    const { router, target } = await open(pill(18, 'novembre', st.upcoming));
+    await fireEvent(target, 'longPress');
+    expect(await screen.findByRole('header', { name: labels.cancelSession.title })).toBeTruthy();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: labels.cancelSession.cancelled }),
+    );
+    await waitFor(() => expect(router.getPathname()).toBe('/'));
+    expect(
+      await screen.findByRole('button', { name: pill(18, 'novembre', st.cancelled) }),
+    ).toBeTruthy();
+    const [row] = await db.query<{ state: string }>(
+      'SELECT state FROM sessions WHERE slot_id = ? AND date = ?',
+      [s.slotId, '2026-11-18'],
+    );
+    expect(row?.state).toBe('cancelled');
   });
 
   it('EX-35 EX-36 l’appui simple sur « À venir » ouvre toujours la préparation', async () => {

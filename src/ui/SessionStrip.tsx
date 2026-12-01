@@ -36,6 +36,8 @@ const LOOKS: Record<StripState, { border?: object; state: string }> = {
 const OPENS_SESSION: readonly StripState[] = ['done', 'cancelled', 'unscheduled'];
 const CANCELLABLE: readonly StripState[] = ['upcoming', 'prepared'];
 const CANCEL_ACTIONS = [{ name: 'cancel', label: l.cancel }];
+/** Plus long que le défaut (500 ms) : un appui lent ouvre encore la préparation (062b). */
+const LONG_PRESS_MS = 800;
 
 const pillLabel = (item: StripItem) => {
   const [, month, day] = item.date.split('-').map(Number);
@@ -116,6 +118,7 @@ export const SessionStrip = ({ strip, today }: Props) => {
             accessibilityLabel={pillLabel(item)}
             onPress={() => open(item)}
             onLongPress={onCancel}
+            delayLongPress={LONG_PRESS_MS}
             accessibilityActions={onCancel && CANCEL_ACTIONS}
             onAccessibilityAction={
               onCancel && ((e) => e.nativeEvent.actionName === 'cancel' && onCancel())
