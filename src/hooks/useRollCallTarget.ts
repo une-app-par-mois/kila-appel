@@ -5,16 +5,19 @@
 // Groupes appelés (RM-03, ticket 052b1) : fixés une fois par appel, quand tout est chargé.
 // Préparation (EX-36, Q3, ticket 055) : une séance de créneau qui n'a pas commencé, au plus 7 jours
 // avant, s'ouvre en préparation ; le mode est figé à l'ouverture (une lecture de l'horloge, CONV-11).
+// Reprise (055b) : les statuts d'une séance préparée sont lus après son état, figés à l'ouverture.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { joinFr } from '@/config/libelles/outils';
 import { type RollCallDraft, sameCall } from '@/data/draftsRepo';
 import { log } from '@/data/log';
+import { sessionStatesRepo } from '@/data/sessionStatesRepo';
 import { sortGroups } from '@/domain/attendance';
 import { isIsoDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import { dayNumber, isoFromDay, isSlotDate } from '@/domain/occurrences';
 import type { SessionState } from '@/domain/reminders';
 import { canPrepare } from '@/domain/sessionStates';
-import { ROLL_CALL_GROUPS_MAX } from '@/domain/validation';
+import { type AttendanceStatus, ROLL_CALL_GROUPS_MAX } from '@/domain/validation';
+import { useDatabase } from '@/hooks/useDatabase';
 import { useGroups } from '@/hooks/useGroups';
 import { useDraft, useRollCall } from '@/hooks/useRollCall';
 import { useSeasons } from '@/hooks/useSeasons';
@@ -52,6 +55,11 @@ export type RollCallTarget = {
   draft: RollCallDraft | null;
   /** Mode figé à l'ouverture (EX-36, Q3) ; jamais `prepare` sans créneau ni avec un brouillon. */
   mode: RollCallMode;
+  /**
+   * EX-36 (055b) : statuts d'une séance préparée, membres encore inscrits seulement (lus avec
+   * l'état, figés à l'ouverture) ; vide sans préparation ou sans créneau.
+   */
+  prepared: Record<number, AttendanceStatus>;
 };
 
 /** Raison pour laquelle l'appel ne peut pas se faire (clé de `labels.errors`). */
@@ -76,6 +84,9 @@ const REFUSED: Partial<Record<SessionState, TargetProblem>> = {
 /** EX-36 : jours de calendrier entre aujourd'hui et la dernière date préparable. */
 const PREPARE_DAYS = 7;
 
+type Prepared = Record<number, AttendanceStatus>;
+const NONE: Prepared = {};
+
 const id = (text: string | undefined) => (/^\d+$/.test(text ?? '') ? Number(text) : 0);
 
 export const useRollCallTarget = (params: { creneau?: string; groupe?: string; date?: string }) => {
@@ -96,11 +107,20 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   const season = seasons?.find((s) => s.isActive) ?? null;
   const seasonId = slotId > 0 ? (slot?.seasonId ?? null) : (season?.id ?? null);
   const { groups, loadFailed: groupsFailed } = useGroups(seasonId);
-  const { sessionState } = useRollCall();
+  const db = useDatabase();
   const { draft, readId, loaded: draftLoaded, loadFailed: draftFailed } = useDraft();
-  // État de la séance (RM-05) : `undefined` tant qu'il n'est pas lu, `null` sans séance.
-  const [state, setState] = useState<SessionState | null | undefined>(undefined);
-  const [checkFailed, setCheckFailed] = useState(false);
+  const { sessionState } = useRollCall();
+  // Lecture de la séance (RM-05, EX-36) rangée avec sa clé (créneau, date) : seule celle de la clé
+  // courante compte, jamais celle de la séance précédente quand les paramètres changent (055b).
+  // `state` : `undefined` tant qu'il n'est pas lu, `null` sans séance.
+  const checkId = slot && date && isSlotDate(slot, date, date) ? slot.id : null;
+  const checkKey = `${checkId}|${date}`;
+  type Check = { key: string; state?: SessionState | null; prepared: Prepared; failed: boolean };
+  const [check, setCheck] = useState<Check | null>(null);
+  const current = check?.key === checkKey ? check : null;
+  const state = current?.state;
+  const prepared = current?.prepared ?? NONE;
+  const checkFailed = current?.failed ?? false;
 
   // Groupes appelés (RM-03, ticket 052b1), figés une fois par appel (créneau ou groupe, date).
   const [fixed, setFixed] = useState<{ key: string; groups: Group[]; mode: RollCallMode } | null>(
@@ -153,8 +173,9 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
     // L'enregistrement exige la saison active : refusé ici plutôt qu'après l'appel.
     else if (slot && seasons !== null && slot.seasonId !== season?.id) problem = 'NOT_FOUND';
     // Saisons lues avant tout autre refus : aucun refus ne s'affiche puis ne change. Ordre de
-    // l'enregistrement (054b4), sauf les groupes (après les bornes de la saison) et SEC-10 (non
-    // contrôlé ici). Avec le brouillon de cet appel, seul « déjà enregistrée » le refuse (Q18).
+    // l'enregistrement (054b4), sauf les groupes (après les bornes de la saison) et SEC-10
+    // (contrôlé pour une séance préparée seulement : lecture en échec). Avec le brouillon de cet
+    // appel, seul « déjà enregistrée » le refuse (Q18).
     else if (slot && season && fresh && (date < season.startDate || date > season.endDate))
       problem = 'DATE_OUTSIDE_SEASON';
     // Un jour du créneau, futur compris (EX-36) ; au-delà de 7 jours, refusé après l'état.
@@ -185,20 +206,27 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   if (!problem && !draftLoaded) pending = true;
 
   // RM-05 : état lu une fois par séance (créneau, date) ; après l'enregistrement, les rechargements
-  // ne le relisent pas, sinon « déjà enregistrée » remplacerait « Appel enregistré ».
-  const checkId = slot && date && isSlotDate(slot, date, date) ? slot.id : null;
+  // ne le relisent pas, sinon « déjà enregistrée » remplacerait « Appel enregistré ». EX-36 (055b) :
+  // statuts d'une séance préparée lus ensuite (`get` : membres encore inscrits ; ligne modifiée
+  // hors de l'appli refusée, SEC-10), sous la même clé, jamais relus (ni après le brouillon).
   const checked = useRef<string | null>(null);
   useEffect(() => {
-    const key = `${checkId}|${date}`;
-    if (checkId === null || checked.current === key) return;
-    checked.current = key;
-    setState(undefined);
-    setCheckFailed(false);
-    sessionState(checkId, date).then(setState, () => {
+    if (checkId === null || db === null || checked.current === checkKey) return;
+    checked.current = checkKey;
+    const read = async (): Promise<Check> => {
+      const found = await sessionState(checkId, date);
+      if (found !== 'prepared')
+        return { key: checkKey, state: found, prepared: NONE, failed: false };
+      const view = await sessionStatesRepo(db, opened).get(checkId, date);
+      const kept = view.state === 'prepared' ? view.statuses : [];
+      const statuses = Object.fromEntries(kept.map((x) => [x.memberId, x.status]));
+      return { key: checkKey, state: view.state, prepared: statuses, failed: false };
+    };
+    read().then(setCheck, () => {
       log('SESSION_STATE_FAILED', { slotId: checkId });
-      setCheckFailed(true);
+      setCheck({ key: checkKey, prepared: NONE, failed: true });
     });
-  }, [checkId, date, sessionState]);
+  }, [checkId, checkKey, date, db, opened, sessionState]);
 
   // État dérivé pendant le rendu (clé de l'appel) : figé dès que l'appel peut se faire.
   if (!problem && !pending && group && frozen === null)
@@ -227,6 +255,7 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
           startedAt,
           draft: ownDraft,
           mode,
+          prepared,
         }
       : null;
   // Titre (EX-34, ticket 052c) : nom du créneau, sinon les groupes appelés joints, ceux des

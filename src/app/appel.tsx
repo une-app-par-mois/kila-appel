@@ -1,7 +1,7 @@
 // Appel (maquette Appel, EX-09 à EX-15, EX-39) : `?creneau=<id>&date=<AAAA-MM-JJ>`, ou `?groupe=`
-// sans créneau (`useRollCallTarget`). Tous les inscrits démarrent à Présent ; un appui passe au statut
-// suivant. Brouillon (EX-14, 011) : écrit à chaque changement, repris tel quel à la réouverture ;
-// un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27). Avant l'heure de début :
+// sans créneau (`useRollCallTarget`). Un appui passe au statut suivant. Statuts, commentaire et
+// brouillon (EX-14, 011) : `useRollCallStatuses`, écrit à chaque changement, repris à la
+// réouverture ; un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27). Avant l'heure de début :
 // préparation (EX-36, ticket 055, `RollCallPreparation`), puis l'appel si la séance a commencé.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -12,9 +12,9 @@ import { theme } from '@/config/theme';
 import { countStatuses, SEARCH_FROM, sortGroups } from '@/domain/attendance';
 import { toDisplayDate } from '@/domain/formats';
 import { weekdayOfDate } from '@/domain/occurrences';
-import type { AttendanceStatus } from '@/domain/validation';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { draftRoute, useDraft, useRollCall, useRoster } from '@/hooks/useRollCall';
+import { useRollCallStatuses } from '@/hooks/useRollCallStatuses';
 import { useRollCallTarget } from '@/hooks/useRollCallTarget';
 import { useSavedReturn } from '@/hooks/useSavedReturn';
 import { useSlot } from '@/hooks/useSlots';
@@ -48,62 +48,22 @@ export default function RollCallScreen() {
   // Liens du créneau, relus à chaque changement : un groupe délié n'est pas proposé à l'ajout (Q8).
   const { slot } = useSlot(target?.slotId ?? 0);
   const draft = useDraft();
+  const call = useRollCallStatuses({ draft, target, targetKey, calledIds, draftWritten });
+  const { statusOf, comment, commentError, formError } = call;
 
-  const [statuses, setStatuses] = useState<Record<number, AttendanceStatus>>({});
   const [query, setQuery] = useState('');
-  const [comment, setComment] = useState('');
-  const [commentError, setCommentError] = useState<string | undefined>();
-  const [formError, setFormError] = useState<string | undefined>();
   const [saved, setSaved] = useState(false);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
   // Préparation dont la séance a commencé : message du relais vers l'appel (055).
   const [started, setStarted] = useState<string | undefined>();
 
-  // EX-14 : un brouillon de cet appel est repris tel quel, une seule fois par appel.
-  const resumed = useRef<string | null>(null);
-  const ownDraft = target?.draft ?? null;
-  useEffect(() => {
-    if (targetKey === null || resumed.current === targetKey) return;
-    resumed.current = targetKey;
-    if (!ownDraft) return;
-    setStatuses(ownDraft.statuses);
-    setComment(ownDraft.comment ?? '');
-  }, [targetKey, ownDraft]);
-
   // Les écritures du brouillon ne rechargent pas les autres écrans : l'accueil le fait ici.
   useEffect(() => () => notifyDataChanged(), []);
-
-  const draftTarget = target && {
-    slotId: target.slotId,
-    groupIds: calledIds ?? [],
-    date: target.date,
-    startedAt: target.startedAt,
-  };
-  // Écritures du brouillon en file (052b1) : une réussite rend ses groupes ; un échec ne change
-  // rien. « Enregistrer » attend la file ; rien n'est écrit après un enregistrement réussi.
-  const writes = useRef<Promise<unknown>>(Promise.resolve());
-  const recordedDone = useRef(false);
-  const writeDraft = (write: () => Promise<{ id: number; name: string }[] | null>) => {
-    const run = writes.current.then(() => (recordedDone.current ? null : write()));
-    writes.current = run.catch(() => undefined);
-    run.then(
-      (written) => {
-        if (written) draftWritten(written);
-        setFormError((f) => (f === labels.draft.writeFailed ? undefined : f));
-      },
-      (e) => {
-        if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
-          setCommentError(errorMessage(e));
-        else setFormError(labels.draft.writeFailed);
-      },
-    );
-  };
 
   // « Appel enregistré », puis retour à l'Historique (ticket 013).
   useSavedReturn(saved);
 
-  const statusOf = (memberId: number) => statuses[memberId] ?? 'present';
   // Après « Enregistrer », la liste enregistrée et ses sections restent affichées telles quelles.
   type Kept = { members: NonNullable<typeof roster>; groups: { id: number; name: string }[] };
   const [kept, setKept] = useState<Kept | null>(null);
@@ -118,7 +78,7 @@ export default function RollCallScreen() {
     saving.current = true;
     setBusy(true);
     try {
-      await writes.current;
+      await call.flush();
       await record({
         slotId: target.slotId,
         groupIds: calledIds ?? [],
@@ -127,13 +87,13 @@ export default function RollCallScreen() {
         statuses: members.map((m) => ({ memberId: m.memberId, status: statusOf(m.memberId) })),
         comment,
       });
-      recordedDone.current = true;
+      call.markRecorded();
       setKept({ members, groups: shownGroups });
       setSaved(true);
     } catch (e) {
       if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
-        setCommentError(errorMessage(e));
-      else setFormError(errorMessage(e));
+        call.setCommentError(errorMessage(e));
+      else call.setFormError(errorMessage(e));
       saving.current = false;
       setBusy(false);
     }
@@ -204,9 +164,7 @@ export default function RollCallScreen() {
         otherDraft={draft.draft}
         onStarted={(prepared) => {
           setStarted(t.prepare.started);
-          setStatuses(prepared);
-          for (const [id, status] of Object.entries(prepared))
-            if (draftTarget) writeDraft(() => draft.setStatus(draftTarget, Number(id), status));
+          call.start(prepared);
         }}
       />
     );
@@ -247,10 +205,7 @@ export default function RollCallScreen() {
             statusOf={statusOf}
             busy={busy}
             saved={saved}
-            onStatus={(memberId, next) => {
-              setStatuses((s) => ({ ...s, [memberId]: next }));
-              if (draftTarget) writeDraft(() => draft.setStatus(draftTarget, memberId, next));
-            }}
+            onStatus={call.setStatus}
             onEnroll={enrollMembers}
           />
           {!saved && (
@@ -262,11 +217,7 @@ export default function RollCallScreen() {
             multiline
             editable={!busy && !saved}
             value={comment}
-            onChangeText={(v) => {
-              setComment(v);
-              setCommentError(undefined);
-              if (draftTarget) writeDraft(() => draft.setComment(draftTarget, v));
-            }}
+            onChangeText={call.changeComment}
             error={commentError}
           />
           {saved ? (
