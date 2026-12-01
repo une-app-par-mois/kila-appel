@@ -71,6 +71,46 @@ export const accueil = {
     backupBannerText: 'Vos données ne vivent que sur cet appareil.',
     backupNow: 'Sauvegarder maintenant',
   },
+  /** Frise des séances (maquette Accueil complet, F-12, EX-35, ticket 060). */
+  strip: {
+    /** « Mer. 26 », « Lun. 01 » (décision du porteur du 2026-12-01 ; chiffres de la maquette). */
+    day: (weekday: string, day: number) => `${weekday} ${String(day).padStart(2, '0')}`,
+    /** NF-06 : état toujours écrit ; Annulée et Non planifiée comme l'historique. */
+    states: {
+      done: 'Fait',
+      missing: 'Appel manquant',
+      now: 'Maintenant',
+      prepared: 'Préparée',
+      upcoming: 'À venir',
+      cancelled: 'Annulée',
+      unscheduled: 'Non planifiée',
+    },
+    monthsLong: [
+      'janvier',
+      'février',
+      'mars',
+      'avril',
+      'mai',
+      'juin',
+      'juillet',
+      'août',
+      'septembre',
+      'octobre',
+      'novembre',
+      'décembre',
+    ],
+    /** Lecteur d'écran : « Mercredi 26 novembre, 14:00, Poussins, Appel manquant ». */
+    pill: (
+      weekday: string,
+      day: number,
+      month: string,
+      time: string,
+      group: string,
+      state: string,
+    ) => `${weekday} ${day} ${month}, ${time}, ${group}, ${state}`,
+    /** État vide (maquette « États vides du lot 2 », Frise). */
+    empty: 'Aucun créneau déclaré : la frise se remplira dès votre premier créneau.',
+  },
   /** « Que s'est-il passé ? » (maquette Annuler une séance, EX-38, ticket 056). */
   cancelSession: {
     title: 'Que s’est-il passé ?',

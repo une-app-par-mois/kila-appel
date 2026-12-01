@@ -92,7 +92,7 @@ type Named = { id: number; name: string; active: boolean };
 
 // F-11, Q17 : groupes restants de chaque séance (EX-02), par nom puis identifiant (sortGroups) ;
 // identifiants passés en JSON à `json_each` (une seule valeur, SEC-05).
-const withGroups = async <R extends { id: number }>(db: Db, rows: R[]) => {
+export const withGroups = async <R extends { id: number }>(db: Db, rows: R[]) => {
   const found = await db.query<{ sessionId: number; id: number; name: string; on: number }>(
     `SELECT sg.session_id AS sessionId, g.id, g.name, g.archived_at IS NULL AS "on"
      FROM session_groups sg JOIN groups g ON g.id = sg.group_id
@@ -108,7 +108,7 @@ const withGroups = async <R extends { id: number }>(db: Db, rows: R[]) => {
 };
 const joined = (groups: Named[]) => (groups.length > 0 ? joinFr(groups.map((g) => g.name)) : null);
 /** Séance fermée : ses groupes actifs, comme « Que s'est-il passé ? » (056), sinon tous. */
-const closedName = (groups: Named[]) =>
+export const closedName = (groups: Named[]) =>
   joined(groups.some((g) => g.active) ? groups.filter((g) => g.active) : groups);
 
 /** EX-16 : filtres de l'historique (?1 saison, ?2 groupe, ?3 date de début), sur la séance `s`. */
