@@ -2,71 +2,69 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-01 (intégration du lot J4-10)
+Dernière mise à jour : 2026-12-01 (intégration du lot J4-11, fin du développement du jalon 4)
 
 ## En cours
 
-**Lot J4-10 fini et intégré** : 062 (PR #177, bouton « Annuler la séance » sur l'écran de préparation, retour à l'accueil de la pile par `dismissTo('/')`, aussi après « Enregistrer la préparation » ; maquette de la frise remise dans l'ordre des dates) et 062b (PR #178, appui long de 800 ms et action « Annuler la séance » au lecteur d'écran sur les pastilles « À venir » et « Préparée » de la frise) dans `groupe/jalon-4-calendrier-complet`. **Jalon 4 : 30 tickets sur 31.** Décisions du porteur du 2026-12-01 : 062 au jalon 4 avant le 061 ; deux entrées ; appui long sans indice visuel ; **EX-38 précisée** au PRD. 33 lignes ajoutées à `docs/DECISIONS.md`, aucune annulée, aucune contestée maintenue ; changée après contradiction : 062 D2 (retour à l'accueil de la pile) ; changée après revue de code : 062b, délai de 800 ms. Aucune migration ; ABS-08 vérifié : aucune donnée nouvelle.
+**Jalon 4 (Calendrier complet : F-10 à F-13) : 31 tickets sur 31 fusionnés dans `groupe/jalon-4-calendrier-complet`** (lots J4-1 à J4-11, PR #140 à #180 et intégrations). Dernier lot, J4-11 : **061** (PR #180), campagne Maestro du jalon 4 : 3 parcours nouveaux (tag `calendrier` : `stage-plusieurs-groupes`, `seance-preparee`, `seance-annulee`), **13/13 verts sur l'émulateur en 24 min 7 s** (APK local de 2c5b2ae) ; appel de 20 membres 26,5 s ; NF-08 indicatif : accueil 1,54 s, Stats 2,49 s ; les 10 parcours des jalons 1 à 3 passent sans retouche.
 
-**Reste avant la PR du jalon vers `main`** : **061** seul (tests de bout en bout Maestro), qui couvre aussi l'annulation d'une séance à venir (préparation et appui long).
+**Décision du porteur du 2026-12-01** : la campagne Maestro verte sur l'APK de la CI de la PR du jalon suffit à la fusion du jalon 4 ; le prétest sur l'A55 est **non bloquant**, ses défauts deviennent des tickets du jalon 5.
 
-**Questions ouvertes** (`docs/QUESTIONS.md`) : Q11 (carte « Maintenant » après une annulation) ; **Q12** (préparation écrite à l'appui ; **l'annulation depuis la préparation suit la même règle**, 062 D4) ; Q13 (membre de deux groupes affiché une fois) ; Q14 (60 dates au plus) ; Q15 (ponctuel modifié : dates passées sans appel) ; Q16 (texte de `DRAFT_IN_PROGRESS`) ; Q17 (nom d'une séance commune : carte, historique, détail, « Rétablir », frise) ; Q18 (dates de saison réduites sous l'appel en cours) ; question du 059 (séances sans créneau à la restauration) ; question du 055 (brouillon d'un autre appel face à une préparation). Toutes appliquées, aucune ne bloque la fusion.
+**Bilan des décisions du jalon 4** (tickets 048 à 062b, lots J4-1 à J4-11 ; `docs/DECISIONS.md`) : 612 lignes (98 décidées ou posées au porteur, 514 de l'IA) ; **0 annulée** (2 depuis le début du projet, au 015b) ; **27 changées après contradiction** (dont 061, fenêtre du jeu ramenée au 29/08–01/09) ; 46 changées après revue ; 2 contestées maintenues (054a, 058b, par le porteur) ; 20 lignes à l'état « en attente du porteur » (file, à poser ou confirmer à la clôture).
 
-Lots J4-1 à J4-10 intégrés (PR #140 à #178 et intégrations). **Jalon 4** (Calendrier complet : F-10 à F-13).
-
-**Jalon 3 fait** : PR #136 fusionnée dans `main` en squash le 2026-11-29 (`4b1bddc`), 27 tickets, CI 9/9 verte, campagne Maestro 10/10 sur l'APK de la CI. Jalons 4 et 5 gardés en version 1.0 (décision du porteur du 2026-11-29, à revoir à la fin du jalon 4). Bilan des décisions du jalon 3 : 0 annulée (2 depuis le début du projet, au 015b). Jalon 2 fait (PR #88, sans le prétest sur l'A55) ; jalon 1 (PR #63) ; jalon 0 (PR #7).
+**A55 du porteur** : APK local de 2c5b2ae installé le 2026-12-01 pour le prétest du porteur (non bloquant). La campagne n'a visé que l'émulateur (`ANDROID_SERIAL=emulator-5554`) ; preuve « A55 non touché » **non relevée** (dates d'installation relues avant, pas après : téléphone débranché vers 12:11), **à relire quand il sera rebranché**.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Séance de clôture du lot J4-10 et de lancement du lot J4-11** : décisions « à relire » du lot J4-10 ; Q12 (annulation depuis la préparation).
-2. **Lot J4-11 proposé : 061 seul** (Maestro, dépend de tous les tickets du jalon, tous fusionnés). Prérequis : émulateur Android disponible ; parcours des jalons 1 à 3 à relancer, l'accueil ayant changé (frise au-dessus de « Maintenant », chevron retiré des appels manquants) ; parcours `seance-preparee.yaml` par la frise (« Mer. 26 », 060) ; annulation depuis la préparation et par appui long sur la frise (062, 062b, fiche 061 complétée).
-3. **Prétest des jalons 2 et 3 sur l'A55**, par le porteur, **non bloquant** (désinstaller Ki&La avant d'installer l'APK de la CI) :
-   - jalon 2 : base abîmée et restauration depuis l'écran de récupération (014f) ; bandeau des 30 jours (014d) ; `scripts/e2e.sh --appareil-reel` ; alertes, période, conservation, statistiques d'un groupe et d'un membre (tablette, TalkBack) ; relances (permission Android 13+, refus puis réglages, relance sans nom sur l'écran verrouillé, appui appli fermée et ouverte, Tout effacer, Doze, redémarrage) ; NF-08 sur la sauvegarde de volume du 030 ;
-   - jalon 3 : **CSV ouvert sur l'ordinateur** (Excel ou LibreOffice) ; **orientation des pages du PDF** sur le fichier d'origine (synthèse en portrait, grille en paysage ; sinon `orientation()` de `src/hooks/useReport.ts` rend `'landscape'`) ; refus « Rapport trop long » et cache vidé après le partage (fiche 041) ; import d'un CSV d'Excel (UTF-8, Windows-1252, MacRoman refusé) venu de Drive et de Gmail ; CSV et PDF envoyés à soi-même ; CSV réenregistré par Excel (« CSV UTF-8 » puis « CSV (séparateur : point-virgule) ») importé ; pages de grille du PDF lisibles (paysage, blocs d'environ 25 séances, noms répétés) ; **plafond du PDF** (saison complète, environ 650 000 caractères, et trois saisons, environ 3,9 millions ; NF-08) ; **partage du PDF** avec Gmail, Drive et WhatsApp ; **migrations 2 et 3** sur la base de recette (`DB_READY` version 3 dans `adb logcat`, `group_count` rempli, sauvegarde v2 restaurée) ; **SEC-07 sous Hermes** (commentaire U+202E puis `=1`, cellule neutralisée par `'`) ; rendu de U+202E dans l'aperçu de l'import ; export et rapport après minuit et après une modification de la saison active (046) ; **avant le prétest, effacer ou vérifier les bases de test** (une valeur enregistrée avant le 044d bloque l'export et la restauration) ; **Hermes** : `\s` et `\p{M}` dans `foldText`, famille en émoji et nom persan fictif avec U+200C acceptés (044d) ; **Excel** : cellule qui commence par une marque combinante seule suivie de « = » (044d) ; collages de caractères invisibles dans les noms, saisons, créneaux et contacts (lots J3-4 à J3-10, messages sous le champ, TalkBack) ; **mémoire et durée de l'export CSV** sur une sauvegarde fictive de 120 000 lignes (`volumeSeed`, à préparer pour le porteur ; `attendanceExportRepo.groups(period)` passe par la requête `OVERVIEW`).
-   Déjà validé sur l'A55 le 2026-11-27 (APK `1a23be4`) : Bienvenue, appel, onglet Stats, brouillon, export et restauration par Drive, Tout effacer puis restauration ; audit SEC-02 conforme.
-4. **Ensuite** : prétest du jalon 4 sur l'A55 (liste ci-dessous), PR du jalon 4 vers `main` après le 061 ; vérifications iPhone avant le jalon 7 ; PR méthode n° 1 sur `une-app-par-mois/methode-vibe-coding` à relire par le porteur.
+1. **PR du jalon** `groupe/jalon-4-calendrier-complet` → `main` : CI verte sur le dernier commit, branche à jour de `main` ; **campagne Maestro sur l'APK de la CI** (13 parcours) ; accord du porteur ; `gh pr merge <n> --squash --match-head-commit <sha>`.
+2. **Séance de clôture du jalon 4** : questions de `docs/QUESTIONS.md` (ci-dessous), décisions « à relire » du jalon et 20 « en attente du porteur », bilan ci-dessus, reports (`GROUPS_MAX`, heures du jalon 4, calendrier, versions 1.0 des jalons 4 et 5 à revoir).
+3. **Jalon 5** (Confort : F-14) : découpage, puis tickets ; défauts du prétest A55 en tickets du jalon 5.
+4. **Prétest sur l'A55**, par le porteur, non bloquant (désinstaller Ki&La avant d'installer un APK) : jalons 2, 3 et 4.
+   - jalon 2 : base abîmée et restauration (014f) ; bandeau des 30 jours (014d) ; `scripts/e2e.sh --appareil-reel` ; alertes, période, conservation, statistiques (tablette, TalkBack) ; relances (permission Android 13+, refus puis réglages, relance sans nom sur l'écran verrouillé, appli fermée et ouverte, Tout effacer, Doze, redémarrage) ; NF-08 sur la sauvegarde de volume ;
+   - jalon 3 : CSV ouvert sur l'ordinateur ; orientation des pages du PDF (`orientation()` de `src/hooks/useReport.ts`) ; « Rapport trop long » et cache vidé (041) ; import d'un CSV d'Excel (UTF-8, Windows-1252, MacRoman refusé) depuis Drive et Gmail ; CSV réenregistré par Excel ; plafond du PDF (NF-08) ; partage Gmail, Drive, WhatsApp ; migrations 2 et 3 (`DB_READY` version 3) ; SEC-07 sous Hermes ; U+202E dans l'aperçu ; export après minuit (046) ; Hermes et `foldText` (044d) ; caractères invisibles collés ; export CSV de 120 000 lignes (`volumeSeed`) ; **effacer les bases de test avant**.
+   - jalon 4 : liste ci-dessous, plus (fiche 061) relance d'un créneau ponctuel reçue à l'heure sans nom ; aucune relance pour une séance annulée ; préparation la veille puis appel le jour venu ; action « Annuler la séance » de TalkBack sur la frise ; frise sur la tablette (NF-05).
+   Déjà validé sur l'A55 le 2026-11-27 (APK `1a23be4`) : Bienvenue, appel, Stats, brouillon, export et restauration par Drive, Tout effacer puis restauration ; audit SEC-02 conforme.
+5. Ensuite : vérifications iPhone avant le jalon 7 ; PR méthode n° 1 sur `une-app-par-mois/methode-vibe-coding` à relire par le porteur.
 
 ## À vérifier sur le téléphone (jalon 4)
 
-- **Reprise d'une séance préparée à 20:00** (055b) : préparer une séance de 20:00 (Excusés), ouvrir à 19:59 (préparation), puis à 20:00 (appel : Excusés gardés, Attendus à Présent), fermeture forcée puis brouillon par-dessus, « Enregistrer l'appel ».
-- **Écran de préparation** (055) : pastille « Attendu » (contour, icône ○), bascule, sections, recherche, TalkBack et VoiceOver, tablette.
-- **« Que s'est-il passé ? »** (056) : retour Android bloqué pendant l'écriture, TalkBack sur les boutons « choix » et l'aide lue une fois.
-- **Historique avec séances annulées et « Rétablir »** (057) : lignes grises « Annulée · … » et « Non planifiée · … », écran « Rétablir la séance », retour à l'écran précédent, retour système bloqué, bouton masqué hors de la saison active ; une préparation annulée puis rétablie revient intacte.
-- **« Annuler » dans l'historique** (057b) : bouton compact sur une ligne étroite, absent sur la ligne de l'appel en cours, **focus TalkBack et VoiceOver** (la zone d'appui ne doit pas sauter quand le bouton apparaît), lignes sans chevron (historique et accueil).
-- **Annuler une séance à venir** (062, 062b) : bouton « Annuler la séance » de la préparation, plus petit qu'« Enregistrer la préparation » (secondaire, 44 pt contre 54) ; **retour à l'accueil sans clignotement ni second accueil** (retour Android ensuite), aussi après « Enregistrer la préparation » ; **appui long de 800 ms** sur « À venir » et « Préparée » (ni trop court pour un appui lent, ni trop long) sans gêner le **défilement de la frise** ; action « Annuler la séance » dans **TalkBack et VoiceOver** ; pastille « Annulée » au retour.
-- **Frise** (060) : **centrage sur iPhone et Android, y compris au changement de jour** (application laissée ouverte après minuit) ; défilement sans retour en arrière ; **grande taille de texte** (pastilles plus larges, 2 lignes de nom), téléphone et tablette (NF-05) ; libellé unique au lecteur d'écran ; appuis de chaque état ; temps de lecture (NF-08).
+- **Reprise d'une séance préparée à 20:00** (055b) : préparer (Excusés), ouvrir à 19:59 puis à 20:00 (Excusés gardés, Attendus à Présent), fermeture forcée, brouillon, « Enregistrer l'appel ».
+- **Écran de préparation** (055) : pastille « Attendu », bascule, sections, recherche, TalkBack et VoiceOver, tablette.
+- **« Que s'est-il passé ? »** (056) : retour Android bloqué pendant l'écriture, TalkBack sur les boutons « choix », aide lue une fois.
+- **Historique, séances annulées, « Rétablir »** (057, 057b) : lignes grises, écran « Rétablir la séance », retour système bloqué, bouton masqué hors saison active ; « Annuler » compact, absent sur l'appel en cours, **focus TalkBack et VoiceOver** stable ; lignes sans chevron.
+- **Annuler une séance à venir** (062, 062b) : bouton secondaire de la préparation ; **retour à l'accueil sans second accueil** ; **appui long de 800 ms** sans gêner le défilement de la frise ; action « Annuler la séance » au lecteur d'écran ; pastille « Annulée » au retour.
+- **Frise** (060) : **centrage sur Android et iPhone, au changement de jour** ; défilement ; **grande taille de texte**, téléphone et tablette (NF-05) ; libellé unique au lecteur d'écran ; temps de lecture (NF-08).
 - **Noms joints des séances communes** (057, 060) : « Aînés et Poussins » dans l'historique, le détail et la frise.
-- **Limite de paramètres SQL sur Android** (054b2) : jusqu'à 2 051 paramètres pour 2 000 statuts (vérifié sur SQLite 3.53.3 d'expo-sqlite 58, pas sur le binaire) ; `json_each` et `hasClosed` (057) sur expo-sqlite.
-- Lots J4-1 à J4-7 : écran du créneau (050), séance commune et brouillon à plusieurs groupes, appel ouvert avant l'heure (054c), sections à 50 groupes, choix du groupe à l'ajout d'un membre (052d), refus à l'ouverture d'une séance annulée ou hors saison, restauration d'une sauvegarde du jalon 4, migration 3 et `sessionStatesRepo` sur expo-sqlite et sous Hermes.
+- **Limite de paramètres SQL** (054b2) : 2 051 paramètres pour 2 000 statuts sur le binaire ; `json_each` et `hasClosed` sur expo-sqlite.
+- Lots J4-1 à J4-7 : écran du créneau (050), séance commune et brouillon à plusieurs groupes, appel ouvert avant l'heure (054c), sections à 50 groupes, choix du groupe à l'ajout d'un membre (052d), refus d'ouverture d'une séance annulée ou hors saison, restauration d'une sauvegarde du jalon 4, migration 3 et `sessionStatesRepo` sous Hermes.
+
+## Questions ouvertes (`docs/QUESTIONS.md`, toutes appliquées, aucune ne bloque la fusion)
+
+Q11 (carte « Maintenant » après une annulation) ; Q12 (préparation écrite à l'appui, annulation depuis la préparation comprise) ; Q13 (membre de deux groupes affiché une fois) ; Q14 (60 dates au plus) ; Q15 (ponctuel modifié : dates passées sans appel) ; Q16 (texte de `DRAFT_IN_PROGRESS`) ; Q17 (nom d'une séance commune) ; Q18 (dates de saison réduites sous l'appel en cours) ; question du 059 (séances sans créneau à la restauration) ; question du 055 (brouillon d'un autre appel face à une préparation). Le 061 n'en ajoute aucune.
 
 ## Points d'attention
 
-- **Fichiers à 300 lignes** : `src/hooks/useRollCall.ts` à **299** (057b), `src/data/sessionsRepo.ts` à **299** (le prochain ajout le scinde, `docs/IDEES.md`), `src/staticChecks.test.ts` à **300** (l'ajout suivant le scinde, sans retirer de contrôle) ; aussi à 300 : `src/app/creneaux/[id].tsx`, `src/data/sessionRecordCommon.test.ts`, `src/data/expoNotifications.ts` ; `slotsRepo.ts` à 298. Fichiers du lot J4-10 loin du seuil (`RollCallPreparation.tsx` 212, `SessionStrip.tsx` 178).
-- **Contrôle EX-14** (`src/staticChecks.test.ts`) : `useRollCallStatuses.ts` (055b) et `historique.tsx` (057b) ajoutés ; motif élargi à `useRollCallStart` ; toute autre entrée est une décision du porteur.
-- **Annuler une séance à venir** (062b) : l'appui long n'a aucun indice visuel (choix du porteur), le bouton de la préparation reste le chemin visible ; créneaux qui se chevauchent : une séance en cours autre que celle de la carte « Maintenant » n'a aucune entrée « Annuler » (rare). Au-delà de J+7 : aucune entrée (`docs/IDEES.md`).
-- Frise : un encadrant qui ne fait que des appels sans créneau voit « Aucun créneau déclaré » au lieu de ses séances faites (`docs/IDEES.md`) ; sans saison active, aucune frise.
-- **Renommage `GROUPS_MAX`** et contrôle du jour de `backupRows.ts` par `toWeekday` : au prochain ticket de zone sensible qui touche `backupRows.ts` (décision du porteur du 2026-12-01).
-- Tests d'écran : ne jamais appeler `findAll…` dans un `waitFor` (décision d'outillage du 057).
-- Appel (055b) : « Reprendre l'appel » par `draftRoute` sans test propre ; une séance annulée pendant que l'écran d'appel est ouvert n'est pas relue (`docs/IDEES.md`). La barre d'onglets fait toujours sa propre lecture du brouillon (057b).
-- Jalon 4 (F-13) : seul `sessionRecord.ts` écrit `group_count` (garde-fou du 054a) ; la restauration (`backup.ts`) lui échappe.
-- Limites du 058a et 058b : créneau qui porte une séance non enregistrée avec `group_count` (copie modifiée) ; modifier un créneau d'une saison inactive efface ses séances non enregistrées (nombre annoncé) ; Q18 ; TOCTOU de `membersRepo.remove` et `seasonsRepo.remove` (`docs/IDEES.md`).
-- Limites connues acceptées (jalon 3) : caractères invisibles déjà en base qui bloquent l'export et la restauration (044 à 044d) ; M de « Inscrire M membres » (035) ; nom de plus de 100 caractères (032b) ; tests du 044d liés à l'Unicode de Node 22.
-- Rapport (040b) : plafond provisoire de 1 000 000 caractères, à mesurer sur l'A55 ; iOS tout en paysage, à revoir au jalon 7. Test NF-08 (039, 052c2) : instable sous charge.
-- Envoi différé vers Drive (037, 040b) : sous-dossier peut-être déjà effacé ; à essayer sur l'A55.
-- Outil d'écriture des agents : un U+FEFF littéral a été écrit au lot J3-1 ; à surveiller.
-- Hook pre-push : `scripts/test.sh` sur la copie de travail, pas sur les commits envoyés ; la CI fait foi. `noFloatingPromises` expérimental (Biome 2.6.9).
-- `npm audit` : 0 vulnérabilité (`overrides` glob et minimatch) ; CI à `--audit-level=high`. `@expo/devtools` dans le bundle (appelé seulement si `__DEV__`), INTERNET absente du binaire.
-- **Lancer Claude Code depuis `kila-appel/`** (interdictions de `.claude/settings.json`).
-- Calendrier : publication Android fin janvier 2027, environ 5 semaines d'avance ; à revoir à la fin du jalon 4.
-- Campagne Maestro du jalon 3 : `export-csv` et `rapport-pdf` ne tournent que du 2026-11-25 au 2027-07-31.
-- iOS : aucun appareil Apple ni Mac ; publication iOS après un test sur un vrai iPhone (jalon 7). DSA : déclarer Jita Vision commerçant avant le 1er février 2027. Registre des licences (EX-42) : polices IBM Plex (OFL 1.1).
-- Index des SDK de Play : Firebase Messaging présent dans le binaire (inactif) peut être signalé (CONFORMITE §3). Questions ouvertes : migration 1 sur le téléphone (ADR-008), signature iOS sans EAS, tranche 16-17 et politique Familles.
-- `main` protégée ; hooks Git activés ; Dependabot ouvre ses PR vers `main`. Branche locale `essai/lot-2-apk` gardée (pas de suppression de branche).
+- **Fichiers à 300 lignes** : `src/hooks/useRollCall.ts` (299), `src/data/sessionsRepo.ts` (299, le prochain ajout le scinde, `docs/IDEES.md`), `src/staticChecks.test.ts` (300, l'ajout suivant le scinde sans retirer de contrôle), `src/app/creneaux/[id].tsx`, `src/data/sessionRecordCommon.test.ts`, `src/data/expoNotifications.ts` (300) ; `slotsRepo.ts` (298) ; `src/__fixtures__/e2eBackup.ts` (281, 061).
+- **Campagne Maestro** : tag `calendrier` non joué du 29/08 au 01/09 ni après 22:30 (heure de l'appareil) ; `export-csv` et `rapport-pdf` seulement du 2026-11-25 au 2027-07-31 ; durée environ 25 min ; l'émulateur s'est fermé deux fois (« device offline »), relancé avec `-gpu swiftshader_indirect`.
+- **Contrôle EX-14** (`src/staticChecks.test.ts`) : toute nouvelle entrée de la liste est une décision du porteur.
+- Annuler une séance à venir : appui long sans indice visuel (choix du porteur) ; au-delà de J+7, aucune entrée (`docs/IDEES.md`).
+- Frise : sans créneau, « Aucun créneau déclaré » au lieu des séances faites (`docs/IDEES.md`) ; sans saison active, aucune frise.
+- **Renommage `GROUPS_MAX`** et contrôle du jour de `backupRows.ts` par `toWeekday` : au prochain ticket de zone sensible qui touche `backupRows.ts`.
+- Tests d'écran : jamais de `findAll…` dans un `waitFor`.
+- F-13 : seul `sessionRecord.ts` écrit `group_count` ; la restauration (`backup.ts`) lui échappe. Limites du 058a et 058b, TOCTOU de `membersRepo.remove` et `seasonsRepo.remove` (`docs/IDEES.md`).
+- Limites acceptées du jalon 3 : caractères invisibles déjà en base (044 à 044d) ; plafond du PDF provisoire (1 000 000 caractères) ; iOS tout en paysage (jalon 7) ; test NF-08 instable sous charge.
+- Hook pre-push : `scripts/test.sh` sur la copie de travail ; la CI fait foi. Semgrep ne tourne qu'à la PR du jalon (leçon du jalon 3).
+- `npm audit` : 0 vulnérabilité ; `@expo/devtools` dans le bundle (seulement si `__DEV__`), INTERNET absente du binaire.
+- **Lancer Claude Code depuis `kila-appel/`** (interdictions de `.claude/settings.json`). Aucun numéro de série d'appareil dans le dépôt.
+- Calendrier : publication Android fin janvier 2027, environ 5 semaines d'avance ; à revoir à la clôture du jalon 4.
+- iOS : aucun appareil Apple ni Mac (jalon 7). DSA : déclarer Jita Vision commerçant avant le 1er février 2027. Firebase Messaging inactif dans le binaire (CONFORMITE §3). Questions ouvertes : migration 1 sur le téléphone (ADR-008), signature iOS sans EAS, tranche 16-17 et politique Familles.
+- `main` protégée ; hooks Git activés ; Dependabot vise `main`. Branche locale `essai/lot-2-apk` gardée.
 
 ## Non vérifié
 
-- **Bases de test à effacer** (A55, émulateur) : **désinstaller Ki&La avant d'installer** un nouvel APK.
-- **Jalon 4 (lots J4-1 à J4-10)** : vérifié par Jest et `node:sqlite` seulement ; aucun écran du jalon 4 vu sur un appareil ; centrage de la frise non testé (aucune mise en page sous Jest) ; sauvegardes Maestro (061) non régénérées.
-- Maquette régénérée au 062 (frise par date, bouton de la préparation, notes de l'appui long) non regardée dans un navigateur. Le blocage des boutons de la préparation à l'instant du retour n'est pas observé par un test (062).
-- Écrans des jalons 2 et 3 jamais vus sur un téléphone (statistiques, alertes, relances, import, export) ; relances jamais délivrées sur un appareil ; migration 2 jamais jouée sur expo-sqlite ; NF-08 mesuré sur le poste seulement.
-- Couleurs nommées (`'red'`) non détectées par le contrôle CONV-16. Habilitations iOS contrôlées sur le projet généré, pas sur un binaire signé. Polices IBM Plex absentes du poste.
+- **Campagne sur l'APK de la CI** de la PR du jalon 4 (à faire avant la fusion vers `main`).
+- Parcours du calendrier à une autre date (format « même mois » des dates du stage) ou une autre largeur d'écran.
+- Preuve « A55 non touché par la campagne » (dates d'installation après la campagne).
+- Jalon 4 : aucun écran vu sur un téléphone réel ; centrage de la frise non vérifié (ni Jest ni Maestro ne le mesurent). Maquette régénérée au 062 non regardée dans un navigateur.
+- Écrans des jalons 2 et 3 jamais vus sur un téléphone (statistiques, alertes, relances, import, export) ; relances jamais délivrées sur un appareil ; migration 2 jamais jouée sur expo-sqlite ; NF-08 mesuré sur le poste et l'émulateur seulement.
+- Couleurs nommées (`'red'`) non détectées par CONV-16. Habilitations iOS contrôlées sur le projet généré. Polices IBM Plex absentes du poste.

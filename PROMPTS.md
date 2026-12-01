@@ -834,6 +834,29 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - `router.replace('/')` depuis un écran empilé ajoute un accueil au lieu d'y revenir : revenir à la racine de la pile (`dismissTo`).
 - Un appui long qui partage la cible d'un appui simple demande un délai plus long que le défaut, sinon un appui lent change d'action.
 
+### Lot J4-11 (061), fin du développement du jalon 4 — 2026-12-01
+
+**Prompt clé** : onzième et dernier lot du jalon 4, la campagne Maestro (hors zone sensible) ; un agent de code sur l'émulateur seul, `/code-review` high, contradicteur, fusion de la PR #180 dans le groupe, puis intégration documentaire.
+
+**Réponses du porteur** : la campagne Maestro verte sur l'APK de la CI de la PR du jalon suffit à la fusion du jalon 4 ; prétest sur l'A55 non bloquant, ses défauts deviennent des tickets du jalon 5. APK local de 2c5b2ae installé sur l'A55 pour son prétest.
+
+**Ce que l'IA a fait** :
+- **Développement** : jeu fictif `kila-e2e-calendrier.db` (deux groupes, stage à J-1, J+2, J+3, séance du jour préparée la veille), parcours `stage-plusieurs-groupes`, `seance-preparee`, `seance-annulee` (tag `calendrier`), dates relatives passées par `e2e.sh`. **Campagne 13/13 verte en 24 min 7 s** sur l'émulateur ; appel de 20 membres 26,5 s ; les 10 parcours des jalons 1 à 3 sans retouche.
+- **Intégration** : 15 lignes ajoutées à `docs/DECISIONS.md` (ajout seul) ; jalon 4 à 31 tickets sur 31 ; §8 de l'architecture ; CHANGELOG ; bilan des décisions du jalon dans `ETAT.md`.
+
+**Ce que j'ai dû corriger** :
+- La séance préparée n'était qu'ouverte : le parcours l'enregistre maintenant (critère « préparée puis enregistrée »), une seule séance à 2/3 dans l'Historique.
+- Les dates du stage n'étaient vérifiées qu'en partie : la liste des créneaux exige les trois dates exactes (`DATES_STAGE`).
+- Le glissement de la frise visait deux pastilles (le jour et J+7) : ancrage sur une pastille unique (`JOUR_J`).
+- Fenêtre du jeu trop large (25/08–01/09) : ramenée au 29/08–01/09 (changée après contradiction).
+- Le numéro de série de l'A55 était écrit dans la fiche (commit intermédiaire 776d3be) : retiré, absent du squash vers `main`.
+
+**Bilan des décisions du jalon 4** : 612 lignes de `docs/DECISIONS.md` (98 décidées ou posées au porteur, 514 de l'IA) ; 27 changées après contradiction ; 46 changées après revue ; 2 contestées maintenues ; **0 annulée** (2 depuis le début du projet, celles du 015b) ; 20 lignes « en attente du porteur », pour la séance de clôture.
+
+**Leçons** :
+- Un sélecteur Maestro par texte partiel peut viser plusieurs pastilles d'une frise : ancrer sur une valeur unique passée par le script.
+- Un numéro de série d'appareil n'a rien à faire dans une fiche : il reste dans l'historique de la branche, seul le squash l'efface de `main`.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
