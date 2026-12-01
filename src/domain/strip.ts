@@ -84,8 +84,8 @@ const storedState = (state: SessionState): StripState | null =>
 
 /**
  * F-12, EX-35 : pastilles de la frise, par date puis heure. Priorité des états d'une occurrence :
- * Fait, puis Annulée ou Non planifiée, puis Maintenant (séance proposée, EX-09, ou en cours), puis
- * Appel manquant (EX-17), puis Préparée (avant l'heure, EX-36), puis À venir. Une séance en base
+ * Fait, puis Annulée ou Non planifiée, puis Préparée (avant l'heure, EX-36, même proposée), puis
+ * Maintenant (séance proposée, EX-09, ou en cours), puis Appel manquant (EX-17), puis À venir. Une séance en base
  * sans occurrence : enregistrée → Fait (EX-39), fermée → son état, préparée → cachée (elle ne
  * réclame rien que l'accueil montre ailleurs).
  */
@@ -131,13 +131,14 @@ export const stripItems = ({
         };
       const isProposed = proposed?.slotId === slot.id && proposed.date === date;
       const live = start <= t && t < start + slot.durationMin;
+      // EX-36 : une séance préparée qui n'a pas commencé reste « Préparée », même proposée.
       const state: StripState =
-        isProposed || live
-          ? 'now'
-          : missing.has(slotKey(slot.id, date))
-            ? 'missing'
-            : found?.state === 'prepared' && start > t
-              ? 'prepared'
+        found?.state === 'prepared' && start > t
+          ? 'prepared'
+          : isProposed || live
+            ? 'now'
+            : missing.has(slotKey(slot.id, date))
+              ? 'missing'
               : 'upcoming';
       const key = found ? `s${found.id}` : `o${slotKey(slot.id, date)}`;
       return { ...base, key, startTime: slot.startTime, state, label: slot.label };
@@ -168,4 +169,29 @@ export const stripItems = ({
 export const focusIndex = (items: readonly { date: IsoDate }[], today: IsoDate): number => {
   const next = items.findIndex((i) => i.date >= today);
   return next >= 0 ? next : items.length - 1;
+};
+
+/**
+ * Pastille à centrer, ou `null` : seulement sur une liste calculée pour `today` (pas celle de la
+ * veille pendant la relecture) et pas encore centrée ce jour-là (`centeredOn`).
+ */
+export const centerTarget = (
+  strip: { date: IsoDate; items: readonly { date: IsoDate }[] },
+  today: IsoDate,
+  centeredOn: IsoDate | null,
+): number | null => {
+  if (strip.date !== today || centeredOn === today || strip.items.length === 0) return null;
+  return focusIndex(strip.items, today);
+};
+
+/** Décalage qui centre la pastille `index`, borné entre 0 et la fin du contenu (iOS). */
+export const stripOffset = (
+  index: number,
+  width: number,
+  gap: number,
+  viewport: number,
+  content: number,
+): number => {
+  const x = index * (width + gap) - (viewport - width) / 2;
+  return Math.max(0, Math.min(x, content - viewport));
 };

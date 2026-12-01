@@ -19,8 +19,11 @@ import {
   stripRange,
 } from '@/domain/strip';
 
-/** `empty` : aucune saison active ou aucun créneau (état vide de la maquette), sinon `null`. */
-export type Strip = { empty: 'noSeason' | 'noSlot' | null; items: StripItem[] };
+/**
+ * `date` : jour du calcul (centrage au changement de jour) ; `empty` : aucune saison active ou aucun
+ * créneau, sinon `null`.
+ */
+export type Strip = { date: IsoDate; empty: 'noSeason' | 'noSlot' | null; items: StripItem[] };
 
 type Row = Omit<StripSession, 'label'>;
 
@@ -51,9 +54,9 @@ const stripSessions = async (
 /** F-12 : pastilles de la frise à cet instant. */
 export const loadStrip = async (db: Db, now: LocalNow): Promise<Strip> => {
   const season = await seasonsRepo(db).getActive();
-  if (!season) return { empty: 'noSeason', items: [] };
+  if (!season) return { date: now.date, empty: 'noSeason', items: [] };
   const slots = await slotsRepo(db).listBySeason(season.id);
-  if (slots.length === 0) return { empty: 'noSlot', items: [] };
+  if (slots.length === 0) return { date: now.date, empty: 'noSlot', items: [] };
   const active = new Set((await groupsRepo(db).listBySeason(season.id)).map((g) => g.id));
   // Nom d'une occurrence : groupes actifs du créneau, dans l'ordre des sections de l'appel.
   const usable = slots.flatMap((slot): StripSlot[] => {
@@ -62,5 +65,9 @@ export const loadStrip = async (db: Db, now: LocalNow): Promise<Strip> => {
   });
   const range = stripRange(season, now.date);
   const sessions = range ? await stripSessions(db, season.id, range.from, range.to) : [];
-  return { empty: null, items: stripItems({ slots: usable, season, sessions, now }) };
+  return {
+    date: now.date,
+    empty: null,
+    items: stripItems({ slots: usable, season, sessions, now }),
+  };
 };

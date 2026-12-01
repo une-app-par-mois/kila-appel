@@ -13,6 +13,7 @@ import { log } from '@/data/log';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import { missingLabel } from '@/ui/MissingCalls';
+import { SessionStrip } from '@/ui/SessionStrip';
 
 let mockDb: Db | null = null;
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
@@ -155,6 +156,24 @@ describe('Frise de l’accueil (ticket 060)', () => {
     expect(await screen.findByText(labels.strip.empty)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: labels.slots.create }));
     expect(router.getPathname()).toBe('/creneaux/nouveau');
+  });
+
+  it('F-12 aucune saison active : rien ; aucun créneau : la carte de la maquette', async () => {
+    const empty = (kind: 'noSeason' | 'noSlot') => (
+      <SessionStrip strip={{ date: '2026-11-18', empty: kind, items: [] }} today="2026-11-18" />
+    );
+    await renderRouter(
+      {
+        index: () => (
+          <>
+            {empty('noSeason')}
+            {empty('noSlot')}
+          </>
+        ),
+      },
+      { initialUrl: '/' },
+    );
+    expect(await screen.findAllByText(labels.strip.empty)).toHaveLength(1);
   });
 
   it('lecture en échec : frise masquée, erreur affichée, journal sans donnée (ABS-04)', async () => {

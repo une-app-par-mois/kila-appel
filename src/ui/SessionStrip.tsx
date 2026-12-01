@@ -2,8 +2,8 @@
 // horizontal, une pastille par séance (date courte, groupe, état écrit : jamais la couleur seule,
 // NF-06), centrée à la première lecture et à chaque changement de jour. Un appui : Fait, Annulée et
 // Non planifiée → la séance (détail, ou « Rétablir la séance », 057) ; les autres → l'appel, qui
-// s'ouvre en préparation avant l'heure (055) ou reprend l'appel en cours (EX-14). Sans saison ni
-// créneau : la carte de la maquette ; aucune séance dans la période : rien.
+// s'ouvre en préparation avant l'heure (055) ou reprend l'appel en cours (EX-14). Sans
+// créneau : la carte de la maquette ; sans saison active ou sans séance dans la période : rien.
 import { useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -11,7 +11,7 @@ import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import type { Strip } from '@/data/stripRepo';
 import { type IsoDate, weekdayOfDate } from '@/domain/occurrences';
-import { focusIndex, type StripItem, type StripState } from '@/domain/strip';
+import { centerTarget, type StripItem, type StripState, stripOffset } from '@/domain/strip';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 
@@ -53,27 +53,28 @@ export const SessionStrip = ({ strip, today }: Props) => {
   const width = PILL_WIDTH * Math.max(1, fontScale);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [viewport, setViewport] = useState(0);
+  const [content, setContent] = useState(0);
   const centeredOn = useRef<IsoDate | null>(null);
-  const items = strip?.items ?? [];
 
   useEffect(() => {
-    if (viewport === 0 || items.length === 0 || centeredOn.current === today) return;
+    const index =
+      strip && viewport > 0 && content > 0 ? centerTarget(strip, today, centeredOn.current) : null;
+    if (index === null) return;
     centeredOn.current = today;
-    const x = focusIndex(items, today) * (width + GAP) - (viewport - width) / 2;
-    scroll.current?.scrollTo({ x: Math.max(0, x), animated: false });
-  }, [viewport, items, today, width]);
+    scroll.current?.scrollTo({
+      x: stripOffset(index, width, GAP, viewport, content),
+      animated: false,
+    });
+  }, [strip, viewport, content, today, width]);
 
-  if (!strip) return null;
+  // Sans saison active, rien : les écrans de saisons traitent ce cas (aucun texte hors maquette).
+  if (!strip || strip.empty === 'noSeason') return null;
+  const { items } = strip;
   if (strip.empty)
     return (
       <Card>
         <Text style={styles.empty}>{l.empty}</Text>
-        <Button
-          label={labels.slots.create}
-          onPress={() =>
-            router.push(strip.empty === 'noSeason' ? '/creneaux' : '/creneaux/nouveau')
-          }
-        />
+        <Button label={labels.slots.create} onPress={() => router.push('/creneaux/nouveau')} />
       </Card>
     );
   if (items.length === 0) return null;
@@ -89,6 +90,7 @@ export const SessionStrip = ({ strip, today }: Props) => {
       horizontal
       showsHorizontalScrollIndicator={false}
       onLayout={(e) => setViewport(e.nativeEvent.layout.width)}
+      onContentSizeChange={(w) => setContent(w)}
       contentContainerStyle={styles.row}
     >
       {items.map((item) => {
@@ -133,7 +135,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blanc,
     borderWidth: 1,
     borderColor: colors.quadrillage,
-    borderRadius: theme.radii.pastille,
+    // Rayon de la maquette (`.pastel`, 12) ; `pastille` est réservé aux pastilles de statut.
+    borderRadius: theme.radii.champ,
     padding: theme.spacing * 2,
   },
   pressed: { opacity: 0.6 },

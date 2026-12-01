@@ -49,6 +49,7 @@ describe('Frise de l’accueil : lecture (ticket 060)', () => {
   it('F-12 EX-35 occurrences du créneau et séance enregistrée, sur 35 jours', async () => {
     const strip = await loadStrip(db, NOW);
     expect(strip.empty).toBeNull();
+    expect(strip.date).toBe(NOW.date);
     expect(await brief()).toEqual([
       '2026-10-21 missing Poussins',
       '2026-10-28 missing Poussins',
@@ -126,16 +127,17 @@ describe('Frise de l’accueil : lecture (ticket 060)', () => {
     expect(await brief()).toHaveLength(6);
   });
 
-  it('état vide : aucune saison active, ou aucun créneau (appel sans créneau compris)', async () => {
+  it('F-12 état vide : aucune saison active, ou aucun créneau (appel sans créneau compris)', async () => {
     await add('2026-11-16', 'recorded', [s.groupId], { slotId: null });
     await db.execute('DELETE FROM slots');
-    expect(await loadStrip(db, NOW)).toEqual({ empty: 'noSlot', items: [] });
+    expect(await loadStrip(db, NOW)).toEqual({ date: NOW.date, empty: 'noSlot', items: [] });
     await db.execute('UPDATE seasons SET is_active = 0');
-    expect(await loadStrip(db, NOW)).toEqual({ empty: 'noSeason', items: [] });
+    expect(await loadStrip(db, NOW)).toEqual({ date: NOW.date, empty: 'noSeason', items: [] });
   });
 
   it('F-12 saison terminée depuis plus de 28 jours : aucune pastille', async () => {
     expect(await loadStrip(db, { date: '2027-09-15', time: '10:00' })).toEqual({
+      date: '2027-09-15',
       empty: null,
       items: [],
     });

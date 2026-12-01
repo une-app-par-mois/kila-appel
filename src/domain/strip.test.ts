@@ -4,11 +4,13 @@
 import { dayNumber, isoFromDay, type LocalNow, type Season } from '@/domain/occurrences';
 import { canPrepare } from '@/domain/sessionStates';
 import {
+  centerTarget,
   focusIndex,
   type StripItem,
   type StripSession,
   type StripSlot,
   stripItems,
+  stripOffset,
   stripRange,
 } from '@/domain/strip';
 
@@ -69,7 +71,7 @@ describe('F-12 EX-35 frise : période', () => {
     expect(canPrepare(occurrence(after), null, NOW)).toBe(false);
   });
 
-  it('séance hors de la période ignorée', () => {
+  it('F-12 séance hors de la période ignorée', () => {
     const list = items([], [session({ id: 9, slotId: null, date: '2026-10-20' })]);
     expect(list).toEqual([]);
   });
@@ -122,6 +124,18 @@ describe('F-12 EX-35 frise : états', () => {
       '2026-11-18 17:30 missing',
       '2026-11-18 19:00 now',
     ]);
+  });
+
+  it('EX-36 seule séance du jour, préparée, vue à 12:00 : Préparée (pas Maintenant)', () => {
+    const evening = slot({ id: 2, startTime: '19:00', label: 'Adultes' });
+    const prepared = [
+      session({ id: 4, slotId: 2, date: '2026-11-18', startTime: '19:00', state: 'prepared' }),
+    ];
+    const list = items([evening], prepared, { date: '2026-11-18', time: '12:00' });
+    expect(list.find((i) => i.date === '2026-11-18')).toMatchObject({ state: 'prepared' });
+    // Sans préparation, la même séance proposée est « Maintenant » (carte de l'accueil).
+    const plain = items([evening], [], { date: '2026-11-18', time: '12:00' });
+    expect(plain.find((i) => i.date === '2026-11-18')?.state).toBe('now');
   });
 
   it('EX-09 séance finie proposée sous « Maintenant » : pas Appel manquant', () => {
@@ -191,10 +205,33 @@ describe('F-12 EX-35 frise : états', () => {
 
 describe('F-12 frise centrée sur aujourd’hui', () => {
   const at = (dates: string[]) => dates.map((date) => ({ date }));
-  it('première séance d’aujourd’hui, sinon la suivante, sinon la dernière', () => {
+  it('F-12 première séance d’aujourd’hui, sinon la suivante, sinon la dernière', () => {
     expect(focusIndex(at(['2026-11-17', '2026-11-18', '2026-11-18']), NOW.date)).toBe(1);
     expect(focusIndex(at(['2026-11-17', '2026-11-19', '2026-11-20']), NOW.date)).toBe(1);
     expect(focusIndex(at(['2026-11-10', '2026-11-17']), NOW.date)).toBe(1);
     expect(focusIndex([], NOW.date)).toBe(-1);
+  });
+});
+
+describe('F-12 frise : centrage', () => {
+  const strip = (date: string) => ({
+    date,
+    items: [{ date: '2026-11-17' }, { date: '2026-11-18' }],
+  });
+  it('F-12 centrage seulement sur une liste calculée pour aujourd’hui, une fois par jour', () => {
+    expect(centerTarget(strip('2026-11-18'), '2026-11-18', null)).toBe(1);
+    expect(centerTarget(strip('2026-11-18'), '2026-11-18', '2026-11-18')).toBeNull();
+    // Nouveau jour, liste encore celle de la veille : on attend la relecture.
+    expect(centerTarget(strip('2026-11-18'), '2026-11-19', '2026-11-18')).toBeNull();
+    expect(centerTarget(strip('2026-11-19'), '2026-11-19', '2026-11-18')).toBe(1);
+    expect(centerTarget({ date: '2026-11-18', items: [] }, '2026-11-18', null)).toBeNull();
+  });
+
+  it('F-12 décalage borné entre 0 et la fin du contenu', () => {
+    // Pastilles de 92, écart 8, fenêtre 300, contenu 1000.
+    expect(stripOffset(5, 92, 8, 300, 1000)).toBe(500 - 104);
+    expect(stripOffset(0, 92, 8, 300, 1000)).toBe(0);
+    expect(stripOffset(9, 92, 8, 300, 1000)).toBe(700);
+    expect(stripOffset(3, 92, 8, 300, 200)).toBe(0);
   });
 });
