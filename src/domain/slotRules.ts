@@ -1,5 +1,6 @@
 // Règles d'un créneau, hebdomadaire (EX-07, EX-34) ou ponctuel (F-10, EX-33), sorties de
 // validation.ts au ticket 049. Une erreur porte un code, jamais la saisie (ABS-04).
+import { toWeekday } from '@/domain/occurrences';
 import {
   InputError,
   isTime,
@@ -50,8 +51,7 @@ const validateDates = (dates: unknown): string[] => {
  */
 export const validateSlot = (input: SlotInput): SlotInput => {
   const oneOff = input.weekday === null;
-  if (!oneOff && (!Number.isInteger(input.weekday) || input.weekday < 1 || input.weekday > 7))
-    throw new InputError('WEEKDAY_INVALID');
+  if (!oneOff && toWeekday(input.weekday) === undefined) throw new InputError('WEEKDAY_INVALID');
   if (!isTime(input.startTime)) throw new InputError('TIME_INVALID');
   if (!Number.isInteger(input.durationMin) || input.durationMin < 1 || input.durationMin > 1440)
     throw new InputError('DURATION_INVALID');

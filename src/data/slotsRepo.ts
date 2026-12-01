@@ -17,7 +17,7 @@ import {
   slotSeason,
   staleSessions,
 } from '@/data/slotSessions';
-import type { SlotSchedule, Weekday } from '@/domain/occurrences';
+import { type SlotSchedule, toWeekday, type Weekday } from '@/domain/occurrences';
 import { type SlotInput, validateSlot } from '@/domain/slotRules';
 import { InputError, validateDate } from '@/domain/validation';
 
@@ -51,7 +51,6 @@ type SlotRow = {
 
 const SELECT = `SELECT id, season_id, weekday, start_time, duration_min, place, name, schedule_from
   FROM slots`;
-const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const placeholders = (n: number) => Array.from({ length: n }, () => '?').join(', ');
 
 /** Groupes des créneaux lus, triés par nom ; dates des ponctuels, triées. */
@@ -88,7 +87,7 @@ const withGroups = async (db: Db, rows: SlotRow[]): Promise<Slot[]> => {
         weekday: null,
         dates: dates.filter((d) => d.slot_id === r.id).map((d) => d.date),
       };
-    const weekday = WEEKDAYS.find((d) => d === r.weekday);
+    const weekday = toWeekday(r.weekday);
     // La base refuse un autre jour (CHECK de la migration 1) : une erreur sans donnée (ABS-04).
     if (weekday === undefined) throw new Error(`slots.weekday invalide (créneau ${r.id})`);
     return { ...common, weekday };
