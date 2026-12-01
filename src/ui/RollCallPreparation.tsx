@@ -39,9 +39,9 @@ type Props = {
   otherDraft: { groupName: string | null; date: string } | null;
   /**
    * La séance a commencé entre l'ouverture et l'appui (SESSION_NOT_PREPARABLE) : l'écran passe en
-   * appel avec les statuts autres que Présent des membres de la liste, rien n'est perdu (Attendu
-   * devient Présent, Excusé est écrit tout de suite dans le brouillon). Jamais avec le brouillon
-   * d'un autre appel (EX-14) : l'écran reste en préparation et le dit.
+   * appel avec les statuts des membres de la liste, rien n'est perdu (Attendu devient Présent ;
+   * l'appel écrit au brouillon ce qui diffère de la préparation enregistrée, 055b). Jamais avec le
+   * brouillon d'un autre appel (EX-14) : l'écran reste en préparation et le dit.
    */
   onStarted: (statuses: Statuses) => void;
 };
@@ -78,8 +78,7 @@ export const RollCallPreparation = (props: Props) => {
       setError(labels.draft.inProgress(group, toDisplayDate(otherDraft.date)));
       return;
     }
-    const kept = list.map((m) => [m.memberId, statusOf(m.memberId)] as const);
-    onStarted(Object.fromEntries(kept.filter(([, status]) => status !== 'present')));
+    onStarted(Object.fromEntries(list.map((m) => [m.memberId, statusOf(m.memberId)])));
   };
 
   const save = async () => {

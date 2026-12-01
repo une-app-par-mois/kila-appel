@@ -96,12 +96,14 @@ describe('Écran d’appel : refus à l’ouverture (054b4)', () => {
     expect(screen.queryByText(labels.errors.ALREADY_RECORDED)).toBeNull();
   });
 
-  /** Fait échouer une fois la lecture de l'état de la séance (sessionState). */
+  /** Début de la lecture de l'état de la séance (sessionStatesRepo.get, 055b). */
+  const STATE_SQL = 'SELECT id, state, start_time, group_count FROM sessions';
+  /** Fait échouer une fois la lecture de l'état de la séance. */
   const failStateOnce = () => {
     const query = db.query.bind(db);
     let failed = false;
     jest.spyOn(db, 'query').mockImplementation((sql: string, params?: readonly SqlValue[]) => {
-      if (failed || !sql.startsWith('SELECT state FROM sessions')) return query(sql, params);
+      if (failed || !sql.startsWith(STATE_SQL)) return query(sql, params);
       failed = true;
       return Promise.reject(new Error('Alix Exemple'));
     });
@@ -148,7 +150,7 @@ describe('Écran d’appel : refus à l’ouverture (054b4)', () => {
       });
     await open(DATE);
     const read = (sql: string) => spy.mock.calls.some(([q]) => q.startsWith(sql));
-    await waitFor(() => expect(read('SELECT state FROM sessions')).toBe(true));
+    await waitFor(() => expect(read(STATE_SQL)).toBe(true));
     // L'état lu est rendu, les saisons toujours pas.
     await act(() => jest.advanceTimersByTimeAsync(50));
     expect(screen.queryByText(labels.errors.SESSION_CANCELLED)).toBeNull();

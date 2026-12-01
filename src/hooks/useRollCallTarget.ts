@@ -5,18 +5,21 @@
 // Groupes appelés (RM-03, ticket 052b1) : fixés une fois par appel, quand tout est chargé.
 // Préparation (EX-36, Q3, ticket 055) : une séance de créneau qui n'a pas commencé, au plus 7 jours
 // avant, s'ouvre en préparation ; le mode est figé à l'ouverture (une lecture de l'horloge, CONV-11).
+// Reprise (055b) : les statuts préparés sont lus avec l'état, en une lecture, figés à l'ouverture.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { joinFr } from '@/config/libelles/outils';
 import { type RollCallDraft, sameCall } from '@/data/draftsRepo';
 import { log } from '@/data/log';
+import { sessionStatesRepo } from '@/data/sessionStatesRepo';
 import { sortGroups } from '@/domain/attendance';
 import { isIsoDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import { dayNumber, isoFromDay, isSlotDate } from '@/domain/occurrences';
 import type { SessionState } from '@/domain/reminders';
 import { canPrepare } from '@/domain/sessionStates';
-import { ROLL_CALL_GROUPS_MAX } from '@/domain/validation';
+import { type AttendanceStatus, ROLL_CALL_GROUPS_MAX } from '@/domain/validation';
+import { useDatabase } from '@/hooks/useDatabase';
 import { useGroups } from '@/hooks/useGroups';
-import { useDraft, useRollCall } from '@/hooks/useRollCall';
+import { useDraft } from '@/hooks/useRollCall';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSlot } from '@/hooks/useSlots';
 
@@ -52,6 +55,11 @@ export type RollCallTarget = {
   draft: RollCallDraft | null;
   /** Mode figé à l'ouverture (EX-36, Q3) ; jamais `prepare` sans créneau ni avec un brouillon. */
   mode: RollCallMode;
+  /**
+   * EX-36 (055b) : statuts d'une séance préparée, membres encore inscrits seulement (lus avec
+   * l'état, figés à l'ouverture) ; vide sans préparation ou sans créneau.
+   */
+  prepared: Record<number, AttendanceStatus>;
 };
 
 /** Raison pour laquelle l'appel ne peut pas se faire (clé de `labels.errors`). */
@@ -96,10 +104,11 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   const season = seasons?.find((s) => s.isActive) ?? null;
   const seasonId = slotId > 0 ? (slot?.seasonId ?? null) : (season?.id ?? null);
   const { groups, loadFailed: groupsFailed } = useGroups(seasonId);
-  const { sessionState } = useRollCall();
+  const db = useDatabase();
   const { draft, readId, loaded: draftLoaded, loadFailed: draftFailed } = useDraft();
   // État de la séance (RM-05) : `undefined` tant qu'il n'est pas lu, `null` sans séance.
   const [state, setState] = useState<SessionState | null | undefined>(undefined);
+  const [prepared, setPrepared] = useState<Record<number, AttendanceStatus>>({});
   const [checkFailed, setCheckFailed] = useState(false);
 
   // Groupes appelés (RM-03, ticket 052b1), figés une fois par appel (créneau ou groupe, date).
@@ -185,20 +194,31 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
   if (!problem && !draftLoaded) pending = true;
 
   // RM-05 : état lu une fois par séance (créneau, date) ; après l'enregistrement, les rechargements
-  // ne le relisent pas, sinon « déjà enregistrée » remplacerait « Appel enregistré ».
+  // ne le relisent pas, sinon « déjà enregistrée » remplacerait « Appel enregistré ». EX-36 (055b) :
+  // les statuts préparés viennent de la même lecture, jamais relus (ni après le brouillon).
   const checkId = slot && date && isSlotDate(slot, date, date) ? slot.id : null;
   const checked = useRef<string | null>(null);
   useEffect(() => {
     const key = `${checkId}|${date}`;
-    if (checkId === null || checked.current === key) return;
+    if (checkId === null || db === null || checked.current === key) return;
     checked.current = key;
     setState(undefined);
+    setPrepared({});
     setCheckFailed(false);
-    sessionState(checkId, date).then(setState, () => {
-      log('SESSION_STATE_FAILED', { slotId: checkId });
-      setCheckFailed(true);
-    });
-  }, [checkId, date, sessionState]);
+    sessionStatesRepo(db, opened)
+      .get(checkId, date)
+      .then(
+        (view) => {
+          const kept = view.state === 'prepared' ? view.statuses : [];
+          setPrepared(Object.fromEntries(kept.map((x) => [x.memberId, x.status])));
+          setState(view.state);
+        },
+        () => {
+          log('SESSION_STATE_FAILED', { slotId: checkId });
+          setCheckFailed(true);
+        },
+      );
+  }, [checkId, date, db, opened]);
 
   // État dérivé pendant le rendu (clé de l'appel) : figé dès que l'appel peut se faire.
   if (!problem && !pending && group && frozen === null)
@@ -227,6 +247,7 @@ export const useRollCallTarget = (params: { creneau?: string; groupe?: string; d
           startedAt,
           draft: ownDraft,
           mode,
+          prepared: slot ? prepared : {},
         }
       : null;
   // Titre (EX-34, ticket 052c) : nom du créneau, sinon les groupes appelés joints, ceux des

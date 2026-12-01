@@ -142,7 +142,8 @@ describe('Écran d’appel (EX-09 à EX-15)', () => {
       { memberId: s.otherMemberId, status: 'excused' },
     ]);
     await openCall();
-    await fireEvent.press(await row('Sam Fictif', st.present));
+    // Ticket 055b : la préparation est reprise (Sam reste Excusé).
+    await fireEvent.press(await row('Sam Fictif', st.excused));
     expect(screen.queryByText(labels.errors.ALREADY_RECORDED)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: t.save }));
     expect(await screen.findByText(t.saved)).toBeTruthy();
