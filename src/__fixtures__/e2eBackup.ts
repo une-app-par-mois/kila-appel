@@ -195,18 +195,19 @@ const CALENDAR_BACKUP: SmallBackup = {
 const addDays = (iso: string, n: number) => isoFromDay(dayNumber(iso) + n);
 
 /**
- * Jours où J-1 et J+3 tombent dans la saison du jour (`seasonContaining`) : ni du 25 au 31 août,
- * ni le 1er septembre. Hors de ces jours, le jeu n'est pas écrit et le tag `calendrier` est exclu.
+ * Jours où J-1 et J+3 tombent dans la saison du jour (`seasonContaining`, fin au 31 août, début au
+ * 1er septembre) : pas du 29 août au 1er septembre. Hors de ces jours, le jeu n'est pas écrit et
+ * le tag `calendrier` est exclu.
  */
 export const isCalendarDay = (today: string) => {
   const day = today.slice(5);
-  return !(day >= '08-25' && day <= '09-01');
+  return !(day >= '08-29' && day <= '09-01');
 };
 
 /** Sauvegarde du calendrier du jalon 4 (ticket 061) ; refusée hors de `isCalendarDay`. */
-export const writeCalendarBackup = (path: string, today: string) => {
+export const writeCalendarBackup = async (path: string, today: string) => {
   if (!isCalendarDay(today)) throw new Error(`Jour ${today} hors du jeu du calendrier.`);
-  return writeBackup(path, today, async (db) => {
+  await writeBackup(path, today, async (db) => {
     const [poussins, benjamins] = await fillSmall(CALENDAR_BACKUP, today)(db);
     const season = await seasonsRepo(db).getActive();
     if (!poussins || !benjamins || !season) throw new Error('Jeu du calendrier incomplet');

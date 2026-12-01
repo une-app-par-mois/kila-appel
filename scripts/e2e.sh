@@ -123,27 +123,37 @@ if [ ! -f "$work/${BACKUP_PREFIX}statistiques.db" ]; then
   excluded+=(statistiques)
 fi
 # Calendrier du jalon 4 (ticket 061, tag `calendrier`) : le stage tient dans la saison du jour
-# (pas du 25 août au 1er septembre : le jeu n'est alors pas écrit), et la campagne finit avant
+# (pas du 29 août au 1er septembre : J-1 ou J+3 en sortirait, le jeu n'est alors pas écrit), et la
+# campagne finit avant
 # minuit (pas après 22:30 : la séance de 23:59 resterait la suivante, le jour ne changerait pas).
 clock="$(adb_ shell date +%H:%M | tr -d '\r')"
 if [ ! -f "$work/${BACKUP_PREFIX}calendrier.db" ]; then
-  echo "::warning::Parcours du calendrier non joués : jour de l'appareil $today hors du jeu du 061 (du 25/08 au 01/09)." >&2
+  echo "::warning::Parcours du calendrier non joués : jour de l'appareil $today hors du jeu du 061 (du 29/08 au 01/09)." >&2
   excluded+=(calendrier)
 elif [[ ! "$clock" =~ ^[0-9]{2}:[0-9]{2}$ ]] || [[ "$clock" > "22:30" ]]; then
   echo "::warning::Parcours du calendrier non joués : heure de l'appareil « $clock » après 22:30." >&2
   excluded+=(calendrier)
 fi
-# Jours J-1, J+1, J+2 (JJ/MM/AAAA, saisis dans le formulaire du créneau) et jours du mois de J-1,
-# J+2, J+3 (libellés des pastilles de la frise), comptés depuis le jour de l'appareil.
+# Jours J-1, J+1, J+2 (JJ/MM/AAAA, saisis dans le formulaire du créneau), ces trois dates telles
+# que la liste des créneaux les écrit (« 30/11, 02/12 et 03/12 », ou « 05, 06 et 07/12 » dans un
+# même mois), et jours du mois de J-1, J, J+2, J+3 (libellés des pastilles de la frise), comptés
+# depuis le jour de l'appareil.
 day_of() {
   node -e 'const [t, n, f] = process.argv.slice(1);
     const d = new Date(`${t}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + Number(n));
     const [y, m, j] = d.toISOString().slice(0, 10).split("-");
     console.log(f === "d" ? String(Number(j)) : `${j}/${m}/${y}`);' "$today" "$1" "$2"
 }
+stage=("$(day_of -1 dmy)" "$(day_of 1 dmy)" "$(day_of 2 dmy)")
+if [ "${stage[0]:3}" = "${stage[2]:3}" ]; then
+  stage_dates="${stage[0]:0:2}, ${stage[1]:0:2} et ${stage[2]:0:5}"
+else
+  stage_dates="${stage[0]:0:5}, ${stage[1]:0:5} et ${stage[2]:0:5}"
+fi
 dates=(
-  -e "DATE_J_1=$(day_of -1 dmy)" -e "DATE_J1=$(day_of 1 dmy)" -e "DATE_J2=$(day_of 2 dmy)"
-  -e "JOUR_J_1=$(day_of -1 d)" -e "JOUR_J2=$(day_of 2 d)" -e "JOUR_J3=$(day_of 3 d)"
+  -e "DATE_J_1=${stage[0]}" -e "DATE_J1=${stage[1]}" -e "DATE_J2=${stage[2]}"
+  -e "DATES_STAGE=$stage_dates" -e "JOUR_J_1=$(day_of -1 d)" -e "JOUR_J=$(day_of 0 d)"
+  -e "JOUR_J2=$(day_of 2 d)" -e "JOUR_J3=$(day_of 3 d)"
 )
 skip=()
 if [ "${#excluded[@]}" -gt 0 ]; then

@@ -84,9 +84,10 @@ tags:
     element: 'Enregistrer le créneau'
 - tapOn: 'Enregistrer le créneau'
 
-# Liste des créneaux (EX-33, D11) : le nom, puis « dates · groupes ».
+# Liste des créneaux (EX-33, D11) : le nom, puis « dates · groupes », exactement les trois dates
+# (DATES_STAGE, écrite par scripts/e2e.sh comme l'appli : « 30/11, 02/12 et 03/12 »).
 - extendedWaitUntil:
-    visible: 'Stage, [0-9/]+(, [0-9/]+)* et [0-9/]+ · Benjamins samedi et Poussins mercredi'
+    visible: 'Stage, ${DATES_STAGE} · Benjamins samedi et Poussins mercredi'
     timeout: 5000
 
 # Accueil (retour aux Paramètres, puis l'onglet) : sans séance du jour, la carte « Maintenant »

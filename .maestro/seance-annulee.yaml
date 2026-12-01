@@ -5,7 +5,8 @@
 # - appui long sur la pastille « À venir » du stage à J+3 → « Annulée » (062b) ;
 # - appel manquant du stage à J-1 → « Annuler » dans l'Historique (057b) → « Rétablir la séance »
 #   → l'appel manquant revient.
-# JOUR_J3 (jour du mois de J+3) et DATE_J_1 (J-1, JJ/MM/AAAA) : passés par scripts/e2e.sh.
+# JOUR_J et JOUR_J3 (jours du mois du jour et de J+3), DATE_J_1 (J-1, JJ/MM/AAAA) : passés par
+# scripts/e2e.sh. Le jour du mois distingue la pastille de 23:59 du jour de celle de J+7.
 appId: com.jitavision.kila
 # scripts/e2e.sh exclut ce tag hors de sa fenêtre (jour et heure de l'appareil).
 tags:
@@ -54,9 +55,9 @@ tags:
     element: '00:00 – 23:59 · Gymnase · 3 membres'
 
 # Appui long sur la pastille « À venir » du stage à J+3 (062b) → « Annulée ». La frise est
-# glissée vers la gauche depuis la pastille de la séance de 23:59, jusqu'à montrer J+3.
+# glissée vers la gauche depuis la pastille de la séance de 23:59 du jour, jusqu'à montrer J+3.
 - scrollUntilVisible:
-    element: '.*, 23:59, Benjamins, À venir'
+    element: '.* ${JOUR_J} .*, 23:59, Benjamins, À venir'
     direction: UP
 - repeat:
     while:
@@ -64,7 +65,7 @@ tags:
     times: 3
     commands:
       - swipe:
-          from: '.*, 23:59, Benjamins, À venir'
+          from: '.* ${JOUR_J} .*, 23:59, Benjamins, À venir'
           direction: LEFT
 - longPressOn: '.* ${JOUR_J3} .*, 10:00, .*, À venir'
 - extendedWaitUntil:

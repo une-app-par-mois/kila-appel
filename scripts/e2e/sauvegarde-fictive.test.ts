@@ -4,6 +4,7 @@
 // Ticket 016 : la sauvegarde fictive que `scripts/e2e.sh` dépose dans Téléchargements doit être
 // acceptée par l'appli (EX-20, SEC-10) et résumée comme le parcours Maestro l'attend. Produite à
 // l'exécution (SEC-13 : aucun .db dans le dépôt), données fictives seulement.
+import { existsSync } from 'node:fs';
 import { nodeFiles, openNode, tempDir } from '@/__fixtures__/backupFiles';
 import {
   E2E_BACKUP,
@@ -135,10 +136,10 @@ describe('061 EX-33 EX-36 sauvegarde fictive du calendrier', () => {
     expect(count?.n).toBe(1);
   });
 
-  // Fenêtre : J-1 et J+3 dans la même saison que le jour (scripts/e2e.sh exclut sinon le tag).
+  // Fenêtre : J-1 et J+3 dans la saison du jour ; du 29/08 au 01/09, non (e2e.sh exclut le tag).
   it.each([
-    ['2026-08-24', true],
-    ['2026-08-25', false],
+    ['2026-08-28', true],
+    ['2026-08-29', false],
     ['2026-08-31', false],
     ['2026-09-01', false],
     ['2026-09-02', true],
@@ -147,8 +148,14 @@ describe('061 EX-33 EX-36 sauvegarde fictive du calendrier', () => {
     expect(isCalendarDay(today)).toBe(expected);
   });
 
-  it.each(['2026-08-24', '2026-09-02', '2027-01-01'])('le %s, le jeu passe', async (today) => {
+  it.each(['2026-08-28', '2026-09-02', '2027-01-01'])('le %s, le jeu passe', async (today) => {
     expect((await verify(today)).ok).toBe(true);
+  });
+
+  it('hors de la fenêtre, writeCalendarBackup refuse sans rien écrire', async () => {
+    // Promesse rejetée (fonction async), jamais une exception levée à l'appel.
+    await expect(writeCalendarBackup(dir.path('calendrier.db'), '2026-08-29')).rejects.toThrow();
+    expect(existsSync(dir.path('calendrier.db'))).toBe(false);
   });
 
   it('writeE2eBackups l’écrit dans la fenêtre, pas le 2026-09-01', async () => {

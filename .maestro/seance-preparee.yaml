@@ -3,7 +3,9 @@
 # « À venir » de la frise) est préparée (Noa Essai excusé), reprise, annulée depuis la préparation
 # (062), rétablie depuis sa pastille « Annulée » (057) : elle redevient « Préparée », statuts
 # intacts. Enfin la séance du jour préparée dans le jeu (Sam Fictif excusé) : son appel reprend la
-# préparation (EX-36, le jour venu). JOUR_J2 : jour du mois de J+2, passé par scripts/e2e.sh.
+# préparation (EX-36, le jour venu) et s'enregistre ; l'Historique la compte une fois, à 2/3.
+# JOUR_J et JOUR_J2 : jours du mois du jour et de J+2, passés par scripts/e2e.sh (le jour distingue
+# la pastille de 23:59 du jour de celle de J+7).
 appId: com.jitavision.kila
 # scripts/e2e.sh exclut ce tag hors de sa fenêtre (jour et heure de l'appareil).
 tags:
@@ -15,10 +17,10 @@ tags:
       FICHIER: 'kila-e2e-calendrier.db'
       RESUME: '5 membres · 2 groupes · 0 séance'
 
-# Frise : la pastille de J+2, à droite de la séance de 23:59 ; la frise est glissée vers la gauche
-# depuis celle-ci si J+2 n'est pas encore dans l'écran.
+# Frise : la pastille de J+2, à droite de la séance de 23:59 du jour ; la frise est glissée vers la
+# gauche depuis celle-ci si J+2 n'est pas encore dans l'écran.
 - extendedWaitUntil:
-    visible: '.*, 23:59, Benjamins, À venir'
+    visible: '.* ${JOUR_J} .*, 23:59, Benjamins, À venir'
     timeout: 10000
 - repeat:
     while:
@@ -26,7 +28,7 @@ tags:
     times: 3
     commands:
       - swipe:
-          from: '.*, 23:59, Benjamins, À venir'
+          from: '.* ${JOUR_J} .*, 23:59, Benjamins, À venir'
           direction: LEFT
 - tapOn: '.* ${JOUR_J2} .*, 10:00, .*, À venir'
 
@@ -95,3 +97,18 @@ tags:
     timeout: 5000
 - assertVisible: 'Alix Exemple, Présent'
 - assertVisible: 'Lou Modèle, Présent'
+
+# Préparée puis enregistrée (critère du PLAN) : une seule séance de Poussins, 2 présents sur 3.
+- scrollUntilVisible:
+    element: 'Enregistrer l’appel'
+- tapOn: 'Enregistrer l’appel'
+- extendedWaitUntil:
+    visible: 'Appel enregistré'
+    timeout: 5000
+- tapOn: 'Historique'
+- extendedWaitUntil:
+    visible: 'Poussins, .* · 2/3 présents'
+    timeout: 5000
+- assertNotVisible:
+    text: 'Poussins, .* présents?'
+    index: 1
