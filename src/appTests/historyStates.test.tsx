@@ -12,6 +12,7 @@ import { theme } from '@/config/theme';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
+import { notifyDataChanged } from '@/hooks/dataChanged';
 
 let mockDb: Db | null = null;
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
@@ -111,6 +112,27 @@ describe('Historique : séances fermées et rétablir (ticket 057)', () => {
     expect(await screen.findByRole('header', { name: h.title })).toBeTruthy();
   });
 
+  it('EX-38 rechargement fini avant la fin de l’écriture : retour, jamais « Cet élément n’existe plus. »', async () => {
+    const id = await close('2026-11-11', 'unscheduled');
+    const real = db;
+    // Une autre modification recharge l'écran pendant que la réponse de l'écriture tarde.
+    mockDb = new Proxy(real, {
+      get: (target, key) =>
+        key === 'transaction'
+          ? async (fn: Parameters<Db['transaction']>[0]) => {
+              const result = await target.transaction(fn);
+              notifyDataChanged();
+              await new Promise((resolve) => setTimeout(resolve, 200));
+              return result;
+            }
+          : Reflect.get(target, key),
+    });
+    const router = await renderRouter(routes, { initialUrl: `/seances/${id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: c.restore }));
+    await waitFor(() => expect(router.getPathname()).toBe('/historique'));
+    expect(screen.queryByText(labels.errors.NOT_FOUND)).toBeNull();
+  });
+
   it('EX-38 saison inactive ou créneau supprimé : bouton « Rétablir » masqué', async () => {
     const [{ id: benjamins } = { id: 0 }] = await db.query<{ id: number }>(
       'SELECT id FROM groups WHERE season_id = ?',
@@ -148,7 +170,7 @@ describe('Historique : séances fermées et rétablir (ticket 057)', () => {
     expect(await sessionAt('2026-11-18')).toEqual([{ state: 'cancelled' }]);
   });
 
-  it('Report J4-2 : appel manquant d’un créneau commun sous le filtre de chacun de ses groupes ; groupes joints', async () => {
+  it('F-11 Q17 EX-16 report J4-2 : appel manquant d’un créneau commun sous le filtre de chacun de ses groupes ; groupes joints', async () => {
     const { lastInsertRowId: aines } = await db.execute(
       "INSERT INTO groups (season_id, name) VALUES (?, 'Aînés')",
       [s.seasonId],

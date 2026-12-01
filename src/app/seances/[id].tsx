@@ -39,7 +39,7 @@ export default function SessionDetailScreen() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const done = useRef(false);
-  // Séance fermée gardée à l'écran après son rétablissement, le temps du retour (relecture nulle).
+  // Séance fermée gardée à l'écran dès le début de son rétablissement, le temps du retour.
   const lastClosed = useRef<ClosedSessionView | null>(null);
   if (closed) lastClosed.current = closed;
 
@@ -90,8 +90,8 @@ export default function SessionDetailScreen() {
       <ClosedSession
         closed={shownClosed}
         restorable={restorable}
-        onRestored={() => {
-          done.current = true;
+        onRestoring={(restoring) => {
+          done.current = restoring;
         }}
         onDone={back}
       />

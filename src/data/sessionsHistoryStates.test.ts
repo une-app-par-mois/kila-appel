@@ -80,7 +80,23 @@ describe('Historique : séances fermées et groupes joints (ticket 057)', () => 
     });
   });
 
-  it('Séance commune nommée par tous ses groupes, triés par nom ; « null » sans groupe', async () => {
+  it('F-11 Q17 séance fermée nommée par ses groupes actifs (comme 056), sinon par tous ; enregistrée : archivés compris', async () => {
+    const shared = await add('2026-11-18', 'cancelled', [s.groupId, aines]);
+    await db.execute('INSERT INTO session_groups (session_id, group_id) VALUES (?, ?)', [
+      s.sessionId,
+      aines,
+    ]);
+    await db.execute("UPDATE groups SET archived_at = '2026-11-20' WHERE id = ?", [aines]);
+    const [closed] = await repo().closedHistory(ALL);
+    expect(closed).toMatchObject({ groupName: 'Poussins', groupIds: [aines, s.groupId] });
+    expect((await repo().getClosed(shared))?.groupName).toBe('Poussins');
+    expect((await repo().history(ALL))[0]?.groupName).toBe('Aînés et Poussins');
+    expect((await repo().get(s.sessionId))?.groupName).toBe('Aînés et Poussins');
+    await db.execute("UPDATE groups SET archived_at = '2026-11-20' WHERE id = ?", [s.groupId]);
+    expect((await repo().getClosed(shared))?.groupName).toBe('Aînés et Poussins');
+  });
+
+  it('F-11 Q17 séance commune nommée par tous ses groupes, triés par nom ; « null » sans groupe', async () => {
     const shared = await add('2026-11-18', 'cancelled', [s.groupId, aines]);
     await db.execute('INSERT INTO session_groups (session_id, group_id) VALUES (?, ?)', [
       s.sessionId,

@@ -88,25 +88,28 @@ export type ClosedSessionView = {
 /** EX-18 : statuts corrigés (membres de la séance seulement) et commentaire. */
 export type Correction = { statuses: MemberStatus[]; comment: string | null };
 
-type Named = { id: number; name: string };
+type Named = { id: number; name: string; active: boolean };
 
-/**
- * F-11, Q17 : groupes restants de chaque séance (EX-02), par nom puis identifiant, comme la carte
- * « Maintenant » ; identifiants passés en JSON à `json_each` (une seule valeur, SEC-05).
- */
+// F-11, Q17 : groupes restants de chaque séance (EX-02), par nom puis identifiant (sortGroups) ;
+// identifiants passés en JSON à `json_each` (une seule valeur, SEC-05).
 const withGroups = async <R extends { id: number }>(db: Db, rows: R[]) => {
-  const found = await db.query<Named & { sessionId: number }>(
-    `SELECT sg.session_id AS sessionId, g.id, g.name FROM session_groups sg
-     JOIN groups g ON g.id = sg.group_id
+  const found = await db.query<{ sessionId: number; id: number; name: string; on: number }>(
+    `SELECT sg.session_id AS sessionId, g.id, g.name, g.archived_at IS NULL AS "on"
+     FROM session_groups sg JOIN groups g ON g.id = sg.group_id
      WHERE sg.session_id IN (SELECT value FROM json_each(?))`,
     [JSON.stringify(rows.map((r) => r.id))],
   );
   const bySession = new Map<number, Named[]>();
-  for (const { sessionId, id, name } of found)
-    bySession.set(sessionId, [...(bySession.get(sessionId) ?? []), { id, name }]);
+  for (const g of found) {
+    const group = { id: g.id, name: g.name, active: g.on === 1 };
+    bySession.set(g.sessionId, [...(bySession.get(g.sessionId) ?? []), group]);
+  }
   return rows.map((row) => ({ row, groups: sortGroups(bySession.get(row.id) ?? []) }));
 };
 const joined = (groups: Named[]) => (groups.length > 0 ? joinFr(groups.map((g) => g.name)) : null);
+/** Séance fermée : ses groupes actifs, comme « Que s'est-il passé ? » (056), sinon tous. */
+const closedName = (groups: Named[]) =>
+  joined(groups.some((g) => g.active) ? groups.filter((g) => g.active) : groups);
 
 /** EX-16 : filtres de l'historique (?1 saison, ?2 groupe, ?3 date de début), sur la séance `s`. */
 const FILTERS = `(?1 IS NULL OR s.season_id = ?1) AND (?3 IS NULL OR s.date >= ?3)
@@ -201,7 +204,7 @@ export const sessionsRepo = (db: Db, today: string) => ({
     return (await withGroups(db, rows)).map(({ row, groups }) => ({
       ...row,
       groupIds: groups.map((g) => g.id),
-      groupName: joined(groups),
+      groupName: closedName(groups),
     }));
   },
 
@@ -220,7 +223,7 @@ export const sessionsRepo = (db: Db, today: string) => ({
       [id],
     );
     const [found] = row ? await withGroups(db, [row]) : [];
-    return found ? { ...found.row, groupName: joined(found.groups) } : null;
+    return found ? { ...found.row, groupName: closedName(found.groups) } : null;
   },
 
   /** État vide de l'Historique (P1) : aucun appel enregistré, toutes saisons confondues. */

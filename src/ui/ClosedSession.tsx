@@ -1,6 +1,6 @@
 // « Rétablir la séance » (maquette Séance annulée : rétablir, EX-38, ticket 057) : séance annulée
 // ou non planifiée ouverte depuis l'historique (frise au 060). Rétablir passe par le dépôt des états
-// (054a, useSessionState) : une séance passée redevient un appel manquant, une préparation revient
+// (054a, sessionStatesRepo, sans relire l'état) : une séance passée redevient un appel manquant, une préparation revient
 // intacte. Sans confirmation : rien de visible n'est effacé (054a F2, ABS-05). Bouton masqué si la
 // séance n'est plus due (saison inactive, créneau supprimé, date hors du créneau) ; un refus final
 // à l'appui est dit, puis le bouton est retiré. Après une réussite, retour sans message (décision
@@ -10,10 +10,13 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
+import { DataError } from '@/data/errors';
+import { sessionStatesRepo } from '@/data/sessionStatesRepo';
 import type { ClosedSessionView } from '@/data/sessionsRepo';
-import { toDisplayDate } from '@/domain/formats';
+import { toDisplayDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import { weekdayOfDate } from '@/domain/occurrences';
-import { useSessionState } from '@/hooks/useSessionState';
+import { notifyDataChanged } from '@/hooks/dataChanged';
+import { useDatabase } from '@/hooks/useDatabase';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { errorMessage } from '@/ui/errorMessage';
@@ -33,12 +36,16 @@ const FINAL: Record<string, string> = {
 type Props = {
   closed: ClosedSessionView;
   restorable: boolean;
-  /** Appelé avant le retour : l'écran parent ne dit pas « Cet élément n'existe plus. ». */
-  onRestored: () => void;
+  /**
+   * Vrai avant l'écriture, faux si elle échoue : l'écran parent garde la séance affichée, sans
+   * « Cet élément n'existe plus. », même si son rechargement finit avant la fin de l'écriture.
+   */
+  onRestoring: (restoring: boolean) => void;
   onDone: () => void;
 };
 
-export const ClosedSession = ({ closed, restorable, onRestored, onDone }: Props) => {
+export const ClosedSession = ({ closed, restorable, onRestoring, onDone }: Props) => {
+  const db = useDatabase();
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<{ text: string; final: boolean } | undefined>();
   const [leaving, setLeaving] = useState(false);
@@ -50,20 +57,28 @@ export const ClosedSession = ({ closed, restorable, onRestored, onDone }: Props)
     if (leaving) onDone();
   }, [leaving]);
 
-  const run = async (restore: () => Promise<void>) => {
+  const restore = async (slotId: number) => {
     if (running.current) return;
     running.current = true;
     setBusy(true);
     setRefusal(undefined);
+    onRestoring(true);
     try {
-      await restore();
-      onRestored();
+      if (!db) throw new DataError('DB_NOT_READY');
+      // Date et heure de l'appareil lues à l'appui (CONV-11), comme useSessionState.
+      const now = new Date();
+      await sessionStatesRepo(db, { date: toIsoDate(now), time: toLocalTime(now) }).restore(
+        slotId,
+        closed.date,
+      );
+      notifyDataChanged();
       setBusy(false);
       setLeaving(true);
     } catch (e) {
       const code = (e as { code?: unknown } | null)?.code;
       const text = typeof code === 'string' && Object.hasOwn(FINAL, code) ? FINAL[code] : undefined;
       setRefusal(text ? { text, final: true } : { text: errorMessage(e), final: false });
+      onRestoring(false);
       running.current = false;
       setBusy(false);
     }
@@ -76,6 +91,7 @@ export const ClosedSession = ({ closed, restorable, onRestored, onDone }: Props)
       <Text style={styles.state}>{labels.history.closedStates[closed.state]}</Text>
     </Text>
   );
+  const slotId = closed.slotId;
   const shown = restorable && refusal?.final !== true && !leaving;
 
   return (
@@ -88,37 +104,17 @@ export const ClosedSession = ({ closed, restorable, onRestored, onDone }: Props)
       <Card>
         <Text style={styles.text}>{c.messages[closed.state]}</Text>
       </Card>
-      {shown && closed.slotId !== null && (
+      {shown && slotId !== null && (
         <View style={styles.actions}>
-          <RestoreButton
-            slotId={closed.slotId}
-            date={closed.date}
+          <Button
+            label={c.restore}
+            variant="secondary"
             disabled={busy}
-            onPress={(restore) => void run(restore)}
+            onPress={() => void restore(slotId)}
           />
         </View>
       )}
     </Screen>
-  );
-};
-
-type RestoreProps = {
-  slotId: number;
-  date: string;
-  disabled: boolean;
-  onPress: (restore: () => Promise<void>) => void;
-};
-
-/** Bouton seul : l'état de la séance n'est lu que pour une séance de créneau encore due. */
-const RestoreButton = ({ slotId, date, disabled, onPress }: RestoreProps) => {
-  const { restore } = useSessionState(slotId, date);
-  return (
-    <Button
-      label={c.restore}
-      variant="secondary"
-      disabled={disabled}
-      onPress={() => onPress(restore)}
-    />
   );
 };
 

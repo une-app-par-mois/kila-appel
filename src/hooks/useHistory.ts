@@ -79,7 +79,12 @@ export const useHistory = (now: LocalNow, choice: HistoryChoice) => {
             const none = period === 'season' && !season;
             const filter = { seasonId, groupId, from };
             const sessions = none ? [] : await repo.history(filter);
-            const closed = none ? [] : await repo.closedHistory(filter);
+            // Filtre par défaut (« 30 derniers jours », tous les groupes) : lecture déjà faite.
+            const closed = none
+              ? []
+              : period === 'last30Days' && groupId === null
+                ? recentClosed
+                : await repo.closedHistory(filter);
             const shownMissing = missing.filter(
               (m) =>
                 (groupId === null || m.groupIds.includes(groupId)) &&
