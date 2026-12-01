@@ -41,10 +41,18 @@ Dépend de : **054b2** (fusionné, PR #166) ; après le 055 (fusionné, PR #167)
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Où placer ces reports | Au 055b ; ticket à part | Ticket à part | Fichiers sans rapport avec la reprise de la préparation : le 055b dépasserait 10 fichiers | à relire (intégration du lot J4-7) |
+| Périmètre du ticket (séance de lancement du lot J4-8) | Renommage et jour ; jour seul | Jour seul : mise en commun de la constante des jours, hors zone sensible ; renommage `ROLL_CALL_GROUPS_MAX` → `GROUPS_MAX` reporté | Le renommage touche `backupRows.ts` et `draftsRepo.ts` (zone sensible) : à faire au prochain ticket de zone sensible qui touche `backupRows.ts` | décision du porteur du 2026-12-01 |
+| Emplacement de `WEEKDAYS` et `toWeekday` | `occurrences.ts` ; nouveau module du domaine | `src/domain/occurrences.ts` | Le type `Weekday` y vit déjà ; pas de nouveau module pour deux lignes | à relire |
+| Réaction à un jour invalide | Commune (lever dans `toWeekday`) ; propre à chaque dépôt | Propre à chaque dépôt : `toWeekday` rend `undefined` ; `slotsRepo` lève une Error avec l'identifiant seul (ABS-04), `sessionStatesRepo` rend un planning null, `slotSessions` lève `InputError('WEEKDAY_INVALID')` | Aucun changement de comportement (critère d'acceptation) | à relire |
+| Où tester la conversion | `occurrences.test.ts` ; nouveau fichier | Nouveau fichier `src/domain/weekday.test.ts` (1 à 7 acceptés ; 0, 8, -1, 1.5, NaN, null refusés) | Garde les suites existantes inchangées | à relire |
+| `slotRules.ts` et `backupRows.ts` | Inclus ; hors périmètre | Hors périmètre | Ils ne recopient pas la conversion vers `Weekday` (contrôles de saisie ou de sauvegarde) ; `backupRows.ts` est en zone sensible | à relire |
+| Zone sensible | Oui ; non | Non : aucune zone du cadrage touchée (lecture des créneaux seulement, sans changement de comportement) | La ligne Statut reste à mettre à jour à l'intégration | à relire |
+| CHANGELOG et architecture | — | Pas de ligne CHANGELOG (rien de visible) ; une ligne ARCHITECTURE | Changement interne | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG : rien (aucun changement visible).
-- Architecture : conversion du jour de la semaine partagée (module à préciser).
+- Architecture : `src/domain/occurrences.ts` exporte `WEEKDAYS` et `toWeekday(value)`, seule conversion d'un jour lu en base vers `Weekday` (utilisée par `slotsRepo.ts`, `sessionStatesRepo.ts`, `slotSessions.ts`) ; chaque dépôt garde sa réaction à un jour invalide.
+- `docs/IDEES.md` (décision du porteur du 2026-12-01) : renommer `ROLL_CALL_GROUPS_MAX` en `GROUPS_MAX` (sans changer valeur ni messages ; `validation.ts`, `commun.ts`, `membres/nouveau.tsx`, `backupRows.ts`, `draftsRepo.ts`, `useRollCallTarget.ts`, `slotRules.test.ts`), au prochain ticket de zone sensible qui touche `backupRows.ts`.
