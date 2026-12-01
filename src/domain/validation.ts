@@ -158,8 +158,17 @@ export const validateComment = (text: string | null): string | null => {
 
 export type MemberStatus = { memberId: number; status: AttendanceStatus };
 
-/** EX-10 : statuts connus, sans membre en double (appel EX-15, correction EX-18). */
+/** SEC-06 (ticket 054b2) : 2 000 statuts au plus (décision du porteur du 2026-11-30). */
+export const STATUSES_MAX = 2000;
+
+/**
+ * EX-10 : statuts connus, sans membre en double (appel EX-15, correction EX-18, préparation EX-36).
+ * SEC-06 : un tableau de 2 000 statuts au plus, contrôlé avant tout parcours (un tableau creux
+ * énorme n'est jamais lu).
+ */
 export const validateStatuses = (statuses: MemberStatus[]): MemberStatus[] => {
+  if (!Array.isArray(statuses) || statuses.length > STATUSES_MAX)
+    throw new InputError('STATUS_INVALID');
   const seen = new Set<number>();
   for (const { memberId, status } of statuses) {
     if (!isId(memberId) || !STATUSES.includes(status) || seen.has(memberId))

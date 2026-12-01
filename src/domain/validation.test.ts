@@ -1,9 +1,12 @@
 import {
   InputError,
+  type MemberStatus,
+  STATUSES_MAX,
   validateMember,
   validateName,
   validateRollCall,
   validateSeason,
+  validateStatuses,
 } from '@/domain/validation';
 
 describe('Validation des saisies avant la base', () => {
@@ -218,6 +221,56 @@ describe('EX-15 appel à enregistrer', () => {
       expect.objectContaining({ code: 'TIME_INVALID' }),
     );
     expect(() => validateRollCall({ ...call, groupIds: [0] })).toThrow(
+      expect.objectContaining({ code: 'GROUP_REQUIRED' }),
+    );
+  });
+});
+
+describe('SEC-06 borne du nombre de statuts (ticket 054b2)', () => {
+  const many = (n: number): MemberStatus[] =>
+    Array.from({ length: n }, (_, i) => ({ memberId: i + 1, status: 'present' }));
+  const refused = (statuses: unknown) =>
+    expect(() => validateStatuses(statuses as MemberStatus[])).toThrow(
+      expect.objectContaining({ code: 'STATUS_INVALID' }),
+    );
+
+  it('SEC-06 accepte 2 000 statuts, refuse 2 001 (STATUS_INVALID)', () => {
+    expect(STATUSES_MAX).toBe(2000);
+    expect(validateStatuses(many(2000))).toHaveLength(2000);
+    refused(many(2001));
+  });
+
+  it('SEC-06 refuse un tableau creux de 10⁶ cases sans en lire une seule', () => {
+    const read = jest.fn();
+    // Proxy : toute lecture d'une case est comptée ; la longueur se lit sans bruit.
+    const hollow = new Proxy(new Array(1_000_000), {
+      get: (target, key, receiver) => {
+        if (typeof key === 'string' && /^\d+$/.test(key)) read(key);
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    refused(hollow);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('SEC-06 refuse une entrée qui n’est pas un tableau', () => {
+    for (const value of [null, undefined, 'present', 42, { length: 1 }]) refused(value);
+  });
+
+  it('SEC-06 appel : 2 001 statuts refusés, ordre des contrôles inchangé', () => {
+    const call = {
+      slotId: 3,
+      groupIds: [2],
+      date: '2026-12-02',
+      startTime: '17:30',
+      statuses: many(2001),
+      comment: null,
+    };
+    expect(() => validateRollCall(call)).toThrow(
+      expect.objectContaining({ code: 'STATUS_INVALID' }),
+    );
+    // Un groupe invalide reste refusé avant les statuts (ordre de validateRollCall).
+    expect(() => validateRollCall({ ...call, groupIds: [] })).toThrow(
       expect.objectContaining({ code: 'GROUP_REQUIRED' }),
     );
   });
