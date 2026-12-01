@@ -62,11 +62,10 @@ const loadRoster = async (db: Db, groupIds: number[], date: string) => {
 const idsOf = (key: string | null) => (key ? key.split(',').map(Number) : []);
 
 /**
- * EX-09, RM-03 (ticket 052b1) : membres inscrits aux groupes appelés à la date de la séance.
- * Lecture rejouée quand le contenu de la liste change, pas à chaque nouveau tableau (clé texte).
- * Pendant la relecture du même appel (`callKey`), la liste déjà lue reste affichée si elle couvre
- * tous les groupes demandés, réduite aux membres d'un groupe encore appelé ; sinon (groupe qui
- * entre, autre appel, aucun groupe, lecture en échec) : `null`, en chargement.
+ * EX-09, RM-03 (052b1) : membres des groupes appelés à la date, relus quand la liste change (clé
+ * texte). Pendant la relecture du même appel (`callKey`), la liste lue reste si elle couvre tous
+ * les groupes demandés, réduite aux groupes encore appelés ; sinon (groupe qui entre, autre appel,
+ * aucun groupe, échec) : `null`, en chargement.
  */
 export const useRoster = (groupIds: readonly number[] | null, date: string, callKey = date) => {
   const db = useDatabase();
@@ -215,10 +214,7 @@ export const useDraft = () => {
   return { draft, readId: value?.readId ?? 0, loaded, loadFailed, setStatus, setComment, discard };
 };
 
-/**
- * Appel manquant : séance passée d'un créneau (EX-17) et ses groupes actifs, par nom puis
- * identifiant (ticket 051) : `groupIds`, `groupName` leurs noms joints, `groupId` le premier.
- */
+/** Appel manquant (EX-17) et ses groupes actifs par nom (051) ; `groupName` joint, `groupId` 1er. */
 export type MissingRollCall = Occurrence & {
   groupId: number;
   groupIds: number[];
@@ -226,9 +222,8 @@ export type MissingRollCall = Occurrence & {
 };
 
 /**
- * EX-17 : séances finies sans appel de la saison active, les plus récentes d'abord ; créneaux sans
- * groupe actif exclus, comme la séance proposée (EX-09). L'accueil retire celle déjà sous
- * « Maintenant » (revue du ticket 012) ; l'Historique la garde (décision du 2026-11-27).
+ * EX-17 : séances finies sans appel de la saison active, récentes d'abord, créneaux sans groupe
+ * actif exclus (EX-09) ; l'accueil retire celle sous « Maintenant » (012), l'Historique la garde.
  */
 export const loadMissingRollCalls = async (
   db: Db,
@@ -277,14 +272,10 @@ export const useMissingRollCalls = (now: LocalNow) => {
 };
 
 /**
- * « Nouvel appel » (onglet central, décision du 2026-11-27) : l'appel en cours (EX-14), sinon la
- * séance proposée (EX-09), sinon l'appel sans créneau (EX-39). `null` tant que ce n'est pas
- * connu. Un appel en cours qui ne peut plus être repris mène à l'accueil, où il s'abandonne.
+ * « Nouvel appel » (onglet central, 2026-11-27) : appel en cours (EX-14), sinon séance proposée
+ * (EX-09), sinon appel sans créneau (EX-39) ; un appel en cours non repris mène à l'accueil.
  */
-export const useNewRollCallRoute = (now: LocalNow) => {
-  const { draft, loaded: draftLoaded } = useDraft();
-  const { session, loaded } = useProposedSession(now);
-  if (!draftLoaded || !loaded) return null;
+const newRollCallRoute = (draft: RollCallDraft | null, session: ProposedSession | null) => {
   if (draft) return draft.resumable ? draftRoute(draft) : ('/' as const);
   if (session && !session.recorded)
     return {
@@ -293,3 +284,16 @@ export const useNewRollCallRoute = (now: LocalNow) => {
     };
   return '/appel-libre' as const;
 };
+
+/** « Nouvel appel » (`null` tant qu'inconnu) ; de l'appel en cours, créneau et date seuls (057b). */
+export const useRollCallStart = (now: LocalNow) => {
+  const { draft, loaded: draftLoaded, loadFailed } = useDraft();
+  const { session, loaded } = useProposedSession(now);
+  return {
+    route: draftLoaded && loaded ? newRollCallRoute(draft, session) : null,
+    inProgress: draft && { slotId: draft.slotId, date: draft.date },
+    inProgressKnown: draftLoaded || loadFailed, // brouillon lu, ou lecture en échec
+  };
+};
+
+export const useNewRollCallRoute = (now: LocalNow) => useRollCallStart(now).route;

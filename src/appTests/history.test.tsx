@@ -30,9 +30,11 @@ const session = (group: string, day: string, present: number, total: number) =>
   labels.rowAccessibility(group, h.sessionWhen(day, present, total));
 const missing = (group: string, day: string, time = '17:30') =>
   labels.rowAccessibility(h.missingRow(group), h.missingWhen(day, time));
+/** Libellé de la zone d'appui d'une ligne (« Annuler » d'un appel manquant en est à part, 057b). */
+const rowLabel = (row: Parameters<typeof within>[0]) =>
+  row.props.accessibilityLabel ?? within(row).getAllByRole('button')[0]?.props.accessibilityLabel;
 /** Libellés des lignes, dans l'ordre affiché. */
-const rows = async () =>
-  (await screen.findAllByTestId('history-row')).map((r) => r.props.accessibilityLabel);
+const rows = async () => (await screen.findAllByTestId('history-row')).map(rowLabel);
 
 describe('Historique (EX-16, EX-17)', () => {
   let db: Db;
