@@ -47,10 +47,21 @@ Le 056 a mis « Annuler » sur les lignes d'appel manquant de l'accueil (Q5), ca
 | --- | --- | --- | --- | --- |
 | Historique dans le contrôle EX-14 | Autoriser ; ne pas cacher « Annuler » | Autoriser `historique.tsx` (créneau et date de l'appel en cours seulement) | Cacher « Annuler » sur la ligne de l'appel en cours, comme l'accueil | décidée par le porteur le 2026-12-01 |
 | Découpage du 057 | Un ticket ; 057 et 057b | 057b à part | Plus de 10 fichiers | à relire (lot J4-8) |
+| Chevron des lignes d'appel manquant | Garder ; retirer | Retiré dans l'historique et sur l'accueil (`chevron={false}`, `MissingCalls.tsx`) | Fidèle à la maquette | décidée par le porteur le 2026-12-01 |
+| D1 Lecture de l'appel en cours | `useDraft()` ; nouveau hook réduit | `useDraft()`, seuls `draft.slotId` et `draft.date` utilisés (commentaire EX-14) | Aucun fichier de plus ; `useRollCall.ts` inchangé | à relire |
+| D2 « Annuler » avant la lecture du brouillon | Affiché tout de suite ; attendu | Aucun « Annuler » avant `loaded` ou `loadFailed` ; en échec de lecture, boutons affichés | Pas de bouton qui disparaît ; le refus du dépôt reste le garde-fou | à relire |
+| D3 Libellé lecteur d'écran | Sans l'heure ; avec l'heure | `labels.home.cancelRow` avec l'heure, via `dayParts` exporté de `MissingCalls.tsx` | Même texte que l'accueil (NF-06) | à relire |
+| D4 Bouton | Variante ; libellé ; cible | `Button` compact, `labels.home.cancel`, `/seances/annuler?creneau&date` ; le reste de la ligne ouvre `/appel` | Comme le 056 | à relire |
+| D5 Ligne de l'appel en cours | Même créneau et date ; même date | Même créneau et même date ; un appel sans créneau ne cache rien | Règle de l'accueil (056) | à relire |
+| D6 `staticChecks.test.ts` à 300 lignes | Resserrer un commentaire ; scinder | Commentaire du 014 sur une ligne ; `historique.tsx` avec son commentaire en fin de ligne (comme le 014e) ; 300 lignes, aucun contrôle retiré | Pas de scission nécessaire | à relire |
+| D7 Aides de test `rows()` / `shownRows()` | Changer les attentes ; adapter l'aide | L'aide lit le libellé de la zone d'appui (`rowLabel`) ; aucune attente changée | `ListRow` met `testID` sur le conteneur quand `right` existe | à relire |
+| D8 Tests | — | `historyCancel.test.tsx` : bouton, absent sur l'appel en cours, appel sans créneau, libellé avec l'heure, navigation, ligne → `/appel`, pas de chevron (historique, accueil), heure simulée, aucun `findAll…` dans un `waitFor` | Critères du ticket | à relire |
+| D9 Après l'annulation | Tester ; ne pas tester | Testé : retour à l'historique, ligne « Annulée · Poussins », plus de « Annuler » | Simple | à relire |
+| D10 Politique de confidentialité (ABS-08) | Modifier ; inchangée | Inchangée | Aucune donnée nouvelle, aucun champ, aucune lecture nouvelle hors de l'appareil | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
-- CHANGELOG : Historique : annuler un appel manquant depuis sa ligne, comme sur l'accueil (F-13, EX-38).
-- Architecture : `src/app/(tabs)/historique.tsx` dans la liste autorisée du contrôle EX-14 (créneau et date de l'appel en cours).
+- CHANGELOG : Historique : annuler un appel manquant depuis sa ligne, comme sur l'accueil (F-13, EX-38) ; plus de chevron sur les lignes d'appel manquant (historique et accueil, maquette).
+- Architecture : `src/app/(tabs)/historique.tsx` dans la liste autorisée du contrôle EX-14 (créneau et date de l'appel en cours, via `useDraft()`) ; `dayParts` exporté de `src/ui/MissingCalls.tsx`.

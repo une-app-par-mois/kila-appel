@@ -1,7 +1,7 @@
 // Historique : séances annulées et non planifiées, « Rétablir la séance », groupes joints (ticket
 // 057, EX-16, EX-38), sur une vraie base node:sqlite et le jeu fictif : créneau du mercredi 17:30,
 // groupe Poussins, séance du 25/11 enregistrée. Horloge figée au vendredi 27/11/2026 10:00.
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 import { type Seeded, seed } from '@/__fixtures__/seed';
 import RollCall from '@/app/appel';
@@ -30,10 +30,11 @@ const closedRow = (state: 'cancelled' | 'unscheduled', group: string, day: strin
   labels.rowAccessibility(h.closedRow(h.closedStates[state], group), day);
 const missing = (group: string, day: string) =>
   labels.rowAccessibility(h.missingRow(group), h.missingWhen(day, '17:30'));
-const shownRows = () =>
-  screen.queryAllByTestId('history-row').map((r) => r.props.accessibilityLabel);
-const rows = async () =>
-  (await screen.findAllByTestId('history-row')).map((r) => r.props.accessibilityLabel);
+/** Libellé de la zone d'appui d'une ligne (« Annuler » d'un appel manquant en est à part, 057b). */
+const rowLabel = (row: Parameters<typeof within>[0]) =>
+  row.props.accessibilityLabel ?? within(row).getAllByRole('button')[0]?.props.accessibilityLabel;
+const shownRows = () => screen.queryAllByTestId('history-row').map(rowLabel);
+const rows = async () => (await screen.findAllByTestId('history-row')).map(rowLabel);
 const restoreButton = () => screen.queryByRole('button', { name: c.restore });
 
 describe('Historique : séances fermées et rétablir (ticket 057)', () => {

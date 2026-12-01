@@ -2,7 +2,8 @@
 // manquants mêlés, la plus récente en haut ; filtres Groupe et Période (30 derniers jours, saison
 // active, toutes les saisons : décision du porteur du 2026-11-27). Un appel manquant ouvre son
 // appel, une séance son détail. Séances annulées ou non planifiées (ticket 057, EX-38) : « Annulée »
-// écrit en gris, sans motif (Q7), ouvrent « Rétablir la séance ». Groupes joints (Q17).
+// écrit en gris, sans motif (Q7), ouvrent « Rétablir la séance ». Groupes joints (Q17). « Annuler »
+// sur un appel manquant (057b, EX-38, Q5), comme l'accueil, sauf sur celui de l'appel en cours.
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -13,11 +14,12 @@ import type { HistoryPeriod } from '@/domain/history';
 import { weekdayOfDate } from '@/domain/occurrences';
 import { type HistoryRow, useHistory } from '@/hooks/useHistory';
 import { useLocalNow } from '@/hooks/useLocalNow';
-import { useNewRollCallRoute } from '@/hooks/useRollCall';
+import { useDraft, useNewRollCallRoute } from '@/hooks/useRollCall';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { FilterChip } from '@/ui/FilterChip';
 import { ListRow } from '@/ui/ListRow';
+import { dayParts } from '@/ui/MissingCalls';
 import { Screen } from '@/ui/Screen';
 import { ChoiceList } from '@/ui/Select';
 
@@ -36,6 +38,7 @@ const rowView = (row: HistoryRow) => {
       title: h.missingRow(row.groupName),
       subtitle: h.missingWhen(dayOf(row.date), row.startTime),
       dot: true,
+      chevron: false,
     };
   const group = row.groupName ?? h.removedGroup;
   if (row.kind === 'session')
@@ -62,6 +65,12 @@ export default function HistoryScreen() {
   const { history, rows, loadFailed } = useHistory(now, { groupId, period });
   // « Faire l'appel » de l'état vide mène où mène l'onglet « Nouvel appel ».
   const newRollCall = useNewRollCallRoute(now);
+  // EX-14 (057b, décision du porteur du 2026-12-01) : du brouillon, seuls le créneau et la date de
+  // l'appel en cours servent, pour cacher « Annuler » sur sa ligne (le dépôt la refuserait). Rien
+  // avant sa lecture ; en échec de lecture, le refus du dépôt reste le garde-fou.
+  const { draft, loaded: draftLoaded, loadFailed: draftFailed } = useDraft();
+  const canCancel = (row: HistoryRow & { kind: 'missing' }) =>
+    (draftLoaded || draftFailed) && !(draft?.slotId === row.slotId && draft.date === row.date);
 
   // Un groupe choisi qui n'est plus proposé (groupe supprimé ailleurs) : retour à tous.
   const groupGone =
@@ -91,6 +100,25 @@ export default function HistoryScreen() {
       ? router.push({ pathname: '/appel', params: { creneau: row.slotId, date: row.date } })
       : router.push({ pathname: '/seances/[id]', params: { id: row.id } });
 
+  const cancelButton = (row: HistoryRow) =>
+    row.kind === 'missing' && canCancel(row) ? (
+      <Button
+        label={labels.home.cancel}
+        variant="compact"
+        accessibilityLabel={labels.home.cancelRow(
+          row.groupName,
+          ...dayParts(row.date),
+          row.startTime,
+        )}
+        onPress={() =>
+          router.push({
+            pathname: '/seances/annuler',
+            params: { creneau: row.slotId, date: row.date },
+          })
+        }
+      />
+    ) : undefined;
+
   return (
     <Screen title={h.title} error={loadFailed ? labels.common.loadFailed : undefined}>
       {history !== null && !history.anything && (
@@ -119,7 +147,13 @@ export default function HistoryScreen() {
               {rows.map((row) => {
                 const { key, ...view } = rowView(row);
                 return (
-                  <ListRow key={key} testID="history-row" {...view} onPress={() => open(row)} />
+                  <ListRow
+                    key={key}
+                    testID="history-row"
+                    {...view}
+                    onPress={() => open(row)}
+                    right={cancelButton(row)}
+                  />
                 );
               })}
               {rows.length === 0 && <Text style={styles.text}>{h.noMatch}</Text>}

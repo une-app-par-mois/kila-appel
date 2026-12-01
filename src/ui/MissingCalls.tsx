@@ -1,7 +1,7 @@
 // Appels manquants de l'accueil (maquette Accueil, EX-17) : les 5 plus récents, puis « et N
 // autres » (décision du porteur du 2026-11-27) ; chacun ouvre son appel. Rien s'il n'y en a pas.
 // « Annuler » sur la ligne (EX-38, Q5, ticket 056), hors de sa zone d'appui, lu avec la séance ;
-// caché pour la séance de l'appel en cours (le dépôt la refuserait, EX-14).
+// caché pour la séance de l'appel en cours (le dépôt la refuserait, EX-14). Sans chevron (maquette).
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
@@ -17,7 +17,7 @@ const SHOWN = 5;
 const h = labels.home;
 
 /** Jour, numéro et mois d'une date (« Mercredi », 11, « nov. »). */
-const dayParts = (date: string) => {
+export const dayParts = (date: string) => {
   const [, month, day] = date.split('-').map(Number);
   return [
     labels.weekdays[weekdayOfDate(date) - 1] ?? '',
@@ -48,6 +48,7 @@ export const MissingCalls = ({ missing, draft }: Props) => {
               key={`${call.slotId}|${call.date}`}
               testID="missing-call"
               dot
+              chevron={false}
               title={call.groupName}
               subtitle={missingLabel(call)}
               onPress={() => router.push({ pathname: '/appel', params })}

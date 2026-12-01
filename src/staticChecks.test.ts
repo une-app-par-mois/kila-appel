@@ -251,8 +251,7 @@ describe('Le code du dépôt respecte les contrôles', () => {
       'src/data/groupsRepo.ts',
       'src/data/membersRepo.ts',
       'src/data/sessionStatesRepo.ts',
-      // Ticket 014 : validation d'une sauvegarde (brouillon compris), sans statistique. Il
-      // n'exporte que BACKUP_ALIAS et checkRows (INVALID_DATA ou null) : rien du brouillon ne sort.
+      // 014 : valide une sauvegarde ; n'exporte que BACKUP_ALIAS et checkRows : rien du brouillon.
       'src/data/backupRows.ts',
       'src/data/draftGroupName.ts', // 014e : nom du groupe seul, pour confirmer une restauration.
     ];
@@ -274,6 +273,7 @@ describe('Le code du dépôt respecte les contrôles', () => {
       'src/ui/RollCallEntry.tsx',
       // Ticket 012b : seulement l'existence d'un appel en cours (pas de Bienvenue pendant un appel).
       'src/app/(tabs)/index.tsx',
+      'src/app/(tabs)/historique.tsx', // 057b : créneau et date de l'appel en cours seulement, pour cacher « Annuler » (décision du porteur du 2026-12-01)
     ];
     const reading = walk(join(root, 'src'))
       .map((path) => relative(root, path))
