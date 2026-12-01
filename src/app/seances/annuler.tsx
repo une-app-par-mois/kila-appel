@@ -1,0 +1,145 @@
+// « Que s'est-il passé ? » (maquette Annuler une séance, EX-38, ticket 056) : une séance de
+// créneau est annulée ou marquée non planifiée (sans motif, Q7), ou gardée sans rien écrire.
+// Ouvert depuis la carte « Maintenant » ou un appel manquant, tant qu'aucun appel n'est enregistré
+// (Q5) ; les règles sont celles du dépôt (054a), qui garde une préparation. Paramètres validés
+// avant toute lecture ; un refus lu à l'ouverture s'affiche sans issue. Après une réussite, retour
+// à l'écran précédent, sans message. Seul `slotId` irait dans un journal (ABS-04).
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { labels } from '@/config/libelles';
+import { joinFr } from '@/config/libelles/outils';
+import { theme } from '@/config/theme';
+import { sortGroups } from '@/domain/attendance';
+import { isIsoDate, toDisplayDate } from '@/domain/formats';
+import { weekdayOfDate } from '@/domain/occurrences';
+import { isId } from '@/domain/validation';
+import { useGroups } from '@/hooks/useGroups';
+import { useSeasons } from '@/hooks/useSeasons';
+import { useSessionState } from '@/hooks/useSessionState';
+import { useSlot } from '@/hooks/useSlots';
+import { Button } from '@/ui/Button';
+import { errorMessage } from '@/ui/errorMessage';
+import { Screen } from '@/ui/Screen';
+
+const c = labels.cancelSession;
+
+/** Refus qui ferment la séance pour de bon : plus aucune issue, ni à l'ouverture ni à l'appui. */
+const FINAL: Record<string, string> = {
+  ALREADY_RECORDED: c.recorded,
+  SESSION_CANCELLED: labels.errors.SESSION_CANCELLED,
+  SESSION_UNSCHEDULED: labels.errors.SESSION_UNSCHEDULED,
+};
+const STATE_CODE = {
+  recorded: 'ALREADY_RECORDED',
+  cancelled: 'SESSION_CANCELLED',
+  unscheduled: 'SESSION_UNSCHEDULED',
+} as const;
+
+export default function CancelSessionScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ creneau?: string; date?: string }>();
+  const slotId = Number(params.creneau);
+  const date = typeof params.date === 'string' ? params.date : '';
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  if (!isId(slotId) || !isIsoDate(date))
+    return <Screen title={c.title} onBack={back} error={labels.errors.NOT_FOUND} />;
+  return <CancelSession slotId={slotId} date={date} onDone={back} />;
+}
+
+type Props = { slotId: number; date: string; onDone: () => void };
+
+const CancelSession = ({ slotId, date, onDone }: Props) => {
+  const { seasons, loadFailed: seasonsFailed } = useSeasons();
+  const active = seasons?.find((s) => s.isActive) ?? null;
+  const { slot, loaded: slotLoaded, loadFailed: slotFailed } = useSlot(slotId);
+  const { groups, loadFailed: groupsFailed } = useGroups(active?.id ?? null);
+  const { session, loaded, loadFailed, cancel, unschedule } = useSessionState(slotId, date);
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<{ text: string; final: boolean } | undefined>();
+  const running = useRef(false);
+
+  const failed = seasonsFailed || slotFailed || groupsFailed || loadFailed;
+  const ready = seasons !== null && slotLoaded && loaded && (active === null || groups !== null);
+  // Comme la carte « Maintenant » : seuls les groupes actifs du créneau, dans l'ordre de l'appel.
+  const activeIds = new Set((groups ?? []).map((g) => g.id));
+  const shown = slot ? sortGroups(slot.groups.filter((g) => activeIds.has(g.id))) : [];
+  // Créneau hors de la saison active (toute écriture y répond NOT_FOUND, 054a) : rien à proposer.
+  const found = slot !== null && active !== null && slot.seasonId === active.id && shown.length > 0;
+  const state = session?.state;
+  const closed = state === 'recorded' || state === 'cancelled' || state === 'unscheduled';
+  const opening = !ready
+    ? undefined
+    : !found
+      ? labels.errors.NOT_FOUND
+      : closed
+        ? FINAL[STATE_CODE[state]]
+        : undefined;
+  const error = failed ? labels.common.loadFailed : (opening ?? refusal?.text);
+  const final = opening !== undefined || refusal?.final === true;
+
+  const run = async (action: () => Promise<void>) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setRefusal(undefined);
+    try {
+      await action();
+      onDone();
+    } catch (e) {
+      const code = (e as { code?: unknown } | null)?.code;
+      const text = typeof code === 'string' && Object.hasOwn(FINAL, code) ? FINAL[code] : undefined;
+      setRefusal(text ? { text, final: true } : { text: errorMessage(e), final: false });
+      running.current = false;
+      setBusy(false);
+    }
+  };
+
+  const subtitle =
+    found && slot ? (
+      <Text style={styles.subtitle}>
+        {c.subtitle(
+          joinFr(shown.map((g) => g.name)),
+          labels.weekdaysAbbr[weekdayOfDate(date) - 1] ?? '',
+          toDisplayDate(date),
+          slot.startTime,
+        )}
+      </Text>
+    ) : undefined;
+
+  return (
+    <Screen title={c.title} subtitle={subtitle} onBack={onDone} error={error}>
+      {ready && !failed && !final && (
+        <View style={styles.issues}>
+          <Button
+            label={c.cancelled}
+            variant="choice"
+            disabled={busy}
+            onPress={() => void run(cancel)}
+          />
+          <Button
+            label={c.unscheduled}
+            variant="choice"
+            accessibilityHint={c.unscheduledHint}
+            disabled={busy}
+            onPress={() => void run(unschedule)}
+          />
+          <Text style={styles.hint}>{c.unscheduledHint}</Text>
+          <Button label={c.keep} disabled={busy} onPress={onDone} />
+        </View>
+      )}
+    </Screen>
+  );
+};
+
+const styles = StyleSheet.create({
+  subtitle: { fontFamily: theme.fonts.digits, fontSize: 14, color: theme.colors.texteSecondaire },
+  issues: { gap: theme.spacing * 2, marginTop: theme.spacing * 4 },
+  hint: {
+    fontFamily: theme.fonts.text,
+    fontSize: 14,
+    color: theme.colors.texteSecondaire,
+    marginTop: -theme.spacing,
+    marginBottom: theme.spacing * 2,
+  },
+});

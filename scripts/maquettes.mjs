@@ -606,12 +606,12 @@ ${go('accueil-complet', 'Enregistrer la préparation')}
 
 ecran('annuler', 2, 'Annuler une séance', 'EX-38', 'accueil', `
 ${titre("Que s'est-il passé ?", 'accueil-complet')}
-<div class="l-sous sous-titre">Poussins mercredi · mer. 26/11/2026 · 14:00</div>
+<div class="l-sous sous-titre">Poussins mercredi · Mer. 26/11/2026 · 14:00</div>
 ${go('accueil-complet', 'La séance a été annulée', 'btn-s choix')}
 ${go('accueil-complet', 'Aucune séance prévue ce jour-là', 'btn-s choix')}
 <p class="l-sous">Vacances, salle fermée…</p>
 ${go('accueil-complet', 'Garder la séance')}
-<p class="note">Annulée et non planifiée : pas de relance, rien dans les statistiques, distinguées dans l'historique. Possible tant qu'aucun appel n'est enregistré, même pour une séance passée, depuis la carte « Maintenant » et depuis un appel manquant (décision du porteur du 2026-11-30, Q5) ; aucun motif (Q7). Après une annulation, la carte « Maintenant » montre la séance suivante (Q11, en attente du porteur).</p>`);
+<p class="note">Annulée et non planifiée : pas de relance, rien dans les statistiques, distinguées dans l'historique. Possible tant qu'aucun appel n'est enregistré, même pour une séance passée, depuis la carte « Maintenant » et depuis un appel manquant (décision du porteur du 2026-11-30, Q5) ; aucun motif (Q7). Après une annulation, la carte « Maintenant » montre la séance suivante (Q11, en attente du porteur). Jour abrégé « Mer. » comme les autres écrans (décision du porteur du 2026-12-01, ticket 056).</p>`);
 
 ecran('seance-annulee', 2, "Séance annulée : rétablir", 'EX-38', 'historique', `
 ${titre('Poussins mercredi', 'historique')}

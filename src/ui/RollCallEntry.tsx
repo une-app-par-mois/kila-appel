@@ -1,8 +1,10 @@
 // Entrée de l'appel sur l'accueil (maquettes Accueil, Accueil avec un appel interrompu, Abandon) :
 // - un brouillon (EX-14) : carte « Appel en cours », Abandonner (confirmé) ou Reprendre l'appel ;
 //   elle remplace « Maintenant » ;
-// - sinon « Maintenant » : la séance proposée (EX-09, titrée de tous ses groupes, ticket 052c) et « Faire l'appel », « Appel enregistré » si
-//   elle l'est (décision du 2026-11-27), ou « Aucune séance à proposer. ». L'appel sans créneau
+// - sinon « Maintenant » : la séance proposée (EX-09, titrée de tous ses groupes, ticket 052c),
+//   « Annuler » (un tiers, EX-38, ticket 056 : même préparée) et « Faire l'appel » (deux tiers),
+//   « Appel enregistré » si elle l'est (décision du 2026-11-27), sans bouton, ou « Aucune séance à
+//   proposer. ». L'appel sans créneau
 //   s'ouvre par l'onglet « Nouvel appel » (ticket 012).
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -121,7 +123,19 @@ export const RollCallEntry = ({ now, onError }: Props) => {
             ) : (
               <View style={styles.actions}>
                 <Button
+                  label={h.cancel}
+                  variant="secondary"
+                  flex={1}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/seances/annuler',
+                      params: { creneau: call.slot.id, date: call.date },
+                    })
+                  }
+                />
+                <Button
                   label={h.start}
+                  flex={2}
                   onPress={() =>
                     router.push({
                       pathname: '/appel',
