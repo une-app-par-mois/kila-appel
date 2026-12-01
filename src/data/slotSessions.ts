@@ -7,11 +7,15 @@
 // les erreurs (ABS-04). Appelé dans la transaction de slotsRepo.update et slotsRepo.remove.
 import type { Db } from '@/data/db';
 import { DataError } from '@/data/errors';
-import { type IsoDate, type Season, type SlotSchedule, slotDates } from '@/domain/occurrences';
+import {
+  type IsoDate,
+  type Season,
+  type SlotSchedule,
+  slotDates,
+  toWeekday,
+} from '@/domain/occurrences';
 import type { SlotInput } from '@/domain/slotRules';
 import { InputError } from '@/domain/validation';
-
-const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 /** Même ensemble d'identifiants ou de dates, quel que soit l'ordre (listes sans doublon). */
 export const sameSet = <T>(a: readonly T[], b: readonly T[]) =>
@@ -37,7 +41,7 @@ export const scheduleOf = (
     const schedule: SlotSchedule = { ...base, weekday: null, dates: s.dates };
     return { schedule, scheduleFrom, retimed };
   }
-  const weekday = WEEKDAYS.find((d) => d === s.weekday);
+  const weekday = toWeekday(s.weekday);
   if (weekday === undefined) throw new InputError('WEEKDAY_INVALID'); // refusé avant (validateSlot)
   const schedule: SlotSchedule = { ...base, weekday };
   return { schedule, scheduleFrom, retimed };

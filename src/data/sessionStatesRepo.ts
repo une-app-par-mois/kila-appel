@@ -16,6 +16,7 @@ import {
   type SessionState,
   type SlotSchedule,
   slotDates,
+  toWeekday,
 } from '@/domain/occurrences';
 import { isSessionState } from '@/domain/reminders';
 import { canCancel, canPrepare, canRestore } from '@/domain/sessionStates';
@@ -32,7 +33,6 @@ export type SessionStateView = { state: SessionState | null; statuses: MemberSta
 
 /** EX-36 : une préparation ne porte que Présent (affiché « Attendu ») et Excusé. */
 const PREPARED_STATUSES: readonly string[] = ['present', 'excused'];
-const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 type Target = Occurrence & { seasonId: number; groupIds: number[] };
 type Existing = { id: number; state: SessionState; startTime: string };
@@ -66,7 +66,7 @@ const target = async (tx: Db, slotId: number, date: IsoDate): Promise<Target> =>
     const dates = await oneOffDates(tx, slotId);
     schedule = { ...base, scheduleFrom: slot.schedule_from, weekday: null, dates };
   } else {
-    const weekday = WEEKDAYS.find((d) => d === slot.weekday);
+    const weekday = toWeekday(slot.weekday);
     schedule =
       weekday === undefined ? null : { ...base, scheduleFrom: slot.schedule_from, weekday };
   }
