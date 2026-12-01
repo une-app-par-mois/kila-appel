@@ -1,7 +1,8 @@
 // Appel (maquette Appel, EX-09 à EX-15, EX-39) : `?creneau=<id>&date=<AAAA-MM-JJ>`, ou `?groupe=`
 // sans créneau (`useRollCallTarget`). Tous les inscrits démarrent à Présent ; un appui passe au statut
 // suivant. Brouillon (EX-14, 011) : écrit à chaque changement, repris tel quel à la réouverture ;
-// un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27).
+// un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27). Avant l'heure de début :
+// préparation (EX-36, ticket 055, `RollCallPreparation`), puis l'appel si la séance a commencé.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -22,6 +23,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { errorMessage } from '@/ui/errorMessage';
 import { RollCallList } from '@/ui/RollCallList';
+import { RollCallPreparation } from '@/ui/RollCallPreparation';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 
@@ -55,6 +57,8 @@ export default function RollCallScreen() {
   const [saved, setSaved] = useState(false);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
+  // Séance commencée avant « Enregistrer la préparation » : l'appel prend le relais (055).
+  const [started, setStarted] = useState(false);
 
   // EX-14 : un brouillon de cet appel est repris tel quel, une seule fois par appel.
   const resumed = useRef<string | null>(null);
@@ -187,6 +191,25 @@ export default function RollCallScreen() {
       params: { ...group, debut: target.date, retour: '1', appel: '1' },
     });
   };
+
+  if (target?.mode === 'prepare' && target.slotId !== null && subtitle && !started)
+    return (
+      <RollCallPreparation
+        call={{ slotId: target.slotId, date: target.date, groups: shownGroups }}
+        members={roster}
+        title={screenTitle ?? t.entry}
+        subtitle={subtitle}
+        loadFailed={loadFailed || rosterFailed}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        onStarted={(prepared) => {
+          setStarted(true);
+          setStatuses(prepared);
+          for (const [id, status] of Object.entries(prepared))
+            if (status !== 'present' && draftTarget)
+              writeDraft(() => draft.setStatus(draftTarget, Number(id), status));
+        }}
+      />
+    );
 
   return (
     <Screen

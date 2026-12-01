@@ -8,6 +8,7 @@ import Check from 'lucide-react-native/icons/check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Circle from 'lucide-react-native/icons/circle';
 import Clock from 'lucide-react-native/icons/clock';
 import EqualApproximately from 'lucide-react-native/icons/equal-approximately';
 import Grip from 'lucide-react-native/icons/grip-horizontal';
@@ -45,6 +46,8 @@ const ICONS = {
   absent: X,
   late: Clock,
   excused: EqualApproximately,
+  /** « Attendu » d'une préparation (maquette : ○, EX-36, ticket 055). */
+  expected: Circle,
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -1,6 +1,6 @@
 # 055 — Écran : préparation d'un appel
 
-Statut : à faire · Jalon : 4 · Zone sensible : non (écran ; écritures au 054) · Trivial : non
+Statut : en revue (055 : ouverture, écran et enregistrement de la préparation ; suite au 055b) · Jalon : 4 · Zone sensible : non (écran ; écritures au 054) · Trivial : non
 
 Dépend de : **052c** (`RollCallList.tsx`, cible à plusieurs groupes ; 052 découpé le 2026-11-30), **054b** (`useSessionState` vient du 054a ; aucun écran du 055 au 057 avant le 054b) · Fichiers touchés : `src/app/appel.tsx` (mode préparation), `src/ui/RollCallList.tsx` (Attendu ↔ Excusé), `src/ui/Attendance.tsx` (pastille « Attendu »), `src/config/theme.ts` (jeton `preparedPresent`, depuis `design/jetons.json` l. 17), `src/hooks/useRollCallTarget.ts` (mode selon l'heure, état de la séance), `src/config/libelles/appel.ts`, `src/appTests/rollCallPreparation.test.tsx` (nouveau) — 7 fichiers
 
@@ -59,10 +59,29 @@ Séance de découpage du jalon 4 (2026-11-30) : Q3 reportée ; Q12 appliquée, e
 | Brouillon pendant une préparation | Oui ; non | Non : la préparation n'est pas un appel en cours | Glossaire : « brouillon » n'est pas une séance préparée ; suit Q12 | prévue, à relire |
 | Appel d'une séance annulée ou non planifiée | S'ouvre ; ne s'ouvre pas | Ne s'ouvre pas, texte sans bouton ; rétablir depuis l'historique (057) ou la frise (060) | EX-38 : une séance annulée ne réclame pas d'appel | prévue, à relire ; fait au 054b4 |
 | Brouillon face à une préparation de la même séance | Préparation seule ; brouillon seul ; préparation comme base et brouillon par-dessus | Préparation comme base, brouillon par-dessus | Choix du porteur | décidée par le porteur le 2026-11-30 (séance de lancement du lot J4-6) |
+| Découpage du ticket (11-12 fichiers) | Tout au 055 ; 055 (ouverture en préparation, écran, enregistrement) et 055b (reprise à l'heure de début, texte propre à la place de `writeFailed`, critère « à 20:00, en appel normal avec la préparation reprise ») | 055 et 055b ; le 055b au lot suivant, avant la PR du jalon vers `main` | Plus de 10 fichiers (CLAUDE.md) | à relire (lot J4-7) |
+| Écran de préparation : sous-titre et liste | Maquette seule ; lieu et « N groupes », sections, recherche | « Jeu. 27/11/2026 · 20:00 · Gymnase · 2 groupes · **préparation** », sections par groupe, recherche à partir de 20 membres ; sans compteur, ligne « Brouillon enregistré… », commentaire ni ajout de membre | Choix du porteur | décidée par le porteur le 2026-12-01 |
+| Préparation ouverte avant l'heure, enregistrée après (refus `SESSION_NOT_PREPARABLE`) | Message d'erreur ; l'écran passe en appel | L'écran passe en appel sans rien perdre : Attendu → Présent, Excusé gardé et écrit tout de suite dans le brouillon ; rien d'écrit en séance | Rien n'est perdu ; dans les fichiers prévus (`appel.tsx`, `RollCallPreparation.tsx`) | à relire |
+| Brouillon d'une autre séance pendant une préparation | Bloque (« Un appel est en cours ») ; ne bloque pas | Ne bloque pas : la préparation n'écrit aucun brouillon (le dépôt ne refuse que le brouillon de cette séance) ; si la séance commence avant l'appui, l'appel qui prend le relais ne peut pas écrire son brouillon (`writeFailed`) mais reste enregistrable | Ajustement de la décision du 2026-11-27 (un brouillon bloque tout autre appel) ; facile à défaire | en attente du porteur |
+| Moment où le mode est choisi | À chaque rendu ; à l'ouverture | Figé à l'ouverture : une lecture de l'horloge (CONV-11), `canPrepare` sur l'état lu ; une séance qui commence pendant la préparation reste en préparation jusqu'à l'appui | Comportement stable à l'écran | à relire |
+| Modes exclus | — | Appel sans créneau : jamais en préparation. Brouillon de cette séance déjà écrit avant l'heure : appel, jamais préparation | Le brouillon est l'appel en cours (EX-14) ; EX-39 | à relire |
+| Statut d'un membre sans statut | — | « Attendu » en préparation, « Présent » en appel | EX-36 | à relire |
+| Membres envoyés | Tous les statuts connus ; ceux de la liste | Seuls les membres de la liste affichée (jamais un membre parti : `NOT_ENROLLED`) | Report du 054b | à relire |
+| Préparation déjà posée | Repartir de zéro ; la montrer | Elle revient intacte (statuts relus par `useSessionState`) : sinon l'enregistrement, qui remplace tout (Q12), effacerait les excusés | Note de la maquette « Une préparation déjà posée revient intacte » | à relire |
+| Liste vide | Préparation refusée ; permise | Texte « Ce groupe n'a aucun membre à appeler. » gardé, bouton « Ajouter des membres » masqué, préparation vide permise | Pas d'ajout en préparation (maquette) ; le dépôt admet la liste vide | à relire |
+| Refus à l'enregistrement (autre que la séance commencée) | — | `errorMessage(e)`, statuts gardés à l'écran | Comme l'appel | à relire |
+| Après « Enregistrer la préparation » | Rester ; accueil | Retour à l'accueil (`router.replace('/')`), sans message | Bouton de la maquette vers l'accueil | à relire |
+| Quitter sans enregistrer | Confirmation ; sans | Statuts perdus, sans confirmation | Lié à Q12 (en attente) | à relire |
+| Date au-delà de J+7 à l'ouverture | `NOT_A_SLOT_SESSION` ; `SESSION_NOT_PREPARABLE` | `SESSION_NOT_PREPARABLE` (texte existant) ; `NOT_A_SLOT_SESSION` gardé pour un jour qui n'est pas celui du créneau ; une séance annulée ou enregistrée garde son propre texte | Le texte dit pourquoi | à relire |
+| Pastille « Attendu » | — | Fond blanc, contour 1,5 pt couleur `bordure` du jeton `preparedPresent`, icône ○ (lucide `circle`, paquet déjà installé), texte Encre ; lecteur d'écran « Prénom Nom, Attendu », indication « Touchez pour basculer entre Attendu et Excusé » | Charte §6-7, NF-06 ; `theme.ts` inchangé (le jeton y est déjà par `jetons.json`) | à relire |
+| « préparation » dans le sous-titre | — | En gras (Plex Sans 600) dans la ligne Plex Mono, comme `<b>` de la maquette | Maquette | à relire |
+| Q12, Q13 | — | Appliquées telles qu'en attente | Décisions en attente du porteur | en attente du porteur |
 
 ## Questions pour le porteur
 
 ## À reporter
 
-- CHANGELOG : Appel : préparer l'appel d'une séance à venir (Attendu, Excusé), repris tel quel le jour venu (F-13, EX-36).
-- Architecture : rien de nouveau (mode préparation dans `appel.tsx` et `RollCallList.tsx`).
+- CHANGELOG : Appel : préparer l'appel d'une séance à venir, jusqu'à 7 jours avant (Attendu, Excusé ; F-13, EX-36).
+- Architecture : écran de préparation `src/ui/RollCallPreparation.tsx`, choisi par `appel.tsx` selon `target.mode` (`useRollCallTarget`, mode figé à l'ouverture) ; écriture par `useSessionState.prepare`.
+- **055b** (lot suivant, avant la PR du jalon vers `main`, découpage du 2026-12-01) : reprise à l'heure de début (préparation comme base, brouillon par-dessus, décision du porteur du 2026-11-30 ; inscrits depuis à « Présent », partis retirés) ; texte propre à la place de `writeFailed` (Q16) ; critère « à 20:00, en appel normal avec la préparation reprise ». Jusque-là, l'appel d'une séance préparée part de « Présent » pour tous.
+- Brouillon d'une autre séance face à la préparation : décision en attente du porteur, pour `docs/QUESTIONS.md`.

@@ -39,6 +39,19 @@ export const appel = {
     addMember: 'Ajouter un membre',
     save: 'Enregistrer l’appel',
     saved: 'Appel enregistré',
+    /** Préparation d'un appel (maquette « Préparation d'un appel », EX-36, ticket 055). */
+    prepare: {
+      /** Fin du sous-titre, en gras : « Jeu. 27/11/2026 · 20:00 · préparation ». */
+      mode: 'préparation',
+      /** Sous-titre de l'appel suivi du séparateur, avant `mode`. */
+      lead: (subtitle: string) => `${subtitle} · `,
+      explanation:
+        'La séance n’a pas commencé : notez les excusés à l’avance. Elle ne compte nulle part avant d’être enregistrée le jour venu.',
+      /** Statut Présent affiché en préparation (pastille à contour, NF-06). */
+      expected: 'Attendu',
+      rowHint: 'Touchez pour basculer entre Attendu et Excusé',
+      save: 'Enregistrer la préparation',
+    },
   },
   /** Brouillon d'appel (maquettes Accueil avec un appel interrompu, Abandon, EX-14, ticket 011). */
   draft: {
