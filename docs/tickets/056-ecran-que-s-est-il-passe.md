@@ -1,6 +1,6 @@
 # 056 — Écran : « Que s'est-il passé ? »
 
-Statut : à faire · Jalon : 4 · Zone sensible : non (écran ; écritures au 054) · Trivial : non
+Statut : fusionné dans le groupe (PR #168) · Jalon : 4 · Zone sensible : non (écran ; écritures au 054) · Trivial : non
 
 Dépend de : **052c** (`RollCallEntry.tsx` nomme tous les groupes ; 052 découpé le 2026-11-30), **054b** (`useSessionState` vient du 054a ; aucun écran du 055 au 057 avant le 054b) · Fichiers touchés : `src/app/seances/annuler.tsx` (nouveau), `src/ui/RollCallEntry.tsx` (bouton « Annuler » sur un tiers de la carte « Maintenant »), `src/ui/MissingCalls.tsx` (« Annuler » sur la ligne d'un appel manquant), `src/app/(tabs)/index.tsx` (si les routes passent par l'accueil), `src/config/libelles/accueil.ts`, `src/appTests/cancelSession.test.tsx` (nouveau), `src/appTests/home.test.tsx` (172 lignes) — 7 fichiers
 

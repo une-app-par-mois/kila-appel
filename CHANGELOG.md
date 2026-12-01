@@ -6,6 +6,9 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Accueil : annuler une séance ou la marquer non planifiée (« Que s'est-il passé ? »), depuis la séance du moment ou un appel manquant (F-13, EX-38) — ticket 056 (PR #168).
+- Appel : préparer l'appel d'une séance à venir, jusqu'à 7 jours avant (Attendu, Excusé ; F-13, EX-36) — ticket 055 (PR #167).
+- Données : 2 000 statuts au plus à l'appel, à la correction et à la préparation (SEC-06), refus avant toute lecture ; contrôles d'inscription, d'état de séance et de créneau mis en commun — ticket 054b2 (PR #166).
 - Appel : une séance annulée, non planifiée, ou une date du créneau hors de la saison, est refusée dès l'ouverture de l'écran d'appel, comme une séance déjà enregistrée (EX-14, EX-38, RM-05) — ticket 054b4 (PR #164).
 - Appel : le brouillon refuse une date hors du créneau ou de la saison, une séance enregistrée, annulée ou non planifiée, et le statut d'un membre non inscrit aux groupes appelés (EX-14, RM-03, RM-05) — ticket 054b3 (PR #163).
 - Appel : à l'ajout d'un membre dans un appel commun, choix de son groupe (F-11, EX-12) — ticket 052d (PR #162).

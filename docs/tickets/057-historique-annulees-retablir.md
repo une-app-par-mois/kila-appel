@@ -26,6 +26,7 @@ Maquettes « Historique » (lignes grises « Annulée », « Non planifiée ») 
 - Reports du lot J4-3 (054a, fusionné) :
   - `get` (`sessionStatesRepo`, 054a) rend l'état d'une séance d'une saison inactive alors que toute écriture y répond `NOT_FOUND` : masquer « Rétablir » hors de la saison active.
   - Refus `DRAFT_IN_PROGRESS` au rétablissement pendant l'appel de la séance : texte selon Q16 (`docs/QUESTIONS.md`).
+- Report du lot J4-7 (056, fusionné, PR #168) : **risque actuel** : jusqu'à ce ticket, une annulation ou une non-planification faite par erreur (« Que s'est-il passé ? », carte « Maintenant » ou appel manquant de l'accueil) ne se défait pas à l'écran ; « Annuler » est caché sur la ligne de l'appel en cours (décision du porteur du 2026-12-01) : l'historique fait de même ; bouton de ligne avec la variante et le libellé lecteur d'écran du 056 (« Annuler, <groupes>, <date> · <heure> »).
 
 ## Critères d'acceptation
 
