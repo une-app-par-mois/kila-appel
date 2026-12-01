@@ -6,6 +6,11 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Appel : une séance annulée, non planifiée, ou une date du créneau hors de la saison, est refusée dès l'ouverture de l'écran d'appel, comme une séance déjà enregistrée (EX-14, EX-38, RM-05) — ticket 054b4 (PR #164).
+- Appel : le brouillon refuse une date hors du créneau ou de la saison, une séance enregistrée, annulée ou non planifiée, et le statut d'un membre non inscrit aux groupes appelés (EX-14, RM-03, RM-05) — ticket 054b3 (PR #163).
+- Appel : à l'ajout d'un membre dans un appel commun, choix de son groupe (F-11, EX-12) — ticket 052d (PR #162).
+- Séances : une séance préparée s'enregistre comme un appel ; une séance annulée ou non planifiée refuse l'enregistrement (F-13, EX-36, EX-38) — ticket 054b (PR #161).
+- Appel : la liste d'un appel à plusieurs groupes est lue en une seule requête (NF-01, EX-34) — ticket 052c2 (PR #160).
 - Appel : un appel commun à plusieurs groupes, une section par groupe (par ordre alphabétique), recherche sur toutes ; titre au nom du créneau, sous-titre avec le lieu ; la carte « Maintenant » nomme tous les groupes (F-11, EX-34, EX-09) — ticket 052c (PR #158).
 - Appel : une séance de créneau ne s'enregistre pas avant son heure de début (F-13, Q3) — ticket 054c (PR #157).
 - Données : les confirmations de suppression d'un membre et d'une saison ne comptent que les présences des séances enregistrées (EX-01, ABS-05) — ticket 058b (PR #156).

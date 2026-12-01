@@ -1,6 +1,6 @@
 # 054b — Données : enregistrer une séance préparée
 
-Statut : à faire · Jalon : 4 · Zone sensible : **oui** (passage `prepared` → `recorded`, `group_count`, statuts remplacés ; SEC-10) · Trivial : non
+Statut : fusionné dans le groupe (PR #161) · Jalon : 4 · Zone sensible : **oui** (passage `prepared` → `recorded`, `group_count`, statuts remplacés ; SEC-10) · Trivial : non
 
 Dépend de : **054c** (`canRecord` à l'écriture), **052a** (groupes appelés) · Troisième morceau du 054 (`docs/tickets/054-preparer-annuler-retablir-depot.md`), découpé par le porteur le 2026-11-30.
 
@@ -24,7 +24,7 @@ F-13, EX-36 : une séance préparée s'ouvre pour être reprise et devient `reco
 - Borne du nombre de statuts d'une préparation ou d'un appel (revue de sécurité F6 du 054a, F3 du 051, SEC-06).
 - Reports du lot J4-4 (052b1, 052b2, 058a, fusionnés) :
   - à l'enregistrement, vérifier que le nombre de `roll_call_draft_groups` du brouillon égale `groupIds.length` (groupes reçus = groupes du brouillon ; `checkDraft` du 052a non élargi au 052b1) ; `ensure` n'exige pas cette égalité : sur un brouillon existant, il ignore les groupes reçus et rend les siens ;
-  - à la création du brouillon (`ensure` sans brouillon), contrôler la date du créneau (`isSlotDate`) et RM-05 (séance déjà enregistrée) ; `setStatus` vérifie que le membre est inscrit à un groupe appelé ; aucun de ces cas n'est atteignable depuis l'écran, qui les vérifie avant ;
+  - à la création du brouillon (`ensure` sans brouillon), contrôler la date du créneau (`isSlotDate`) et RM-05 (séance déjà enregistrée) ; `setStatus` vérifie que le membre est inscrit à un groupe appelé ; aucun de ces cas n'est atteignable depuis l'écran, qui les vérifie avant — **fait au 054b3** (PR #163) ;
   - statuts d'une séance préparée gardée dont le membre a quitté les groupes du créneau (058a, laissés) : nettoyés à l'enregistrement ;
   - `src/domain/validation.ts` est à 300 lignes : la borne du nombre de statuts commence par le découper ;
   - plus tard, sur un ticket qui touche ces fichiers (à placer au lancement) : `toWeekday` partagé (`slotSessions.ts`, `slotsRepo.ts`, `sessionStatesRepo.ts`) ; renommer `ROLL_CALL_GROUPS_MAX` en `GROUPS_MAX` (il borne aussi les créneaux) ; `src/data/groupsRepo.ts` l. 123 : supprimer un groupe peut laisser une séance préparée sans groupe ; effacement des séances d'un créneau par paquets si une mesure NF-08 le demande (058a, F5).
@@ -70,7 +70,7 @@ F-13, EX-36 : une séance préparée s'ouvre pour être reprise et devient `reco
 | Statuts d'une préparation reprise | Fusion ; remplacement | Remplacés en entier par ceux de l'appel : un Excusé préparé absent de l'appel et un membre parti sont effacés | EX-36, RM-03 ; l'écran du 055 part de la préparation | à relire |
 | Groupes reçus face au brouillon (report du 052b1) | Partie des groupes admise ; tous exigés | Tous exigés : nombre de `roll_call_draft_groups` = nombre de groupes reçus, sinon NOT_FOUND (`checkDraft`) | Groupes crédités = groupes appelés ; les groupes reçus sont déjà tous dans le brouillon, l'égalité des nombres suffit | à relire |
 | Brouillon après un refus d'état (annulée, non planifiée, avant l'heure) | Effacé ; gardé | Gardé, rien d'écrit | EX-14 : un appel en cours ne s'efface qu'à l'écran | à relire |
-| Écran d'appel d'une séance annulée ou non planifiée | Refus à l'ouverture ; refus à « Enregistrer » | `isRecorded` passe à `state = 'recorded'` : l'écran s'ouvre et l'enregistrement est refusé avec son code | L'écran du 055 au 057 gère l'état ; `useRollCallTarget.ts` non modifié (fichier du 052d) | à relire |
+| Écran d'appel d'une séance annulée ou non planifiée | Refus à l'ouverture ; refus à « Enregistrer » | `isRecorded` passe à `state = 'recorded'` : l'écran s'ouvre et l'enregistrement est refusé avec son code | L'écran du 055 au 057 gère l'état ; `useRollCallTarget.ts` non modifié (fichier du 052d) | à relire ; remplacée par le refus à l'ouverture du 054b4 (PR #164) |
 | Reprise de la préparation à l'écran | Dans ce ticket ; au 055 | Au 055 : la préparation sert de base et le brouillon s'applique par-dessus | Décision du porteur du 2026-11-30 ; rien à coder ici | décidée par le porteur le 2026-11-30 |
 | Tests des séances préparées | `forceState` ou lignes écrites à la main ; vrai `sessionStatesRepo.prepare` | Vrai `prepare`, `cancel`, `unschedule` ; seules les lignes fabriquées (SEC-10) sont modifiées en SQL | Teste le vrai passage `prepared` → `recorded` | à relire |
 | Test existant `sessionRecordCommon.test.ts` (NOT_ENROLLED, groupe non appelé) | Garder l'appel d'une partie des groupes du brouillon ; retirer les Aînés du brouillon | Aînés retirés du brouillon avant l'appel | L'appel d'une partie du brouillon est désormais refusé (NOT_FOUND) ; le test garde son objet | à relire |
