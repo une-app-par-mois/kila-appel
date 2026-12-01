@@ -6,8 +6,34 @@ import { theme } from '@/config/theme';
 import type { AttendanceStatus } from '@/domain/validation';
 import { Icon } from '@/ui/Icon';
 
-/** Pastille : largeur minimale 84, rayon 10, Plex Sans 600 14, icône et libellé. */
-export const StatusPill = ({ status }: { status: AttendanceStatus }) => {
+/**
+ * Pastille : largeur minimale 84, rayon 10, Plex Sans 600 14, icône et libellé. En préparation
+ * (EX-36, ticket 055), Présent s'affiche « Attendu » : fond blanc, contour 1,5, icône ○ (charte §7).
+ */
+export const StatusPill = ({
+  status,
+  prepared = false,
+}: {
+  status: AttendanceStatus;
+  prepared?: boolean;
+}) => {
+  if (prepared && status === 'present') {
+    const expected = theme.statuses.preparedPresent;
+    return (
+      <View
+        style={[
+          styles.pill,
+          styles.outlined,
+          { backgroundColor: expected.fond, borderColor: expected.bordure },
+        ]}
+      >
+        <Icon name="expected" color={expected.texte} size={16} />
+        <Text style={[styles.pillText, { color: expected.texte }]}>
+          {labels.rollCall.prepare.expected}
+        </Text>
+      </View>
+    );
+  }
   const colors = theme.statuses[status];
   return (
     <View style={[styles.pill, { backgroundColor: colors.fond }]}>
@@ -51,6 +77,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing * 2,
     paddingVertical: theme.spacing * 1.5,
     borderRadius: theme.radii.pastille,
+  },
+  // Contour retranché du remplissage : la pastille « Attendu » garde la taille des autres.
+  outlined: {
+    borderWidth: 1.5,
+    paddingHorizontal: theme.spacing * 2 - 1.5,
+    paddingVertical: theme.spacing * 1.5 - 1.5,
   },
   pillText: { fontFamily: theme.fonts.textSemi, fontSize: 14 },
   counter: { flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing * 3.5, rowGap: 6 },

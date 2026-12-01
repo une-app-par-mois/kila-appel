@@ -3,6 +3,8 @@
 // une section par groupe, par nom ; un membre inscrit à plusieurs groupes n'apparaît qu'une fois,
 // dans la première de ses sections (Q13, en attente du porteur). La recherche filtre toutes les
 // sections ; une section vide après la recherche disparaît, un seul message reste.
+// Préparation (maquette « Préparation d'un appel », EX-36, ticket 055) : Attendu ↔ Excusé, sans
+// « Ajouter des membres ».
 import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
@@ -31,8 +33,10 @@ type Props = {
   busy: boolean;
   saved: boolean;
   onStatus: (memberId: number, status: AttendanceStatus) => void;
-  /** « Ajouter des membres » d'un groupe sans inscrit (EX-12). */
+  /** « Ajouter des membres » d'un groupe sans inscrit (EX-12) ; absent en préparation. */
   onEnroll: (groupId: number) => void;
+  /** Préparation (EX-36) : Présent affiché « Attendu », un appui bascule avec Excusé. */
+  preparing?: boolean;
 };
 
 /** Section de chaque membre : la première de ses groupes dans l'ordre affiché (Q13). */
@@ -90,42 +94,52 @@ export const RollCallList = (props: Props) => {
   ));
 };
 
-const Rows = ({ list, statusOf, busy, saved, onStatus }: Props & { list: RosterMember[] }) =>
-  list.map((m) => {
+/** Statut suivant : EX-10 à l'appel ; Attendu (Présent) ↔ Excusé en préparation (EX-36). */
+const next = (status: AttendanceStatus, preparing: boolean): AttendanceStatus =>
+  !preparing ? nextStatus(status) : status === 'excused' ? 'present' : 'excused';
+
+const Rows = (props: Props & { list: RosterMember[] }) => {
+  const { list, statusOf, busy, saved, onStatus, preparing = false } = props;
+  return list.map((m) => {
     const name = `${m.firstName} ${m.lastName}`;
     const status = statusOf(m.memberId);
+    const shown = preparing && status === 'present' ? t.prepare.expected : labels.statuses[status];
     return (
       <Pressable
         key={m.memberId}
         accessibilityRole="button"
-        accessibilityLabel={t.row(name, labels.statuses[status])}
-        accessibilityHint={t.rowHint}
+        accessibilityLabel={t.row(name, shown)}
+        accessibilityHint={preparing ? t.prepare.rowHint : t.rowHint}
         disabled={busy || saved}
-        onPress={() => onStatus(m.memberId, nextStatus(status))}
+        onPress={() => onStatus(m.memberId, next(status, preparing))}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
         <Text testID="roll-call-name" style={styles.name}>
           {name}
         </Text>
-        <StatusPill status={status} />
+        <StatusPill status={status} prepared={preparing} />
       </Pressable>
     );
   });
+};
 
 /** Maquette « Appel d'un groupe vide » : inscrire des membres existants dès la date de l'appel. */
-const Empty = ({ groupId, busy, saved, onEnroll }: Props & { groupId: number | undefined }) => (
-  <>
-    <Text style={styles.empty}>{t.noMember}</Text>
-    {!saved && groupId !== undefined && (
-      <Button
-        label={labels.group.addMembers}
-        variant="secondary"
-        disabled={busy}
-        onPress={() => onEnroll(groupId)}
-      />
-    )}
-  </>
-);
+const Empty = (props: Props & { groupId: number | undefined }) => {
+  const { groupId, busy, saved, onEnroll, preparing } = props;
+  return (
+    <>
+      <Text style={styles.empty}>{t.noMember}</Text>
+      {!saved && !preparing && groupId !== undefined && (
+        <Button
+          label={labels.group.addMembers}
+          variant="secondary"
+          disabled={busy}
+          onPress={() => onEnroll(groupId)}
+        />
+      )}
+    </>
+  );
+};
 
 const styles = StyleSheet.create({
   row: {

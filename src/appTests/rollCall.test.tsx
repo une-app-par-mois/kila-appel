@@ -154,22 +154,13 @@ describe('Écran d’appel (EX-09 à EX-15)', () => {
     ).toEqual([{ state: 'recorded', group_count: 1 }]);
   });
 
-  it('F-13 Q3 ouvert à 17:00 pour 17:30 : refus à « Enregistrer », statuts et brouillon gardés, puis accepté à 17:30', async () => {
+  it('F-13 Q3 ouvert à 17:00 pour 17:30 : en préparation, pas d’appel à enregistrer (ticket 055)', async () => {
     jest.setSystemTime(new Date(2026, 10, 18, 17, 0));
     await openCall();
-    await fireEvent.press(await row('Sam Fictif', st.present));
-    await fireEvent.press(screen.getByRole('button', { name: t.save }));
-    expect(await screen.findByText(labels.errors.SESSION_NOT_STARTED)).toBeTruthy();
-    expect(await row('Sam Fictif', st.absent)).toBeTruthy();
+    expect(await row('Sam Fictif', t.prepare.expected)).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.prepare.save })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.save })).toBeNull();
     expect(await count(db, 'sessions', 'date = ?', [DATE])).toBe(0);
-    expect(await db.query('SELECT member_id, status FROM roll_call_draft_statuses')).toEqual([
-      { member_id: s.otherMemberId, status: 'absent' },
-    ]);
-    jest.setSystemTime(new Date(2026, 10, 18, 17, 30));
-    await fireEvent.press(screen.getByRole('button', { name: t.save }));
-    expect(await screen.findByText(t.saved)).toBeTruthy();
-    const ofDate = `status = 'absent' AND session_id IN (SELECT id FROM sessions WHERE date = ?)`;
-    expect(await count(db, 'attendances', ofDate, [DATE])).toBe(1);
   });
 
   it('EX-11 au-delà de 20 membres, la recherche filtre sans accent ni casse', async () => {
@@ -241,11 +232,11 @@ describe('Écran d’appel (EX-09 à EX-15)', () => {
   });
 
   it.each([
-    ['future', '2026-11-25'],
-    ['un autre jour que celui du créneau', '2026-11-16'],
-  ])('EX-17 date %s : refusée dès l’ouverture, sans liste', async (_case, date) => {
+    ['future au-delà de 7 jours', '2026-12-02', labels.errors.SESSION_NOT_PREPARABLE],
+    ['un autre jour que celui du créneau', '2026-11-16', labels.errors.NOT_A_SLOT_SESSION],
+  ])('EX-17 EX-36 date %s : refusée dès l’ouverture, sans liste', async (_case, date, message) => {
     await open(`/appel?creneau=${s.slotId}&date=${date}`);
-    expect(await screen.findByText(labels.errors.NOT_A_SLOT_SESSION)).toBeTruthy();
+    expect(await screen.findByText(message)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.save })).toBeNull();
     expect(screen.queryByTestId('roll-call-name')).toBeNull();
   });
