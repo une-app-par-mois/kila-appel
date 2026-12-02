@@ -44,10 +44,26 @@ Suite du 066a pour l'accueil : la carte « Maintenant », les appels manquants (
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Où calculer le nom d'une séance ouverte | Dans chaque écran ; une fonction de `sessionNames.ts` | `slotSessionName(slotName, groupes)` dans `src/data/sessionNames.ts` : appelle `sessionName` (règle du 066a) avec les groupes actifs triés par `sortGroups` ; utilisée par `loadMissingRollCalls`, `useProposedSession` et « Que s'est-il passé ? » | Une seule règle ; `joined` du 066a ne trie pas (les dépôts trient avant) ; 10e fichier du ticket, fonction pure sans SQL | à relire |
+| Nom de la carte « Maintenant » | Calculé dans `RollCallEntry` ; donné par `useProposedSession` | Champ `name` ajouté à `ProposedSession`, lu par la carte | La fiche le prévoit ; l'écran ne refait pas la règle | à relire |
+| Import de `slotSessionName` par `src/app/seances/annuler.tsx` | Depuis `@/data/sessionNames` ; par un hook | Depuis `@/data/sessionNames` (fonction pure, aucune lecture de base) | `useSlots.ts` hors du ticket (10 fichiers) ; `ClosedSession.tsx` importe déjà de `data` ; à déplacer dans un hook si l'on veut l'écran sans import de `data` | à relire |
+| Champ `groupName` de `MissingRollCall` (porte le nom de la séance) | Renommer en `sessionName` ; garder | Gardé, commentaire du type corrigé | Le renommage touche `MissingCalls.tsx`, `historique.tsx` et `useHistory.ts`, hors du ticket ; même choix que le 066a | à relire |
 
 ## Questions pour le porteur
+
+## Résultats
+
+- `src/hooks/useMissingRollCalls.ts` (nouveau, 78 lignes) : `loadMissingRollCalls`, `useMissingRollCalls`, `MissingRollCall` ; `groupName` par `slotSessionName`.
+- `src/hooks/useRollCall.ts` (299 → 247 lignes) : réexporte les trois ; `ProposedSession.name`.
+- `src/data/sessionNames.ts` : `slotSessionName` (séance ouverte d'un créneau).
+- `src/ui/RollCallEntry.tsx` (carte « Maintenant ») et `src/app/seances/annuler.tsx` (sous-titre) : nom du créneau d'abord ; noms du brouillon inchangés (066c).
+- Tests : accueil (créneau commun nommé, créneau commun sans nom), historique (appel manquant d'un créneau nommé), « Que s'est-il passé ? » (sous-titre sans nom puis nommé), `useRollCall.test.tsx` (appel manquant nommé, `name` de la séance proposée).
+- Non vérifié : nom long sur la carte « Maintenant » en grande taille de texte, sur l'A55 (NF-05) ; à faire à la main.
 
 ## À reporter
 
 - CHANGELOG : la carte « Maintenant », les appels manquants et « Que s'est-il passé ? » nomment la séance par son créneau, comme à l'appel (Q17).
 - Architecture : `src/hooks/useMissingRollCalls.ts` (appels manquants, sorti de `useRollCall.ts`).
+- Écart transitoire jusqu'au 066c : la carte « Appel en cours » et le message d'abandon (`RollCallEntry.tsx` l. 59, `d.abandonMessage`) gardent les groupes joints.
+- `loadStrip` (`src/data/stripRepo.ts` l. 58) refait à la main ce que fait `slotSessionName` (tri `sortGroups`, groupes marqués actifs, `sessionName`) : lui faire appeler `slotSessionName(slot.name, groups)` pour une seule règle. Non fait ici : 11e fichier (correction de revue du 066b).
+- `src/data/sessionNames.ts` : `slotSessionName`, `sessionName`, `joined` et `closedName` sont des fonctions pures, mieux placées dans `src/domain/` (seul `withGroups` lit la base) ; à voir avec le renommage `groupName` → `sessionName`.

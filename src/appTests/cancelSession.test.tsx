@@ -102,6 +102,23 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     expect(screen.queryByRole('button', { name: row })).toBeNull();
   });
 
+  it('F-13 Q17 sous-titre : nom du créneau s’il en a un, sinon ses groupes actifs joints', async () => {
+    const elders = (
+      await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Aînés')", [s.seasonId])
+    ).lastInsertRowId;
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      elders,
+    ]);
+    const query = `creneau=${s.slotId}&date=2026-11-18`;
+    await openScreen(query);
+    const when = ['Mer.', '18/11/2026', '17:30'] as const;
+    expect(await screen.findByText(c.subtitle('Aînés et Poussins', ...when))).toBeTruthy();
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await openScreen(query);
+    expect(await screen.findByText(c.subtitle('Stage de Noël', ...when))).toBeTruthy();
+  });
+
   it('EX-38 « Garder la séance » revient sans rien écrire', async () => {
     const router = await renderRouter(routes, { initialUrl: '/' });
     await fireEvent.press(await button(h.cancel));

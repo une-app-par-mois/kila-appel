@@ -143,6 +143,39 @@ describe('Onglets et accueil (ticket 012)', () => {
     expect(screen.getByText(h.more(6))).toBeTruthy();
   });
 
+  it('EX-09 EX-17 Q17 créneau commun nommé : son nom sur « Maintenant » et les appels manquants', async () => {
+    const elders = (
+      await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Aînés')", [s.seasonId])
+    ).lastInsertRowId;
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      elders,
+    ]);
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await open();
+    expect(
+      await button(h.cancelRow('Stage de Noël', 'Mercredi', 11, 'nov.', '17:30')),
+    ).toBeTruthy();
+    // La carte « Maintenant » et les cinq appels manquants affichés.
+    expect(screen.getAllByText('Stage de Noël')).toHaveLength(6);
+    expect(screen.queryByText('Aînés et Poussins')).toBeNull();
+  });
+
+  it('F-11 Q17 créneau commun sans nom : ses groupes actifs joints, dans l’ordre de l’appel', async () => {
+    const elders = (
+      await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Aînés')", [s.seasonId])
+    ).lastInsertRowId;
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      elders,
+    ]);
+    await open();
+    expect(
+      await button(h.cancelRow('Aînés et Poussins', 'Mercredi', 11, 'nov.', '17:30')),
+    ).toBeTruthy();
+    expect(screen.getAllByText('Aînés et Poussins')).toHaveLength(6);
+  });
+
   it('EX-17 sans appel manquant : pas de section', async () => {
     await db.execute("UPDATE slots SET schedule_from = '2026-11-18'");
     await open();

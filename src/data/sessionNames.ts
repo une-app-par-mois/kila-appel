@@ -1,6 +1,6 @@
 // Nom d'une séance (Q17, EX-09, ticket 066a), comme l'écran d'appel : nom du créneau s'il en a un,
-// sinon ses groupes joints (F-11). Lu par l'historique, le détail, « Rétablir la séance » et la
-// frise. Requête paramétrée seulement (SEC-05).
+// sinon ses groupes joints (F-11). Lu par l'historique, le détail, « Rétablir la séance », la
+// frise, l'accueil et « Que s'est-il passé ? » (066b). Requête paramétrée seulement (SEC-05).
 import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
 import { sortGroups } from '@/domain/attendance';
@@ -62,3 +62,14 @@ export const sessionName = ({
   if (name) return name;
   return closed ? closedName(groups) : joined(groups);
 };
+
+/**
+ * Séance d'un créneau encore ouverte (carte « Maintenant », appel manquant, « Que s'est-il passé ? »,
+ * 066b) : nom du créneau, sinon ses groupes actifs `groups` joints dans l'ordre de l'appel (052c).
+ */
+export const slotSessionName = (slotName: string | null, groups: { id: number; name: string }[]) =>
+  sessionName({
+    slotName,
+    groups: sortGroups(groups).map((g) => ({ ...g, active: true })),
+    closed: false,
+  }) ?? '';
