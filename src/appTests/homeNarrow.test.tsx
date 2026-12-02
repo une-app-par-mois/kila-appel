@@ -1,7 +1,9 @@
-// Rangées de boutons de l'accueil sur un écran étroit (ticket 074, NF-05, NF-06, charte §7) : sous
-// un seuil (largeur de la colonne divisée par la taille de texte), « Annuler » et « Faire l'appel »,
-// ou « Abandonner » et « Reprendre l'appel », passent l'un sous l'autre en pleine largeur ; au-dessus,
-// un tiers et deux tiers côte à côte, comme la maquette. Jest ne calcule pas la mise en page : on
+// Rangées de boutons de l'accueil sur un écran étroit (ticket 074, NF-05, NF-06, charte §7) : quand
+// le plus long mot d'un bouton ne tient plus dans sa part (place libre de la colonne, sans les marges
+// fixes, contre le mot grandi par la taille de texte), « Annuler » et « Faire l'appel », ou
+// « Abandonner » et « Reprendre l'appel », passent l'un sous l'autre en pleine largeur. Sinon,
+// côte à côte : un tiers et deux tiers comme la maquette pour « Maintenant », deux moitiés pour
+// « Appel en cours » (décision du porteur du 2026-12-02). Jest ne calcule pas la mise en page : on
 // simule `useWindowDimensions` et on lit la direction de la rangée et les parts des boutons.
 // Les parts un tiers, deux tiers (EX-38) étaient testées dans home.test.tsx avec la fenêtre par
 // défaut de Jest (texte agrandi deux fois) : elles le sont ici, à 390 et 411 dp.
@@ -49,12 +51,12 @@ const expectStacked = async (rowId: string, first: string, second: string) =>
     labels: [first, second],
     flex: [undefined, undefined],
   });
-const expectSideBySide = async (rowId: string, first: string, second: string) =>
-  expect(await layout(rowId)).toEqual({
-    direction: 'row',
-    labels: [first, second],
-    flex: [1, 2],
-  });
+const expectSideBySide = async (
+  rowId: string,
+  first: string,
+  second: string,
+  flex: [number, number],
+) => expect(await layout(rowId)).toEqual({ direction: 'row', labels: [first, second], flex });
 
 describe('Accueil sur un écran étroit (ticket 074)', () => {
   let db: Db;
@@ -77,7 +79,9 @@ describe('Accueil sur un écran étroit (ticket 074)', () => {
     return renderRouter(routes, { initialUrl: '/' });
   };
   const now = (stacked: boolean) =>
-    (stacked ? expectStacked : expectSideBySide)('now-actions', h.cancel, h.start);
+    stacked
+      ? expectStacked('now-actions', h.cancel, h.start)
+      : expectSideBySide('now-actions', h.cancel, h.start, [1, 2]);
 
   it('NF-06 carte « Maintenant » à 320 dp, texte normal : boutons empilés, « Annuler » d’abord', async () => {
     await at(320, 1);
@@ -94,6 +98,11 @@ describe('Accueil sur un écran étroit (ticket 074)', () => {
     await now(false);
   });
 
+  it('NF-06 carte « Maintenant » à 390 dp, texte à 1,1 : « Annuler » tient encore dans son tiers', async () => {
+    await at(390, 1.1);
+    await now(false);
+  });
+
   it('NF-06 carte « Maintenant » à 411 dp, texte agrandi deux fois : boutons empilés', async () => {
     await at(411, 2);
     await now(true);
@@ -105,7 +114,7 @@ describe('Accueil sur un écran étroit (ticket 074)', () => {
   });
 
   it('NF-05 tablette : la colonne de contenu limitée (charte §6) compte, pas la fenêtre', async () => {
-    await at(1000, 2);
+    await at(1000, 3);
     await now(true);
   });
 
@@ -120,16 +129,28 @@ describe('Accueil sur un écran étroit (ticket 074)', () => {
       ]);
     });
     const draft = (stacked: boolean) =>
-      (stacked ? expectStacked : expectSideBySide)('draft-actions', d.abandon, d.resume);
+      stacked
+        ? expectStacked('draft-actions', d.abandon, d.resume)
+        : expectSideBySide('draft-actions', d.abandon, d.resume, [1, 1]);
 
-    it('NF-06 à 411 dp, texte normal : « Abandonner » ne tient pas dans un tiers, empilés', async () => {
-      await at(411, 1);
+    it('NF-06 à 320 dp, texte normal : « Abandonner » ne tient pas dans sa moitié, empilés', async () => {
+      await at(320, 1);
       await draft(true);
     });
 
-    it('NF-05 à 480 dp, texte normal : un tiers et deux tiers (maquette)', async () => {
-      await at(480, 1);
+    it('NF-05 à 390 dp, texte normal : deux moitiés côte à côte (décision du porteur)', async () => {
+      await at(390, 1);
       await draft(false);
+    });
+
+    it('NF-05 à 411 dp, texte normal : deux moitiés côte à côte (décision du porteur)', async () => {
+      await at(411, 1);
+      await draft(false);
+    });
+
+    it('NF-06 à 411 dp, texte agrandi deux fois : empilés', async () => {
+      await at(411, 2);
+      await draft(true);
     });
   });
 });

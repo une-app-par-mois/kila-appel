@@ -28,11 +28,32 @@ import { Section } from '@/ui/Screen';
 
 const d = labels.draft;
 const h = labels.home;
-// Largeurs (dp, texte normal, fenêtre comprise) sous lesquelles la rangée s'empile (ticket 074) :
-// mesurées sur l'émulateur à 320 dp, « Annuler » (Plex Sans 600, 15) demande 56 dp, donc une
-// fenêtre de 351 dp ; « Abandonner », 86 dp, donc 444 dp. Un peu de marge au-dessus.
-const NOW_ROW_MIN_WIDTH = 360;
-const DRAFT_ROW_MIN_WIDTH = 450;
+// Rangées qui s'empilent (ticket 074, useStackedRow). Marges fixes : retraits de l'écran (64), marge
+// intérieure et bordure de la carte (2 × 15, ou 2 × 15,5 pour la carte d'alerte), écart (8). Boutons :
+// marges intérieures (24) et bordure du secondaire (3). Mots : avance des glyphes de Plex Sans 600
+// (« Annuler » 55,2 en 15 pt, vérifié à 56 sur l'émulateur ; « Abandonner » 85,6 ; « l’appel »
+// 54,3 et « Reprendre » 83,5 en 17 pt), plus 3 dp pour l'arrondi du rendu. En texte normal, la
+// carte « Maintenant » s'empile sous 327 dp, la carte « Appel en cours » sous 332 dp.
+const ROW_GAP = theme.spacing * 2;
+const SCREEN_MARGINS = theme.materials.retraitContenu + theme.materials.retraitDroit;
+const SECONDARY_CHROME = theme.spacing * 6 + 3;
+const PRIMARY_CHROME = theme.spacing * 6;
+const NOW_ROW = {
+  fixed: SCREEN_MARGINS + 2 * (theme.spacing * 3.5 + 1) + ROW_GAP,
+  parts: [
+    { flex: 1, chrome: SECONDARY_CHROME, word: 58 },
+    { flex: 2, chrome: PRIMARY_CHROME, word: 57 },
+  ],
+};
+// Deux moitiés, et non un tiers et deux tiers (décision du porteur du 2026-12-02) : « Reprendre
+// l'appel » passe sur deux lignes entre ses mots quand la moitié ne le loge pas en entier.
+const DRAFT_ROW = {
+  fixed: SCREEN_MARGINS + 2 * (theme.spacing * 3.5 + 1.5) + ROW_GAP,
+  parts: [
+    { flex: 1, chrome: SECONDARY_CHROME, word: 89 },
+    { flex: 1, chrome: PRIMARY_CHROME, word: 87 },
+  ],
+};
 
 type Props = { now: LocalNow; onError: (message: string | undefined) => void };
 
@@ -55,8 +76,8 @@ export const RollCallEntry = ({ now, onError }: Props) => {
   const inActiveSeason = (id: number) =>
     [...(activeGroups ?? []), ...(archivedGroups ?? [])].some((g) => g.id === id);
   const [confirm, setConfirm] = useState(false);
-  const stackNow = useStackedRow(NOW_ROW_MIN_WIDTH);
-  const stackDraft = useStackedRow(DRAFT_ROW_MIN_WIDTH);
+  const stackNow = useStackedRow(NOW_ROW.fixed, NOW_ROW.parts);
+  const stackDraft = useStackedRow(DRAFT_ROW.fixed, DRAFT_ROW.parts);
   const failed = proposed.loadFailed || draftFailed;
   useEffect(() => onError(failed ? labels.common.loadFailed : undefined), [failed, onError]);
 
@@ -90,7 +111,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
               onPress={() => setConfirm(true)}
             />
             {resume && (
-              <Button label={d.resume} flex={stackDraft ? undefined : 2} onPress={resume} />
+              <Button label={d.resume} flex={stackDraft ? undefined : 1} onPress={resume} />
             )}
           </View>
         </Card>
