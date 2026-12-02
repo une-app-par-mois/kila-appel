@@ -1,6 +1,6 @@
 # 054b4 — Appel : refus à l'ouverture d'une séance annulée, non planifiée ou hors saison
 
-Statut : fusionné dans le groupe (PR #164) · Jalon : 4 · Zone sensible : non (lecture et écran, aucune écriture) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #164 dans le groupe) · Jalon : 4 · Zone sensible : non (lecture et écran, aucune écriture) · Trivial : non
 
 Dépend de : **054b**, **054b3** · Découpé du 054b3 par le porteur le 2026-11-30 (relecture du 054b3) · Fichiers touchés : `src/data/sessionsRepo.ts`, `src/data/sessionsRepo.test.ts`, `src/hooks/useRollCall.ts`, `src/hooks/useRollCallTarget.ts`, `src/hooks/useRollCall.test.tsx`, `src/hooks/useRollCallRecord.test.tsx`, `src/appTests/rollCallRefused.test.tsx` (nouveau), cette fiche.
 

@@ -1,6 +1,6 @@
 # 054b3 — Données : contrôles du brouillon d'appel
 
-Statut : fusionné dans le groupe (PR #163) · Jalon : 4 · Zone sensible : **oui** (brouillon d'appel EX-14, RM-03, RM-05, SEC-10) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #163 dans le groupe) · Jalon : 4 · Zone sensible : **oui** (brouillon d'appel EX-14, RM-03, RM-05, SEC-10) · Trivial : non
 
 Dépend de : **052b1**, **052b2** (groupes appelés du brouillon), **054c** (états de séance à l'écriture) · Découpé du 054b par le porteur le 2026-11-30 (lancement du lot J4-6) · Fichiers touchés : `src/data/draftChecks.ts` (nouveau), `src/data/draftsRepo.ts`, `src/data/draftsRepoChecks.test.ts` (nouveau), cette fiche.
 

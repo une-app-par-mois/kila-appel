@@ -1,6 +1,6 @@
 # 052b — Brouillon et cible : groupes appelés fixés à l'ouverture
 
-Statut : **découpé en 052b1 et 052b2** (décision du porteur du 2026-11-30, lancement du lot J4-4), **fusionnés dans le groupe** : 052b2 (PR #151, 2026-11-30), 052b1 (PR #152, 2026-11-30, relu par le porteur) · Jalon : 4 · Zone sensible : **oui** pour le 052b1 (brouillon, EX-14 ; groupes crédités = groupes appelés), non pour le 052b2 (borne de 50 du créneau) · Trivial : non
+Statut : **découpé en 052b1 et 052b2** (décision du porteur du 2026-11-30, lancement du lot J4-4), **faits** (PR #182 vers `main`) : 052b2 (PR #151 dans le groupe, 2026-11-30), 052b1 (PR #152 dans le groupe, 2026-11-30, relu par le porteur) · Jalon : 4 · Zone sensible : **oui** pour le 052b1 (brouillon, EX-14 ; groupes crédités = groupes appelés), non pour le 052b2 (borne de 50 du créneau) · Trivial : non
 
 Dépend de : **052a** (enregistrement des groupes appelés, fusionné) · Deuxième morceau du 052 (`docs/tickets/052-ecran-appel-plusieurs-groupes.md`), découpé par le porteur le 2026-11-30 en 052a, 052b, 052c, 052d, dans cet ordre.
 

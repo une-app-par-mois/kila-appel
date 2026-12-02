@@ -1,6 +1,6 @@
 # 054a — Données : dépôt des états de séance et garde-fous
 
-Statut : fusionné dans le groupe (PR #149, 2026-11-30, relu par le porteur) · Jalon : 4 · Zone sensible : **oui** (états de séance, déclencheurs du 053, suppression d'une ligne au rétablissement) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #149 dans le groupe, 2026-11-30, relu par le porteur) · Jalon : 4 · Zone sensible : **oui** (états de séance, déclencheurs du 053, suppression d'une ligne au rétablissement) · Trivial : non
 
 Dépend de : **048** (règles des états), **053** (déclencheurs) · Premier morceau du 054 (découpage du porteur du 2026-11-30 : 054a, 054c, 054b) · Lot : J4-3 (050, 052a, 054a)
 

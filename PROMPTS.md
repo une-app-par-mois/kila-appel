@@ -857,6 +857,27 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Un sélecteur Maestro par texte partiel peut viser plusieurs pastilles d'une frise : ancrer sur une valeur unique passée par le script.
 - Un numéro de série d'appareil n'a rien à faire dans une fiche : il reste dans l'historique de la branche, seul le squash l'efface de `main`.
 
+### Clôture du jalon 4 — 2026-12-02
+
+**Prompt clé** : PR du jalon 4 vers `main`, correction des alertes de la CI, campagne Maestro sur l'APK de la CI, fusion avec l'accord du porteur, preuve « A55 non touché », puis séance de clôture (questions de `docs/QUESTIONS.md`, bilan des décisions, seuil NF-08 en CI).
+
+**Ce que l'IA a fait** :
+- **CI de la PR #182** : Semgrep `bash.lang.security.ifs-tampering` sur `scripts/e2e.sh` (PR #183, branche `ticket/063-semgrep-ifs-e2e`, tags joints par `printf`, sans `IFS`) ; `npm audit` critique sur `cross-spawn` 7.0.6 (PR #184, branche `ticket/064-cross-spawn-7-1-2`, 7.1.2, décision du porteur). Toutes deux sans fiche ni `/code-review`, fusionnées dans le groupe. Test NF-08 de l'import en échec deux fois (2 027 et 2 110 ms pour 2 000), vert à la troisième relance ; environ 480 ms en local sur la branche et sur `main`. Ensuite, CI 9/9 verte sur `4b70de4`.
+- **Campagne Maestro** sur l'APK de la CI (SHA-256 `0749cd41…`, identique au journal de la CI, audit SEC-02 conforme) : 13/13 en 24 min 4 s, sur l'émulateur seul.
+- **Fusion** de la PR #182 en squash (`main` à `6e7b72e`) ; 31 tickets passés à « fait » ; branche `groupe/jalon-5-confort` partie de `main`.
+- **Preuve A55** relevée en lecture seule : dernière mise à jour le 2026-12-01 à 11:50:01 (APK de prétest), aucune depuis.
+- **Séance de clôture** : 10 questions de la file posées, plus celle du seuil NF-08 ; 15 lignes ajoutées en bas de `docs/DECISIONS.md` sans toucher aux lignes d'origine ; fiches 065 à 068 créées au jalon 5.
+
+**Ce qui a été corrigé** : comme au jalon 3, l'alerte Semgrep n'a été vue qu'à la CI de la PR du jalon ; un test de mesure « indicative » à seuil strict a bloqué la CI sur un runner plus lent.
+
+**Ce que j'ai corrigé ou refusé** : Q11 à Q15, la question du 059 (accepter pour l'instant) et celle du 055 (ne bloque pas) confirmées, rien à corriger. Q16 : texte propre pour la même séance (065). Q17 : **(b) nom du créneau d'abord, sinon les groupes joints**, partout, au lieu de l'option (a) appliquée (066) ; les lignes 052c, 057 et 060 sont remplacées par le porteur. Q18 : refus du changement des dates d'une saison sous l'appel en cours (067). Seuil NF-08 de l'import : 2 s sur le poste, 6 s en CI (068).
+
+**Bilan des décisions du jalon 4** : 617 lignes de `docs/DECISIONS.md` (612 annoncées à l'intégration du lot J4-11 : 5 lignes plus récentes ajoutées au recompte) ; 100 décidées par le porteur ; 27 changées après contradiction ; 46 changées après revue ; 2 contestées maintenues (054a, 058b) ; **0 annulée** (2 depuis le début du projet, celles du 015b) ; 1 remplacée par le porteur (Q17) ; 0 en attente après cette séance.
+
+**Leçons** :
+- Une mesure de performance « indicative » ne doit pas bloquer la CI sur le seuil du poste : prévoir dès le ticket un seuil propre à la CI, décidé par le porteur.
+- En mode par jalon, les alertes de Semgrep et de `npm audit` arrivent à la fin : prévoir des branches de correctif courtes, notées comme exceptions.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

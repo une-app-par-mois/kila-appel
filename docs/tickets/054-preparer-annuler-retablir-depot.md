@@ -1,6 +1,6 @@
 # 054 — Préparer, annuler, rétablir : dépôt
 
-Statut : **découpé en 054a, 054c, 054b** (décision du porteur du 2026-11-30) · Jalon : 4 · Zone sensible : **oui** (passage à `recorded`, `group_count`, statuts écrits ; SEC-10 ; relances) · Trivial : non
+Statut : **découpé en 054a, 054c, 054b** (décision du porteur du 2026-11-30), **faits** (PR #182 vers `main`) · Jalon : 4 · Zone sensible : **oui** (passage à `recorded`, `group_count`, statuts écrits ; SEC-10 ; relances) · Trivial : non
 
 Dépend de : **048** (règles des états), **051** (`sessionRecord.ts`), **053** (déclencheurs) · Fichiers touchés : `src/data/sessionStatesRepo.ts` (nouveau), `src/data/sessionStatesRepo.test.ts` (nouveau), `src/data/sessionRecord.ts` (reprise d'une séance préparée), `src/data/sessionRecordPrepared.test.ts` (nouveau), `src/data/sessionsRepo.ts` (lecture seulement : `isRecorded` selon l'état ; `slotSessions` supprimé ; l'écriture de l'appel est dans `sessionRecord.ts` depuis le 051), `src/hooks/useSessionState.ts` (nouveau), `src/hooks/useSessionState.test.tsx` (nouveau) — 7 fichiers ; plus, après les reports du lot J4-1 (048, 053) : `src/data/sessionsRepo.test.ts` (tests de `slotSessions` retirés, `isRecorded` selon l'état), `src/hooks/useRollCall.ts` (carte « Maintenant » à `state = 'recorded'`), `src/hooks/useRollCall.test.tsx`, un test garde-fou statique (`REPLACE INTO`, import de `src/__fixtures__`) : **environ 11 fichiers, à découper à la séance de lancement du lot J4-3** (zone sensible ; décision du porteur)
 

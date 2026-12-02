@@ -1,6 +1,6 @@
 # 060 — Frise des séances sur l'accueil
 
-Statut : fusionné dans le groupe (PR #175) · Jalon : 4 · Zone sensible : non (lecture seule ; les états viennent des règles du 048 et des données du 054) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #175 dans le groupe) · Jalon : 4 · Zone sensible : non (lecture seule ; les états viennent des règles du 048 et des données du 054) · Trivial : non
 
 Dépend de : **054b** (états en base et séance préparée reprise ; 054 découpé le 2026-11-30), **055** (appel en préparation), **056** (accueil, carte « Maintenant »), **057** (écran « Rétablir la séance ») · Fichiers touchés : `src/domain/strip.ts` (nouveau : séances de la frise et leur état), `src/domain/strip.test.ts` (nouveau), `src/hooks/useStrip.ts` (nouveau), `src/ui/SessionStrip.tsx` (nouveau), `src/app/(tabs)/index.tsx` (frise en haut de l'accueil), `src/config/libelles/accueil.ts`, `src/config/theme.ts` (jetons des états de la frise, si absents), `src/appTests/homeStrip.test.tsx` (nouveau) — 8 fichiers
 
