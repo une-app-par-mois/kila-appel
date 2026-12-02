@@ -1,6 +1,6 @@
 # 066a — Nom d'une séance (1/3) : dépôts, historique, détail, frise
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (lecture et affichage ; aucune écriture changée) · Trivial : non
+Statut : fusionné dans le groupe (PR #187) · Jalon : 5 · Zone sensible : non (lecture et affichage ; aucune écriture changée) · Trivial : non
 
 Dépend de : aucun · Fichiers touchés (estimation, recomptée à la séance de lancement du lot J5-1) : `src/data/sessionNames.ts` (nouveau : `withGroups`, `joined`, `closedName` sortis de `sessionsRepo.ts`, et la règle du nom), `src/data/sessionNames.test.ts` (nouveau), `src/data/sessionsRepo.ts` (299 lignes : nom du créneau lu avec les séances, fonctions sorties), `src/data/stripRepo.ts` (import changé, nom du créneau), `src/domain/strip.ts` (commentaire de `label`), `src/data/sessionsHistory.test.ts` ou `src/data/sessionsHistoryStates.test.ts`, `src/appTests/historyStates.test.tsx`, `src/appTests/homeStrip.test.tsx`, cette fiche — 8 à 9 fichiers
 

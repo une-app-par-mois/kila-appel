@@ -6,6 +6,8 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Statistiques : classement du podium d'un groupe par taux de présence, ex æquo au même rang, calcul seul (écran au 070) (F-14, EX-37) — ticket 069 (PR #189).
+- Saisons : changer les dates d'une saison est refusé si l'appel en cours en sortirait ; rien n'est effacé (EX-01, EX-14, Q18) — ticket 067 (PR #188).
 - Tests : campagne Maestro du jalon 4 (stage à deux groupes, séance préparée, séance annulée puis rétablie) — ticket 061 (PR #180).
 - Accueil : un appui long sur une séance à venir ou préparée de la frise propose de l'annuler (« Que s'est-il passé ? ») ; action « Annuler la séance » au lecteur d'écran (F-12, F-13, EX-38) — ticket 062b (PR #178).
 - Préparation d'un appel : bouton « Annuler la séance » qui ouvre « Que s'est-il passé ? » pour une séance à venir (jusqu'à 7 jours avant), puis retour à l'accueil (EX-38) — ticket 062 (PR #177).
@@ -104,6 +106,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Séances : une séance d'un créneau nommé porte ce nom dans l'historique, le détail, « Rétablir la séance » et la frise, comme à l'appel ; sans nom, les groupes joints (EX-09, Q17) — ticket 066a (PR #187).
 - Statistiques : saisie de la période (dates, date reçue, saison gardée) commune à l'export CSV et au rapport PDF, sans changement de comportement, sauf une date en double dans l'adresse, qui affiche désormais l'erreur sous le champ au lieu de planter (SEC-06) — ticket 045 (PR #124).
 - Sauvegarde : le dossier d'export est vidé au début de chaque export, sous le verrou commun, et plus à l'ouverture de l'écran (SEC-10) — ticket 014g.
 - Cadrage : contacts d'urgence facultatifs, chacun avec un nom et un téléphone obligatoires, comme EX-05 et l'appli depuis le ticket 008 ; aucun changement de l'appli (décision du porteur à la clôture du jalon 3).

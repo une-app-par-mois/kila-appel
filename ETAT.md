@@ -2,17 +2,19 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-02 (découpage du jalon 5)
+Dernière mise à jour : 2026-12-02 (intégration du lot J5-1)
 
 ## En cours
 
-**Jalon 5 découpé** (Confort : F-14 ; prétest : podium conforme à la maquette) sur la branche `groupe/jalon-5-confort`, partie de `main` à `6e7b72e` ; découpage sur `ticket/decoupage-jalon-5`, **réponses du porteur reçues le 2026-12-02** (recommandation retenue partout ; plans de zone sensible du 067 et du 069 validés). **9 tickets, 14 h** (1,6 h par ticket) : 065 (deux textes pour la même séance, sans code nouveau), 066a, 066b, 066c (nom du créneau d'abord, Q17 ; 066 découpé), 067 (`DRAFT_OUTSIDE_SEASON`, zone sensible), 068 (seuil NF-08 en CI), 069 (classement du podium, zone sensible), 070 (écran du podium), 071 (campagne Maestro). Lots : **J5-1** = 066a, 067, 069 ; **J5-2** = 065, 068, 070, puis 066b (après la fusion du 065 : `annuler.tsx` commun) ; **J5-3** = 066c, puis 071 (et les défauts du prétest). La prochaine fiche commence au **072**.
+**Jalon 5 en cours** (Confort : F-14 ; prétest : podium conforme à la maquette) sur `groupe/jalon-5-confort`, partie de `main` à `6e7b72e`. **Lot J5-1 fait** : 066a (nom du créneau d'abord : historique, détail, « Rétablir la séance », frise ; PR #187), 067 (`DRAFT_OUTSIDE_SEASON`, zone sensible ; PR #188), 069 (classement du podium, zone sensible ; PR #189), fusionnés dans le groupe ; 067 et 069 relus par le porteur le 2026-12-02. **3 tickets sur 9.** Reste : **J5-2** = 065, 068, 070, puis 066b (après la fusion du 065 : `annuler.tsx` commun) ; **J5-3** = 066c, puis 071 (et les défauts du prétest). La prochaine fiche commence au **072**.
+
+**Écart transitoire des noms jusqu'au 066b** : un créneau nommé porte son nom dans l'historique, le détail et la frise, mais la carte « Maintenant », les « Appels manquants » de l'accueil et les lignes « Appel manquant » de l'historique gardent les groupes joints. **Le jalon 5 ne se clôt pas sans le 066b.**
 
 **Jalon 4 fait** : PR #182 fusionnée dans `main` en squash le 2026-12-02 (`6e7b72e`), 31 tickets, accord du porteur. CI 9/9 verte sur `4b70de4`, après les correctifs #183 (Semgrep `ifs-tampering`, `scripts/e2e.sh`) et #184 (`cross-spawn` 7.1.2). Campagne Maestro sur l'APK de la CI : **13/13 en 24 min 4 s**, émulateur seul, SHA-256 identique au journal de la CI, audit SEC-02 conforme. Questions de la file toutes répondues (`docs/QUESTIONS.md` vide) ; bilan des décisions dans `docs/DECISIONS.md` (617 lignes, 0 annulée, 1 remplacée par le porteur : Q17).
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **PR du découpage dans le groupe**, puis **lot J5-1** (066a, 067, 069) : pré-analyse, agents de code, `/security-review` et relecture du porteur pour le 067 et le 069 ; `docs/CONFORMITE.md` : ligne ABS-08 du podium à l'intégration du 069 (Q6).
+1. **Lot J5-2** (065, 068, 070, puis 066b après la fusion du 065) : séance de lancement, pré-analyse, agents de code. Tests NF-08 instables sous la charge des agents en parallèle : voir « Points d'attention ».
 2. **Prétest sur l'A55**, par le porteur, non bloquant (désinstaller Ki&La avant d'installer un APK) : jalons 2, 3 et 4 ; chaque défaut devient un ticket du jalon 5, classé selon `docs/PLAN.md` §5.
    - jalon 2 : base abîmée et restauration (014f) ; bandeau des 30 jours (014d) ; `scripts/e2e.sh --appareil-reel` ; alertes, période, conservation, statistiques (tablette, TalkBack) ; relances (permission Android 13+, refus puis réglages, relance sans nom sur l'écran verrouillé, appli fermée et ouverte, Tout effacer, Doze, redémarrage) ; NF-08 sur la sauvegarde de volume ;
    - jalon 3 : CSV ouvert sur l'ordinateur ; orientation des pages du PDF (`orientation()` de `src/hooks/useReport.ts`) ; « Rapport trop long » et cache vidé (041) ; import d'un CSV d'Excel (UTF-8, Windows-1252, MacRoman refusé) depuis Drive et Gmail ; CSV réenregistré par Excel ; plafond du PDF (NF-08) ; partage Gmail, Drive, WhatsApp ; migrations 2 et 3 (`DB_READY` version 3) ; SEC-07 sous Hermes ; U+202E dans l'aperçu ; export après minuit (046) ; Hermes et `foldText` (044d) ; caractères invisibles collés ; export CSV de 120 000 lignes (`volumeSeed`) ; **effacer les bases de test avant**.
@@ -32,15 +34,22 @@ Dernière mise à jour : 2026-12-02 (découpage du jalon 5)
 - **Limite de paramètres SQL** (054b2) : 2 051 paramètres pour 2 000 statuts sur le binaire ; `json_each` et `hasClosed` sur expo-sqlite.
 - Lots J4-1 à J4-7 : écran du créneau (050), séance commune et brouillon à plusieurs groupes, appel ouvert avant l'heure (054c), sections à 50 groupes, choix du groupe à l'ajout d'un membre (052d), refus d'ouverture d'une séance annulée ou hors saison, restauration d'une sauvegarde du jalon 4, migration 3 et `sessionStatesRepo` sous Hermes.
 
+## À vérifier sur le téléphone (jalon 5)
+
+- **Noms longs sur la frise en grande taille de texte** (066a, NF-05), téléphone et tablette ; nom du créneau sur la pastille et au lecteur d'écran.
+- **`normalize('NFC')` et `toLocaleUpperCase('fr-FR')` sur Hermes** (069 : noms courts du podium, « Emma de Villiers » → « Emma D. », « É » décomposé) ; à revoir avec l'écran du 070.
+- Refus des nouvelles dates d'une saison sous l'appel en cours (067) : texte sous les dates, brouillon intact.
+
 ## Questions ouvertes
 
-Aucune (`docs/QUESTIONS.md` vide depuis la séance de clôture du jalon 4).
+File du porteur (`docs/QUESTIONS.md`), appliquées, non bloquantes : deux questions du 067 (apostrophe typographique du texte du refus ; texte reçu par le brouillon d'une saison inactive).
 
 ## Points d'attention
 
-- **Fichiers à 300 lignes** : `src/hooks/useRollCall.ts` (299), `src/data/sessionsRepo.ts` (299, le prochain ajout le scinde, `docs/IDEES.md` ; touché par le 066), `src/staticChecks.test.ts` (300, l'ajout suivant le scinde sans retirer de contrôle), `src/app/creneaux/[id].tsx`, `src/data/sessionRecordCommon.test.ts`, `src/data/expoNotifications.ts` (300) ; `slotsRepo.ts` (298) ; `src/__fixtures__/e2eBackup.ts` (281, 061).
+- **Fichiers à 300 lignes** : `src/hooks/useRollCall.ts` (299), `src/data/sessionsRepo.ts` (284 depuis le 066a, `sessionNames.ts` sorti), `src/staticChecks.test.ts` (300, l'ajout suivant le scinde sans retirer de contrôle), `src/app/creneaux/[id].tsx`, `src/data/sessionRecordCommon.test.ts`, `src/data/expoNotifications.ts` (300) ; `slotsRepo.ts` (298) ; `src/__fixtures__/e2eBackup.ts` (281, 061).
 - **Campagne Maestro** : tag `calendrier` non joué du 29/08 au 01/09 ni après 22:30 (heure de l'appareil) ; `export-csv` et `rapport-pdf` seulement du 2026-11-25 au 2027-07-31 ; durée environ 25 min ; l'émulateur s'est fermé deux fois (« device offline »), relancé avec `-gpu swiftshader_indirect`.
-- **Tests NF-08 en CI** : runner plus lent que le poste ; le seuil de l'import passe à 6 s en CI au 068 ; un autre test de volume instable en CI devient une question au porteur.
+- **Tests NF-08 instables** : en CI (runner plus lent) et sur le poste sous la charge de trois agents en parallèle (lot J5-1 : `reportGridRepo`, `attendanceExportVolume`, `memberImportDuplicates`, verts au passage suivant). Sujet du 068, qui ne touche que l'import (seuil de 6 s en CI) ; un autre test de volume instable devient une question au porteur.
+- **Renommage `groupName` → `sessionName`** (report du 066a) : champ de `HistorySession`, `SessionDetail`, `ClosedHistorySession`, `ClosedSessionView`, qui porte le nom de la séance depuis le 066a. Ni le 066b ni le 066c ne touchent ces types (`sessionsRepo.ts`, `useHistory.ts`, `ClosedSession.tsx`, `seances/[id].tsx`) et tous deux sont à 9 fichiers : ticket à placer à la séance de lancement du lot J5-2 ou J5-3.
 - **Contrôle EX-14** (`src/staticChecks.test.ts`) : toute nouvelle entrée de la liste est une décision du porteur.
 - Annuler une séance à venir : appui long sans indice visuel (choix du porteur) ; au-delà de J+7, aucune entrée (`docs/IDEES.md`).
 - Frise : sans créneau, « Aucun créneau déclaré » au lieu des séances faites (`docs/IDEES.md`) ; sans saison active, aucune frise.

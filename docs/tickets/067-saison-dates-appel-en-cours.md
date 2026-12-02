@@ -1,6 +1,6 @@
 # 067 — Saison : refuser des dates qui laisseraient l'appel en cours dehors
 
-Statut : à faire · Jalon : 5 · Zone sensible : **oui** (changement des dates d'une saison, dépôt `src/data/seasonsRepo.ts`, comme le 058b ; brouillon d'appel EX-14) · Trivial : non
+Statut : fusionné dans le groupe (PR #188) · Jalon : 5 · Zone sensible : **oui** (changement des dates d'une saison, dépôt `src/data/seasonsRepo.ts`, comme le 058b ; brouillon d'appel EX-14) · Trivial : non
 
 Dépend de : aucun (jalon 4 fait) · Fichiers touchés (estimation, recomptée à la séance de lancement du lot J5-1) : `src/data/seasonsRepo.ts` (`expectDatesFit`, l. 50-61), `src/data/errors.ts` (code `DRAFT_OUTSIDE_SEASON`), `src/config/libelles/commun.ts` (texte du refus), l'écran de la saison (`src/app/saisons/[id].tsx`), un test du dépôt et un test d'écran — environ 5 à 6 fichiers
 

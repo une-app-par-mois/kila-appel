@@ -1,6 +1,6 @@
 # 069 — Domaine : classement du podium d'un groupe
 
-Statut : à faire · Jalon : 5 · Zone sensible : **oui** (calcul affiché : le rang vient du taux de présence, `docs/CADRAGE.md` « Zones sensibles ») · Trivial : non
+Statut : fusionné dans le groupe (PR #189) · Jalon : 5 · Zone sensible : **oui** (calcul affiché : le rang vient du taux de présence, `docs/CADRAGE.md` « Zones sensibles ») · Trivial : non
 
 Dépend de : aucun (statistiques du jalon 2 faites) · Fichiers touchés : `src/domain/podium.ts` (nouveau : rangs, marches, noms courts), `src/domain/podium.test.ts` (nouveau), cette fiche — 3 fichiers ; aucun SQL, aucun dépôt, aucun écran
 
@@ -87,8 +87,8 @@ Séance de découpage du jalon 5 (2026-12-02) : Q1, Q2, Q4 et Q6 répondues par 
 
 | Question | Options (recommandation en premier) | Appliqué | État |
 | --- | --- | --- | --- |
-| Membre passé dans un autre groupe en cours de saison (Léa Michel dans `statsSeed`, classée à 100 % au podium de Poussins sur 7 séances) | (a) **recommandé** : garder le comportement actuel, classé sur ses séances du groupe comme dans « Par membre » (RM-03) ; (b) ne classer que les membres encore inscrits au groupe à la fin de la période | (a), comportement actuel inchangé | en attente du porteur |
-| Membre à 0 % sur une marche (moins de 3 taux différents au-dessus) | (a) **recommandé** : garder, un taux de 0 % est un taux (EX-37, Q4 : aucun seuil) ; (b) ne pas classer un taux de 0 % | (a), comportement actuel inchangé | en attente du porteur |
+| Membre passé dans un autre groupe en cours de saison (Léa Michel dans `statsSeed`, classée à 100 % au podium de Poussins sur 7 séances) | (a) **recommandé** : garder le comportement actuel, classé sur ses séances du groupe comme dans « Par membre » (RM-03) ; (b) ne classer que les membres encore inscrits au groupe à la fin de la période | (a), comportement actuel inchangé | décidée par le porteur le 2026-12-02 (relecture) : (a) garder |
+| Membre à 0 % sur une marche (moins de 3 taux différents au-dessus) | (a) **recommandé** : garder, un taux de 0 % est un taux (EX-37, Q4 : aucun seuil) ; (b) ne pas classer un taux de 0 % | (a), comportement actuel inchangé | décidée par le porteur le 2026-12-02 (relecture) : (a) garder |
 
 ## À reporter
 
