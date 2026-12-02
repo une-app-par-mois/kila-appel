@@ -157,6 +157,8 @@ dates=(
 )
 skip=()
 if [ "${#excluded[@]}" -gt 0 ]; then
-  skip=(--exclude-tags "$(IFS=,; echo "${excluded[*]}")")
+  # Liste jointe par des virgules sans toucher à IFS (Semgrep, ifs-tampering).
+  joined=$(printf '%s,' "${excluded[@]}")
+  skip=(--exclude-tags "${joined%,}")
 fi
 "$maestro" --device "$serial" test "${skip[@]}" "${dates[@]}" .maestro
