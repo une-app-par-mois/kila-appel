@@ -35,6 +35,10 @@ Vraie base, jeu fictif, créneau à deux groupes dont un archivé (sinon `NOT_FO
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Nom de la clé du texte de la carte sans groupe | `unresumableNoGroup` ; autre nom | `labels.draft.unresumableNoGroup`, à côté de `unresumable` et `unresumableMany` | Nom proposé par la fiche, voisin des deux autres | à relire |
+| Comment l'écran d'appel bloqué reconnaît le brouillon de sa séance | Comparer avec `params.creneau` et `params.date` ; relire le brouillon | `blockingDraft.slotId === Number(params.creneau)` et même `date`, brouillon non repris (`!resumable`) ; un brouillon d'appel sans créneau (`slotId` nul) garde `inProgress` | La fiche le prévoit (`target` vaut `null` au refus) ; aucune lecture de plus, `useRollCallTarget.ts` inchangé ; `Number` suit la lecture du paramètre par le hook (`id()`) | à relire |
+| Prédicat partagé dans la préparation | Réutiliser `blockedBy()` tel quel ; en extraire le test | `stuckHere()` extrait de `blockedBy()`, lu par `blockedBy()` (texte `sameSession` sinon) et par `start()` (texte `inProgress` sinon) | `blockedBy()` rend `sameSession` par défaut, faux pour `start()` qui garde `inProgress` pour un autre appel | à relire |
+| Test du brouillon d'un groupe archivé (critère de la fiche) | Nouveau test ; compléter celui qui existe | Test existant « brouillon d'un groupe archivé » complété : `unresumable` affiché, pas le nouveau texte | Même montage, pas de doublon | à relire |
 
 ## Questions pour le porteur
 
@@ -42,3 +46,12 @@ Vraie base, jeu fictif, créneau à deux groupes dont un archivé (sinon `NOT_FO
 
 - CHANGELOG : texte juste quand l'appel en cours ne peut plus être enregistré, aussi pour l'écran d'appel bloqué et la préparation ; carte sans groupe (Q16).
 - Architecture : rien.
+
+## Résultats
+
+- `src/app/appel.tsx` : `notRecordable` quand le brouillon qui bloque est celui de la séance demandée et ne peut plus être repris (le bouton « Reprendre » était déjà masqué).
+- `src/ui/RollCallPreparation.tsx` : `start()` affiche `notRecordable` dans le même cas (`stuckHere()`, partagé avec `blockedBy()`).
+- `src/ui/RollCallEntry.tsx` et `src/config/libelles/appel.ts` : nouvelle clé `labels.draft.unresumableNoGroup`, affichée quand `draft.groups` est vide.
+- Tests (vus en échec avant le code) : `rollCallSameSession.test.tsx` (appel bloqué ; préparation dont la séance commence avant l'appui ; ABS-04 étendu au nouveau texte), `draft.test.tsx` (carte sans groupe ; carte d'un groupe archivé sans le nouveau texte).
+- Aucune lecture ni écriture changée ; `useRollCallTarget.ts` inchangé ; 7 fichiers.
+- Non vérifié : affichage sur un téléphone.

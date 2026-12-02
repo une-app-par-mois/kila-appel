@@ -102,17 +102,27 @@ export default function RollCallScreen() {
     }
   };
 
+  // EX-14 Q16 (066e) : bloqué par le brouillon de cette séance qui ne peut plus être repris
+  // (`target` vaut null au refus : comparaison avec les paramètres de l'écran).
+  const stuckHere =
+    blockingDraft !== null &&
+    !blockingDraft.resumable &&
+    blockingDraft.slotId !== null &&
+    blockingDraft.slotId === Number(params.creneau) &&
+    blockingDraft.date === params.date;
   const error =
     loadFailed || rosterFailed
       ? labels.common.loadFailed
-      : blockingDraft
-        ? labels.draft.inProgress(
-            blockingDraft.sessionName ?? labels.draft.removedGroup,
-            toDisplayDate(blockingDraft.date),
-          )
-        : problem
-          ? labels.errors[problem]
-          : (formError ?? started);
+      : stuckHere
+        ? labels.draft.notRecordable
+        : blockingDraft
+          ? labels.draft.inProgress(
+              blockingDraft.sessionName ?? labels.draft.removedGroup,
+              toDisplayDate(blockingDraft.date),
+            )
+          : problem
+            ? labels.errors[problem]
+            : (formError ?? started);
   const ready = target && (kept ?? roster);
   // EX-34 (ticket 052c) : nom du créneau, sinon les groupes des sections, joints.
   const screenTitle = target

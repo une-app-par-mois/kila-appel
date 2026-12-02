@@ -57,6 +57,13 @@ export const RollCallEntry = ({ now, onError }: Props) => {
     // Un brouillon qui ne peut plus être repris (groupe supprimé ou archivé, saison changée…) ne
     // peut qu'être abandonné.
     const resume = draft.resumable ? () => router.push(draftRoute(draft)) : undefined;
+    // Q16 (066e) : sans aucun groupe restant, le texte ne parle pas d'un groupe qui n'est pas affiché.
+    const unresumableText =
+      draft.groups.length === 0
+        ? d.unresumableNoGroup
+        : groupsCause
+          ? d.unresumableMany
+          : d.unresumable;
     return (
       <>
         <Card warning>
@@ -64,9 +71,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
           <Text style={styles.summary}>
             {d.summary(group, draft.startedAt, d.absents(absents))}
           </Text>
-          {!resume && (
-            <Text style={styles.summary}>{groupsCause ? d.unresumableMany : d.unresumable}</Text>
-          )}
+          {!resume && <Text style={styles.summary}>{unresumableText}</Text>}
           <View style={styles.actions}>
             <Button
               label={d.abandon}

@@ -71,6 +71,8 @@ export const appel = {
     /** Même texte, brouillon de plusieurs groupes (ticket 052c). */
     unresumableMany:
       'Ces groupes ne sont plus actifs : cet appel ne peut plus être repris, seulement abandonné.',
+    /** Même texte, brouillon dont il ne reste aucun groupe (066e, décision du porteur, Q16). */
+    unresumableNoGroup: 'Cet appel ne peut plus être repris, seulement abandonné.',
     resume: 'Reprendre l’appel',
     abandon: 'Abandonner',
     abandonTitle: 'Abandonner l’appel en cours ?',
