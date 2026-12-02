@@ -57,7 +57,7 @@ EX-37 : « Classement des membres d'un groupe par taux de présence sur la péri
 
 ## Questions prévues
 
-Séance de découpage du jalon 5 (2026-12-02) : Q1 à Q6 répondues par le porteur, recommandation retenue partout ; plan de zone sensible validé. Détail dans « Décisions ».
+Séance de découpage du jalon 5 (2026-12-02) : Q1, Q2, Q4 et Q6 répondues par le porteur ; Q3 et Q5 en décision automatique, à relire ; plan de zone sensible validé. Détail dans « Décisions ».
 
 ## Décisions
 
@@ -66,19 +66,41 @@ Séance de découpage du jalon 5 (2026-12-02) : Q1 à Q6 répondues par le porte
 | Découpage de F-14 | Un ticket (environ 8 fichiers, tout en zone sensible) ; calcul (069) et écran (070) | Deux tickets : 069 (calcul pur, zone sensible), 070 (écran) | Le porteur ne relit que le calcul ; chaque ticket sous 10 fichiers | à relire |
 | Q1 — Membres archivés sur le podium | Exclus du podium ; classés comme les autres | Exclus du podium, gardés dans « Par membre » avec « Archivé » | Le podium montre le groupe actuel | décidée par le porteur le 2026-12-02 |
 | Q2 — Rangs après des ex æquo | Rangs qui se suivent (1, 1, 2, 3) ; rangs sportifs (1, 1, 3) | Rangs qui se suivent, comme la maquette | Maquette (Emma D. au rang 2) | décidée par le porteur le 2026-12-02 |
-| Q3 — Ex æquo | Pourcentage affiché ; taux exact | Pourcentage affiché (`ratePercent`) | Deux membres affichés « 99 % » sur la même marche | à relire |
+| Q3 — Ex æquo | Pourcentage affiché ; taux exact | Pourcentage affiché (`ratePercent`) | Deux membres affichés « 99 % » sur la même marche | décision automatique, à relire |
 | Q4 — Seuil de séances pour être classé | Aucun seuil ; seuil (moitié des séances) | Aucun seuil (EX-37 à la lettre) | Règle simple pour la v1, aucune RM nouvelle | décidée par le porteur le 2026-12-02 |
-| Q5 — Nom court | « Prénom N. » ; nom complet | « Prénom N. » (initiale visible, accent gardé) ; nom complet pour deux membres du podium au même nom court ; membres d'une marche rangés par nom affiché | Maquette (« Emma D. », « Léa M. · Zoé B. ») | à relire |
+| Q5 — Nom court | « Prénom N. » ; nom complet | « Prénom N. » (initiale visible et en majuscule, accent gardé) ; nom complet pour un membre du podium qui a un homonyme de nom court parmi **tous les membres classables du groupe** (hors archivés et sans taux), même hors du podium ; membres d'une marche rangés par nom affiché. Limite : deux membres au même nom complet s'affichent tous deux en nom complet, sans autre distinction | Maquette (« Emma D. », « Léa M. · Zoé B. ») ; « Emma D. » seul sur le podium serait ambigu si une autre Emma D. est dans le groupe | décision automatique, à relire ; changée après contradiction (homonymes cherchés dans le groupe, plus seulement sur le podium) |
 | Q6 — ABS-08 | Rien à changer ; mention dans la politique | Rien à changer à la politique ni aux déclarations des stores ; une ligne dans `docs/CONFORMITE.md` à l'intégration | Calcul à l'affichage, rien d'enregistré, aucun champ nouveau | décidée par le porteur le 2026-12-02 |
 | Membre passé dans un autre groupe | Classé sur ses séances du groupe ; exclu | Classé, comme dans « Par membre » (RM-03) | Même liste que l'écran | à relire |
 | Période | Celle de l'écran ; saison seule | Celle de l'écran (saison, mois, dates libres) | EX-37 « sur la période » | à relire |
 | Membre sans taux (« — ») | Classé en dernier ; non classé | Non classé | RM-01 : pas de taux, pas de rang | à relire |
 | Plan de zone sensible | — | Calcul pur dans `src/domain/podium.ts`, sans SQL ni dépôt | — | décidée par le porteur le 2026-12-02 (plan validé) |
+| Forme du résultat (069, codage) | Marche avec rang, pourcentage, texte du taux et membres ; pourcentage seul | `PodiumStep` : `rank`, `percent`, `label` (« 96 % » par `formatRate`, espace insécable) ; chaque membre a `memberId`, `name` (nom affiché) et `fullName` (lecteur d'écran, Q11) | Le 070 n'a rien à recalculer ni à reformater | à relire |
+| Type d'entrée (069, codage) | Importer `MemberStatsRow` de `data` ; type propre au domaine | `PodiumRow` dans `podium.ts`, même forme que `MemberStatsRow` (compatible sans conversion) | CONV-10 : `domain` n'importe pas `data` | à relire |
+| Doublon de nom court (069, codage) | Égalité exacte ; même forme Unicode (NFC) ; égalité sans accents ni casse | Même forme Unicode (NFC), sans U+200C, U+200D ni U+FE0F, retirés de la clé seulement et gardés à l'affichage : « Zoé » composé et décomposé, ou « Emma » suivi de U+200C et « Emma », sont des homonymes ; « Lea M. » et « Léa M. » n'en sont pas | Q5 vise deux noms qui s'affichent pareil ; sans accents, deux noms visiblement différents passeraient en nom complet | à relire ; changée après revue (caractères sans chasse retirés de la clé) |
+| Initiale (069, codage) | Premier point de code visible ; premier caractère visible avec ce qui s'y attache | Premier caractère visible (règle `hasVisible` de SEC-06), mis en majuscule (`toLocaleUpperCase('fr-FR')` : « Emma de Villiers » → « Emma D. »), avec les marques combinantes, U+200C, U+200D, U+FE0F et la teinte de peau qui le suivent ; après U+200D, l'émoji suivant seulement si le départ est un émoji (jamais un espace ni un invisible) ; deux indicateurs régionaux forment un drapeau. Hors de portée, sans `Intl.Segmenter` (disponibilité sur Hermes non vérifiée) : hangul décomposé (jamos) et conjoints devanagari, coupés au premier point de code | « É » décomposé, un émoji composé ou un drapeau ne sont pas coupés en deux | à relire ; changée après contradiction (majuscule) et après revue (U+200D, drapeaux) |
+| Nom complet (069, codage) | Prénom et nom joints ; comme `shortName` | Comme `shortName` : prénom seul si le nom n'a aucun caractère visible, sans espace parasite | Même règle pour les deux noms | à relire ; changée après revue |
+| Nom sans caractère visible (069, codage) | « Prénom . » ; prénom seul | Prénom seul | Cas refusé à la saisie (SEC-06) ; jamais un point isolé | à relire |
+| Ordre dans une marche à nom affiché égal (069, codage) | Par identifiant ; ordre d'arrivée | Par nom affiché (`Intl.Collator('fr')`, base, comme `byName`), puis par identifiant | Ordre stable d'un affichage à l'autre | à relire |
+| Test sur `statsSeed` (069, codage) | Test sur la base (`statsRepo.group`) ; comptes recopiés des tableaux du jeu | Comptes recopiés à la main dans `podium.test.ts` (les mêmes que `statsRepo.test.ts`) ; attendu : rang 1 « Léa M. · Zoé B. » 100 %, rang 2 « Hugo M. » 64 % | Plan validé : 3 fichiers, aucun test de dépôt ; CONV-10 ; le parcours réel est vérifié au 071 | à relire |
 
 ## Questions pour le porteur
+
+| Question | Options (recommandation en premier) | Appliqué | État |
+| --- | --- | --- | --- |
+| Membre passé dans un autre groupe en cours de saison (Léa Michel dans `statsSeed`, classée à 100 % au podium de Poussins sur 7 séances) | (a) **recommandé** : garder le comportement actuel, classé sur ses séances du groupe comme dans « Par membre » (RM-03) ; (b) ne classer que les membres encore inscrits au groupe à la fin de la période | (a), comportement actuel inchangé | en attente du porteur |
+| Membre à 0 % sur une marche (moins de 3 taux différents au-dessus) | (a) **recommandé** : garder, un taux de 0 % est un taux (EX-37, Q4 : aucun seuil) ; (b) ne pas classer un taux de 0 % | (a), comportement actuel inchangé | en attente du porteur |
 
 ## À reporter
 
 - CHANGELOG : Statistiques : classement du podium d'un groupe par taux de présence, ex æquo au même rang (F-14, EX-37).
 - Conformité (ABS-08, Q6) : une ligne dans `docs/CONFORMITE.md` à l'intégration (podium calculé à l'affichage, rien d'enregistré).
 - Architecture : `src/domain/podium.ts` (marches du podium et noms courts, domaine pur, sur les lignes de `statsRepo.group`).
+
+## Résultats
+
+- `src/domain/podium.ts` (nouveau) : `podium(rows)` rend au plus 3 marches (`PodiumStep`), `shortName(prénom, nom)` le nom court ; aucun SQL, aucun journal.
+- `src/domain/podium.test.ts` (nouveau) : 24 tests, chacun cité `EX-37` ou `F-14` ; couverture de `podium.ts` : 100 % des lignes, 93 % des branches (replis `?? 0` défensifs). Corrections de revue et de contradiction : homonymes dans le groupe, clé sans U+200C, U+200D ni U+FE0F, initiale en majuscule, U+200D et drapeaux, nom complet sans espace parasite, départage par identifiant vérifié (identifiant le plus grand en entrée d'abord), erreur ABS-04 vérifiée par un motif exact.
+- Jeu `statsSeed`, Poussins sur la saison, recalculé à la main : Zoé 13/13 = 100 % ; Léa 7/7 = 100 % (séances de Poussins seulement, RM-03) ; Hugo 7/11 = 64 % (6 P + 1 R sur 11, 1 E hors calcul) ; Jules 11/12 = 92 % mais archivé (Q1, exclu) ; Emma que des excusés (non classée). Podium : rang 1 « Léa M. · Zoé B. » 100 %, rang 2 « Hugo M. » 64 %.
+- `./scripts/test.sh` vert. Un premier passage a vu échouer la mesure NF-08 de `reportGridRepo.test.ts` (2 372 ms pour 2 000), sans rapport avec ce ticket (trois agents en parallèle sur le poste) ; vert au passage suivant.
+- Non vérifié : le rendu (070), le téléphone, la vitesse sur Hermes ; `normalize('NFC')` est déjà employé par l'import (`memberImport.ts`), non revérifié sur Hermes ici.
+
