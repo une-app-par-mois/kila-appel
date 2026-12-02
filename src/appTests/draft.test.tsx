@@ -149,14 +149,33 @@ describe('Brouillon d’appel (EX-14)', () => {
     await waitFor(() => expect(screen.queryByText(d.title)).toBeNull());
   });
 
-  it('EX-14 un autre appel tant qu’un brouillon existe : bloqué, « Reprendre l’appel » (décision du 2026-11-27)', async () => {
+  it('EX-09 EX-14 Q17 créneau nommé : son nom sur la carte et l’abandon (066c)', async () => {
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
     await insertDraft(s.slotId, DATE, '18:00', null, [[s.memberId, 'absent']]);
-    await open(`/appel?groupe=${s.groupId}&date=2026-11-17`);
-    expect(await screen.findByText(d.inProgress('Poussins', '18/11/2026'))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: t.save })).toBeNull();
-    await fireEvent.press(await button(d.resume));
-    expect(await row('Alix Exemple', st.absent)).toBeTruthy();
+    await open('/');
+    expect(await screen.findByText(d.summary('Stage de Noël', '18:00', d.absents(1)))).toBeTruthy();
+    await fireEvent.press(await button(d.abandon));
+    expect(await screen.findByText(d.abandonMessage('Stage de Noël'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: d.keep }));
+    await waitFor(() => expect(screen.queryByText(d.abandonMessage('Stage de Noël'))).toBeNull());
   });
+
+  // EX-09 Q17 (066c) : l'appel en cours est nommé par son créneau, sinon par ses groupes.
+  it.each([
+    [null, 'Poussins'],
+    ['Stage de Noël', 'Stage de Noël'],
+  ])(
+    'EX-14 EX-09 un autre appel tant qu’un brouillon existe (créneau %p) : bloqué, « Reprendre l’appel » (décision du 2026-11-27)',
+    async (slotName, name) => {
+      await db.execute('UPDATE slots SET name = ? WHERE id = ?', [slotName, s.slotId]);
+      await insertDraft(s.slotId, DATE, '18:00', null, [[s.memberId, 'absent']]);
+      await open(`/appel?groupe=${s.groupId}&date=2026-11-17`);
+      expect(await screen.findByText(d.inProgress(name, '18/11/2026'))).toBeTruthy();
+      expect(screen.queryByRole('button', { name: t.save })).toBeNull();
+      await fireEvent.press(await button(d.resume));
+      expect(await row('Alix Exemple', st.absent)).toBeTruthy();
+    },
+  );
 
   it('EX-14 brouillon d’un groupe archivé : seulement « Abandonner », nulle part « Reprendre »', async () => {
     await insertDraft(s.slotId, DATE, '18:00', null, [[s.memberId, 'absent']]);
