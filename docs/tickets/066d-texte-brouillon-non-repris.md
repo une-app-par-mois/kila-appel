@@ -1,6 +1,6 @@
 # 066d — Texte « Cet appel ne peut plus être enregistré » : annuler et rétablir
 
-Statut : à faire · Jalon : 5 · Zone sensible : **oui** (nouveau hook de lecture du brouillon et liste du contrôle EX-14 élargie ; plan validé par le porteur le 2026-12-02) · Trivial : non
+Statut : fusionné dans le groupe (PR #203), relu par le porteur le 2026-12-02 · Jalon : 5 · Zone sensible : **oui** (nouveau hook de lecture du brouillon et liste du contrôle EX-14 élargie ; plan validé par le porteur le 2026-12-02) · Trivial : non
 
 Dépend de : **065** (textes `labels.draft`) ; **après le 072c** (fichiers communs : `src/app/seances/annuler.tsx`, `src/hooks/useRollCall.ts`) · Fichiers touchés : `src/hooks/useRollCall.ts` (hook en lecture seule), `src/app/seances/annuler.tsx`, `src/ui/ClosedSession.tsx`, `src/staticChecks.test.ts` (les deux tests EX-14 du brouillon en sortent), `src/staticChecksDraft.test.ts` (nouveau), `src/appTests/cancelSession.test.tsx`, `src/appTests/historyStates.test.tsx`, cette fiche — 8 fichiers
 
@@ -59,7 +59,7 @@ Seul cas réel : un créneau à au moins deux groupes, dont ceux du brouillon so
 - CHANGELOG : texte juste quand l'appel en cours ne peut plus être enregistré, aussi pour annuler et rétablir (Q16).
 - Architecture : hook de lecture du brouillon `useDraftInProgress()` (`src/hooks/useRollCall.ts` : `{ slotId, date, resumable } | null`, `loaded`, `loadFailed`) ; liste EX-14 élargie (annuler, rétablir) ; nouveau fichier `staticChecksDraft.test.ts` (l. 110).
 - `docs/SECURITE.md` : journal, contrôle EX-14 déplacé et élargi ; test du type exact du hook.
-- Sur un autre ticket : appliquer au test de type du 057b (`historyCancelDraft.test.tsx` l. 62-71) la même assertion de type exact (`Equals`), qui attrape une fuite par union de types que `keyof` laisse passer.
+- Sur un autre ticket : appliquer au test de type du 057b (`historyCancelDraft.test.tsx` l. 62-71) la même assertion de type exact (`Equals`), qui attrape une fuite par union de types que `keyof` laisse passer. → fiche [073](073-ordre-groupes-restauration.md).
 
 ## Résultats
 

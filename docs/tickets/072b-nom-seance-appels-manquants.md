@@ -1,6 +1,6 @@
 # 072b — Nom d'une séance : champ `sessionName` (2/3), appels manquants
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (renommage d'un champ lu ; aucune requête ni écriture changée) · Trivial : non
+Statut : fusionné dans le groupe (PR #199) · Jalon : 5 · Zone sensible : non (renommage d'un champ lu ; aucune requête ni écriture changée) · Trivial : non
 
 Dépend de : **072** (fichier commun : `src/app/(tabs)/historique.tsx`) · Fichiers touchés (estimation de l'intégration du lot J5-2, à recompter à la séance de lancement) : `src/hooks/useMissingRollCalls.ts` (type `MissingRollCall`), `src/ui/MissingCalls.tsx` (titre et libellé du lecteur d'écran), `src/app/(tabs)/historique.tsx` (lignes « Appel manquant », l. 38), `src/hooks/useRollCall.test.tsx`, `src/appTests/homeStrip.test.tsx` (`missingLabel`), `src/data/sessionRecord.test.ts` (appels manquants, l. 193), cette fiche — 7 fichiers
 

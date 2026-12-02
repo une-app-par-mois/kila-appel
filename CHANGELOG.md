@@ -107,6 +107,9 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Séances : « Que s'est-il passé ? » et « Rétablir la séance » disent « Cet appel ne peut plus être enregistré, seulement abandonné depuis l’accueil. » quand l'appel en cours de la même séance ne peut plus être repris (EX-14, Q16) — ticket 066d (PR #203).
+- Appel : l'écran d'appel bloqué et la préparation disent « Cet appel ne peut plus être enregistré… » pour l'appel de la même séance qui ne peut plus être repris, et ne proposent plus de reprendre un autre appel qui ne peut plus l'être ; carte « Appel en cours » sans aucun groupe : « Cet appel ne peut plus être repris, seulement abandonné. » (EX-14, Q16) — ticket 066e (PR #202).
+- Accueil : l'appel en cours porte le nom de son créneau sur la carte « Appel en cours », dans la confirmation d'abandon, le refus à l'ouverture d'un appel et la préparation ; sans nom, ses groupes joints dans l'ordre de l'appel (EX-09, EX-14, Q17) — ticket 066c (PR #198).
 - Accueil : la carte « Maintenant », les appels manquants (accueil et historique) et « Que s'est-il passé ? » nomment la séance par son créneau, comme à l'appel ; sans nom, les groupes actifs joints (EX-09, EX-17, Q17) — ticket 066b (PR #194).
 - Appel : texte propre quand l'appel en cours est celui de la même séance (annuler, préparer, rétablir) ou quand son brouillon ne peut plus être enregistré ; « Un autre appel est en cours. » reste pour une autre séance (EX-14, Q16) — ticket 065 (PR #192).
 - Tests : le seuil du test NF-08 de l'import passe à 6 s en CI et reste à 2 s sur le poste (décision du porteur du 2026-12-02) — ticket 068 (PR #191).
