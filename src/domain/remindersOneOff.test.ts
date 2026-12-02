@@ -54,17 +54,6 @@ describe('EX-28 relances et séances dues d’un créneau ponctuel', () => {
     ]);
   });
 
-  it('EX-28 groupNames dans l’ordre de sortGroups (075), pas dans l’ordre binaire', () => {
-    // Ordre binaire de SQLite en entrée (withGroups) : « Poussins » avant « Écureuils ».
-    const groups = [
-      { id: 3, name: 'Poussins' },
-      { id: 4, name: 'Écureuils' },
-    ];
-    const slots = [{ ...stage, groups }];
-    const [reminder] = plannedReminders(input({ slots, activeGroupIds: [3, 4] }));
-    expect(reminder?.groupNames).toEqual(['Écureuils', 'Poussins']);
-  });
-
   it('EX-38 pas de relance d’une annulée ou non planifiée', () => {
     for (const state of ['cancelled', 'unscheduled', 'recorded'] as const) {
       const sessions = [{ slotId: 20, date: '2026-12-05', state }];
