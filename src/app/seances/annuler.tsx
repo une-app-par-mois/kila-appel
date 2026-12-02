@@ -111,7 +111,10 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
     } catch (e) {
       const code = (e as { code?: unknown } | null)?.code;
       const text = typeof code === 'string' && Object.hasOwn(FINAL, code) ? FINAL[code] : undefined;
-      setRefusal(text ? { text, final: true } : { text: errorMessage(e), final: false });
+      // EX-14 F-13 (065) : le dépôt ne refuse DRAFT_IN_PROGRESS que pour le brouillon de cette
+      // séance (même créneau, même date) : son texte, le bouton reste.
+      const other = code === 'DRAFT_IN_PROGRESS' ? labels.draft.sameSession : errorMessage(e);
+      setRefusal(text ? { text, final: true } : { text: other, final: false });
       running.current = false;
       setBusy(false);
     }

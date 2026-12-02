@@ -24,7 +24,7 @@ import { Screen } from '@/ui/Screen';
 
 const c = labels.closedSession;
 
-/** Refus qui ferment la séance pour de bon (Q16 : DRAFT_IN_PROGRESS garde son texte et le bouton). */
+/** Refus qui ferment la séance pour de bon (Q16 : DRAFT_IN_PROGRESS garde le bouton, texte du 065). */
 const FINAL: Record<string, string> = {
   ALREADY_RECORDED: labels.errors.ALREADY_RECORDED,
   // Créneau, groupes ou saison changés entre l'ouverture et l'appui.
@@ -77,7 +77,10 @@ export const ClosedSession = ({ closed, restorable, onRestoring, onDone }: Props
     } catch (e) {
       const code = (e as { code?: unknown } | null)?.code;
       const text = typeof code === 'string' && Object.hasOwn(FINAL, code) ? FINAL[code] : undefined;
-      setRefusal(text ? { text, final: true } : { text: errorMessage(e), final: false });
+      // EX-14 F-13 (065) : le dépôt ne refuse DRAFT_IN_PROGRESS que pour le brouillon de cette
+      // séance (même créneau, même date) : son texte, le bouton reste.
+      const other = code === 'DRAFT_IN_PROGRESS' ? labels.draft.sameSession : errorMessage(e);
+      setRefusal(text ? { text, final: true } : { text: other, final: false });
       onRestoring(false);
       running.current = false;
       setBusy(false);
