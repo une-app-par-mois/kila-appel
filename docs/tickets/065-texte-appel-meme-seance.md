@@ -1,8 +1,8 @@
 # 065 — Texte du refus quand l'appel en cours est celui de la même séance
 
-Statut : à faire · Jalon : 5 · Zone sensible : non si seuls les écrans choisissent le texte ; **oui** si un code d'erreur nouveau est levé par un dépôt (`src/data/sessionStatesRepo.ts`, `src/data/sessionRecord.ts`) : le plan est alors validé par le porteur · Trivial : non
+Statut : à faire · Jalon : 5 · Zone sensible : non (les écrans choisissent le texte, aucun code d'erreur nouveau ; décision du porteur du 2026-12-02) · Trivial : non
 
-Dépend de : aucun (jalon 4 fait) · Fichiers touchés (estimation de la clôture du jalon 4, à préciser à la séance de lancement) : `src/config/libelles/commun.ts` (`DRAFT_IN_PROGRESS`, l. 85), `src/ui/ClosedSession.tsx` (« Rétablir la séance », 057), `src/hooks/useRollCallStatuses.ts` (refus du brouillon, 055b), l'écran « Que s'est-il passé ? » (`src/app/seances/annuler.tsx`, 056) et la préparation (055), leurs tests d'écran — environ 6 à 8 fichiers
+Dépend de : aucun (jalon 4 fait) · Fichiers touchés (estimation, recomptée à la séance de lancement du lot J5-2) : `src/config/libelles/appel.ts` (`labels.draft` : les deux textes ; `commun.ts` non touché), `src/ui/ClosedSession.tsx` (« Rétablir la séance », 057), `src/hooks/useRollCallStatuses.ts` (refus du brouillon, 055b), l'écran « Que s'est-il passé ? » (`src/app/seances/annuler.tsx`, 056) et la préparation (055), leurs tests d'écran — environ 6 à 8 fichiers
 
 ## Contexte
 
@@ -17,7 +17,9 @@ Réponse du porteur à Q16 (séance de clôture du jalon 4, 2026-12-02) : **text
 ## Ce qui change
 
 - Texte affiché quand l'appel en cours est celui de la même séance : « L'appel de cette séance est en cours : enregistrez-le ou abandonnez-le d'abord. »
+- Brouillon de la même séance qui ne peut plus être repris (enregistrement refusé, `sessionRecord` l. 95 ; écriture du brouillon refusée en cours d'appel, `useRollCallStatuses`) : « Cet appel ne peut plus être enregistré, seulement abandonné depuis l'accueil. »
 - « Un autre appel est en cours. » reste pour un appel d'une autre séance.
+- Textes dans `labels.draft` (`src/config/libelles/appel.ts`) ; aucun code d'erreur nouveau, dépôts non touchés.
 
 ## Critères d'acceptation
 
@@ -37,12 +39,16 @@ Réponse du porteur à Q16 (séance de clôture du jalon 4, 2026-12-02) : **text
 
 ## Questions prévues
 
-- Faut-il un code d'erreur distinct (dépôt, zone sensible) ou l'écran sait-il déjà que le brouillon est celui de sa séance ? À trancher au plan.
+Pré-analyse et séance de découpage du jalon 5 (2026-12-02) : répondues par le porteur. Aucun code d'erreur nouveau : les écrans savent si le brouillon est celui de leur séance et choisissent le texte ; pas de zone sensible.
 
 ## Décisions
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Code d'erreur distinct ou choix par l'écran | Code nouveau levé par un dépôt (zone sensible) ; l'écran choisit le texte | L'écran choisit le texte ; aucun code nouveau, dépôts non touchés | Pas de zone sensible, moins de fichiers | décidée par le porteur le 2026-12-02 |
+| Texte pour annuler, préparer ou rétablir pendant l'appel de la même séance | — | « L'appel de cette séance est en cours : enregistrez-le ou abandonnez-le d'abord. » | Réponse à Q16 du jalon 4 | décidée par le porteur le 2026-12-02 |
+| Texte quand le brouillon de la même séance ne peut plus être repris (enregistrement refusé, `sessionRecord` l. 95 ; écriture du brouillon refusée en cours d'appel, `useRollCallStatuses`) | — | « Cet appel ne peut plus être enregistré, seulement abandonné depuis l'accueil. » | Le seul geste possible est l'abandon depuis l'accueil | décidée par le porteur le 2026-12-02 |
+| Où vivent les textes | `libelles/commun.ts` ; `labels.draft` (`libelles/appel.ts`) | `labels.draft`, dans `src/config/libelles/appel.ts` ; `commun.ts` non touché | Textes propres au brouillon ; évite un fichier commun avec le 067 | décidée par le porteur le 2026-12-02 |
 
 ## Questions pour le porteur
 

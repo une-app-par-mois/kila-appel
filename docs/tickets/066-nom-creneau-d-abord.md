@@ -1,8 +1,10 @@
 # 066 — Nom d'une séance : nom du créneau d'abord, sinon les groupes joints
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (lecture et affichage ; aucune écriture changée) · Trivial : non
+Statut : **découpé en 066a, 066b et 066c** (décision automatique du 2026-12-02 : plus de 10 fichiers, `sessionsRepo.ts` et `useRollCall.ts` à 299 lignes) · Jalon : 5 · Zone sensible : non (lecture et affichage ; aucune écriture changée) · Trivial : non
 
 Dépend de : aucun (jalon 4 fait) · Fichiers touchés (estimation de la clôture du jalon 4, à préciser à la séance de lancement) : `src/ui/RollCallEntry.tsx` (carte « Maintenant »), `src/data/sessionsRepo.ts` (historique, détail, « Rétablir la séance » ; 299 lignes, à scinder), `src/data/stripRepo.ts` et `src/domain/strip.ts` (frise et libellé du lecteur d'écran), leurs tests (`src/appTests/historyStates.test.tsx`, `src/appTests/homeStrip.test.tsx`…) — environ 8 à 10 fichiers ; découpage à prévoir s'il dépasse 10
+
+Fiches filles : [066a](066a-noms-depots-historique-frise.md) (dépôts : historique, détail, « Rétablir la séance », frise), [066b](066b-noms-accueil-appels-manquants.md) (accueil : carte « Maintenant », appels manquants, « Que s'est-il passé ? »), [066c](066c-noms-brouillon.md) (noms du brouillon). Cette fiche garde le contexte commun ; le travail se fait sur les fiches filles.
 
 ## Contexte
 
@@ -34,16 +36,20 @@ Réponse du porteur à Q17 (séance de clôture du jalon 4, 2026-12-02) : **(b) 
 ## Hors périmètre
 
 - Le nom du créneau lui-même (saisie, validation SEC-06, inchangées).
-- « Que s'est-il passé ? » (056) : son sous-titre suit la même règle seulement si la pré-analyse le juge dans le périmètre de Q17 ; sinon question au lancement.
+- La relance (notification, EX-28) et le résumé de restauration (`draftGroupName`, `useRestore`) gardent les groupes joints (décision du porteur du 2026-12-02).
 
 ## Questions prévues
 
-- Le sous-titre de « Que s'est-il passé ? » (056, groupes actifs) suit-il aussi le nom du créneau ? Q17 ne le cite pas.
+Pré-analyse et séance de découpage du jalon 5 (2026-12-02) : répondues par le porteur.
 
 ## Décisions
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Portée de Q17 | Liste de Q17 seule ; liste de Q17 et accueil | Liste de Q17 et accueil : historique, détail, « Rétablir la séance », frise, carte « Maintenant », appels manquants, sous-titre de « Que s'est-il passé ? », noms du brouillon (carte « Appel en cours », confirmation d'abandon, refus à l'ouverture, « autre brouillon » de la préparation) | Un seul nom pour une séance partout où l'encadrant la voit | décidée par le porteur le 2026-12-02 |
+| Relance et résumé de restauration | Nom du créneau ; groupes joints | Groupes joints, inchangés (hors périmètre) | — | décidée par le porteur le 2026-12-02 |
+| Règle du nom | — | Une fonction pure : nom du créneau s'il n'est pas vide, sinon les règles actuelles (groupes joints, « Groupe supprimé » s'il n'en reste aucun) ; créneau nommé dont tous les groupes sont archivés : nom du créneau ; créneau renommé : nom actuel ; créneau supprimé : groupes joints | — | décidée par le porteur le 2026-12-02 |
+| Découpage | Un ticket ; 066a, 066b, 066c | 066a (dépôts, `src/data/sessionNames.ts`), 066b (accueil, dépend du 066a), 066c (brouillon, dépend du 066a, après le 065) | Plus de 10 fichiers ; deux fichiers à 299 lignes à scinder | à relire |
 
 ## Questions pour le porteur
 

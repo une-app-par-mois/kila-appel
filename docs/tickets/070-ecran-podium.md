@@ -1,0 +1,73 @@
+# 070 — Écran : podium d'un groupe
+
+Statut : à faire · Jalon : 5 · Zone sensible : non (affiche les marches du 069 sans rien recalculer ; aucune écriture) · Trivial : non
+
+Dépend de : **069** (marches et noms courts) · Fichiers touchés : `src/ui/Podium.tsx` (nouveau), `src/app/stats/groupes/[id].tsx` (section « Podium » au-dessus de « Par membre »), `src/config/libelles/stats.ts` (titre, mention des ex æquo, libellé du lecteur d'écran), `src/appTests/statsPodium.test.tsx` (nouveau), `src/appTests/statsGroup.test.tsx` (l. 91-92 : « Podium masqué jusqu'au jalon 5 » retiré), cette fiche ; `scripts/maquettes.mjs` et `design/maquettes/index.html` (régénérée) si les cas Q7 à Q10 y sont dessinés — 6 à 8 fichiers
+
+Découpé le 2026-12-02 (séance de découpage du jalon 5). Lot prévu : J5-2.
+
+## Contexte
+
+EX-37, maquette « Statistiques d'un groupe (podium) » : sous le titre et la période, une section « Podium » avec trois marches dans l'ordre 2, 1, 3 (la plus haute au milieu), chacune avec son rang, le ou les noms courts (ex æquo joints par « · ») et le taux ; dessous, « Ex æquo au même rang. ». Puis « Par membre », déjà fait au ticket 025. La maquette ne montre qu'un cas plein : tout le reste est listé ci-dessous.
+
+## À lire
+
+- `design/maquettes/` : « Statistiques d'un groupe (podium) » ; `scripts/maquettes.mjs` l. 440-447 (écran) et l. 693 (`.podium`, `.marche`, hauteurs 120, 96 et 80, fond `--quad`, rayon 8 en haut) ; `design/CHARTE.md` ; `design/jetons.json`
+- `docs/PRD.md` EX-37, EX-27, RM-01, NF-05, NF-06, NF-08
+- Fiches 025 (écran du groupe) et 069 (marches) ; `src/app/stats/groupes/[id].tsx`
+
+## Ce qui change
+
+- `src/ui/Podium.tsx` : trois colonnes dans l'ordre 2, 1, 3, alignées en bas ; rang en chiffres (Plex Mono 20, Encre), noms courts, taux (`formatRate`, Plex Mono) ; fond `quadrillage`, coins hauts arrondis (jetons existants, `theme.ts` non touché).
+- Écran du groupe : section « Podium » entre le sous-titre et « Par membre », pour la période de l'écran ; la liste « Par membre » ne change pas.
+- Cas absents de la maquette (réponses du porteur du 2026-12-02 et décisions automatiques) :
+  - beaucoup d'ex æquo : 3 noms au plus sur une marche, puis « + N » ; le lecteur d'écran lit tous les noms (Q7) ;
+  - moins de 3 rangs, un seul membre classé : les 3 marches restent, une marche vide n'a pas de texte et le lecteur d'écran l'ignore (Q8) ;
+  - aucun membre classé (groupe sans séance sur la période, que des excusés, aucun membre, que des archivés) : section « Podium » absente (Q9) ;
+  - « Ex æquo au même rang. » seulement si une marche a plusieurs membres (Q10) ;
+  - grande taille de texte, tablette, lecteur d'écran (Q11) ;
+  - aucun appui sur une marche (Q12).
+- Groupe archivé : podium affiché comme le reste de l'écran (historique de la période).
+- Aucun nom dans un journal ni une erreur (ABS-04) : seuls l'écran et le lecteur d'écran portent les noms.
+
+## Critères d'acceptation
+
+- [ ] EX-37 : podium du groupe sur la période choisie, ex æquo sur la même marche ; marches et taux identiques à ceux du 069.
+- [ ] Ordre visuel 2, 1, 3 ; ordre de lecture 1, 2, 3 au lecteur d'écran, une annonce par marche avec les noms complets (NF-06).
+- [ ] Q7 : 3 noms puis « + N », tous lus ; Q8 : 3 marches toujours, vide ignorée du lecteur d'écran ; Q9 : section absente sans membre classé ; Q10 : mention seulement avec des ex æquo.
+- [ ] Grande taille de texte : rien de coupé, marches qui grandissent ; tablette en portrait (NF-05).
+- [ ] Écran comparé à la maquette, écarts listés dans la PR.
+
+## Tests attendus
+
+- `src/appTests/statsPodium.test.tsx` (`statsSeed`, `F-14` dans le nom des tests) : podium de Poussins sur la saison (noms courts, rangs, taux) ; période « Ce mois » et dates libres ; beaucoup d'ex æquo ; moins de 3 rangs ; aucun membre classé ; annonces du lecteur d'écran ; aucun `console.*` avec un nom (ABS-04).
+- `src/appTests/statsGroup.test.tsx` : l'assertion « Podium masqué » est retirée, le reste inchangé.
+- À la main (prétest du jalon 5, sur l'A55) : podium conforme à la maquette, grande taille de texte, TalkBack, tablette.
+
+## Hors périmètre
+
+- La règle du classement (069).
+- Le podium dans l'onglet Stats, le rapport PDF ou l'export CSV.
+- Toute animation ou couleur de médaille : absentes de la charte.
+
+## Questions prévues
+
+Séance de découpage du jalon 5 (2026-12-02) : Q7 à Q10 (écarts de maquette) répondues par le porteur, recommandation retenue ; Q11 et Q12 gardées en décisions automatiques. Détail dans « Décisions ».
+
+## Décisions
+
+| Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- |
+| Q7 — Beaucoup d'ex æquo sur une marche | 3 noms puis « + N » ; tous les noms ; un compte seul | 3 noms au plus, puis « + N » ; le lecteur d'écran lit tous les noms | La marche garde sa forme ; la liste complète est dans « Par membre » | décidée par le porteur le 2026-12-02 |
+| Q8 — Moins de 3 rangs | 3 marches toujours ; marches occupées seules | 3 marches toujours ; une marche vide sans texte, ignorée du lecteur d'écran | Forme du podium stable d'un groupe à l'autre | décidée par le porteur le 2026-12-02 |
+| Q9 — Aucun membre classé | Section absente ; texte « Aucun classement » | Section « Podium » absente | Aucun texte nouveau | décidée par le porteur le 2026-12-02 |
+| Q10 — « Ex æquo au même rang. » | Seulement avec des ex æquo ; toujours | Seulement si une marche a plusieurs membres | Sans ex æquo, la phrase n'explique rien | décidée par le porteur le 2026-12-02 |
+| Q11 — Grande taille de texte, tablette, lecteur d'écran | — | Hauteurs 120, 96, 80 en hauteur minimale ; noms sur 2 lignes au plus ; largeur bornée et centrée sur la tablette ; ordre visuel 2, 1, 3 ; une annonce par marche, lue 1, 2, 3, noms complets | NF-05, NF-06 | à relire |
+| Q12 — Appui sur une marche | Aucun ; ouvre le membre | Aucun | Absent de la maquette ; « Par membre » ouvre déjà le membre | à relire |
+
+## Questions pour le porteur
+
+## À reporter
+
+- CHANGELOG : Statistiques d'un groupe : podium des membres par taux de présence sur la période, ex æquo sur la même marche (F-14, EX-37).
+- Architecture : `src/ui/Podium.tsx` (marches du podium, rendu seul).

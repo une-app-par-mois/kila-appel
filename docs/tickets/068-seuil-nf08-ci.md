@@ -37,12 +37,13 @@ Variable repérée à la clôture : aucun test du dépôt ne lit encore `process
 
 ## Questions prévues
 
-Aucune : seuils fixés par le porteur.
+Aucune : seuils fixés par le porteur ; confirmé à la pré-analyse du 2026-12-02.
 
 ## Décisions
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Quand appliquer le seuil de 6 s | `CI` non vide ; `CI === 'true'` | `process.env.CI` non vide (GitHub pose `true`, `builds.yml` pose `1`) | Couvre les deux valeurs | décidée par le porteur le 2026-12-02 |
 
 ## Questions pour le porteur
 

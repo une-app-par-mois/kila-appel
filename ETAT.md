@@ -2,17 +2,17 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-02 (clôture du jalon 4)
+Dernière mise à jour : 2026-12-02 (découpage du jalon 5)
 
 ## En cours
 
-**Découpage du jalon 5** (Confort : F-14 ; prétest : podium conforme à la maquette) sur la branche `groupe/jalon-5-confort`, partie de `main` à `6e7b72e`. Déjà créées à la clôture du jalon 4 (réponses du porteur du 2026-12-02) : **065** (texte de `DRAFT_IN_PROGRESS` pour la même séance, Q16), **066** (nom du créneau d'abord, sinon les groupes joints, Q17), **067** (refus de réduire une saison sous l'appel en cours, Q18, zone sensible), **068** (seuil NF-08 de l'import : 6 s en CI, 2 s sur le poste). Reste à découper : F-14, puis les défauts du prétest sur l'A55. Jalon 5 recalé à 5 tickets et 8 h (1,6 h par ticket) ; la prochaine fiche commence au **069** (063 et 064 pris par des branches sans fiche).
+**Jalon 5 découpé** (Confort : F-14 ; prétest : podium conforme à la maquette) sur la branche `groupe/jalon-5-confort`, partie de `main` à `6e7b72e` ; découpage sur `ticket/decoupage-jalon-5`, **réponses du porteur reçues le 2026-12-02** (recommandation retenue partout ; plans de zone sensible du 067 et du 069 validés). **9 tickets, 14 h** (1,6 h par ticket) : 065 (deux textes pour la même séance, sans code nouveau), 066a, 066b, 066c (nom du créneau d'abord, Q17 ; 066 découpé), 067 (`DRAFT_OUTSIDE_SEASON`, zone sensible), 068 (seuil NF-08 en CI), 069 (classement du podium, zone sensible), 070 (écran du podium), 071 (campagne Maestro). Lots : **J5-1** = 066a, 067, 069 ; **J5-2** = 065, 068, 070, puis 066b (après la fusion du 065 : `annuler.tsx` commun) ; **J5-3** = 066c, puis 071 (et les défauts du prétest). La prochaine fiche commence au **072**.
 
 **Jalon 4 fait** : PR #182 fusionnée dans `main` en squash le 2026-12-02 (`6e7b72e`), 31 tickets, accord du porteur. CI 9/9 verte sur `4b70de4`, après les correctifs #183 (Semgrep `ifs-tampering`, `scripts/e2e.sh`) et #184 (`cross-spawn` 7.1.2). Campagne Maestro sur l'APK de la CI : **13/13 en 24 min 4 s**, émulateur seul, SHA-256 identique au journal de la CI, audit SEC-02 conforme. Questions de la file toutes répondues (`docs/QUESTIONS.md` vide) ; bilan des décisions dans `docs/DECISIONS.md` (617 lignes, 0 annulée, 1 remplacée par le porteur : Q17).
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Séance de découpage du jalon 5** : fiche(s) de F-14 (podium, maquette), lots avec 065 à 068 ; plan du 067 (zone sensible) à valider par le porteur.
+1. **PR du découpage dans le groupe**, puis **lot J5-1** (066a, 067, 069) : pré-analyse, agents de code, `/security-review` et relecture du porteur pour le 067 et le 069 ; `docs/CONFORMITE.md` : ligne ABS-08 du podium à l'intégration du 069 (Q6).
 2. **Prétest sur l'A55**, par le porteur, non bloquant (désinstaller Ki&La avant d'installer un APK) : jalons 2, 3 et 4 ; chaque défaut devient un ticket du jalon 5, classé selon `docs/PLAN.md` §5.
    - jalon 2 : base abîmée et restauration (014f) ; bandeau des 30 jours (014d) ; `scripts/e2e.sh --appareil-reel` ; alertes, période, conservation, statistiques (tablette, TalkBack) ; relances (permission Android 13+, refus puis réglages, relance sans nom sur l'écran verrouillé, appli fermée et ouverte, Tout effacer, Doze, redémarrage) ; NF-08 sur la sauvegarde de volume ;
    - jalon 3 : CSV ouvert sur l'ordinateur ; orientation des pages du PDF (`orientation()` de `src/hooks/useReport.ts`) ; « Rapport trop long » et cache vidé (041) ; import d'un CSV d'Excel (UTF-8, Windows-1252, MacRoman refusé) depuis Drive et Gmail ; CSV réenregistré par Excel ; plafond du PDF (NF-08) ; partage Gmail, Drive, WhatsApp ; migrations 2 et 3 (`DB_READY` version 3) ; SEC-07 sous Hermes ; U+202E dans l'aperçu ; export après minuit (046) ; Hermes et `foldText` (044d) ; caractères invisibles collés ; export CSV de 120 000 lignes (`volumeSeed`) ; **effacer les bases de test avant**.
