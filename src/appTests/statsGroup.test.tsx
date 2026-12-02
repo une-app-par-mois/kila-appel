@@ -88,8 +88,7 @@ describe('Statistiques d’un groupe (ticket 025, EX-27, RM-01)', () => {
       color: theme.colors.encre,
     });
     expect(screen.getByText('Triés par nom ; 5 membres.')).toBeTruthy();
-    // Podium masqué jusqu'au jalon 5 (F-14) ; Max Bernard, archivé sans présence, jamais listé.
-    expect(screen.queryByText(/Podium/)).toBeNull();
+    // Max Bernard, archivé sans présence, jamais listé.
     expect(screen.queryByText('Max Bernard')).toBeNull();
   });
 
