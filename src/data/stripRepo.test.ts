@@ -120,6 +120,36 @@ describe('Frise de l’accueil : lecture (ticket 060)', () => {
     expect(await brief()).toEqual(['2026-11-11 cancelled Poussins', '2026-11-25 done Poussins']);
   });
 
+  it('EX-09 Q17 (066a) créneau nommé : son nom sur toutes ses pastilles, groupes archivés compris', async () => {
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await add('2026-11-11', 'cancelled', [s.groupId]);
+    const free = await add('2026-11-16', 'recorded', [s.groupId], { slotId: null, time: '10:05' });
+    const labels = async () =>
+      Object.fromEntries((await loadStrip(db, NOW)).items.map((i) => [i.date, i.label]));
+    expect(await labels()).toMatchObject({
+      '2026-10-21': 'Stage de Noël',
+      '2026-11-11': 'Stage de Noël',
+      '2026-11-16': 'Poussins',
+      '2026-11-18': 'Stage de Noël',
+      '2026-11-25': 'Stage de Noël',
+    });
+    await db.execute("UPDATE groups SET archived_at = '2026-11-01' WHERE id = ?", [s.groupId]);
+    expect(await labels()).toEqual({
+      '2026-11-11': 'Stage de Noël',
+      '2026-11-16': 'Poussins',
+      '2026-11-25': 'Stage de Noël',
+    });
+    // Créneau supprimé : ses séances gardent les groupes joints (slot_id mis à null).
+    await db.execute('DELETE FROM slots WHERE id = ?', [s.slotId]);
+    await db.execute(
+      "INSERT INTO slots (season_id, weekday, start_time, duration_min, place, name, schedule_from) VALUES (?, 1, '09:00', 60, NULL, NULL, '2026-09-01')",
+      [s.seasonId],
+    );
+    const strip = await loadStrip(db, NOW);
+    expect(strip.items.find((i) => i.sessionId === s.sessionId)?.label).toBe('Poussins');
+    expect(strip.items.find((i) => i.sessionId === free)?.label).toBe('Poussins');
+  });
+
   it('F-12 autre saison et séances hors période ignorées', async () => {
     await add('2026-11-11', 'recorded', [s.groupId], { slotId: null, seasonId: s.otherSeasonId });
     await add('2026-10-20', 'recorded', [s.groupId], { slotId: null });

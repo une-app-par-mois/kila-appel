@@ -35,13 +35,13 @@ export type StripState =
   | 'cancelled'
   | 'unscheduled';
 
-/** Créneau utilisable (au moins un groupe actif) et son nom affiché (groupes actifs joints). */
+/** Créneau utilisable (au moins un groupe actif) et son nom affiché (le sien, sinon groupes actifs). */
 export type StripSlot = SlotSchedule & { label: string };
 
 /**
  * Séance en base de la période. `slotId` null : appel sans créneau (EX-39) ou créneau supprimé.
- * `label` : groupes joints (tous pour une enregistrée, ceux de `closedName` pour une fermée), `null`
- * si tous ont été supprimés.
+ * `label` : nom de la séance (`sessionName`, 066a) : nom du créneau, sinon groupes joints (tous pour
+ * une enregistrée, ceux de `closedName` sinon) ; `null` sans nom de créneau ni groupe restant.
  */
 export type StripSession = {
   id: number;

@@ -50,10 +50,24 @@ Q17 du jalon 4, réponse du porteur : une séance d'un créneau nommé porte le 
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Nom du créneau fait de blancs seulement (sauvegarde importée) | Gardé tel quel ; traité comme vide | Traité comme vide (`trim`) : groupes joints | La saisie retire déjà les blancs (`validateSlot`) ; un nom invisible ne nomme rien. L'écran d'appel (`appel.tsx` l. 116) ne fait pas de `trim`, mais l'écart ne peut pas se produire : la saisie et la restauration (`optionalLabel` de `backupRows.ts`) refusent un nom fait seulement d'espaces ; `appel.tsx` non touché | à relire |
+| Pastilles sans séance en base (Appel manquant, Maintenant, À venir) | Groupes actifs ; nom du créneau | Nom du créneau, sinon groupes actifs ; un créneau sans groupe actif n'a toujours pas d'occurrence | « Sur la pastille de la frise » sans exception (critère 1), même pastille avant et après l'appel | à relire |
+| Nom du champ (`groupName` porte désormais le nom de la séance) | Renommer en `sessionName` ici ; garder `groupName` et corriger les commentaires | `groupName` gardé, commentaires des quatre types corrigés ; renommage reporté au 066b ou au 066c | Le renommage touche les écrans et dépasserait 10 fichiers (revue de code du 066a) | à relire |
+| Lecture du nom du créneau | `LEFT JOIN slots` ; sous-requête | Sous-requête `(SELECT sl.name FROM slots sl WHERE sl.id = s.slot_id)`, sans paramètre ; retirée de la ligne rendue par `withGroups` | Les filtres et l'ordre de l'historique restent intacts ; types de sortie inchangés | à relire |
+| Lignes « Appel manquant » de l'historique | Nommées ici ; laissées au 066b | Laissées au 066b (appels manquants) : un créneau nommé montre « Stage de Noël » sur ses séances et ses groupes sur ses appels manquants jusqu'au 066b ; l'écart touche aussi la carte « Maintenant » et la liste « Appels manquants » de l'accueil (groupes joints), face à la frise (nom du créneau). Le jalon 5 ne se clôt pas sans le 066b | Découpage du porteur (066b : appels manquants) ; `useRollCall.ts` hors de ce ticket | à relire |
 
 ## Questions pour le porteur
+
+## Résultats
+
+- `src/data/sessionNames.ts` : `withGroups` (lit aussi le nom du créneau et le retire de la ligne), `joined`, `closedName`, `sessionName` (règle unique).
+- `sessionsRepo.ts` (279 lignes) : `history`, `get`, `closedHistory`, `getClosed` nommés par `sessionName`.
+- `stripRepo.ts` : séances et occurrences nommées par `sessionName` ; libellé du lecteur d'écran inchangé dans sa forme (il reprend `label`).
+- Tests : `sessionNames.test.ts` (règle seule), dépôts (`sessionsHistoryStates`, `stripRepo`) et écrans (`historyStates`, `homeStrip`).
+- Non vérifié : nom long sur une pastille de la frise en grande taille de texte, sur l'A55 (NF-05) ; à faire à la main.
 
 ## À reporter
 
 - CHANGELOG : une séance d'un créneau nommé porte ce nom dans l'historique, le détail et la frise, comme à l'appel (Q17).
 - Architecture : `src/data/sessionNames.ts` (nom d'une séance, sorti de `sessionsRepo.ts`).
+- Pour le 066b ou le 066c : renommer le champ `groupName` de `HistorySession`, `SessionDetail`, `ClosedHistorySession` et `ClosedSessionView` en `sessionName` (il porte le nom de la séance depuis le 066a).
