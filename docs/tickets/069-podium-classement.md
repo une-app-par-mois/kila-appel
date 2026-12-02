@@ -74,11 +74,29 @@ Séance de découpage du jalon 5 (2026-12-02) : Q1 à Q6 répondues par le porte
 | Période | Celle de l'écran ; saison seule | Celle de l'écran (saison, mois, dates libres) | EX-37 « sur la période » | à relire |
 | Membre sans taux (« — ») | Classé en dernier ; non classé | Non classé | RM-01 : pas de taux, pas de rang | à relire |
 | Plan de zone sensible | — | Calcul pur dans `src/domain/podium.ts`, sans SQL ni dépôt | — | décidée par le porteur le 2026-12-02 (plan validé) |
+| Forme du résultat (069, codage) | Marche avec rang, pourcentage, texte du taux et membres ; pourcentage seul | `PodiumStep` : `rank`, `percent`, `label` (« 96 % » par `formatRate`, espace insécable) ; chaque membre a `memberId`, `name` (nom affiché) et `fullName` (lecteur d'écran, Q11) | Le 070 n'a rien à recalculer ni à reformater | à relire |
+| Type d'entrée (069, codage) | Importer `MemberStatsRow` de `data` ; type propre au domaine | `PodiumRow` dans `podium.ts`, même forme que `MemberStatsRow` (compatible sans conversion) | CONV-10 : `domain` n'importe pas `data` | à relire |
+| Doublon de nom court (069, codage) | Égalité exacte ; même forme Unicode (NFC) ; égalité sans accents ni casse | Même forme Unicode : « Zoé » composé et décomposé sont un doublon ; « Lea M. » et « Léa M. » n'en sont pas | Q5 vise deux noms qui s'affichent pareil ; sans accents, deux noms visiblement différents passeraient en nom complet | à relire |
+| Initiale (069, codage) | Premier point de code visible ; premier caractère visible avec ce qui s'y attache | Premier caractère visible (règle `hasVisible` de SEC-06), avec les marques combinantes, U+200D et le caractère suivant, U+FE0F et la teinte de peau qui le suivent | « É » décomposé ou un émoji composé ne sont pas coupés en deux | à relire |
+| Nom sans caractère visible (069, codage) | « Prénom . » ; prénom seul | Prénom seul | Cas refusé à la saisie (SEC-06) ; jamais un point isolé | à relire |
+| Ordre dans une marche à nom affiché égal (069, codage) | Par identifiant ; ordre d'arrivée | Par nom affiché (`Intl.Collator('fr')`, base, comme `byName`), puis par identifiant | Ordre stable d'un affichage à l'autre | à relire |
+| Test sur `statsSeed` (069, codage) | Test sur la base (`statsRepo.group`) ; comptes recopiés des tableaux du jeu | Comptes recopiés à la main dans `podium.test.ts` (les mêmes que `statsRepo.test.ts`) ; attendu : rang 1 « Léa M. · Zoé B. » 100 %, rang 2 « Hugo M. » 64 % | Plan validé : 3 fichiers, aucun test de dépôt ; CONV-10 ; le parcours réel est vérifié au 071 | à relire |
 
 ## Questions pour le porteur
+
+Aucune.
 
 ## À reporter
 
 - CHANGELOG : Statistiques : classement du podium d'un groupe par taux de présence, ex æquo au même rang (F-14, EX-37).
 - Conformité (ABS-08, Q6) : une ligne dans `docs/CONFORMITE.md` à l'intégration (podium calculé à l'affichage, rien d'enregistré).
 - Architecture : `src/domain/podium.ts` (marches du podium et noms courts, domaine pur, sur les lignes de `statsRepo.group`).
+
+## Résultats
+
+- `src/domain/podium.ts` (nouveau) : `podium(rows)` rend au plus 3 marches (`PodiumStep`), `shortName(prénom, nom)` le nom court ; aucun SQL, aucun journal.
+- `src/domain/podium.test.ts` (nouveau) : 18 tests, chacun cité `EX-37` ou `F-14` ; couverture de `podium.ts` : 100 % des lignes, 88 % des branches (replis `?? 0` défensifs).
+- Jeu `statsSeed`, Poussins sur la saison, recalculé à la main : Zoé 13/13 = 100 % ; Léa 7/7 = 100 % (séances de Poussins seulement, RM-03) ; Hugo 7/11 = 64 % (6 P + 1 R sur 11, 1 E hors calcul) ; Jules 11/12 = 92 % mais archivé (Q1, exclu) ; Emma que des excusés (non classée). Podium : rang 1 « Léa M. · Zoé B. » 100 %, rang 2 « Hugo M. » 64 %.
+- `./scripts/test.sh` vert. Un premier passage a vu échouer la mesure NF-08 de `reportGridRepo.test.ts` (2 372 ms pour 2 000), sans rapport avec ce ticket (trois agents en parallèle sur le poste) ; vert au passage suivant.
+- Non vérifié : le rendu (070), le téléphone, la vitesse sur Hermes ; `normalize('NFC')` est déjà employé par l'import (`memberImport.ts`), non revérifié sur Hermes ici.
+
