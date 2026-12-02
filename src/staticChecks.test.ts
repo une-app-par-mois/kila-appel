@@ -238,52 +238,6 @@ describe('Le code du dépôt respecte les contrôles', () => {
     expect(violations).toEqual([]);
   });
 
-  // EX-14 (011) : aucune requête de statistiques ou d'historique ne lit le brouillon. Seuls nomment
-  // ses tables : schéma, dépôt, enregistrement (groupes lus, 052a ; effacement), suppressions de
-  // l'appel en cours (011b), sessionStatesRepo (054a, porteur : lit son existence, n'écrit pas).
-  it('EX-14 seuls les fichiers autorisés nomment les tables du brouillon', () => {
-    const allowed = [
-      'src/data/migrations.ts',
-      'src/data/draftsRepo.ts',
-      'src/data/sessionRecord.ts',
-      'src/data/seasonsRepo.ts',
-      'src/data/slotsRepo.ts',
-      'src/data/groupsRepo.ts',
-      'src/data/membersRepo.ts',
-      'src/data/sessionStatesRepo.ts',
-      // 014 : valide une sauvegarde ; n'exporte que BACKUP_ALIAS et checkRows : rien du brouillon.
-      'src/data/backupRows.ts',
-      'src/data/draftGroupName.ts', // 014e : nom du groupe seul, pour confirmer une restauration.
-    ];
-    const naming = walk(join(root, 'src'))
-      .map((path) => relative(root, path))
-      .filter((file) => !TEST_FILE.test(file) && !file.startsWith('src/__fixtures__/'))
-      .filter((file) => /roll_call_draft/.test(readFileSync(join(root, file), 'utf8')));
-    expect(naming.sort()).toEqual(allowed.sort());
-  });
-
-  // EX-14 (revue de sécurité du 011) : appel, accueil, historique (057b) seuls, par dépôt ou hook.
-  it('EX-14 seuls l’appel, l’accueil et l’historique importent le dépôt ou un hook du brouillon', () => {
-    const reads = /draftsRepo|useDraft|draftRoute|useRollCallStart/;
-    const allowed = [
-      'src/hooks/useRollCall.ts',
-      'src/hooks/useRollCallTarget.ts',
-      'src/app/appel.tsx',
-      // 055b : écritures de l'appel, découpées d'appel.tsx (décision du porteur du 2026-12-01).
-      'src/hooks/useRollCallStatuses.ts',
-      'src/ui/RollCallEntry.tsx',
-      // Ticket 012b : seulement l'existence d'un appel en cours (pas de Bienvenue pendant un appel).
-      'src/app/(tabs)/index.tsx',
-      // 057b (porteur, 2026-12-01) : créneau et date de l'appel en cours, pour cacher « Annuler ».
-      'src/app/(tabs)/historique.tsx',
-    ];
-    const reading = walk(join(root, 'src'))
-      .map((path) => relative(root, path))
-      .filter((file) => !TEST_FILE.test(file) && file !== 'src/data/draftsRepo.ts')
-      .filter((file) => reads.test(readFileSync(join(root, file), 'utf8')));
-    expect(reading.sort()).toEqual(allowed.sort());
-  });
-
   // ABS-01 (porteur, 2026-11-26) : react-native-worklets (Expo) embarque fetch et XMLHttpRequest,
   // actifs en « Bundle Mode » seul (Babel ou Metro) : aucune configuration ne doit le demander.
   it('ABS-01 le « Bundle Mode » de react-native-worklets (son réseau) n’est demandé nulle part', () => {

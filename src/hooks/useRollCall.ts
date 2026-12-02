@@ -220,6 +220,20 @@ export const useDraft = () => {
 };
 
 /**
+ * EX-14 (066d, plan du porteur du 2026-12-02) : de l'appel en cours, créneau, date et reprise
+ * possible seuls, et l'état de la lecture ; ni écriture, ni statut, ni membre. Lu par annuler et
+ * rétablir pour le texte d'un refus DRAFT_IN_PROGRESS.
+ */
+export const useDraftInProgress = () => {
+  const { draft, loaded, loadFailed } = useDraft();
+  return {
+    inProgress: draft && { slotId: draft.slotId, date: draft.date, resumable: draft.resumable },
+    loaded,
+    loadFailed,
+  };
+};
+
+/**
  * « Nouvel appel » (onglet central, 2026-11-27) : appel en cours (EX-14), sinon séance proposée
  * (EX-09), sinon appel sans créneau (EX-39) ; un appel en cours non repris mène à l'accueil.
  */

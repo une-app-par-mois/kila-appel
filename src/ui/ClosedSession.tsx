@@ -17,6 +17,7 @@ import { toDisplayDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import { weekdayOfDate } from '@/domain/occurrences';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { useDatabase } from '@/hooks/useDatabase';
+import { useDraftInProgress } from '@/hooks/useRollCall';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { errorMessage } from '@/ui/errorMessage';
@@ -46,6 +47,7 @@ type Props = {
 
 export const ClosedSession = ({ closed, restorable, onRestoring, onDone }: Props) => {
   const db = useDatabase();
+  const { inProgress } = useDraftInProgress();
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<{ text: string; final: boolean } | undefined>();
   const [leaving, setLeaving] = useState(false);
@@ -78,8 +80,13 @@ export const ClosedSession = ({ closed, restorable, onRestoring, onDone }: Props
       const code = (e as { code?: unknown } | null)?.code;
       const text = typeof code === 'string' && Object.hasOwn(FINAL, code) ? FINAL[code] : undefined;
       // EX-14 F-13 (065) : le dépôt ne refuse DRAFT_IN_PROGRESS que pour le brouillon de cette
-      // séance (même créneau, même date) : son texte, le bouton reste.
-      const other = code === 'DRAFT_IN_PROGRESS' ? labels.draft.sameSession : errorMessage(e);
+      // séance (même créneau, même date) : son texte, le bouton reste. Brouillon lu de cette séance
+      // qui ne peut plus être repris : il ne peut plus être enregistré (066d) ; sinon, ou pas encore
+      // lu, ou lecture en échec : le texte du 065.
+      const unrecordable =
+        inProgress?.slotId === slotId && inProgress.date === closed.date && !inProgress.resumable;
+      const busyText = unrecordable ? labels.draft.notRecordable : labels.draft.sameSession;
+      const other = code === 'DRAFT_IN_PROGRESS' ? busyText : errorMessage(e);
       setRefusal(text ? { text, final: true } : { text: other, final: false });
       onRestoring(false);
       running.current = false;

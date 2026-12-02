@@ -45,11 +45,23 @@ Seul cas réel : un créneau à au moins deux groupes, dont ceux du brouillon so
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Moment où le texte du refus est choisi | À l'appui, sur le brouillon lu à ce moment ; recalculé à l'affichage quand la lecture finit après | À l'appui (dans le `catch`) : brouillon pas encore lu → `sameSession`, comme le plan | Lettre du plan ; code le plus simple ; le brouillon est lu dès l'ouverture, bien avant que les boutons s'affichent | à relire |
+| Test du 065 de `historyStates.test.tsx` (brouillon de la séance **sans aucun groupe**, donc non repris) | Le compléter d'un groupe actif ; l'attendre à `notRecordable` | Une ligne `roll_call_draft_groups` (Poussins) ajoutée à son jeu de données, assertions inchangées (`sameSession`) | Le test voulait un appel de cette séance en cours, repris ; sans groupe il tombe dans le cas du 066d, couvert par le nouveau test | à relire |
+| Où mettre le test de type du hook | `cancelSession.test.tsx` (299 lignes) ; `historyStates.test.tsx` (289) ; `staticChecksDraft.test.ts` | `staticChecksDraft.test.ts`, avec les contrôles EX-14 du brouillon | 300 lignes au plus ; même famille de contrôle ; `import type`, rien de chargé à l'exécution | à relire |
+| Comment tester le repli `sameSession` (le dépôt ne refuse jamais pour une autre séance) | Lecture du brouillon remplacée dans le test | `cancelSession` : lecture en échec ; `historyStates` : lecture rendue avec une autre date (brouillon lu d'une autre séance) ; vrai brouillon non repris en base dans les deux cas | Seule façon d'avoir un refus `DRAFT_IN_PROGRESS` et un brouillon lu différent ; le repli est prouvé face au cas qui donnerait `notRecordable` | à relire |
+| Contre-épreuve EX-14 | Arborescence avec intrus seule ; avec aussi le cas témoin | Deux tests : arborescence aux seuls importeurs autorisés (le contrôle passe), puis la même avec `src/ui/Intrus.tsx` (le contrôle échoue) | Prouve que l'échec vient de l'intrus et non de l'arborescence fictive | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG : texte juste quand l'appel en cours ne peut plus être enregistré, aussi pour annuler et rétablir (Q16).
-- Architecture : hook de lecture du brouillon ; liste EX-14 élargie (annuler, rétablir) ; nouveau fichier `staticChecksDraft.test.ts` (l. 110).
+- Architecture : hook de lecture du brouillon `useDraftInProgress()` (`src/hooks/useRollCall.ts` : `{ slotId, date, resumable } | null`, `loaded`, `loadFailed`) ; liste EX-14 élargie (annuler, rétablir) ; nouveau fichier `staticChecksDraft.test.ts` (l. 110).
 - `docs/SECURITE.md` : journal, contrôle EX-14 déplacé et élargi.
+
+## Résultats
+
+- Branche `ticket/066d-annuler-retablir`, partie de `origin/groupe/jalon-5-confort`. 8 fichiers, comme prévu.
+- `./scripts/test.sh` vert : 225 suites, 4530 tests.
+- Contre-épreuve sur le vrai `src/` : un `src/ui/Intrus.tsx` qui importe `useDraftInProgress` fait échouer le contrôle des importeurs (`+ "src/ui/Intrus.tsx"`). Le fichier a ensuite été retiré.
+- Non vérifié : affichage sur téléphone ; `/security-review` et relecture du porteur (à l'intégration).

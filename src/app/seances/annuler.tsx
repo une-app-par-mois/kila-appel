@@ -17,6 +17,7 @@ import { slotDates, weekdayOfDate } from '@/domain/occurrences';
 import { slotSessionName } from '@/domain/sessionNames';
 import { isId } from '@/domain/validation';
 import { useGroups } from '@/hooks/useGroups';
+import { useDraftInProgress } from '@/hooks/useRollCall';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSessionState } from '@/hooks/useSessionState';
 import { useSlot } from '@/hooks/useSlots';
@@ -61,6 +62,7 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
   const { slot, loaded: slotLoaded, loadFailed: slotFailed } = useSlot(slotId);
   const { groups, loadFailed: groupsFailed } = useGroups(active?.id ?? null);
   const { session, loaded, loadFailed, cancel, unschedule } = useSessionState(slotId, date);
+  const { inProgress } = useDraftInProgress();
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<{ text: string; final: boolean } | undefined>();
   const [leaving, setLeaving] = useState(false);
@@ -112,8 +114,13 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
       const code = (e as { code?: unknown } | null)?.code;
       const text = typeof code === 'string' && Object.hasOwn(FINAL, code) ? FINAL[code] : undefined;
       // EX-14 F-13 (065) : le dépôt ne refuse DRAFT_IN_PROGRESS que pour le brouillon de cette
-      // séance (même créneau, même date) : son texte, le bouton reste.
-      const other = code === 'DRAFT_IN_PROGRESS' ? labels.draft.sameSession : errorMessage(e);
+      // séance (même créneau, même date) : son texte, le bouton reste. Brouillon lu de cette séance
+      // qui ne peut plus être repris : il ne peut plus être enregistré (066d) ; sinon, ou pas encore
+      // lu, ou lecture en échec : le texte du 065.
+      const unrecordable =
+        inProgress?.slotId === slotId && inProgress.date === date && !inProgress.resumable;
+      const busyText = unrecordable ? labels.draft.notRecordable : labels.draft.sameSession;
+      const other = code === 'DRAFT_IN_PROGRESS' ? busyText : errorMessage(e);
       setRefusal(text ? { text, final: true } : { text: other, final: false });
       running.current = false;
       setBusy(false);
