@@ -23,9 +23,30 @@ tags:
 - scrollUntilVisible:
     element: 'Faire l’appel'
 - assertVisible: '00:00 – 23:59 · Gymnase · 3 membres'
-- tapOn:
-    text: 'Annuler'
-    leftOf: 'Faire l’appel'
+# Écran étroit (074) : sous 360 dp utiles, « Annuler » passe au-dessus de « Faire l'appel » ;
+# sinon à sa gauche. La branche empilée vient d'abord : après son appui, l'écran a changé et la
+# seconde ne joue pas.
+- runFlow:
+    when:
+      notVisible:
+        text: 'Annuler'
+        leftOf: 'Faire l’appel'
+    commands:
+      - assertVisible:
+          text: 'Annuler'
+          above: 'Faire l’appel'
+      - tapOn:
+          text: 'Annuler'
+          above: 'Faire l’appel'
+- runFlow:
+    when:
+      visible:
+        text: 'Annuler'
+        leftOf: 'Faire l’appel'
+    commands:
+      - tapOn:
+          text: 'Annuler'
+          leftOf: 'Faire l’appel'
 - extendedWaitUntil:
     visible: 'Que s’est-il passé ?'
     timeout: 5000

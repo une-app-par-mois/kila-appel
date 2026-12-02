@@ -7,6 +7,8 @@
 //   « Appel enregistré » si elle l'est (décision du 2026-11-27), sans bouton, ou « Aucune séance à
 //   proposer. ». L'appel sans créneau
 //   s'ouvre par l'onglet « Nouvel appel » (ticket 012).
+// Écran étroit ou grand texte (ticket 074, NF-06) : les deux boutons passent l'un sous l'autre,
+// pleine largeur, dans le même ordre.
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -17,6 +19,7 @@ import { endTime } from '@/domain/slots';
 import { useGroups } from '@/hooks/useGroups';
 import { draftRoute, useDraft, useProposedSession, useRoster } from '@/hooks/useRollCall';
 import { useSeasons } from '@/hooks/useSeasons';
+import { useStackedRow } from '@/hooks/useStackedRow';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
@@ -25,6 +28,11 @@ import { Section } from '@/ui/Screen';
 
 const d = labels.draft;
 const h = labels.home;
+// Largeurs (dp, texte normal, fenêtre comprise) sous lesquelles la rangée s'empile (ticket 074) :
+// mesurées sur l'émulateur à 320 dp, « Annuler » (Plex Sans 600, 15) demande 56 dp, donc une
+// fenêtre de 351 dp ; « Abandonner », 86 dp, donc 444 dp. Un peu de marge au-dessus.
+const NOW_ROW_MIN_WIDTH = 360;
+const DRAFT_ROW_MIN_WIDTH = 450;
 
 type Props = { now: LocalNow; onError: (message: string | undefined) => void };
 
@@ -47,6 +55,8 @@ export const RollCallEntry = ({ now, onError }: Props) => {
   const inActiveSeason = (id: number) =>
     [...(activeGroups ?? []), ...(archivedGroups ?? [])].some((g) => g.id === id);
   const [confirm, setConfirm] = useState(false);
+  const stackNow = useStackedRow(NOW_ROW_MIN_WIDTH);
+  const stackDraft = useStackedRow(DRAFT_ROW_MIN_WIDTH);
   const failed = proposed.loadFailed || draftFailed;
   useEffect(() => onError(failed ? labels.common.loadFailed : undefined), [failed, onError]);
 
@@ -72,14 +82,16 @@ export const RollCallEntry = ({ now, onError }: Props) => {
             {d.summary(group, draft.startedAt, d.absents(absents))}
           </Text>
           {!resume && <Text style={styles.summary}>{unresumableText}</Text>}
-          <View style={styles.actions}>
+          <View testID="draft-actions" style={[styles.actions, stackDraft && styles.stacked]}>
             <Button
               label={d.abandon}
               variant="secondary"
-              flex={1}
+              flex={stackDraft ? undefined : 1}
               onPress={() => setConfirm(true)}
             />
-            {resume && <Button label={d.resume} flex={2} onPress={resume} />}
+            {resume && (
+              <Button label={d.resume} flex={stackDraft ? undefined : 2} onPress={resume} />
+            )}
           </View>
         </Card>
         {confirm && (
@@ -122,11 +134,11 @@ export const RollCallEntry = ({ now, onError }: Props) => {
             {call.recorded ? (
               <Text style={styles.recorded}>{h.recorded}</Text>
             ) : (
-              <View style={styles.actions}>
+              <View testID="now-actions" style={[styles.actions, stackNow && styles.stacked]}>
                 <Button
                   label={h.cancel}
                   variant="secondary"
-                  flex={1}
+                  flex={stackNow ? undefined : 1}
                   onPress={() =>
                     router.push({
                       pathname: '/seances/annuler',
@@ -136,7 +148,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
                 />
                 <Button
                   label={h.start}
-                  flex={2}
+                  flex={stackNow ? undefined : 2}
                   onPress={() =>
                     router.push({
                       pathname: '/appel',
@@ -171,4 +183,5 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing,
   },
   actions: { flexDirection: 'row', gap: theme.spacing * 2, marginTop: theme.spacing * 3 },
+  stacked: { flexDirection: 'column' },
 });
