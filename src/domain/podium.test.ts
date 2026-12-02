@@ -163,6 +163,26 @@ describe('Podium d’un groupe (F-14, EX-37)', () => {
     expect(shortName('Ali', '\u{1F44B}\u{1F3FD}Bey')).toBe('Ali \u{1F44B}\u{1F3FD}.');
     expect(shortName('Ali', '\u{1F469}\u200D\u{1F52C}Bey')).toBe('Ali \u{1F469}\u200D\u{1F52C}.');
     expect(shortName('Ali', '\u2764\uFE0FBey')).toBe('Ali \u2764\uFE0F.');
+    expect(shortName('  Noa ', 'Roy')).toBe('Noa R.');
+  });
+
+  it('F-14 initiale en majuscule (fr-FR) : « Emma de Villiers » → « Emma D. »', () => {
+    expect(shortName('Emma', 'de Villiers')).toBe('Emma D.');
+    expect(shortName('Inès', 'évrard')).toBe('Inès É.');
+    expect(shortName('Inès', 'e\u0301vrard')).toBe('Inès E\u0301.');
+  });
+
+  it('F-14 initiale : U+200D ne prend le caractère suivant qu’après un émoji, jamais un espace ni un invisible', () => {
+    expect(shortName('Ali', 'B\u200Dey')).toBe('Ali B\u200D.');
+    expect(shortName('Ali', '\u{1F469}\u200D Bey')).toBe('Ali \u{1F469}\u200D.');
+    expect(shortName('Ali', '\u{1F469}\u200D\u200DBey')).toBe('Ali \u{1F469}\u200D\u200D.');
+  });
+
+  it('F-14 initiale : deux indicateurs régionaux forment un drapeau', () => {
+    expect(shortName('Ali', '\u{1F1EB}\u{1F1F7}\u{1F1EA}\u{1F1F8}Bey')).toBe(
+      'Ali \u{1F1EB}\u{1F1F7}.',
+    );
+    expect(shortName('Ali', '\u{1F1EB}Bey')).toBe('Ali \u{1F1EB}.');
   });
 
   it('F-14 Q5 deux membres du podium au même nom court : nom complet pour les deux', () => {
@@ -182,23 +202,51 @@ describe('Podium d’un groupe (F-14, EX-37)', () => {
     expect(steps(rows)).toEqual([[1, 100, ['Zoé Blanc', 'Zoé Brun']]]);
   });
 
-  it('F-14 Q5 doublon hors du podium : nom court gardé', () => {
+  it('F-14 Q5 homonyme hors du podium : nom complet sur le podium', () => {
     const rows = [
       row('Emma', 'Durand', c(4, 0, 0, 0)),
       row('Ana', 'Lopez', c(3, 0, 0, 1)),
       row('Bob', 'Petit', c(2, 0, 0, 2)),
       row('Emma', 'Dupont', c(1, 0, 0, 3)),
     ];
-    expect(steps(rows).map(([, , names]) => names)).toEqual([['Emma D.'], ['Ana L.'], ['Bob P.']]);
+    expect(steps(rows).map(([, , names]) => names)).toEqual([
+      ['Emma Durand'],
+      ['Ana L.'],
+      ['Bob P.'],
+    ]);
+  });
+
+  it('F-14 Q5 homonyme archivé ou sans taux : ne compte pas, nom court gardé', () => {
+    const rows = [
+      row('Emma', 'Durand', c(4, 0, 0, 0)),
+      row('Emma', 'Dupont', c(4, 0, 0, 0), true),
+      row('Emma', 'Dubois', c(0, 0, 3, 0)),
+    ];
+    expect(steps(rows)).toEqual([[1, 100, ['Emma D.']]]);
+  });
+
+  it('F-14 Q5 U+200C, U+200D et U+FE0F ignorés pour les homonymes, gardés à l’affichage', () => {
+    const rows = [row('Emma\u200C', 'Durand', c(4, 0, 0, 0)), row('Emma', 'Dupont', c(3, 0, 0, 1))];
+    expect(steps(rows)).toEqual([
+      [1, 100, ['Emma\u200C Durand']],
+      [2, 75, ['Emma Dupont']],
+    ]);
+  });
+
+  it('F-14 Q5 nom complet sans espace parasite quand le nom n’a rien de visible', () => {
+    const [first] = podium([row('Noa', ' \u0301 ', c(1, 0, 0, 0))]);
+    expect(first?.members.map((m) => [m.name, m.fullName])).toEqual([['Noa', 'Noa']]);
   });
 
   it('F-14 membres d’une marche rangés par nom affiché, puis par identifiant', () => {
+    const later = row('Emma', 'Durand', c(1, 0, 0, 0));
+    const earlier = { ...later, memberId: later.memberId - 1000 };
     const rows = [
       row('Zoé', 'Blanc', c(1, 0, 0, 0)),
       row('élodie', 'Roy', c(1, 0, 0, 0)),
       row('Adam', 'Zola', c(1, 0, 0, 0)),
-      row('Emma', 'Durand', c(1, 0, 0, 0)),
-      row('Emma', 'Durand', c(1, 0, 0, 0)),
+      later,
+      earlier,
     ];
     const [first] = podium(rows);
     expect(first?.members.map((m) => m.name)).toEqual([
@@ -209,7 +257,7 @@ describe('Podium d’un groupe (F-14, EX-37)', () => {
       'Zoé B.',
     ]);
     const ids = first?.members.filter((m) => m.name === 'Emma Durand').map((m) => m.memberId);
-    expect(ids).toEqual([...(ids ?? [])].sort((x, y) => x - y));
+    expect(ids).toEqual([earlier.memberId, later.memberId]);
   });
 
   it('EX-37 NF-08 500 membres classés en mémoire, sans lecture en base', () => {
@@ -226,11 +274,6 @@ describe('Podium d’un groupe (F-14, EX-37)', () => {
 
   it('EX-37 RM-01 compte invalide : erreur sans nom (ABS-04)', () => {
     const bad = row('Ana', 'Lopez', c(-1, 0, 0, 0));
-    expect(() => podium([bad])).toThrow('Compte de présences invalide (RM-01)');
-    try {
-      podium([bad]);
-    } catch (e) {
-      expect(String(e)).not.toMatch(/Ana|Lopez/);
-    }
+    expect(() => podium([bad])).toThrow(/^Compte de présences invalide \(RM-01\)$/);
   });
 });

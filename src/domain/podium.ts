@@ -44,45 +44,77 @@ const collator = new Intl.Collator('fr', { sensitivity: 'base' });
 
 const ZWJ = 0x200d;
 const isSkinTone = (c: number) => c >= 0x1f3fb && c <= 0x1f3ff;
+const isRegionalIndicator = (c: number) => c >= 0x1f1e6 && c <= 0x1f1ff;
+/** Émoji (plages d'`Extended_Pictographic`, en nombres : pas de `\p{…}`, non vérifié sur Hermes). */
+const EMOJI: readonly (readonly [number, number])[] = [
+  [0x00a9, 0x00a9],
+  [0x00ae, 0x00ae],
+  [0x203c, 0x203c],
+  [0x2049, 0x2049],
+  [0x2122, 0x2122],
+  [0x2139, 0x2139],
+  [0x2194, 0x21aa],
+  [0x2300, 0x23ff],
+  [0x2600, 0x27bf],
+  [0x2b00, 0x2bff],
+  [0x3030, 0x3030],
+  [0x303d, 0x303d],
+  [0x3297, 0x3299],
+  [0x1f000, 0x1faff],
+];
+const isEmoji = (c: number) => EMOJI.some(([low, high]) => c >= low && c <= high);
+const code = (char: string | undefined) => char?.codePointAt(0) ?? 0;
 /** Marque combinante, U+200C, U+200D ou U+FE0F : ni visible seul, ni refusé, ni un espace. */
 const attaches = (char: string) => !hasVisible(char) && !hasInvisible(char) && !/\s/.test(char);
 
 /**
- * Q5 : premier caractère visible du nom, avec ce qui s'y attache (accent décomposé, émoji composé,
- * teinte de peau) : « Évrard » → « É », « Le Gall » → « L ».
+ * Q5 : premier caractère visible du nom, avec ce qui s'y attache : marques combinantes (accent
+ * décomposé), U+200C, U+200D, U+FE0F, teinte de peau ; après U+200D, l'émoji suivant si le départ
+ * est un émoji ; deux indicateurs régionaux (un drapeau). « Évrard » → « É », « Le Gall » → « L ».
+ * Hors de portée (sans `Intl.Segmenter`) : hangul décomposé, conjoints devanagari.
  */
 const initial = (lastName: string): string => {
   const chars = [...lastName];
   const start = chars.findIndex((char) => hasVisible(char));
   if (start < 0) return '';
+  const first = code(chars[start]);
   let end = start + 1;
+  if (isRegionalIndicator(first) && isRegionalIndicator(code(chars[end]))) end += 1;
   while (end < chars.length) {
-    const char = chars[end] ?? '';
-    const code = char.codePointAt(0) ?? 0;
-    if (code === ZWJ && end + 1 < chars.length) end += 2;
-    else if (attaches(char) || isSkinTone(code)) end += 1;
+    const char = chars[end] as string;
+    if (code(char) === ZWJ && isEmoji(first) && isEmoji(code(chars[end + 1]))) end += 2;
+    else if (attaches(char) || isSkinTone(code(char))) end += 1;
     else break;
   }
   return chars.slice(start, end).join('');
 };
 
-/** F-14, maquette « Statistiques d'un groupe » : prénom, initiale du nom et un point (« Emma D. »). */
+/** F-14, maquette « Statistiques d'un groupe » : prénom, initiale majuscule, un point (« Emma D. »). */
 export const shortName = (firstName: string, lastName: string): string => {
-  const letter = initial(lastName);
+  const letter = initial(lastName).toLocaleUpperCase('fr-FR');
   // Nom sans caractère visible (refusé à la saisie, SEC-06) : prénom seul, jamais « Ana . ».
   return letter === '' ? firstName.trim() : `${firstName.trim()} ${letter}.`;
 };
 
-const fullNameOf = (row: PodiumRow) => `${row.firstName.trim()} ${row.lastName.trim()}`;
+/** Nom complet ; prénom seul si le nom n'a aucun caractère visible (comme `shortName`). */
+const fullNameOf = ({ firstName, lastName }: PodiumRow) =>
+  hasVisible(lastName) ? `${firstName.trim()} ${lastName.trim()}` : firstName.trim();
 
 type Ranked = { row: PodiumRow; percent: number; rate: Rate };
 
-/** Q5 : clé de comparaison des noms courts, même forme Unicode (« é » composé ou non). */
-const sameShortKey = (row: PodiumRow) => shortName(row.firstName, row.lastName).normalize('NFC');
+/**
+ * Q5 : clé des homonymes de nom court : même forme Unicode (« é » composé ou non), sans U+200C,
+ * U+200D ni U+FE0F (retirés de la clé seulement, gardés à l'affichage).
+ */
+const shortKey = (row: PodiumRow) =>
+  shortName(row.firstName, row.lastName)
+    .normalize('NFC')
+    .replace(/\u200c|\u200d|\ufe0f/g, '');
 
 /**
  * EX-37, RM-01 : marches du podium d'un groupe sur la période.
  * - Classés : membres non archivés (Q1) qui ont un taux (RM-01 : ni « — », ni que des excusés).
+ * - Homonymes de nom court parmi les classés : nom complet (Q5).
  * - Ex æquo : même pourcentage affiché (Q3) ; rangs qui se suivent, 1, 1, 2, 3 (Q2).
  * - Aucun seuil de séances (Q4). Membres d'une marche rangés par nom affiché, puis identifiant.
  */
@@ -97,15 +129,16 @@ export const podium = (rows: readonly PodiumRow[]): PodiumStep[] => {
     .sort((a, b) => b - a)
     .slice(0, PODIUM_STEPS);
   const onPodium = ranked.filter((r) => percents.includes(r.percent));
+  // Q5 (changée après contradiction) : homonymes cherchés parmi tous les membres classables.
   const keyCount = new Map<string, number>();
-  for (const { row } of onPodium) {
-    const key = sameShortKey(row);
+  for (const { row } of ranked) {
+    const key = shortKey(row);
     keyCount.set(key, (keyCount.get(key) ?? 0) + 1);
   }
   const member = ({ row }: Ranked): PodiumMember => ({
     memberId: row.memberId,
     name:
-      (keyCount.get(sameShortKey(row)) ?? 0) > 1
+      (keyCount.get(shortKey(row)) ?? 0) > 1
         ? fullNameOf(row)
         : shortName(row.firstName, row.lastName),
     fullName: fullNameOf(row),
