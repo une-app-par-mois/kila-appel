@@ -51,7 +51,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
   useEffect(() => onError(failed ? labels.common.loadFailed : undefined), [failed, onError]);
 
   if (draft) {
-    const group = draft.groupName ?? d.removedGroup;
+    const group = draft.sessionName ?? d.removedGroup;
     const groupsCause = draft.groups.length > 1 && draft.groups.some((g) => inActiveSeason(g.id));
     const absents = Object.values(draft.statuses).filter((s) => s === 'absent').length;
     // Un brouillon qui ne peut plus être repris (groupe supprimé ou archivé, saison changée…) ne

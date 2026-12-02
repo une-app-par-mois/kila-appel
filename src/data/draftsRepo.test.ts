@@ -32,7 +32,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     expect(await repo.get()).toEqual({
       slotId: s.slotId,
       groups: [{ id: s.groupId, name: 'Poussins' }],
-      groupName: 'Poussins',
+      sessionName: 'Poussins',
       date: '2026-11-18',
       startedAt: '17:32',
       comment: null,
@@ -134,7 +134,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     const repo = draftsRepo(db);
     await repo.setStatus(target, s.memberId, 'absent', NOW);
     await db.execute('DELETE FROM groups WHERE id = ?', [s.groupId]);
-    expect(await repo.get()).toMatchObject({ groups: [], groupName: null, resumable: false });
+    expect(await repo.get()).toMatchObject({ groups: [], sessionName: null, resumable: false });
   });
 
   it.each([
@@ -147,7 +147,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
       const repo = draftsRepo(db);
       await repo.setStatus(target, s.memberId, 'absent', NOW);
       await db.execute(sql);
-      expect(await repo.get()).toMatchObject({ groupName: 'Poussins', resumable: false });
+      expect(await repo.get()).toMatchObject({ sessionName: 'Poussins', resumable: false });
     },
   );
 
@@ -159,11 +159,11 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
       await named('Stage de Noël');
       const repo = draftsRepo(db);
       await repo.setStatus(target, s.memberId, 'absent', NOW);
-      expect(await repo.get()).toMatchObject({ groupName: 'Stage de Noël' });
+      expect(await repo.get()).toMatchObject({ sessionName: 'Stage de Noël' });
       await named('Stage d’hiver');
-      expect((await repo.get())?.groupName).toBe('Stage d’hiver');
+      expect((await repo.get())?.sessionName).toBe('Stage d’hiver');
       await db.execute('DELETE FROM groups WHERE id = ?', [s.groupId]);
-      expect(await repo.get()).toMatchObject({ groups: [], groupName: 'Stage d’hiver' });
+      expect(await repo.get()).toMatchObject({ groups: [], sessionName: 'Stage d’hiver' });
     });
 
     it.each([null, '   '])(
@@ -184,7 +184,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
         }
         const repo = draftsRepo(db);
         await repo.setComment({ ...target, groupIds: ids }, 'Stage', NOW);
-        expect((await repo.get())?.groupName).toBe('Élite et Zèbres');
+        expect((await repo.get())?.sessionName).toBe('Élite et Zèbres');
       },
     );
 
@@ -192,7 +192,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
       await named('Stage de Noël');
       const free = { slotId: null, groupIds: [s.groupId], date: '2026-11-17', startedAt: '10:05' };
       await draftsRepo(db).setComment(free, 'Stage', NOW);
-      expect((await draftsRepo(db).get())?.groupName).toBe('Poussins');
+      expect((await draftsRepo(db).get())?.sessionName).toBe('Poussins');
     });
   });
 

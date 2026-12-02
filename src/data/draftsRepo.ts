@@ -32,18 +32,19 @@ export type DraftTarget = {
 };
 
 /**
- * `groups` : groupes appelés du brouillon par nom puis identifiant, archivés ou retirés du créneau
- * depuis compris ; vide si tous ont été supprimés (le brouillon reste, pour pouvoir l'abandonner).
- * `groupName` : nom de l'appel (EX-09, Q17, 066c) : nom actuel de son créneau, sinon ses groupes
- * joints dans l'ordre des sections (sortGroups) ; `null` sans nom ni groupe. `resumable` faux : saison plus
- * active, ou plus aucun groupe du brouillon utilisable (actif, et lié au créneau pour un appel de
- * créneau) ; le brouillon ne peut plus qu'être abandonné, même si un autre groupe du créneau est
- * actif (ses statuts seraient perdus ; revues des tickets 011 et 051).
+ * `groups` : groupes appelés du brouillon par nom puis identifiant (ordre SQL binaire), archivés ou
+ * retirés du créneau depuis compris ; vide si tous ont été supprimés (le brouillon reste, pour
+ * pouvoir l'abandonner). `sessionName` : nom de l'appel (EX-09, Q17, 066c) : nom actuel de son
+ * créneau, sinon ses groupes joints dans l'ordre des sections (sortGroups, qui peut différer de
+ * celui de `groups` : « Élite » après « Zèbres » en binaire) ; `null` sans nom ni groupe.
+ * `resumable` faux : saison plus active, ou plus aucun groupe du brouillon utilisable (actif, et
+ * lié au créneau pour un appel de créneau) ; le brouillon ne peut plus qu'être abandonné, même si
+ * un autre groupe du créneau est actif (ses statuts seraient perdus ; revues des tickets 011 et 051).
  */
 export type RollCallDraft = {
   slotId: number | null;
   groups: { id: number; name: string }[];
-  groupName: string | null;
+  sessionName: string | null;
   date: string;
   startedAt: string;
   comment: string | null;
@@ -167,7 +168,7 @@ export const draftsRepo = (db: Db) => {
     return {
       slotId: row.slot_id,
       groups: groups.map(({ id, name }) => ({ id, name })),
-      groupName: slotSessionName(row.slot_name, groups) || null,
+      sessionName: slotSessionName(row.slot_name, groups) || null,
       date: row.date,
       startedAt: row.started_at,
       comment: row.comment,
