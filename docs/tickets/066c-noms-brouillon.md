@@ -16,6 +16,8 @@ Recopiés à l'intégration du lot J5-2 (2026-12-02), depuis les fiches 065 et 0
 
 Recompte de l'intégration (estimation) : les 9 fichiers ci-dessus, plus `src/app/appel.tsx` (le refus à l'ouverture y est affiché, `blockingDraft.groupName` l. 110 : réponse à la question « À vérifier au lancement »), `src/app/seances/annuler.tsx`, `src/ui/ClosedSession.tsx`, `src/appTests/cancelSession.test.tsx`, `src/appTests/historyStates.test.tsx`, `src/appTests/rollCallSameSession.test.tsx`, et `src/staticChecks.test.ts` ou un dépôt — **environ 16 fichiers**, au-delà de 10 : découpage à décider à la séance de lancement du lot J5-3 (proposition de l'intégration : 066c, noms du brouillon, 10 fichiers avec `appel.tsx` ; 066d, texte `notRecordable` des quatre endroits, après le 066c et le 072).
 
+**Découpage décidé par le porteur le 2026-12-02 (séance de lancement du lot J5-3)** : ce ticket ne garde que les **noms du brouillon** (les 9 fichiers de l'en-tête, plus `src/app/appel.tsx` : 10 fichiers). Les deux premiers reports (texte `notRecordable` pour annuler, rétablir, l'écran d'appel bloqué et `otherDraft`) passent au [066d](066d-texte-brouillon-non-repris.md).
+
 ## Contexte
 
 Dernière partie de Q17 (portée décidée par le porteur le 2026-12-02) : partout où l'appli nomme l'appel en cours, elle dit le nom du créneau d'abord, sinon les groupes joints.
@@ -45,7 +47,7 @@ Dernière partie de Q17 (portée décidée par le porteur le 2026-12-02) : parto
 ## Hors périmètre
 
 - Relance et résumé de restauration : groupes joints, inchangés (décision du porteur du 2026-12-02) ; `src/data/draftGroupName.ts`, qui ne sert qu'à la restauration, n'est pas touché, sauf si la séance de lancement montre un autre usage.
-- Textes du refus pour la même séance (065).
+- Textes du refus pour la même séance (065) ; texte `notRecordable` des quatre endroits (066d).
 
 ## Questions prévues
 
