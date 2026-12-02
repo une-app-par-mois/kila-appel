@@ -96,6 +96,8 @@ export const commun = {
     SLOT_DATES_OUTSIDE_SEASON:
       'Des créneaux ont des dates hors de ces dates de saison : retirez-les d’abord.',
     ENROLLMENTS_OUTSIDE_SEASON: 'Des inscriptions commencent hors de ces dates.',
+    DRAFT_OUTSIDE_SEASON:
+      'L’appel en cours tombe hors de ces dates : enregistrez-le ou abandonnez-le d’abord.',
     NOT_FOUND: 'Cet élément n’existe plus.',
     unknown: 'L’opération a échoué. Réessayez.',
   },
