@@ -55,7 +55,8 @@ Aucune : seuils fixés par le porteur ; confirmé à la pré-analyse du 2026-12-
 
 ## Résultats
 
-- `./scripts/test.sh` (sans `CI`) : vert, seuil de 2 000 ms.
-- `CI=1 npx jest src/data/memberImportDuplicates.test.ts` : vert, seuil de 6 000 ms.
-- Tests ajoutés : « NF-08 : 2 000 ms sans CI », « NF-08 : 6 000 ms quand CI est posée » ; vus en échec avant le code.
-- Non vérifié : la CI GitHub (elle tourne sur la PR du jalon 5).
+- `./scripts/test.sh` (sans `CI`, seuil de 2 000 ms) : vert, 222 suites, 4 491 tests.
+- `CI=1 ./scripts/test.sh` (avec la couverture, seuil de 6 000 ms) : vert, 222 suites, 4 491 tests.
+- Tests ajoutés : « NF-08 : 2 000 ms sans CI », « NF-08 : 6 000 ms quand CI est posée », vus en échec avant le code ; après la revue, « NF-08 : le délai du test de volume dépasse le seuil en CI », vu en échec avec le délai par défaut de Jest (5 000 ms), puis délai propre de 30 000 ms donné au test de volume.
+- Règle « non vide » (décision du porteur) : `CI=false` ou `CI=0` donnent aussi 6 s ; c'est dit dans le commentaire.
+- Non vérifié : les tests du seuil vérifient la fonction `nf08ImportLimitMs`, pas son emploi par le test de volume ; ils ne prouvent pas à eux seuls le chemin CI. Ce chemin n'est exercé que par `CI=1 ./scripts/test.sh` en local (durée réelle d'environ 0,5 s, très loin des deux seuils) et par la CI GitHub de la PR du jalon 5, non encore lancée.
