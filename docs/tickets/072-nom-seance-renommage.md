@@ -1,6 +1,6 @@
 # 072 — Nom d'une séance : champ `sessionName` (1/3), historique et détail
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (renommage d'un champ lu ; aucune requête ni écriture changée) · Trivial : non
+Statut : fusionné dans le groupe (PR #197) · Jalon : 5 · Zone sensible : non (renommage d'un champ lu ; aucune requête ni écriture changée) · Trivial : non
 
 Dépend de : aucun (066a et 066b faits) · Fichiers touchés (estimation de l'intégration du lot J5-2, à recompter à la séance de lancement) : `src/data/sessionsRepo.ts` (types `HistorySession`, `SessionDetail`, `ClosedHistorySession`, `ClosedSessionView` et leurs quatre lectures), `src/app/(tabs)/historique.tsx` (lignes de séance, l. 43), `src/app/seances/[id].tsx` (titre et confirmation de suppression), `src/ui/ClosedSession.tsx` (titre), `src/data/sessionsHistory.test.ts`, `src/data/sessionsHistoryStates.test.ts`, cette fiche — 7 fichiers
 

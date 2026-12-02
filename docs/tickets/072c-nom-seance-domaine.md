@@ -1,6 +1,6 @@
 # 072c — Nom d'une séance (3/3) : fonctions pures dans `domain`, frise
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (déplacement de fonctions pures ; aucune requête ni écriture changée) · Trivial : non
+Statut : fusionné dans le groupe (PR #201) · Jalon : 5 · Zone sensible : non (déplacement de fonctions pures ; aucune requête ni écriture changée) · Trivial : non
 
 Dépend de : **072b** (fichiers communs : `src/data/sessionsRepo.ts`, `src/hooks/useMissingRollCalls.ts`) · Fichiers touchés (estimation de l'intégration du lot J5-2, à recompter à la séance de lancement) : `src/domain/sessionNames.ts` (nouveau : `sessionName`, `slotSessionName`, `joined`, `closedName`, type `Named`), `src/domain/sessionNames.test.ts` (déplacé de `src/data/`), `src/data/sessionNames.ts` (garde `SLOT_NAME`, `SlotNamed` et `withGroups`), `src/data/sessionsRepo.ts` (import), `src/data/stripRepo.ts` (import ; `loadStrip` appelle `slotSessionName`), `src/hooks/useMissingRollCalls.ts`, `src/hooks/useRollCall.ts` et `src/app/seances/annuler.tsx` (imports), cette fiche — 9 fichiers ; `src/data/stripRepo.test.ts` en 10e si un cas de `loadStrip` manque
 
@@ -57,7 +57,7 @@ Reports des revues du 066b :
 
 - CHANGELOG : rien (aucun changement visible).
 - Architecture : entrées 066a et 066b : fonctions pures du nom dans `src/domain/sessionNames.ts`, `SLOT_NAME` et `withGroups` dans `src/data/sessionNames.ts` ; retirer la mention des écrans qui importent les fonctions pures de `data` ; exception à CONV-10 limitée aux aides pures de `src/config/libelles/outils.ts` (`joinFr`), importées par le domaine (072c) ; les objets de libellés continuent à passer en paramètre (036). Écart antérieur à noter : CONV-10 annonce une « règle d'import (Biome ou test qui lit les imports) » qui n'existe pas (ni `biome.json`, ni test).
-- Ticket à créer (report du 066c et du 072b, non fait ici : 10 fichiers atteints) : `src/data/draftGroupName.ts` (résumé de restauration) joint les groupes en ordre SQL binaire (`ORDER BY g.name, g.id`) ; l'aligner sur `sortGroups` (tri en mémoire, groupes toujours joints), avec un test vu en échec d'abord (par exemple « Écureuils » et « Aînés » face à « Poussins »).
+- Ticket à créer (report du 066c et du 072b, non fait ici : 10 fichiers atteints) : `src/data/draftGroupName.ts` (résumé de restauration) joint les groupes en ordre SQL binaire (`ORDER BY g.name, g.id`) ; l'aligner sur `sortGroups` (tri en mémoire, groupes toujours joints), avec un test vu en échec d'abord (par exemple « Écureuils » et « Aînés » face à « Poussins »). → fiche [073](073-ordre-groupes-restauration.md), créée à l'intégration du lot J5-3.
 - Le commentaire de `sessionsRepo.ts` (l. 41, « `sessionName` de `sessionNames.ts` ») reste juste, le fichier ayant le même nom dans `domain`.
 
 ## Résultats
@@ -66,4 +66,4 @@ Reports des revues du 066b :
 - Importeurs passés au domaine : `sessionsRepo`, `stripRepo`, `draftsRepo`, `useMissingRollCalls`, `useRollCall`, `annuler.tsx`.
 - `loadStrip` appelle `slotSessionName` ; sa copie de la règle est retirée.
 - Test déplacé dans `src/domain/sessionNames.test.ts`, plus un cas `slotSessionName` (tri par nom, nom blanc, groupe passé archivé marqué actif, aucun groupe).
-- Correction après revue : `loadStrip` garde sa garde sur un libellé vide (groupe au nom vide venu d'une sauvegarde : pas de pastille sans nom). Pas de test : il irait dans `src/data/stripRepo.test.ts`, 11e fichier (limite de 10) ; la garde reprend celle d'avant le 072c. Un test est à ajouter avec le ticket `draftGroupName` ou à la prochaine retouche de la frise.
+- Correction après revue : `loadStrip` garde sa garde sur un libellé vide (groupe au nom vide venu d'une sauvegarde : pas de pastille sans nom). Pas de test : il irait dans `src/data/stripRepo.test.ts`, 11e fichier (limite de 10) ; la garde reprend celle d'avant le 072c. Un test est à ajouter avec le ticket `draftGroupName` ou à la prochaine retouche de la frise. → fiche [073](073-ordre-groupes-restauration.md).

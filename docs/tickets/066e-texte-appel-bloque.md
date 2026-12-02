@@ -1,6 +1,6 @@
 # 066e — Texte « ne peut plus être enregistré » : appel bloqué, préparation, carte sans groupe
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (choix de texte à l'affichage ; aucune lecture ni écriture changée) · Trivial : non
+Statut : fusionné dans le groupe (PR #202) · Jalon : 5 · Zone sensible : non (choix de texte à l'affichage ; aucune lecture ni écriture changée) · Trivial : non
 
 Dépend de : **065**, **066c** · Fichiers touchés : `src/app/appel.tsx` (le texte du refus y est choisi, l. 108-112), `src/ui/RollCallPreparation.tsx` (`start()`, l. 134-141), `src/ui/RollCallEntry.tsx` (carte « Appel en cours », l. 67-69), `src/config/libelles/appel.ts`, `src/appTests/rollCallSameSession.test.tsx`, `src/appTests/draft.test.tsx`, cette fiche — 7 fichiers
 

@@ -1,6 +1,6 @@
 # 066c — Nom d'une séance (3/3) : noms du brouillon
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (lecture du brouillon et affichage ; aucune écriture changée) · Trivial : non
+Statut : fusionné dans le groupe (PR #198) · Jalon : 5 · Zone sensible : non (lecture du brouillon et affichage ; aucune écriture changée) · Trivial : non
 
 Dépend de : **066a** (règle du nom) ; **après le 065 et le 066b** (fichiers communs : `src/ui/RollCallPreparation.tsx` avec le 065, `src/ui/RollCallEntry.tsx` avec le 066b) · Fichiers touchés (estimation, recomptée à la séance de lancement du lot J5-3) : `src/data/draftsRepo.ts` (nom du créneau du brouillon, `roll_call_drafts.slot_id`), `src/ui/RollCallEntry.tsx` (carte « Appel en cours », confirmation d'abandon), `src/hooks/useRollCallTarget.ts` (refus à l'ouverture d'un appel, `blockingDraft`), `src/ui/RollCallPreparation.tsx` (« autre brouillon », `otherDraft`), `src/data/draftsRepo.test.ts`, `src/appTests/draft.test.tsx`, `src/appTests/rollCallRefused.test.tsx`, `src/appTests/rollCallPreparation.test.tsx`, cette fiche — 9 fichiers
 
@@ -85,4 +85,4 @@ Aucune.
 - CHANGELOG : l'appel en cours est nommé par son créneau sur l'accueil, l'abandon, le refus à l'ouverture et la préparation (Q17).
 - Architecture : rien (le brouillon lu par `draftsRepo` porte le nom de l'appel, `sessionName` ; fin de l'écart transitoire des noms du 066b).
 - Vers le 066d : la carte d'un créneau nommé dont tous les groupes du brouillon ont été supprimés dit « Ce groupe n'est plus actif » (`labels.draft.unresumable`) alors qu'aucun groupe n'est affiché.
-- Vers le 072c : `src/data/draftGroupName.ts` (résumé de restauration) joint les groupes en ordre binaire SQL, alors que les quatre autres endroits suivent `sortGroups` : l'aligner sur `sortGroups` en gardant les groupes joints. Recompter les fichiers du 072c : `src/data/draftsRepo.ts` importe maintenant `slotSessionName` de `src/data/sessionNames.ts` (son déplacement dans `src/domain/` le touche).
+- Vers le 072c : `src/data/draftGroupName.ts` (résumé de restauration) joint les groupes en ordre binaire SQL, alors que les quatre autres endroits suivent `sortGroups` : l'aligner sur `sortGroups` en gardant les groupes joints. Recompter les fichiers du 072c : `src/data/draftsRepo.ts` importe maintenant `slotSessionName` de `src/data/sessionNames.ts` (son déplacement dans `src/domain/` le touche). Reporté par le 072c → fiche [073](073-ordre-groupes-restauration.md).
