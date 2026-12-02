@@ -6,10 +6,10 @@
 import type { Db } from '@/data/db';
 import { groupsRepo } from '@/data/groupsRepo';
 import { seasonsRepo } from '@/data/seasonsRepo';
-import { SLOT_NAME, sessionName, withGroups } from '@/data/sessionNames';
+import { SLOT_NAME, withGroups } from '@/data/sessionNames';
 import { slotsRepo } from '@/data/slotsRepo';
-import { sortGroups } from '@/domain/attendance';
 import type { IsoDate, LocalNow } from '@/domain/occurrences';
+import { sessionName, slotSessionName } from '@/domain/sessionNames';
 import {
   type StripItem,
   type StripSession,
@@ -52,14 +52,10 @@ export const loadStrip = async (db: Db, now: LocalNow): Promise<Strip> => {
   const slots = await slotsRepo(db).listBySeason(season.id);
   if (slots.length === 0) return { date: now.date, empty: 'noSlot', items: [] };
   const active = new Set((await groupsRepo(db).listBySeason(season.id)).map((g) => g.id));
-  // Nom d'une occurrence (EX-09, 066a) : nom du créneau, sinon ses groupes actifs, dans l'ordre des
-  // sections de l'appel.
+  // Nom d'une occurrence (EX-09, 066a) : la règle de `slotSessionName` (072c), sur ses groupes actifs.
   const usable = slots.flatMap((slot): StripSlot[] => {
-    const groups = sortGroups(slot.groups.filter((g) => active.has(g.id)));
-    if (groups.length === 0) return [];
-    const named = groups.map((g) => ({ ...g, active: true }));
-    const label = sessionName({ slotName: slot.name, groups: named, closed: false });
-    return label ? [{ ...slot, label }] : [];
+    const groups = slot.groups.filter((g) => active.has(g.id));
+    return groups.length > 0 ? [{ ...slot, label: slotSessionName(slot.name, groups) }] : [];
   });
   const range = stripRange(season, now.date);
   const sessions = range ? await stripSessions(db, season.id, range.from, range.to) : [];

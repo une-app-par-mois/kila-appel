@@ -7,8 +7,8 @@
 import type { Db } from '@/data/db';
 import { checkCallDate, checkMemberCalled, checkSessionState } from '@/data/draftChecks';
 import { DataError } from '@/data/errors';
-import { slotSessionName } from '@/data/sessionNames';
 import { isIsoDate } from '@/domain/formats';
+import { slotSessionName } from '@/domain/sessionNames';
 import {
   type AttendanceStatus,
   InputError,

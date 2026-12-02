@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 import type { Db } from '@/data/db';
 import { groupsRepo } from '@/data/groupsRepo';
 import { seasonsRepo } from '@/data/seasonsRepo';
-import { slotSessionName } from '@/data/sessionNames';
 import { sessionsRepo } from '@/data/sessionsRepo';
 import { slotsRepo } from '@/data/slotsRepo';
 import {
@@ -13,6 +12,7 @@ import {
   type Occurrence,
   proposedSession,
 } from '@/domain/occurrences';
+import { slotSessionName } from '@/domain/sessionNames';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 
