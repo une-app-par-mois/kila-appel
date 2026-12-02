@@ -190,7 +190,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     const missing = async () =>
       (await loadMissingRollCalls(db, { date: TODAY, time: '12:00' }, { keepShown: true }))
         .filter((m) => m.slotId === slotId)
-        .map((m) => [m.date, m.groupName]);
+        .map((m) => [m.date, m.sessionName]);
     expect(await missing()).toEqual([['2026-11-21', 'Poussins']]);
     await recordSession(db, NOW, poussins({ slotId, date: '2026-11-21', startTime: '10:00' }));
     expect(await missing()).toEqual([]);

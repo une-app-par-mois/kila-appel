@@ -289,11 +289,11 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
       startTime: '17:30',
       groupId: 4,
       groupIds: [4, 2],
-      groupName: 'Aînés et Poussins',
+      sessionName: 'Aînés et Poussins',
     });
     // Q17 (066b) : le nom du créneau d'abord.
     mockSlots.listBySeason.mockResolvedValue([{ ...shared, name: 'Stage de Noël' }]);
     const [named] = await loadMissingRollCalls(mockDb as never, now, { keepShown: true });
-    expect(named?.groupName).toBe('Stage de Noël');
+    expect(named?.sessionName).toBe('Stage de Noël');
   });
 });

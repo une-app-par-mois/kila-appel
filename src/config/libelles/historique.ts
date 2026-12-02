@@ -17,7 +17,7 @@ export const historique = {
     },
     /** Jour d'une ligne : « Lun. 24/11 ». */
     day: (weekday: string, date: string) => `${weekday} ${date}`,
-    missingRow: (group: string) => `Appel manquant · ${group}`,
+    missingRow: (name: string) => `Appel manquant · ${name}`,
     /** « Lun. 24/11 · 18:00 ». */
     missingWhen: (day: string, time: string) => `${day} · ${time}`,
     /** « Mer. 19/11 · 19/22 présents » (RM-01 : Présent + Retard sur le total). */

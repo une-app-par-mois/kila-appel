@@ -17,13 +17,13 @@ import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 
 /**
- * Appel manquant (EX-17) et ses groupes actifs par nom (051), `groupId` le premier ; `groupName`
+ * Appel manquant (EX-17) et ses groupes actifs par nom (051), `groupId` le premier ; `sessionName`
  * est le nom de la séance : celui du créneau, sinon ses groupes actifs joints (Q17, 066b).
  */
 export type MissingRollCall = Occurrence & {
   groupId: number;
   groupIds: number[];
-  groupName: string;
+  sessionName: string;
 };
 
 /**
@@ -60,8 +60,8 @@ export const loadMissingRollCalls = async (
         groupId: groups[0]?.id ?? 0,
         groupIds: groups.map((g) => g.id),
         // Nom de la séance : celui du créneau, sinon ses groupes actifs dans l'ordre de l'appel
-        // (Q17, 052c).
-        groupName: slotSessionName(nameOf.get(o.slotId) ?? null, groups),
+        // (Q17, 066b ; ordre : 052c).
+        sessionName: slotSessionName(nameOf.get(o.slotId) ?? null, groups),
       };
     });
 };
