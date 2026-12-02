@@ -150,6 +150,14 @@ describe('Frise de l’accueil : lecture (ticket 060)', () => {
     expect(strip.items.find((i) => i.sessionId === free)?.label).toBe('Poussins');
   });
 
+  // Report du 072c (ticket 073) : garde défensive contre un nom écrit hors des règles de l'appli
+  // (la saisie et la restauration le refusent, SEC-06). Une tabulation passe le CHECK de SQLite.
+  it('F-12 EX-09 garde défensive : seul groupe actif au nom vide après trim, pas de pastille', async () => {
+    await db.execute('DELETE FROM sessions');
+    await db.execute('UPDATE groups SET name = char(9) WHERE id = ?', [s.groupId]);
+    expect(await brief()).toEqual([]);
+  });
+
   it('F-12 autre saison et séances hors période ignorées', async () => {
     await add('2026-11-11', 'recorded', [s.groupId], { slotId: null, seasonId: s.otherSeasonId });
     await add('2026-10-20', 'recorded', [s.groupId], { slotId: null });

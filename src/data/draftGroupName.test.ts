@@ -75,4 +75,14 @@ describe('EX-14 draftGroupName : nom du groupe de l’appel en cours', () => {
     );
     expect(await draftGroupName(db)).toEqual({ groupName: 'Aînés et Poussins' });
   });
+
+  // Ticket 073 : l'ordre de `sortGroups`, comme la carte « Appel en cours », pas l'ordre binaire.
+  it('F-11 EX-14 un nom accentué se range à sa lettre : Écureuils avant Poussins', async () => {
+    const { lastInsertRowId: id } = await db.execute(
+      'INSERT INTO groups (season_id, name) VALUES ((SELECT season_id FROM roll_call_drafts), ?)',
+      ['Écureuils'],
+    );
+    await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [id]);
+    expect(await draftGroupName(db)).toEqual({ groupName: 'Écureuils et Poussins' });
+  });
 });
