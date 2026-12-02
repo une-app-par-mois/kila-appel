@@ -177,7 +177,7 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     expectNoIssue();
   });
 
-  it('EX-14 appel en cours de cette séance : refus à l’appui, on reste, rien d’écrit', async () => {
+  it('EX-14 F-13 appel en cours de cette séance : son texte (065) à l’appui, on reste, rien d’écrit', async () => {
     await db.execute(
       "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, '2026-11-11', '17:30', '2026-11-18T17:31')",
       [s.seasonId, s.slotId],
@@ -187,7 +187,8 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     ]);
     const router = await openScreen(`creneau=${s.slotId}&date=2026-11-11`);
     await fireEvent.press(await button(c.unscheduled));
-    expect(await screen.findByText(labels.errors.DRAFT_IN_PROGRESS)).toBeTruthy();
+    expect(await screen.findByText(labels.draft.sameSession)).toBeTruthy();
+    expect(screen.queryByText(labels.errors.DRAFT_IN_PROGRESS)).toBeNull();
     expect(router.getPathname()).toBe('/seances/annuler');
     expect(await stateOf('2026-11-11')).toBeNull();
     expect(await button(c.keep)).toBeEnabled();

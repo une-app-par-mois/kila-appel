@@ -153,7 +153,7 @@ describe('Historique : séances fermées et rétablir (ticket 057)', () => {
     expect(restoreButton()).toBeNull();
   });
 
-  it('EX-38 refus à l’appui : NOT_FOUND dit puis bouton retiré ; Q16 appel en cours, bouton gardé', async () => {
+  it('EX-38 refus à l’appui : NOT_FOUND dit puis bouton retiré ; Q16 appel de cette séance en cours (065), bouton gardé', async () => {
     const id = await close('2026-11-18', 'cancelled');
     await db.execute(
       "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, '2026-11-18', '17:32', '2026-11-18T17:32:00')",
@@ -161,7 +161,8 @@ describe('Historique : séances fermées et rétablir (ticket 057)', () => {
     );
     await renderRouter(routes, { initialUrl: `/seances/${id}` });
     await fireEvent.press(await screen.findByRole('button', { name: c.restore }));
-    expect(await screen.findByText(labels.errors.DRAFT_IN_PROGRESS)).toBeTruthy();
+    expect(await screen.findByText(labels.draft.sameSession)).toBeTruthy();
+    expect(screen.queryByText(labels.errors.DRAFT_IN_PROGRESS)).toBeNull();
     expect(restoreButton()).toBeTruthy();
     await db.execute('DELETE FROM roll_call_drafts');
     await db.execute('DELETE FROM slot_groups WHERE slot_id = ?', [s.slotId]);
