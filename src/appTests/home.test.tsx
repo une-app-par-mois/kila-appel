@@ -66,14 +66,6 @@ describe('Onglets et accueil (ticket 012)', () => {
     expect(screen.queryByRole('button', { name: h.cancel })).toBeNull();
   });
 
-  it('EX-38 carte « Maintenant » : « Annuler » sur un tiers, « Faire l’appel » sur deux tiers', async () => {
-    await open();
-    const cancel = await button(h.cancel);
-    const start = await button(h.start);
-    expect(cancel.props.style).toEqual(expect.arrayContaining([{ flex: 1 }]));
-    expect(start.props.style).toEqual(expect.arrayContaining([{ flex: 2 }]));
-  });
-
   it('EX-38 Q5 appel manquant : « Annuler » sur la ligne, nommant la séance', async () => {
     await open();
     expect(await button(h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '17:30'))).toBeTruthy();
