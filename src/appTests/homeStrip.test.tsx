@@ -150,6 +150,25 @@ describe('Frise de l’accueil (ticket 060)', () => {
     }
   });
 
+  it('EX-09 NF-06 Q17 (066a) créneau nommé : son nom sur la pastille et dans son libellé', async () => {
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await add('2026-11-04', 'cancelled');
+    await open();
+    const named = (day: number, state: string) =>
+      labels.strip.pill('Mercredi', day, 'novembre', '17:30', 'Stage de Noël', state);
+    for (const [day, state] of [
+      [4, st.cancelled],
+      [11, st.missing],
+      [18, st.now],
+      [25, st.done],
+    ] as const) {
+      expect(await button(named(day, state))).toBeTruthy();
+    }
+    expect(screen.queryByRole('button', { name: /, 17:30, Poussins, / })).toBeNull();
+    const hidden = { includeHiddenElements: true };
+    expect(screen.getAllByText('Stage de Noël', hidden).length).toBeGreaterThanOrEqual(6);
+  });
+
   it('F-12 aucun créneau : carte de la maquette, « Nouveau créneau » l’ouvre', async () => {
     await db.execute('DELETE FROM slots');
     const router = await open();
