@@ -4,6 +4,8 @@ export type DataErrorCode =
   | 'SESSIONS_OUTSIDE_SEASON'
   | 'SLOT_DATES_OUTSIDE_SEASON'
   | 'ENROLLMENTS_OUTSIDE_SEASON'
+  // Ticket 067 : l'appel en cours sortirait des nouvelles dates de sa saison.
+  | 'DRAFT_OUTSIDE_SEASON'
   | 'ALREADY_ENROLLED'
   | 'ALREADY_RECORDED'
   | 'NOT_ENROLLED'
