@@ -38,9 +38,9 @@ export type HistorySession = {
   startTime: string;
   groupId: number | null;
   /**
-   * Nom de la séance (`sessionName` de `sessionNames.ts`, Q17, 066a) : nom du créneau, sinon les
-   * groupes joints ; `null` seulement si le créneau n'a pas de nom et qu'il ne reste aucun groupe
-   * (EX-02).
+   * Nom de la séance (`sessionName` de `src/domain/sessionNames.ts`, Q17, 066a) : nom du créneau,
+   * sinon les groupes joints ; `null` seulement si le créneau n'a pas de nom et qu'il ne reste aucun
+   * groupe (EX-02).
    */
   sessionName: string | null;
   /** RM-01 : Présent + Retard. */

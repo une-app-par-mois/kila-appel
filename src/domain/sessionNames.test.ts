@@ -44,12 +44,13 @@ describe('Nom d’une séance (ticket 066a)', () => {
     expect(closedName([])).toBeNull();
   });
 
-  it('EX-09 Q17 slotSessionName : nom du créneau, sinon groupes triés par nom puis identifiant (072c)', () => {
-    const autres = { id: 0, name: 'Poussins' };
+  it('EX-09 Q17 slotSessionName : nom du créneau, sinon tous les groupes passés, triés par nom (072c)', () => {
     expect(slotSessionName('Stage de Noël', [poussins, aines])).toBe('Stage de Noël');
-    // Groupes passés actifs, triés comme les sections de l'appel (sortGroups).
+    // Groupes triés comme les sections de l'appel (sortGroups).
     expect(slotSessionName(null, [poussins, aines])).toBe('Aînés et Poussins');
-    expect(slotSessionName('  ', [poussins, autres, aines])).toBe('Aînés, Poussins et Poussins');
+    expect(slotSessionName('  ', [poussins, aines])).toBe('Aînés et Poussins');
+    // Un groupe passé archivé est marqué actif : l'appelant ne passe que les groupes actifs.
+    expect(slotSessionName(null, [poussins, archived(aines)])).toBe('Aînés et Poussins');
     expect(slotSessionName(null, [])).toBe('');
   });
 });

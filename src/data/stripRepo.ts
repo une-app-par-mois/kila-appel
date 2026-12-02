@@ -55,7 +55,9 @@ export const loadStrip = async (db: Db, now: LocalNow): Promise<Strip> => {
   // Nom d'une occurrence (EX-09, 066a) : la règle de `slotSessionName` (072c), sur ses groupes actifs.
   const usable = slots.flatMap((slot): StripSlot[] => {
     const groups = slot.groups.filter((g) => active.has(g.id));
-    return groups.length > 0 ? [{ ...slot, label: slotSessionName(slot.name, groups) }] : [];
+    // Libellé vide (groupe au nom vide venu d'une sauvegarde) : pas de pastille sans nom.
+    const label = slotSessionName(slot.name, groups);
+    return groups.length > 0 && label ? [{ ...slot, label }] : [];
   });
   const range = stripRange(season, now.date);
   const sessions = range ? await stripSessions(db, season.id, range.from, range.to) : [];
