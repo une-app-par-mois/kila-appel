@@ -46,6 +46,8 @@ type Bounds = { start_date: string; end_date: string };
  * Séances (tout état), dates des créneaux ponctuels (ticket 058b) et débuts d'inscription de la
  * saison dans les nouvelles dates (EX-01, EX-04). Les `slot_dates` d'un hebdomadaire sont ignorées ;
  * une date de ponctuel déjà hors des anciennes dates (sauvegarde restaurée, 059 D10) ne bloque pas.
+ * Puis l'appel en cours de la saison (EX-14, ticket 067), qu'il puisse être repris ou non, avec la
+ * même règle des anciennes dates ; rien n'est effacé.
  */
 const expectDatesFit = async (
   tx: Db,
@@ -73,6 +75,12 @@ const expectDatesFit = async (
     [id, startDate, endDate],
   );
   if ((enrolled?.n ?? 0) > 0) throw new DataError('ENROLLMENTS_OUTSIDE_SEASON');
+  const [drafted] = await tx.query<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM roll_call_drafts
+     WHERE season_id = ? AND date BETWEEN ? AND ? AND (date < ? OR date > ?)`,
+    [id, old.start_date, old.end_date, startDate, endDate],
+  );
+  if ((drafted?.n ?? 0) > 0) throw new DataError('DRAFT_OUTSIDE_SEASON');
 };
 
 /** P1 : où en est la mise en route (écran Bienvenue, ticket 012b). */
@@ -156,8 +164,8 @@ export const seasonsRepo = (db: Db) => ({
 
   /**
    * EX-01 : refusé si des séances (tout état) ou des dates de créneau ponctuel (ticket 058b)
-   * tomberaient hors des nouvelles dates, ou si une inscription à l'un de ses groupes y
-   * commencerait (EX-04, ticket 006f) ; membres et groupes archivés compris, période vide exclue
+   * tomberaient hors des nouvelles dates, si une inscription à l'un de ses groupes y
+   * commencerait (EX-04, ticket 006f), ou si l'appel en cours en sortirait (EX-14, ticket 067) ; membres et groupes archivés compris, période vide exclue
    * (décisions du porteur du 2026-11-26).
    */
   update: (id: number, input: SeasonInput): Promise<void> => {

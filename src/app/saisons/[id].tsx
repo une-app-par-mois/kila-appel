@@ -40,6 +40,9 @@ const toErrors = (error: unknown): Errors => {
       return { form: E.SLOT_DATES_OUTSIDE_SEASON };
     case 'ENROLLMENTS_OUTSIDE_SEASON':
       return { form: E.ENROLLMENTS_OUTSIDE_SEASON };
+    // Ticket 067 : l'appel en cours sortirait des nouvelles dates.
+    case 'DRAFT_OUTSIDE_SEASON':
+      return { form: E.DRAFT_OUTSIDE_SEASON };
     case 'NOT_FOUND':
       return { form: E.NOT_FOUND };
     default:

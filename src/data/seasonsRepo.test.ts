@@ -126,6 +126,8 @@ describe('Dépôt des saisons (EX-01)', () => {
     await expect(
       repo.update(s.seasonId, input('2026-2027', '2026-09-01', '2026-11-24')),
     ).rejects.toThrow('SESSIONS_OUTSIDE_SEASON');
+    // Ticket 067 : l'appel en cours du jeu fictif (2026-12-02) bloquerait la fin au 2026-11-25.
+    await db.execute('DELETE FROM roll_call_drafts');
     await repo.update(s.seasonId, input('2026-2027', '2026-09-01', '2026-11-25'));
     expect((await repo.list()).find((x) => x.id === s.seasonId)?.endDate).toBe('2026-11-25');
     // Sans inscription : une saison d'un jour, celui de la séance (bornes comprises).

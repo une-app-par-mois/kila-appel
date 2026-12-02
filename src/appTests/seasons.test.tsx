@@ -144,6 +144,20 @@ describe('Écrans des saisons (EX-01)', () => {
     expect(await count(db, 'seasons', "end_date = '2027-07-31'")).toBe(1);
   });
 
+  it('EX-01 EX-14 refuse des dates qui laisseraient l’appel en cours dehors (067), sous les dates', async () => {
+    // Brouillon du jeu fictif au 2026-12-02 ; séance au 2026-11-25.
+    await open(`/saisons/${s.seasonId}`);
+    const end = await screen.findByLabelText(t.seasonForm.end);
+    await waitFor(() => expect(end.props.value).toBe('31/07/2027'));
+    await fireEvent.changeText(end, '01/12/2026');
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'L’appel en cours tombe hors de ces dates : enregistrez-le ou abandonnez-le d’abord.',
+    );
+    expect(await count(db, 'seasons', "end_date = '2027-07-31'")).toBe(1);
+    expect(await count(db, 'roll_call_drafts', "date = '2026-12-02'")).toBe(1);
+  });
+
   it('EX-01 la suppression dit ce qui sera effacé ; « Garder » ne touche à rien', async () => {
     const router = await open(`/saisons/${s.seasonId}`);
     await fireEvent.press(await screen.findByRole('button', { name: t.seasonForm.delete }));
