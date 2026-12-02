@@ -4,7 +4,7 @@
 // Requêtes paramétrées seulement. L'enregistrement d'un appel est dans sessionRecord (ticket 051).
 import type { Db } from '@/data/db';
 import { DataError, expectChanged } from '@/data/errors';
-import { sessionName, withGroups } from '@/data/sessionNames';
+import { SLOT_NAME, sessionName, withGroups } from '@/data/sessionNames';
 import { recordSession } from '@/data/sessionRecord';
 import { isIsoDate } from '@/domain/formats';
 import type { ReminderSession, SessionState } from '@/domain/reminders';
@@ -28,14 +28,18 @@ export type HistoryFilter = {
 };
 
 /**
- * EX-16 : ligne de l'historique ; `groupName` : nom de la séance (`sessionName`, 066a), `groupId` le
- * plus petit identifiant de ses groupes ; `null` si tous ont été supprimés depuis (EX-02).
+ * EX-16 : ligne de l'historique ; `groupId` : le plus petit identifiant de ses groupes, `null` s'il
+ * n'en reste aucun (EX-02).
  */
 export type HistorySession = {
   id: number;
   date: string;
   startTime: string;
   groupId: number | null;
+  /**
+   * Nom de la séance (`sessionName`, Q17, 066a) : nom du créneau, sinon les groupes joints ;
+   * `null` seulement si le créneau n'a pas de nom et qu'il ne reste aucun groupe (EX-02).
+   */
   groupName: string | null;
   /** RM-01 : Présent + Retard. */
   present: number;
@@ -57,6 +61,7 @@ export type SessionDetail = {
   slotId: number | null;
   date: string;
   startTime: string;
+  /** Nom de la séance : comme `HistorySession.groupName`. */
   groupName: string | null;
   comment: string | null;
   attendances: SessionAttendance[];
@@ -71,6 +76,7 @@ export type ClosedHistorySession = {
   startTime: string;
   state: ClosedState;
   groupIds: number[];
+  /** Nom de la séance : comme `HistorySession.groupName`, groupes actifs d'abord (`closedName`). */
   groupName: string | null;
 };
 
@@ -81,6 +87,7 @@ export type ClosedSessionView = {
   slotId: number | null;
   date: string;
   state: ClosedState;
+  /** Nom de la séance : comme `HistorySession.groupName`, groupes actifs d'abord (`closedName`). */
   groupName: string | null;
 };
 
@@ -95,8 +102,6 @@ const FILTERS = `(?1 IS NULL OR s.season_id = ?1) AND (?3 IS NULL OR s.date >= ?
                              WHERE sg.session_id = s.id AND sg.group_id = ?2))`;
 const ORDER = 'ORDER BY s.date DESC, s.start_time DESC, s.id DESC';
 const CLOSED = "s.state IN ('cancelled', 'unscheduled')";
-/** Nom actuel du créneau de la séance `s` (EX-09, 066a) ; `null` sans créneau ou supprimé. */
-const SLOT_NAME = '(SELECT sl.name FROM slots sl WHERE sl.id = s.slot_id) AS slotName';
 const CLOSED_UNTIL = `SELECT s.id, s.date, s.start_time AS startTime, s.state, ${SLOT_NAME}
   FROM sessions s WHERE ${CLOSED} AND s.date <= ?4`;
 const checkFilter = ({ seasonId, groupId, from }: HistoryFilter) => {

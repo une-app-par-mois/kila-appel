@@ -7,6 +7,9 @@ import { sortGroups } from '@/domain/attendance';
 
 export type Named = { id: number; name: string; active: boolean };
 
+/** Nom actuel du créneau de la séance `s` (EX-09, 066a) ; `null` sans créneau ou supprimé. */
+export const SLOT_NAME = '(SELECT sl.name FROM slots sl WHERE sl.id = s.slot_id) AS slotName';
+
 /** Ligne de séance lue avec le nom actuel de son créneau (`null` : sans créneau ou supprimé). */
 export type SlotNamed = { id: number; slotName: string | null };
 

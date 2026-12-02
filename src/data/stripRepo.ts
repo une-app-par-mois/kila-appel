@@ -1,12 +1,12 @@
 // Frise de l'accueil (F-12, EX-35, ticket 060) : lecture seule. Créneaux de la saison active qui ont
 // un groupe actif (mêmes filtres que la carte « Maintenant » et les appels manquants), et séances de
 // la saison dans la période de la frise, appels sans créneau compris (EX-39), avec leur identifiant
-// et leur nom (`sessionName`, Q17, ticket 066a). NF-08 : seules les séances des 35 jours sont lues. Requêtes paramétrées
-// (SEC-05). Les états sont calculés par le domaine (`stripItems`).
+// et leur nom (`sessionName`, Q17, ticket 066a). NF-08 : seules les séances des 35 jours sont lues.
+// Requêtes paramétrées (SEC-05). Les états sont calculés par le domaine (`stripItems`).
 import type { Db } from '@/data/db';
 import { groupsRepo } from '@/data/groupsRepo';
 import { seasonsRepo } from '@/data/seasonsRepo';
-import { sessionName, withGroups } from '@/data/sessionNames';
+import { SLOT_NAME, sessionName, withGroups } from '@/data/sessionNames';
 import { slotsRepo } from '@/data/slotsRepo';
 import { sortGroups } from '@/domain/attendance';
 import type { IsoDate, LocalNow } from '@/domain/occurrences';
@@ -34,8 +34,7 @@ const stripSessions = async (
   to: IsoDate,
 ): Promise<StripSession[]> => {
   const rows = await db.query<Row & { slotName: string | null }>(
-    `SELECT s.id, s.slot_id AS slotId, s.date, s.start_time AS startTime, s.state,
-       (SELECT sl.name FROM slots sl WHERE sl.id = s.slot_id) AS slotName
+    `SELECT s.id, s.slot_id AS slotId, s.date, s.start_time AS startTime, s.state, ${SLOT_NAME}
      FROM sessions s WHERE s.season_id = ? AND s.date >= ? AND s.date <= ?`,
     [seasonId, from, to],
   );
