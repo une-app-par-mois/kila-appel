@@ -1,7 +1,7 @@
 // Nom d'une séance (ticket 066a, Q17, EX-09) : règle seule, sans base. Nom du créneau d'abord,
 // sinon les groupes joints (F-11) ; séance fermée : ses groupes actifs ; aucun groupe : `null`
-// (« Groupe supprimé », EX-02).
-import { closedName, joined, sessionName } from '@/data/sessionNames';
+// (« Groupe supprimé », EX-02). Fonctions pures du domaine depuis le ticket 072c.
+import { closedName, joined, sessionName, slotSessionName } from '@/domain/sessionNames';
 
 const poussins = { id: 1, name: 'Poussins', active: true };
 const aines = { id: 2, name: 'Aînés', active: true };
@@ -42,5 +42,15 @@ describe('Nom d’une séance (ticket 066a)', () => {
     expect(sessionName({ slotName: '', groups: [], closed: true })).toBeNull();
     expect(joined([])).toBeNull();
     expect(closedName([])).toBeNull();
+  });
+
+  it('EX-09 Q17 slotSessionName : nom du créneau, sinon tous les groupes passés, triés par nom (072c)', () => {
+    expect(slotSessionName('Stage de Noël', [poussins, aines])).toBe('Stage de Noël');
+    // Groupes triés comme les sections de l'appel (sortGroups).
+    expect(slotSessionName(null, [poussins, aines])).toBe('Aînés et Poussins');
+    expect(slotSessionName('  ', [poussins, aines])).toBe('Aînés et Poussins');
+    // Un groupe passé archivé est marqué actif : l'appelant ne passe que les groupes actifs.
+    expect(slotSessionName(null, [poussins, archived(aines)])).toBe('Aînés et Poussins');
+    expect(slotSessionName(null, [])).toBe('');
   });
 });

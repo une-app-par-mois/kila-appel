@@ -47,10 +47,23 @@ Reports des revues du 066b :
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| 2026-12-02 — `joined` emploie `joinFr` de `src/config/libelles/outils.ts` : d'où le domaine l'importe-t-il ? | (a) le domaine importe `joinFr` de `config` ; (b) `joinFr` passe dans `src/domain/` et `config` le réexporte | (a) | Fonction pure ; CONV-10 n'interdit au domaine que React et `data`, et aucun contrôle automatique des imports ne s'y oppose (ni `biome.json`, ni test) ; (b) déplacerait un fichier de libellés sans gain | à relire |
+| 2026-12-02 — Report du 066c/072b : aligner `draftGroupName` (`src/data/draftGroupName.ts`) sur `sortGroups` ? | (a) le faire dans ce ticket ; (b) le reporter | (b) | Le ticket compte déjà 10 fichiers (déplacement du test compté une fois, `draftsRepo.ts` ajouté par le report du 066c) ; le tri ajouterait `draftGroupName.ts` et son test (12) | à relire |
+| 2026-12-02 — `loadStrip` : test de la frise ajouté ? | (a) aucun : refonte sans changement de libellé, couverte par `stripRepo.test.ts` et par le nouveau cas `slotSessionName` ; (b) un cas dans `stripRepo.test.ts` | (a) | Même règle (groupes actifs, `sortGroups`, nom du créneau) ; `stripRepo.test.ts` et `homeStrip.test.tsx` passent sans changement, comme le demande la fiche ; un 11e fichier sinon | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG : rien (aucun changement visible).
-- Architecture : entrées 066a et 066b : fonctions pures du nom dans `src/domain/sessionNames.ts`, `SLOT_NAME` et `withGroups` dans `src/data/sessionNames.ts` ; retirer la mention des écrans qui importent les fonctions pures de `data`.
+- Architecture : entrées 066a et 066b : fonctions pures du nom dans `src/domain/sessionNames.ts`, `SLOT_NAME` et `withGroups` dans `src/data/sessionNames.ts` ; retirer la mention des écrans qui importent les fonctions pures de `data` ; exception à CONV-10 limitée aux aides pures de `src/config/libelles/outils.ts` (`joinFr`), importées par le domaine (072c) ; les objets de libellés continuent à passer en paramètre (036). Écart antérieur à noter : CONV-10 annonce une « règle d'import (Biome ou test qui lit les imports) » qui n'existe pas (ni `biome.json`, ni test).
+- Ticket à créer (report du 066c et du 072b, non fait ici : 10 fichiers atteints) : `src/data/draftGroupName.ts` (résumé de restauration) joint les groupes en ordre SQL binaire (`ORDER BY g.name, g.id`) ; l'aligner sur `sortGroups` (tri en mémoire, groupes toujours joints), avec un test vu en échec d'abord (par exemple « Écureuils » et « Aînés » face à « Poussins »).
+- Le commentaire de `sessionsRepo.ts` (l. 41, « `sessionName` de `sessionNames.ts` ») reste juste, le fichier ayant le même nom dans `domain`.
+
+## Résultats
+
+- `sessionName`, `slotSessionName`, `joined`, `closedName` et `Named` dans `src/domain/sessionNames.ts` ; `src/data/sessionNames.ts` ne garde que `SLOT_NAME`, `SlotNamed` et `withGroups`.
+- Importeurs passés au domaine : `sessionsRepo`, `stripRepo`, `draftsRepo`, `useMissingRollCalls`, `useRollCall`, `annuler.tsx`.
+- `loadStrip` appelle `slotSessionName` ; sa copie de la règle est retirée.
+- Test déplacé dans `src/domain/sessionNames.test.ts`, plus un cas `slotSessionName` (tri par nom, nom blanc, groupe passé archivé marqué actif, aucun groupe).
+- Correction après revue : `loadStrip` garde sa garde sur un libellé vide (groupe au nom vide venu d'une sauvegarde : pas de pastille sans nom). Pas de test : il irait dans `src/data/stripRepo.test.ts`, 11e fichier (limite de 10) ; la garde reprend celle d'avant le 072c. Un test est à ajouter avec le ticket `draftGroupName` ou à la prochaine retouche de la frise.

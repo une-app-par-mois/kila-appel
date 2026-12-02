@@ -4,10 +4,11 @@
 // Requêtes paramétrées seulement. L'enregistrement d'un appel est dans sessionRecord (ticket 051).
 import type { Db } from '@/data/db';
 import { DataError, expectChanged } from '@/data/errors';
-import { SLOT_NAME, sessionName, withGroups } from '@/data/sessionNames';
+import { SLOT_NAME, withGroups } from '@/data/sessionNames';
 import { recordSession } from '@/data/sessionRecord';
 import { isIsoDate } from '@/domain/formats';
 import type { ReminderSession, SessionState } from '@/domain/reminders';
+import { sessionName } from '@/domain/sessionNames';
 import {
   type AttendanceStatus,
   isId,
@@ -37,9 +38,9 @@ export type HistorySession = {
   startTime: string;
   groupId: number | null;
   /**
-   * Nom de la séance (`sessionName` de `sessionNames.ts`, Q17, 066a) : nom du créneau, sinon les
-   * groupes joints ; `null` seulement si le créneau n'a pas de nom et qu'il ne reste aucun groupe
-   * (EX-02).
+   * Nom de la séance (`sessionName` de `src/domain/sessionNames.ts`, Q17, 066a) : nom du créneau,
+   * sinon les groupes joints ; `null` seulement si le créneau n'a pas de nom et qu'il ne reste aucun
+   * groupe (EX-02).
    */
   sessionName: string | null;
   /** RM-01 : Présent + Retard. */
