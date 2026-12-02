@@ -1,6 +1,6 @@
 # 073 — Ordre des groupes du résumé de restauration, garde de la frise, type exact du 057b
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (tri en mémoire d'une lecture existante, sans écriture ; deux tests ajoutés ou resserrés ; liste du contrôle EX-14 inchangée) · Trivial : non
+Statut : fusionné dans le groupe (PR #205) · Jalon : 5 · Zone sensible : non (tri en mémoire d'une lecture existante, sans écriture ; deux tests ajoutés ou resserrés ; liste du contrôle EX-14 inchangée) · Trivial : non
 
 Dépend de : aucun (066c, 072b, 072c et 066d faits) · Fichiers touchés (estimation de l'intégration du lot J5-3, à recompter à la séance de lancement) : `src/data/draftGroupName.ts` (tri par `sortGroups`), `src/data/draftGroupName.test.ts` (test d'ordre, vu en échec d'abord), `src/data/stripRepo.test.ts` (garde du libellé vide de `loadStrip`), `src/appTests/historyCancelDraft.test.tsx` (type exact, l. 62-71), cette fiche — 5 fichiers
 
