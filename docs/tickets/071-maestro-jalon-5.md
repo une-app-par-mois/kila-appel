@@ -2,9 +2,9 @@
 
 Statut : à faire · Jalon : 5 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
 
-Dépend de : tous les tickets du jalon 5 (065 à 070, et les tickets des défauts du prétest sur l'A55 placés au jalon 5) · Fichiers touchés : `.maestro/statistiques.yaml` (podium de Poussins), `.maestro/stage-plusieurs-groupes.yaml`, `.maestro/seance-annulee.yaml` et `.maestro/seance-preparee.yaml` (noms des séances après le 066, textes après le 065, si leurs assertions changent), cette fiche — 2 à 5 fichiers
+Dépend de : tous les tickets du jalon 5 (065, 066a, 066b, 066c, 067 à 070, et les tickets des défauts du prétest sur l'A55 placés au jalon 5) · Fichiers touchés : `.maestro/statistiques.yaml` (podium de Poussins), `.maestro/stage-plusieurs-groupes.yaml`, `.maestro/seance-annulee.yaml` et `.maestro/seance-preparee.yaml` (noms des séances après le 066, textes après le 065, si leurs assertions changent), cette fiche — 2 à 5 fichiers
 
-Découpé le 2026-12-02 (séance de découpage du jalon 5). Lot prévu : J5-3, le dernier du jalon.
+Découpé le 2026-12-02 (séance de découpage du jalon 5). Lot prévu : J5-3, le dernier du jalon, après la fusion du 066c.
 
 ## Contexte
 
@@ -13,12 +13,12 @@ Parcours de bout en bout de fin de jalon (`docs/CONVENTIONS.md` §5.2), sur l'é
 ## À lire
 
 - Tickets 030, 042 et 061 (émulateur seul, sauvegardes fictives générées au lancement et jamais versionnées, `--appareil-reel`, fenêtres des tags `statistiques` et `calendrier`) ; `scripts/e2e.sh`, `.maestro/`
-- Fiches 065 à 070 ; `src/__fixtures__/statsSeed.ts` (tableau des statuts de Poussins)
+- Fiches 065, 066a à 066c, 067 à 070 ; `src/__fixtures__/statsSeed.ts` (tableau des statuts de Poussins)
 
 ## Ce qui change
 
-- `statistiques.yaml` : après « Poussins, 88 % », la section « Podium » : rang 1 « Léa M. · Zoé B. » à 100 %, puis les rangs suivants selon les réponses du porteur au 069 (Q1, archivés : Jules Lefebvre, archivé, est à 92 % ; Hugo Moreau à 64 % ; Emma Durand, que des excusés, n'est pas classée). Annonces du lecteur d'écran vérifiées par leur texte.
-- Parcours du jalon 4 retouchés là où le 065 ou le 066 change un texte qu'ils attendent. Après le 066 (Q17 du jalon 4 : nom du créneau d'abord), le stage du jeu du calendrier, nommé « Stage », ne s'appelle plus « Benjamins et Poussins » : `seance-annulee.yaml` l. 74 à 102 (historique, « Annuler », « Annulée ») ; `stage-plusieurs-groupes.yaml` l. 90 et 100 (liste des créneaux, pastille de la frise) selon le rendu retenu au 066. Le 066 peut aussi retoucher ces parcours lui-même : à voir à sa séance de lancement.
+- `statistiques.yaml` : après « Poussins, 88 % », la section « Podium » : rang 1 « Léa M. · Zoé B. » à 100 %, rang 2 « Hugo M. » à 64 % ; 3e marche vide (Q8). Jules Lefebvre, archivé (92 %), n'est pas sur le podium (Q1) ; Emma Durand, que des excusés, n'est pas classée. « Ex æquo au même rang. » visible (Q10). Annonces du lecteur d'écran vérifiées par leur texte.
+- Parcours du jalon 4 retouchés là où le 065 ou le 066 change un texte qu'ils attendent. Après le 066 (Q17 du jalon 4 : nom du créneau d'abord), le stage du jeu du calendrier, nommé « Stage », ne s'appelle plus « Benjamins et Poussins » : `seance-annulee.yaml` l. 74 à 102 (historique, « Annuler », « Annulée ») ; `stage-plusieurs-groupes.yaml` l. 90 et 100 (liste des créneaux, pastille de la frise) selon le rendu retenu au 066. Le 066a (historique, frise) ou le 066b (appels manquants) peuvent aussi retoucher ces parcours eux-mêmes : à voir à leur séance de lancement.
 - Les parcours des jalons 1 à 4 restent verts (13 parcours).
 
 ## Critères d'acceptation
@@ -40,12 +40,13 @@ Parcours de bout en bout de fin de jalon (`docs/CONVENTIONS.md` §5.2), sur l'é
 ## Questions prévues
 
 - Aucune réservée : mêmes réponses du porteur que les 016, 030, 042 et 061 (émulateur, sauvegarde fictive générée, A55 « non vérifié » s'il n'est pas disponible).
-- Décision automatique prévue : podium vérifié dans `statistiques.yaml` (même jeu, même fenêtre du tag), pas de parcours à part.
+- Séance de découpage du jalon 5 (2026-12-02) : classement attendu fixé par les réponses du porteur au 069 et au 070 (Q1, Q2, Q8, Q10).
 
 ## Décisions
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Où vérifier le podium | Parcours à part ; `statistiques.yaml` | `statistiques.yaml` (même jeu `statsSeed`, même fenêtre du tag) | Pas de jeu ni de fichier de plus | à relire |
 
 ## Questions pour le porteur
 

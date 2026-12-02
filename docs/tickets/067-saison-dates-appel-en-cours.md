@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 5 · Zone sensible : **oui** (changement des dates d'une saison, dépôt `src/data/seasonsRepo.ts`, comme le 058b ; brouillon d'appel EX-14) · Trivial : non
 
-Dépend de : aucun (jalon 4 fait) · Fichiers touchés (estimation de la clôture du jalon 4, à préciser à la séance de lancement) : `src/data/seasonsRepo.ts` (`expectDatesFit`, l. 50-61), `src/data/errors.ts` (code du refus, s'il est nouveau), `src/config/libelles/` (texte du refus), l'écran de la saison (`src/app/saisons/[id].tsx`), un test du dépôt et un test d'écran — environ 5 à 6 fichiers
+Dépend de : aucun (jalon 4 fait) · Fichiers touchés (estimation, recomptée à la séance de lancement du lot J5-1) : `src/data/seasonsRepo.ts` (`expectDatesFit`, l. 50-61), `src/data/errors.ts` (code `DRAFT_OUTSIDE_SEASON`), `src/config/libelles/commun.ts` (texte du refus), l'écran de la saison (`src/app/saisons/[id].tsx`), un test du dépôt et un test d'écran — environ 5 à 6 fichiers
 
 ## Contexte
 
@@ -16,7 +16,8 @@ Réponse du porteur à Q18 (séance de clôture du jalon 4, 2026-12-02) : **refu
 
 ## Ce qui change
 
-- `seasonsRepo.update` refuse, dans la même transaction que les autres contrôles de dates, des dates qui laisseraient la date de l'appel en cours hors de la saison.
+- `seasonsRepo.update` refuse avec le code nouveau `DRAFT_OUTSIDE_SEASON`, après les trois contrôles existants et dans la même transaction (requête paramétrée), des dates qui feraient sortir un brouillon de cette saison (`roll_call_drafts.season_id`, repris ou non) dont la date était dans les anciennes dates.
+- Texte : « L'appel en cours tombe hors de ces dates : enregistrez-le ou abandonnez-le d'abord. »
 - L'écran de la saison affiche le refus sous les dates, sans nom (ABS-04).
 
 ## Critères d'acceptation
@@ -39,16 +40,20 @@ Réponse du porteur à Q18 (séance de clôture du jalon 4, 2026-12-02) : **refu
 
 ## Questions prévues
 
-- Code d'erreur nouveau ou réemploi d'un code existant ; texte du refus (à poser au plan, zone sensible).
+Pré-analyse et séance de découpage du jalon 5 (2026-12-02) : répondues par le porteur ; **plan de zone sensible validé** le 2026-12-02.
 
 ## Décisions
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Code d'erreur | Code nouveau ; réemploi d'un code existant | Code nouveau `DRAFT_OUTSIDE_SEASON` | Refus distinct des séances et des dates de ponctuel | décidée par le porteur le 2026-12-02 |
+| Texte du refus | — | « L'appel en cours tombe hors de ces dates : enregistrez-le ou abandonnez-le d'abord. », affiché sous les dates comme les autres refus de dates | Même place que `SESSIONS_OUTSIDE_SEASON` | décidée par le porteur le 2026-12-02 |
+| Brouillons qui bloquent | Brouillon repris seul ; tout brouillon de la saison | Brouillons de cette saison (`roll_call_drafts.season_id`), qu'ils puissent être repris ou non, dont la date était dans les anciennes dates et sortirait des nouvelles | Un brouillon déjà hors des anciennes dates ne bloque pas un changement qui ne l'aggrave pas | décidée par le porteur le 2026-12-02 |
+| Place du contrôle | — | Après les trois contrôles existants, dans la même transaction, requête paramétrée (SEC-05), rien au journal (ABS-04) | — | décidée par le porteur le 2026-12-02 (plan validé) |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG : changer les dates d'une saison est refusé si l'appel en cours en sortirait (Q18).
-- Architecture : code du refus, s'il est nouveau.
+- Architecture : code `DRAFT_OUTSIDE_SEASON` (`src/data/errors.ts`).
