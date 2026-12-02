@@ -163,13 +163,14 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.6 },
   day: { fontFamily: theme.fonts.digits, fontSize: theme.minTextSize, color: colors.texte },
-  // Le nom mord de 4 dp sur la marge intérieure, comme le mot qui déborde dans la maquette (ticket
-  // 076, NF-06, décision du porteur du 2026-12-02) : 82 dp au lieu de 74 à la taille normale.
+  // Le nom mord de 8 dp sur la marge intérieure, à droite seulement, comme le mot qui déborde dans
+  // la maquette ; il reste aligné à gauche sur la date et l'état (ticket 076, NF-06, décisions du
+  // porteur du 2026-12-02) : 82 dp au lieu de 74 à la taille normale.
   group: {
     fontFamily: theme.fonts.textSemi,
     fontSize: 16,
     color: colors.texte,
-    marginHorizontal: -theme.spacing,
+    marginRight: -2 * theme.spacing,
   },
   state: {
     fontFamily: theme.fonts.textSemi,

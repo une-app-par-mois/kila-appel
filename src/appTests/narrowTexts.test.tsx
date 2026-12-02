@@ -1,10 +1,14 @@
 // Textes coupés au milieu d'un mot (ticket 076, NF-05, NF-06, décisions du porteur du 2026-12-02).
-// (a) Libellé d'un onglet : toute la largeur de son onglet plus 4 dp de débord de chaque côté, une
-// ligne, réduit en grande taille de texte jusqu'à 12 pt au plus petit (charte §4), jamais en
-// dessous. `adjustsFontSizeToFit` n'est pas employé : avec React Native 0.88, `minimumFontScale`
-// est ignoré et le texte descend jusqu'à 4 pt (vu sur l'émulateur). (b) Nom d'une pastille de la frise : 4 dp de débord sur la marge intérieure de 8 dp.
-// Jest ne calcule pas la mise en page : on simule `useWindowDimensions` et on lit les props et les
-// styles qui portent la correction. Que le mot tienne se vérifie sur l'émulateur (fiche 076).
+// (a) Libellé d'un onglet : la boîte de son onglet plus 4 dp de débord du côté d'un voisin (jamais
+// vers le bord de l'écran), une ligne ; en grande taille de texte, il grandit sans toucher ses
+// voisins ; jamais sous 12 pt, même avec un texte réduit (charte §4). « Nouvel appel » prend le même
+// débord, sans limite de lignes : une ligne à 390 dp (maquette), deux lignes entre ses mots plus
+// étroit. `adjustsFontSizeToFit` n'est pas employé : avec React Native 0.88, `minimumFontScale` est
+// ignoré et le texte descend jusqu'à 4 pt (vu sur l'émulateur). (b) Nom d'une pastille de la frise :
+// 8 dp de débord à droite seulement, aligné à gauche sur la date et l'état (maquette).
+// Jest ne calcule pas la mise en page : on simule `useWindowDimensions`, on lit les props et les
+// styles, et on refait la géométrie de la barre avec les mots mesurés sur la police. Que le mot
+// tienne vraiment se vérifie sur l'émulateur (fiche 076).
 // Jeu fictif : groupe renommé « Benjamins », horloge au mercredi 18/11/2026 18:00.
 import { Stack } from 'expo-router';
 import { renderRouter, screen, within } from 'expo-router/testing-library';
@@ -16,6 +20,7 @@ import { theme } from '@/config/theme';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
+import { TABS } from '@/ui/TabBar';
 
 let mockDb: Db | null = null;
 let mockWindow = { width: 411, height: 800, scale: 1, fontScale: 1 };
@@ -31,11 +36,22 @@ const routes = {
   ...tabRoutes,
 };
 const t = labels.tabs;
-/** Avance des glyphes en Plex Sans 600 12 pt, sans crénage (fiche 076, dp). */
-const MEASURED = { [t.home]: 41.0, [t.stats]: 29.0, [t.history]: 58.2, [t.settings]: 65.1 };
+const s = theme.spacing;
+/** Avance des glyphes en Plex Sans 600 12 pt, sans crénage, dans l'ordre de la barre (dp). */
+const BAR = [
+  { name: t.home, measured: 40.97 },
+  { name: t.stats, measured: 29.0 },
+  { name: t.newRollCall, measured: 73.12, lines: [39.0, 31.3] },
+  { name: t.history, measured: 58.15 },
+  { name: t.settings, measured: 65.06 },
+];
 const WINDOWS = [
   [320, 1],
   [320, 1.3],
+  [320, 0.85],
+  [360, 1],
+  [360, 1.09],
+  [390, 1],
   [411, 1],
   [411, 2],
 ] as const;
@@ -61,63 +77,105 @@ describe('Textes coupés sur un écran étroit (ticket 076)', () => {
   };
 
   it.each(WINDOWS)(
-    'NF-06 onglets à %i dp, texte à %f : une ligne, pleine largeur, jamais sous 12 pt',
+    'NF-06 onglets à %i dp, texte à %f : une ligne, jamais sous 12 pt, voisins sans contact',
     async (width, fontScale) => {
       await at(width, fontScale);
       const bar = await screen.findByLabelText(t.label);
-      // Boîte du libellé : son onglet (un cinquième de la fenêtre) plus 4 dp de chaque côté. Le
-      // libellé à 12 pt peut y déborder ; grandi, il reste dans son onglet (vu sur l'émulateur à
-      // 1,3 : sinon « Historique » et « Paramètres » se touchent).
       const tabWidth = width / 5;
-      const shown: Record<string, number> = {};
-      for (const [name, measured] of Object.entries(MEASURED)) {
+      const spans = BAR.map(({ name, measured, lines }, i) => {
         const label = within(bar).getByText(name);
-        expect(label.props.numberOfLines).toBe(1);
-        expect(label.props.adjustsFontSizeToFit).toBeUndefined();
-        // Jamais sous 12 pt (multiplicateur d'au moins 1).
-        const multiplier = label.props.maxFontSizeMultiplier;
-        expect(multiplier).toBeGreaterThanOrEqual(1);
-        shown[name] = measured * Math.min(fontScale, multiplier);
-        expect(shown[name]).toBeLessThanOrEqual(Math.max(tabWidth, measured));
-        expect(shown[name]).toBeLessThanOrEqual(tabWidth + 2 * theme.spacing);
-        const style = StyleSheet.flatten(label.props.style);
-        expect(style.fontSize).toBe(theme.minTextSize);
-        expect(style.marginHorizontal).toBe(-2 * theme.spacing);
-        expect(style.textAlign).toBe('center');
-        expect(style.alignSelf).toBe('stretch');
-      }
-      // Deux libellés voisins, centrés dans leurs onglets, ne se touchent pas.
-      expect(((shown[t.history] ?? 0) + (shown[t.settings] ?? 0)) / 2).toBeLessThan(tabWidth);
-      expect(((shown[t.home] ?? 0) + (shown[t.stats] ?? 0)) / 2).toBeLessThan(tabWidth);
-      // Le lecteur d'écran lit toujours le nom complet ; cinq places de même largeur.
-      for (const name of [t.home, t.stats, t.newRollCall, t.history, t.settings]) {
+        // Le débord ne prend aucun appui : les zones de toucher restent celles des onglets.
+        expect(label.props.pointerEvents).toBe('none');
         const tab = within(bar).getByRole('button', { name });
         expect(StyleSheet.flatten(tab.props.style).flex).toBe(1);
+        const style = StyleSheet.flatten(label.props.style);
+        expect(style.textAlign).toBe('center');
+        expect(style.alignSelf).toBe('stretch');
+        // Taille rendue : la taille du style, grandie par le texte du système jusqu'au plafond.
+        const multiplier = label.props.maxFontSizeMultiplier ?? Number.POSITIVE_INFINITY;
+        const size = style.fontSize * Math.min(fontScale, multiplier);
+        expect(size).toBeGreaterThanOrEqual(theme.minTextSize - 1e-9);
+        // Boîte : l'onglet, sans sa marge intérieure de 4 dp, élargi par les marges négatives.
+        const left = i * tabWidth + s + (style.marginLeft ?? style.marginHorizontal ?? 0);
+        const right = (i + 1) * tabWidth - s - (style.marginRight ?? style.marginHorizontal ?? 0);
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(right).toBeLessThanOrEqual(width);
+        const k = size / theme.minTextSize;
+        let wide = measured * k;
+        if (lines) {
+          expect(label.props.numberOfLines).toBeUndefined();
+          if (wide > right - left) wide = Math.max(...lines) * k;
+        } else {
+          expect(label.props.numberOfLines).toBe(1);
+        }
+        expect(wide).toBeLessThanOrEqual(right - left);
+        const center = (left + right) / 2;
+        return [center - wide / 2, center + wide / 2] as const;
+      });
+      for (let i = 1; i < spans.length; i += 1) {
+        expect((spans[i]?.[0] ?? 0) - (spans[i - 1]?.[1] ?? 0)).toBeGreaterThan(0);
       }
     },
   );
 
-  it('NF-06 le libellé du rond « Nouvel appel » garde ses deux lignes entre les mots', async () => {
+  it('NF-06 marges : 4 dp de débord du côté d’un voisin, aucun vers le bord de l’écran', async () => {
     await at(320, 1);
     const bar = await screen.findByLabelText(t.label);
-    const label = within(bar).getByText(t.newRollCall);
-    expect(label.props.numberOfLines).toBeUndefined();
-    expect(StyleSheet.flatten(label.props.style).marginHorizontal).toBeUndefined();
+    const margins = BAR.map(({ name }) => {
+      const style = StyleSheet.flatten(within(bar).getByText(name).props.style);
+      return [
+        style.marginLeft ?? style.marginHorizontal,
+        style.marginRight ?? style.marginHorizontal,
+      ];
+    });
+    expect(margins).toEqual([
+      [-s, -2 * s],
+      [-2 * s, -2 * s],
+      [-2 * s, -2 * s],
+      [-2 * s, -2 * s],
+      [-2 * s, -s],
+    ]);
+  });
+
+  it('NF-06 « Nouvel appel » : une ligne à 360 et 390 dp (maquette), deux lignes à 320', () => {
+    const box = (width: number) => width / 5 + 2 * s;
+    expect(BAR[2]?.measured).toBeLessThan(box(390));
+    expect(BAR[2]?.measured).toBeLessThan(box(360));
+    expect(BAR[2]?.measured).toBeGreaterThan(box(320));
+  });
+
+  it('largeurs mesurées liées aux libellés : un libellé changé doit être mesuré de nouveau', () => {
+    expect(Object.values(TABS).map((tab) => [tab.label, tab.word])).toEqual([
+      ['Accueil', 44],
+      ['Stats', 32],
+      ['Historique', 62],
+      ['Paramètres', 69],
+    ]);
+    for (const tab of Object.values(TABS)) {
+      const measured = BAR.find((b) => b.name === tab.label)?.measured ?? Number.NaN;
+      expect(tab.word).toBeGreaterThanOrEqual(measured + 3);
+    }
   });
 
   it.each(WINDOWS)(
-    'NF-06 pastille « Benjamins » à %i dp, texte à %f : le nom mord de 4 dp sur la marge',
+    'NF-06 pastille « Benjamins » à %i dp, texte à %f : le nom mord de 8 dp à droite',
     async (width, fontScale) => {
       await at(width, fontScale);
       const hidden = { includeHiddenElements: true };
       const names = await screen.findAllByText('Benjamins', hidden);
       const pillName = names.find((n) => n.props.numberOfLines === 2);
       expect(pillName).toBeTruthy();
-      expect(StyleSheet.flatten(pillName?.props.style).marginHorizontal).toBe(-theme.spacing);
+      // Débord à droite seulement : le bord gauche du nom reste celui de la date (maquette).
+      const nameStyle = StyleSheet.flatten(pillName?.props.style);
+      expect(nameStyle.marginRight).toBe(-2 * s);
+      expect(nameStyle.marginLeft ?? nameStyle.marginHorizontal ?? 0).toBe(0);
+      const date = screen.getAllByText(/^Mer\. \d+$/, hidden)[0];
+      const dateStyle = StyleSheet.flatten(date?.props.style);
+      expect(dateStyle.marginLeft ?? dateStyle.marginHorizontal ?? 0).toBe(0);
       // La pastille garde 92 dp × taille de texte et sa marge intérieure de 8 dp.
       const pill = screen.getAllByRole('button', { name: /, Benjamins, / })[0];
       const pillStyle = StyleSheet.flatten(pill?.props.style);
-      expect(pillStyle.width).toBe(92 * fontScale);
+      expect(pillStyle.width).toBe(92 * Math.max(1, fontScale));
       expect(pillStyle.padding).toBe(theme.spacing * 2);
     },
   );

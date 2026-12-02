@@ -2,7 +2,11 @@
 // (ticket 014d, EX-21), « Que s'est-il passé ? » (ticket 056, EX-38).
 
 export const accueil = {
-  /** Barre d'onglets (maquette) : seulement les écrans existants (décision du 2026-11-27). */
+  /**
+   * Barre d'onglets (maquette) : seulement les écrans existants (décision du 2026-11-27). Un libellé
+   * changé doit être mesuré de nouveau sur la police : largeurs `word` de `TABS` (`ui/TabBar.tsx`),
+   * et mots de `appTests/narrowTexts.test.tsx` (ticket 076).
+   */
   tabs: {
     label: 'Navigation',
     home: 'Accueil',
