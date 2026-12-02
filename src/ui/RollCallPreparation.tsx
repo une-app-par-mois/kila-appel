@@ -137,12 +137,16 @@ export const RollCallPreparation = (props: Props) => {
   /** Séance commencée : l'appel prend le relais, sauf si un autre appel est en cours (EX-14). */
   const start = () => {
     if (otherDraft) {
-      // 066e : le brouillon de cette séance qui ne peut plus être repris a son texte (Q16).
+      // 066e : le brouillon de cette séance qui ne peut plus être repris a son texte (Q16) ;
+      // celui d'un autre appel qui ne peut plus être repris ne dit pas « Reprenez-le » (revue).
       const group = otherDraft.sessionName ?? labels.draft.removedGroup;
+      const inProgress = otherDraft.resumable
+        ? labels.draft.inProgress
+        : labels.draft.inProgressUnresumable;
       setError(
         stuckHere()
           ? labels.draft.notRecordable
-          : labels.draft.inProgress(group, toDisplayDate(otherDraft.date)),
+          : inProgress(group, toDisplayDate(otherDraft.date)),
       );
       return;
     }

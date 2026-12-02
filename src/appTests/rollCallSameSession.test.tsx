@@ -135,6 +135,38 @@ describe('Appel en cours de la même séance (ticket 065)', () => {
     expect(await draftRows()).toHaveLength(1);
   });
 
+  /** Créneau B du mercredi, Poussins, à l'heure donnée (066e, revue). */
+  const slotB = async (startTime: string) => {
+    const { lastInsertRowId: b } = await db.execute(
+      "INSERT INTO slots (season_id, weekday, start_time, duration_min, place, schedule_from) VALUES (?, 3, ?, 60, 'Stade', '2025-09-01')",
+      [s.seasonId, startTime],
+    );
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [b, s.groupId]);
+    return b;
+  };
+  const otherStuck = d.inProgressUnresumable('Aînés', '18/11/2026');
+
+  it('EX-14 appel bloqué par le brouillon d’un autre créneau qui ne peut plus être repris : sans « Reprenez-le » (066e)', async () => {
+    await stuckDraft();
+    const b = await slotB('16:00');
+    await renderRouter(routes, { initialUrl: `/appel?creneau=${b}&date=${DATE}` });
+    expect(await screen.findByText(otherStuck)).toBeTruthy();
+    expect(screen.queryByText(d.inProgress('Aînés', '18/11/2026'))).toBeNull();
+    expect(screen.queryByRole('button', { name: d.resume })).toBeNull();
+  });
+
+  it('EX-36 EX-14 préparation commencée, brouillon d’un autre créneau plus repris : sans « Reprenez-le » (066e)', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 18, 59));
+    await stuckDraft();
+    const b = await slotB('19:00');
+    await renderRouter(routes, { initialUrl: `/appel?creneau=${b}&date=${DATE}` });
+    const save = await screen.findByRole('button', { name: t.prepare.save });
+    jest.setSystemTime(new Date(2026, 10, 18, 19, 0));
+    await fireEvent.press(save);
+    expect(await screen.findByText(otherStuck)).toBeTruthy();
+    expect(screen.queryByText(d.inProgress('Aînés', '18/11/2026'))).toBeNull();
+  });
+
   it('EX-14 enregistrer un appel dont le brouillon ne peut plus être repris : son texte, rien d’enregistré', async () => {
     await startCall();
     await unlink();
@@ -172,7 +204,7 @@ describe('Appel en cours de la même séance (ticket 065)', () => {
   });
 
   it('ABS-04 les textes sont fixes, sans nom, aux apostrophes typographiques', () => {
-    for (const text of [d.sameSession, d.notRecordable, d.unresumableNoGroup]) {
+    for (const text of [d.sameSession, d.notRecordable, d.unresumableNoGroup, otherStuck]) {
       expect(text).not.toMatch(/Alix|Exemple|Poussins/);
       expect(text).not.toMatch(/'/);
     }

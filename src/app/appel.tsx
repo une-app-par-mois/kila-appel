@@ -108,15 +108,21 @@ export default function RollCallScreen() {
     blockingDraft !== null &&
     !blockingDraft.resumable &&
     blockingDraft.slotId !== null &&
+    // Lu comme `useRollCallTarget` (`id()`) : `creneau=0x7` n'est pas le créneau 7.
+    /^\d+$/.test(params.creneau ?? '') &&
     blockingDraft.slotId === Number(params.creneau) &&
     blockingDraft.date === params.date;
+  // 066e (revue) : un autre appel qui ne peut plus être repris n'est pas « à reprendre ».
+  const inProgress = blockingDraft?.resumable
+    ? labels.draft.inProgress
+    : labels.draft.inProgressUnresumable;
   const error =
     loadFailed || rosterFailed
       ? labels.common.loadFailed
       : stuckHere
         ? labels.draft.notRecordable
         : blockingDraft
-          ? labels.draft.inProgress(
+          ? inProgress(
               blockingDraft.sessionName ?? labels.draft.removedGroup,
               toDisplayDate(blockingDraft.date),
             )
