@@ -1,6 +1,6 @@
 # 070 — Écran : podium d'un groupe
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (affiche les marches du 069 sans rien recalculer ; aucune écriture) · Trivial : non
+Statut : fusionné dans le groupe (PR #193) · Jalon : 5 · Zone sensible : non (affiche les marches du 069 sans rien recalculer ; aucune écriture) · Trivial : non
 
 Dépend de : **069** (marches et noms courts) · Fichiers touchés : `src/ui/Podium.tsx` (nouveau), `src/app/stats/groupes/[id].tsx` (section « Podium » au-dessus de « Par membre »), `src/config/libelles/stats.ts` (titre, mention des ex æquo, libellé du lecteur d'écran), `src/appTests/statsPodium.test.tsx` (nouveau), `src/appTests/statsGroup.test.tsx` (l. 91-92 : « Podium masqué jusqu'au jalon 5 » retiré), cette fiche ; `scripts/maquettes.mjs` et `design/maquettes/index.html` (régénérée) si les cas Q7 à Q10 y sont dessinés — 6 à 8 fichiers
 

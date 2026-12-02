@@ -6,6 +6,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Statistiques d'un groupe : podium des membres par taux de présence sur la période, ex æquo sur la même marche, 3 noms au plus puis « + N » ; lu d'un bloc par le lecteur d'écran (F-14, EX-37) — ticket 070 (PR #193).
 - Statistiques : classement du podium d'un groupe par taux de présence, ex æquo au même rang, calcul seul (écran au 070) (F-14, EX-37) — ticket 069 (PR #189).
 - Saisons : changer les dates d'une saison est refusé si l'appel en cours en sortirait ; rien n'est effacé (EX-01, EX-14, Q18) — ticket 067 (PR #188).
 - Tests : campagne Maestro du jalon 4 (stage à deux groupes, séance préparée, séance annulée puis rétablie) — ticket 061 (PR #180).
@@ -106,6 +107,9 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Accueil : la carte « Maintenant », les appels manquants (accueil et historique) et « Que s'est-il passé ? » nomment la séance par son créneau, comme à l'appel ; sans nom, les groupes actifs joints (EX-09, EX-17, Q17) — ticket 066b (PR #194).
+- Appel : texte propre quand l'appel en cours est celui de la même séance (annuler, préparer, rétablir) ou quand son brouillon ne peut plus être enregistré ; « Un autre appel est en cours. » reste pour une autre séance (EX-14, Q16) — ticket 065 (PR #192).
+- Tests : le seuil du test NF-08 de l'import passe à 6 s en CI et reste à 2 s sur le poste (décision du porteur du 2026-12-02) — ticket 068 (PR #191).
 - Séances : une séance d'un créneau nommé porte ce nom dans l'historique, le détail, « Rétablir la séance » et la frise, comme à l'appel ; sans nom, les groupes joints (EX-09, Q17) — ticket 066a (PR #187).
 - Statistiques : saisie de la période (dates, date reçue, saison gardée) commune à l'export CSV et au rapport PDF, sans changement de comportement, sauf une date en double dans l'adresse, qui affiche désormais l'erreur sous le champ au lieu de planter (SEC-06) — ticket 045 (PR #124).
 - Sauvegarde : le dossier d'export est vidé au début de chaque export, sous le verrou commun, et plus à l'ouverture de l'écran (SEC-10) — ticket 014g.

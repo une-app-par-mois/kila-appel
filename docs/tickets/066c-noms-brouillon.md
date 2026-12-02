@@ -6,6 +6,16 @@ Dépend de : **066a** (règle du nom) ; **après le 065 et le 066b** (fichiers c
 
 Découpé du 066 le 2026-12-02 (décision automatique, séance de découpage du jalon 5). Contexte commun : fiche [066](066-nom-creneau-d-abord.md). Lot prévu : J5-3.
 
+## Reports reçus
+
+Recopiés à l'intégration du lot J5-2 (2026-12-02), depuis les fiches 065 et 066b (« À reporter ») :
+
+- **Du 065** (revue de code) : annuler (« Que s'est-il passé ? », `src/app/seances/annuler.tsx`) et rétablir (« Rétablir la séance », `src/ui/ClosedSession.tsx`) avec un brouillon de la même séance qui ne peut plus être repris (groupe du brouillon archivé) doivent afficher `labels.draft.notRecordable` (« Cet appel ne peut plus être enregistré, seulement abandonné depuis l’accueil. ») au lieu de « enregistrez-le ou abandonnez-le ». Ces écrans ne lisent pas le brouillon : le leur permettre change la liste du contrôle EX-14 de `src/staticChecks.test.ts` (**décision du porteur**) ou un dépôt (**zone sensible**).
+- **Du 065** : l'écran d'appel bloqué par `useRollCallTarget` à cause du brouillon de cette séance devenu impossible à reprendre (`labels.draft.inProgress` dit « Reprenez-le ») doit afficher `labels.draft.notRecordable` ; même chose pour `otherDraft` dans `RollCallPreparation.start()`.
+- **Du 066b** : la carte « Appel en cours » et le message d'abandon (`RollCallEntry.tsx` l. 59, `d.abandonMessage`) passent au nom du créneau ; ce sont les deux derniers endroits de l'écart transitoire des noms.
+
+Recompte de l'intégration (estimation) : les 9 fichiers ci-dessus, plus `src/app/appel.tsx` (le refus à l'ouverture y est affiché, `blockingDraft.groupName` l. 110 : réponse à la question « À vérifier au lancement »), `src/app/seances/annuler.tsx`, `src/ui/ClosedSession.tsx`, `src/appTests/cancelSession.test.tsx`, `src/appTests/historyStates.test.tsx`, `src/appTests/rollCallSameSession.test.tsx`, et `src/staticChecks.test.ts` ou un dépôt — **environ 16 fichiers**, au-delà de 10 : découpage à décider à la séance de lancement du lot J5-3 (proposition de l'intégration : 066c, noms du brouillon, 10 fichiers avec `appel.tsx` ; 066d, texte `notRecordable` des quatre endroits, après le 066c et le 072).
+
 ## Contexte
 
 Dernière partie de Q17 (portée décidée par le porteur le 2026-12-02) : partout où l'appli nomme l'appel en cours, elle dit le nom du créneau d'abord, sinon les groupes joints.
