@@ -1,6 +1,6 @@
 # 076 — Textes coupés : onglet « Historique » à 320 dp, nom d'une pastille de la frise
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (mise en page de deux textes ; aucune lecture, écriture ni texte changé) · Trivial : non
+Statut : fusionné dans le groupe (PR #211) · Jalon : 5 · Zone sensible : non (mise en page de deux textes ; aucune lecture, écriture ni texte changé) · Trivial : non
 
 Dépend de : aucun (074 fait) · Fichiers touchés (estimation de l'intégration du lot J5-5, à recompter à la séance de lancement) : `src/ui/TabBar.tsx` (106 lignes, libellé des onglets), `src/ui/SessionStrip.tsx` (178 lignes, nom d'une pastille), un nouveau `src/appTests/narrowTexts.test.tsx` (props et styles des deux textes, fenêtre simulée), cette fiche — 4 fichiers ; option 2 de (a) : `src/hooks/useStackedRow.ts` ou un hook voisin ; option 2 de (b) : `src/domain/strip.ts` (197 lignes, `stripOffset`) en plus.
 
@@ -74,11 +74,11 @@ Toutes sont à poser au porteur à la séance de lancement du lot J5-6 : chacune
 
 ## Critères d'acceptation
 
-- [ ] À 320 dp en taille de texte normale, chaque libellé de la barre d'onglets tient sans mot coupé (NF-06), vérifié sur l'émulateur.
-- [ ] Une pastille de la frise nommée « Benjamins » affiche le mot entier, à 320 et à 411 dp (NF-06), vérifié sur l'émulateur.
-- [ ] À 390 dp ou plus en taille normale, la barre d'onglets et la frise restent conformes à la maquette (sauf écart décidé par le porteur).
-- [ ] Zones d'appui d'au moins 44 × 44 inchangées ; libellés lus par le lecteur d'écran inchangés.
-- [ ] Taille minimale de 12 pt respectée (charte §4).
+- [x] À 320 dp en taille de texte normale, chaque libellé de la barre d'onglets tient sans mot coupé (NF-06), vérifié sur l'émulateur (mesures à l'encre : quatre libellés sur une ligne en 12 pt, « Nouvel / appel » entre ses mots ; `narrowTexts.test.tsx`).
+- [x] Une pastille de la frise nommée « Benjamins » affiche le mot entier, à 320 et à 411 dp (NF-06), vérifié sur l'émulateur (captures à 320, 360, 390 et 411 dp ; `narrowTexts.test.tsx`).
+- [x] À 390 dp ou plus en taille normale, la barre d'onglets et la frise restent conformes à la maquette (sauf écart décidé par le porteur) (captures à 390 et 411 dp ; nom de pastille aligné sur la date et l'état, débord à droite seulement, décision du porteur du 2026-12-02).
+- [x] Zones d'appui d'au moins 44 × 44 inchangées ; libellés lus par le lecteur d'écran inchangés (`pointerEvents="none"` sur les libellés et `accessibilityLabel` inchangés, vérifiés par Jest ; lecteur d'écran non écouté).
+- [x] Taille minimale de 12 pt respectée (charte §4) (plancher vérifié par Jest de 0,85 à 2 ; à 0,85 sur l'émulateur, rendu identique à 1,0).
 
 ## Tests attendus
 
