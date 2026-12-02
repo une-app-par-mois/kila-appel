@@ -17,7 +17,7 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 2 | Suivre l'assiduité (F-04, F-05, F-06) | Voir `docs/PLAN.md` §2 | `groupe/jalon-2-suivre-assiduite` | fait (PR #88), sans le prétest sur l'A55 (décision du porteur du 2026-11-28) |
 | 3 | Entrer et sortir les données (F-07, F-08, F-09) | Voir `docs/PLAN.md` §2 | `groupe/jalon-3-entrer-sortir-donnees` | fait (PR #136), 27 tickets (031 à 046, avec 032b, 039b, 040a, 040b, 043b à 043d, 044b à 044e, 044h) ; contrôle bloquant du porteur fait (PDF ouvert sur l'ordinateur, 2026-11-29) ; CSV ouvert sur l'ordinateur, orientation du PDF et reste du prétest sur l'A55 à faire, non bloquant |
 | 4 | Calendrier complet (F-10, F-11, F-12, F-13) | Voir `docs/PLAN.md` §2 | `groupe/jalon-4-calendrier-complet` | fait (PR #182), 31 tickets (048 à 062b, avec 049b, 052a, 052b1, 052b2, 052c, 052c2, 052d, 054a, 054b, 054b2 à 054b5, 054c, 055b, 057b, 058a, 058b ; 052, 052b, 054 et 058 découpés) ; campagne Maestro sur l'APK de la CI 13/13 (2026-12-02) ; prétest sur l'A55 à faire, non bloquant (décision du porteur du 2026-12-01), ses défauts deviennent des tickets du jalon 5 |
-| 5 | Confort (F-14 seul : F-12 avancé au jalon 4, décision du porteur du 2026-11-30) | Voir `docs/PLAN.md` §2 | `groupe/jalon-5-confort` | à découper (branche partie de `main` à `6e7b72e`, 2026-12-02) ; fiches 065 à 068 créées à la clôture du jalon 4 (réponses du porteur du 2026-12-02) ; F-14 et les défauts du prétest sur l'A55 à découper |
+| 5 | Confort (F-14 seul : F-12 avancé au jalon 4, décision du porteur du 2026-11-30) | Voir `docs/PLAN.md` §2 | `groupe/jalon-5-confort` | découpé (7 tickets : 065 à 071 ; 065 à 068 créés à la clôture du jalon 4, 069 à 071 au découpage du 2026-12-02 : F-14 en 069 et 070, campagne Maestro 071) ; branche partie de `main` à `6e7b72e` (2026-12-02) ; défauts du prétest sur l'A55 à ajouter |
 | 6 et 7 | Détaillés au début du jalon précédent | `docs/PLAN.md` §2 | — | à faire |
 
 ## Tickets
@@ -150,3 +150,6 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 066 | [Nom d'une séance : nom du créneau d'abord, sinon les groupes joints](066-nom-creneau-d-abord.md) | 5 | F-10, F-11, F-12, F-13, EX-09 | non | à faire |
 | 067 | [Saison : refuser des dates qui laisseraient l'appel en cours dehors](067-saison-dates-appel-en-cours.md) | 5 | EX-01, EX-14 | oui | à faire |
 | 068 | [Test NF-08 de l'import : seuil de 6 s en CI seulement](068-seuil-nf08-ci.md) | 5 | NF-08 | non | à faire |
+| 069 | [Domaine : classement du podium d'un groupe](069-podium-classement.md) | 5 | F-14, EX-37, RM-01 | oui | à faire |
+| 070 | [Écran : podium d'un groupe](070-ecran-podium.md) (dépend du 069) | 5 | F-14, EX-37 | non | à faire |
+| 071 | [Campagne Maestro du jalon 5](071-maestro-jalon-5.md) (dépend de tous les tickets du jalon 5) | 5 | F-14 | non | à faire |
