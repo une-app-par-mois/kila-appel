@@ -150,13 +150,11 @@ describe('Frise de l’accueil : lecture (ticket 060)', () => {
     expect(strip.items.find((i) => i.sessionId === free)?.label).toBe('Poussins');
   });
 
-  // Report du 072c (ticket 073). La base refuse un nom vide (CHECK) : contrainte levée le temps de
-  // l'écrire. Une tabulation passerait le CHECK, mais le libellé « \t » n'est pas vide (pas de trim).
-  it('F-12 EX-09 seul groupe actif au nom vide (sauvegarde) : pas de pastille sans nom', async () => {
+  // Report du 072c (ticket 073) : garde défensive contre un nom écrit hors des règles de l'appli
+  // (la saisie et la restauration le refusent, SEC-06). Une tabulation passe le CHECK de SQLite.
+  it('F-12 EX-09 garde défensive : seul groupe actif au nom vide après trim, pas de pastille', async () => {
     await db.execute('DELETE FROM sessions');
-    await db.execute('PRAGMA ignore_check_constraints = ON');
-    await db.execute("UPDATE groups SET name = '' WHERE id = ?", [s.groupId]);
-    await db.execute('PRAGMA ignore_check_constraints = OFF');
+    await db.execute('UPDATE groups SET name = char(9) WHERE id = ?', [s.groupId]);
     expect(await brief()).toEqual([]);
   });
 
