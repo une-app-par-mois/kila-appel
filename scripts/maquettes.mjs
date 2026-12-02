@@ -442,7 +442,10 @@ ecran('stats-groupe', 2, 'Statistiques d\'un groupe (podium)', 'EX-27, EX-37', '
 ${titre('Poussins mercredi', 'stats')}
 <div class="l-sous sous-titre">Saison 2026-2027 · 13 séances</div>
 ${section('Podium')}
-${carte(`<div class="podium"><div class="marche m2"><div class="mono">2</div>Emma D.<br><span class="mono">96 %</span></div><div class="marche m1"><div class="mono">1</div>Léa M. · Zoé B.<br><span class="mono">100 %</span></div><div class="marche m3"><div class="mono">3</div>Jules L.<br><span class="mono">92 %</span></div></div><p class="l-sous">Ex æquo au même rang.</p>`)}
+${carte(`<div class="podium"><div class="marche m2"><div class="mono">2</div>Emma D.<br><span class="mono">96 %</span></div><div class="marche m1"><div class="mono">1</div>Léa M.<br>Zoé B.<br><span class="mono">100 %</span></div><div class="marche m3"><div class="mono">3</div>Jules L.<br><span class="mono">92 %</span></div></div><p class="l-sous">Ex æquo au même rang.</p>`)}
+<p class="note">Autres cas (décisions du porteur du 2026-12-02, ticket 070) : un nom court par ligne, 3 au plus, puis « + N » (Q7) ; toujours 3 marches, une marche vide sans texte (Q8) ; « Ex æquo au même rang. » seulement s'il y a des ex æquo (Q10) ; section absente si personne n'est classé (Q9). Hauteurs : contenu le plus haut, 80 au moins, plus 40, 16 et 0 (la marche 1 reste la plus haute). Le lecteur d'écran lit le podium d'un bloc, rangs 1, 2, 3, noms complets.</p>
+${carte(`<div class="podium"><div class="marche" style="height:${96 + 64}px"><div class="mono">2</div>Hugo M.<br><span class="mono">64 %</span></div><div class="marche" style="height:${120 + 64}px"><div class="mono">1</div>Alice A.<br>Bruno B.<br>Chloé C.<br>+ 2<br><span class="mono">100 %</span></div><div class="marche m3" style="height:${80 + 64}px"></div></div><p class="l-sous">Ex æquo au même rang.</p>`)}
+<p class="note">Sans ex æquo : pas de mention, par exemple « Ce mois » avec Zoé B. 1re et Hugo M. 2e.</p>
 ${section('Par membre')}
 ${carte([['Zoé Blanc', '100 %'], ['Emma Durand', '96 %'], ['Jules Lefebvre', '92 %'], ['Léa Michel', '100 %'], ['Hugo Moreau', '64 %']].map(([n, t]) => `<div class="rang" data-go="stats-membre"><span>${n}</span>${taux(t)}</div>`).join(''))}
 <p class="l-sous">Triés par nom ; 22 membres.</p>`);
