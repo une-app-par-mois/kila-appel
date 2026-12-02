@@ -164,9 +164,10 @@ export const seasonsRepo = (db: Db) => ({
 
   /**
    * EX-01 : refusé si des séances (tout état) ou des dates de créneau ponctuel (ticket 058b)
-   * tomberaient hors des nouvelles dates, si une inscription à l'un de ses groupes y
-   * commencerait (EX-04, ticket 006f), ou si l'appel en cours en sortirait (EX-14, ticket 067) ; membres et groupes archivés compris, période vide exclue
-   * (décisions du porteur du 2026-11-26).
+   * tomberaient hors des nouvelles dates, ou si une inscription à l'un de ses groupes y
+   * commencerait (EX-04, ticket 006f) ; membres et groupes archivés compris, période vide exclue
+   * (décisions du porteur du 2026-11-26). Refusé aussi si l'appel en cours de la saison, repris ou
+   * non, sortirait des nouvelles dates (EX-14, ticket 067, décision du porteur du 2026-12-02).
    */
   update: (id: number, input: SeasonInput): Promise<void> => {
     const s = validateSeason(input);

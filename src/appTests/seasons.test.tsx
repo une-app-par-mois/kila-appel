@@ -6,6 +6,7 @@ import SeasonForm from '@/app/saisons/[id]';
 import Seasons from '@/app/saisons/index';
 import { tabRoutes } from '@/appTests/tabRoutes';
 import { labels } from '@/config/libelles';
+import { theme } from '@/config/theme';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
@@ -154,6 +155,13 @@ describe('Écrans des saisons (EX-01)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'L’appel en cours tombe hors de ces dates : enregistrez-le ou abandonnez-le d’abord.',
     );
+    // Erreur du formulaire (errors.form) : une seule alerte, aucun champ marqué en erreur.
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    for (const label of [t.seasonForm.name, t.seasonForm.start, t.seasonForm.end])
+      expect(screen.getByLabelText(label)).toHaveStyle({
+        borderColor: theme.colors.quadrillage,
+      });
+    expect(screen.getByLabelText(t.seasonForm.end).props.value).toBe('01/12/2026');
     expect(await count(db, 'seasons', "end_date = '2027-07-31'")).toBe(1);
     expect(await count(db, 'roll_call_drafts', "date = '2026-12-02'")).toBe(1);
   });

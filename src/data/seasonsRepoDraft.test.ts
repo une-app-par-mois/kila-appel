@@ -8,7 +8,11 @@ import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import { seasonsRepo } from '@/data/seasonsRepo';
 
-const dates = (startDate: string, endDate: string) => ({ name: '2026-2027', startDate, endDate });
+const dates = (startDate: string, endDate: string) => ({
+  name: '2026-2027',
+  startDate,
+  endDate,
+});
 
 describe('Dépôt des saisons : appel en cours (EX-01, EX-14, ticket 067)', () => {
   let db: Db;
@@ -90,9 +94,41 @@ describe('Dépôt des saisons : appel en cours (EX-01, EX-14, ticket 067)', () =
     ).rejects.toThrow('SESSIONS_OUTSIDE_SEASON');
   });
 
+  it('EX-01 une date de ponctuel qui sortirait passe avant l’appel en cours : SLOT_DATES_OUTSIDE_SEASON', async () => {
+    const { lastInsertRowId: tournoi } = await db.execute(
+      "INSERT INTO slots (season_id, weekday, start_time, duration_min, schedule_from) VALUES (?, NULL, '10:00', 60, '2026-09-01')",
+      [s.seasonId],
+    );
+    await db.execute("INSERT INTO slot_dates (slot_id, date) VALUES (?, '2027-06-15')", [tournoi]);
+    // Le ponctuel (2027-06-15) et le brouillon (2027-06-20) sortiraient tous deux.
+    await moveDraft('2027-06-20');
+    await expect(
+      seasonsRepo(db).update(s.seasonId, dates('2026-09-01', '2027-05-31')),
+    ).rejects.toThrow('SLOT_DATES_OUTSIDE_SEASON');
+  });
+
+  it('EX-01 EX-04 un début d’inscription qui sortirait passe avant l’appel en cours : ENROLLMENTS_OUTSIDE_SEASON', async () => {
+    await db.execute(
+      "INSERT INTO enrollments (member_id, group_id, start_date) VALUES (?, ?, '2027-06-01')",
+      [
+        s.memberId,
+        (await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Lundi')", [s.seasonId]))
+          .lastInsertRowId,
+      ],
+    );
+    // L'inscription (2027-06-01) et le brouillon (2027-06-20) sortiraient tous deux.
+    await moveDraft('2027-06-20');
+    await expect(
+      seasonsRepo(db).update(s.seasonId, dates('2026-09-01', '2027-05-31')),
+    ).rejects.toThrow('ENROLLMENTS_OUTSIDE_SEASON');
+  });
+
   it('EX-01 renommer sans changer les dates passe, même avec un appel en cours déjà dehors', async () => {
     await moveDraft('2027-08-05');
-    await seasonsRepo(db).update(s.seasonId, { ...dates('2026-09-01', '2027-07-31'), name: 'S' });
+    await seasonsRepo(db).update(s.seasonId, {
+      ...dates('2026-09-01', '2027-07-31'),
+      name: 'S',
+    });
     expect((await season())?.name).toBe('S');
   });
 
