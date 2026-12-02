@@ -878,6 +878,25 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 - Une mesure de performance « indicative » ne doit pas bloquer la CI sur le seuil du poste : prévoir dès le ticket un seuil propre à la CI, décidé par le porteur.
 - En mode par jalon, les alertes de Semgrep et de `npm audit` arrivent à la fin : prévoir des branches de correctif courtes, notées comme exceptions.
 
+### Jalon 5 et sa clôture — 2026-12-02
+
+**Prompt clé** : découpage du jalon 5 (F-14 et fiches 065 à 068), six lots de développement en parallèle, PR du jalon 5 vers `main`, campagne Maestro sur l'APK de la CI, fusion avec l'accord du porteur, puis séance de clôture (7 questions de `docs/QUESTIONS.md`, bilan des décisions).
+
+**Ce que l'IA a fait** :
+- **Jalon 5** : 18 tickets en six lots (J5-1 à J5-6, PR #187 à #211 dans le groupe) : noms de séance unifiés (nom du créneau d'abord), textes du refus pour la même séance, dates d'une saison sous l'appel en cours, podium d'un groupe (classement et écran), seuil NF-08 de l'import en CI, écrans étroits (boutons empilés, onglets et frise sans mot coupé) ; 067, 069, 066d et 075 relus par le porteur.
+- **PR #213** : CI 9 travaux sur 9 verts sur `02aa85f` ; APK de la CI (SHA-256 `f413c285…`, identique au journal de la CI, audit SEC-02 conforme, INTERNET absente) ; campagne Maestro 13/13 en 23 min 7 s sur l'émulateur seul à 411x914 ; fusion en squash (`main` à `57db7bc`).
+- **Séance de clôture** : 7 questions répondues ; `CLAUDE.md` modifié d'une ligne avec l'accord du porteur (section « Résultats ») ; 9 lignes ajoutées en bas de `docs/DECISIONS.md` sans toucher aux lignes d'origine ; branche `groupe/jalon-6-publication-android` partie de `main`.
+
+**Ce qui a été corrigé** : la campagne du 071 avait tourné à 320 dp ; celle de la PR a été rejouée à 411x914 sur l'APK de la CI, taille désormais de référence. Les agents de code écrivaient une section « Résultats » non prévue par `CLAUDE.md` : la règle suit désormais la pratique, sur décision du porteur.
+
+**Ce que j'ai corrigé ou refusé** : rien de refusé ; les 7 options recommandées retenues. D6 du 070 (cas du podium dessinés dans la maquette sans accord préalable) gardé, sous réserve d'un coup d'œil du porteur à `design/maquettes/index.html`, écran Statistiques.
+
+**Bilan des décisions du jalon 5** : 174 lignes ajoutées à `docs/DECISIONS.md` pendant le jalon (lignes 1610 à 1783, dont les 15 de la clôture du jalon 4) ; **1 annulée** (076, « Nouvel appel » inchangé) ; 3 « en attente du porteur », toutes répondues ; 3 annulées depuis le début du projet.
+
+**Leçons** :
+- Fixer la taille de l'émulateur avant une campagne : un réglage laissé par un ticket (320 dp) change ce que la campagne vérifie, et 411x822 casse un sous-parcours.
+- Une maquette qui fait foi ne se complète pas sans l'accord du porteur, même pour rendre visibles ses propres réponses : poser la question avant de dessiner.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**
