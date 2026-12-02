@@ -1,6 +1,6 @@
 # 075 — Ordre des groupes de la relance et de la liste des créneaux
 
-Statut : à faire · Jalon : 5 · Zone sensible : oui, légère (porteur, 2026-12-02) · Trivial : non
+Statut : fusionné dans le groupe (PR #208) · Jalon : 5 · Zone sensible : oui, légère (relu par le porteur le 2026-12-02) · Trivial : non
 
 Dépend de : aucun (073 fait) · Fichiers touchés (estimation de l'intégration du lot J5-4, à recompter à la séance de lancement) : `src/domain/reminders.ts` (l. 105, tri par `sortGroups`), `src/domain/remindersOneOff.test.ts` (81 lignes) ou `src/domain/reminders.test.ts` (252 lignes) (test d'ordre de `groupNames`), `src/app/creneaux/index.tsx` (l. 31, tri par `sortGroups`), `src/appTests/slots.test.tsx` (256 lignes) ou `slotsOneOff.test.tsx` (249 lignes) (test d'ordre du sous-titre), cette fiche — 5 fichiers. **Aucun fichier commun avec le 074** (`RollCallEntry.tsx`, tests de l'accueil, `.maestro/`).
 
@@ -36,10 +36,10 @@ Créé à l'intégration du lot J5-4 (2026-12-02), sur décision du porteur du 2
 
 ## Critères d'acceptation
 
-- [ ] La relance d'un créneau à plusieurs groupes nomme ses groupes actifs dans l'ordre de `sortGroups` (EX-28), comme l'accueil.
-- [ ] La liste des créneaux joint les groupes dans le même ordre (EX-07, EX-34).
-- [ ] Aucun nom de membre dans la relance (SEC-12, ABS-04) ; aucun autre champ de la relance ne change.
-- [ ] Aucune écriture, aucune requête nouvelle.
+- [x] La relance d'un créneau à plusieurs groupes nomme ses groupes actifs dans l'ordre de `sortGroups` (EX-28), comme l'accueil.
+- [x] La liste des créneaux joint les groupes dans le même ordre (EX-07, EX-34).
+- [x] Aucun nom de membre dans la relance (SEC-12, ABS-04) ; aucun autre champ de la relance ne change.
+- [x] Aucune écriture, aucune requête nouvelle.
 
 ## Tests attendus
 

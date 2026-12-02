@@ -1,6 +1,6 @@
 # 074 — Bouton « Annuler » coupé sur la carte « Maintenant » (écran étroit)
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (mise en page d'une rangée de boutons ; aucune lecture, écriture ni texte changé) · Trivial : non
+Statut : fusionné dans le groupe (PR #209) · Jalon : 5 · Zone sensible : non (mise en page d'une rangée de boutons ; aucune lecture, écriture ni texte changé) · Trivial : non
 
 Dépend de : aucun (071 fait) · Fichiers touchés (estimation de l'intégration du lot J5-4, à recompter à la séance de lancement) : `src/ui/RollCallEntry.tsx` (rangée des boutons), `src/appTests/home.test.tsx` (255 lignes) ou un nouveau `src/appTests/homeNarrow.test.tsx` (test de la rangée à 320 dp), un parcours `.maestro/` (boutons de la carte à 320 dp, à choisir au lancement), cette fiche — 3 à 4 fichiers. Aucun fichier commun avec le 075.
 
@@ -45,11 +45,11 @@ Créé à l'intégration du lot J5-4 (2026-12-02), sur décision du porteur du 2
 
 ## Critères d'acceptation
 
-- [ ] À 320 dp en taille de texte normale, « Annuler » tient sur une ligne (NF-06), vérifié sur l'émulateur.
-- [ ] À 390 dp ou plus en taille normale, la carte « Maintenant » reste conforme à la maquette (option 1) ; la carte « Appel en cours » : proportions 1/2 au lieu de 1/3, décision du porteur (2026-12-02).
-- [ ] Zones d'appui d'au moins 44 × 44 (NF-06) dans les deux dispositions.
-- [ ] Ordre de lecture du lecteur d'écran inchangé (« Annuler » puis « Faire l'appel »), sauf autre choix du porteur.
-- [ ] Tablette : colonne de contenu limitée à 640 pt (charte §6), rangée côte à côte.
+- [x] À 320 dp en taille de texte normale, « Annuler » tient sur une ligne (NF-06), vérifié sur l'émulateur.
+- [x] À 390 dp ou plus en taille normale, la carte « Maintenant » reste conforme à la maquette (option 1) ; la carte « Appel en cours » : proportions 1/2 au lieu de 1/3, décision du porteur (2026-12-02).
+- [x] Zones d'appui d'au moins 44 × 44 (NF-06) dans les deux dispositions (mesures `uiautomator` à 320 et 411 dp).
+- [x] Ordre de lecture du lecteur d'écran inchangé (« Annuler » puis « Faire l'appel »), sauf autre choix du porteur (ordre de l'arbre vérifié par Jest ; TalkBack non joué).
+- [x] Tablette : colonne de contenu limitée à 640 pt (charte §6), rangée côte à côte (Jest à 1000 dp ; aucune tablette réelle).
 
 ## Tests attendus
 
@@ -79,7 +79,7 @@ Créé à l'intégration du lot J5-4 (2026-12-02), sur décision du porteur du 2
 | Carte « Appel en cours » | empilée sous 450 dp ; deux moitiés au-dessus du seuil de la carte, empilée en dessous | Deux moitiés (`flex` 1 et 1) côte à côte ; empilée si étroit ou en grande taille de texte | décidée par le porteur (2026-12-02) : moitié-moitié, empilé si étroit |
 | Largeur utile | la fenêtre ; la fenêtre limitée à la colonne de contenu (`theme.maxContentWidth`, charte §6) | la colonne | Sur tablette, la carte ne dépasse pas la colonne : la fenêtre surestimerait la place | à relire |
 | Texte réduit sous 1 | `fontScale` tel quel ; `Math.max(1, fontScale)` | `Math.max(1, fontScale)` | Comme la frise : un texte réduit ne fait pas gagner de place aux marges | à relire |
-| Critère « tient » | libellé entier sur une ligne ; aucun mot coupé (plus long mot) | Aucun mot coupé | Le défaut du ticket est un mot coupé ; « Reprendre l'appel » (141,9 dp) ne tient en entier dans une moitié qu'à partir de 442 dp environ : avec le libellé entier, la décision du porteur (moitiés à 390 et 411 dp) serait impossible. De 332 à 441 dp, il passe donc sur deux lignes entre « Reprendre » et « l'appel » (capture à 411 dp) | en attente du porteur |
+| Critère « tient » | libellé entier sur une ligne ; aucun mot coupé (plus long mot) | Aucun mot coupé | Le défaut du ticket est un mot coupé ; « Reprendre l'appel » (141,9 dp) ne tient en entier dans une moitié qu'à partir de 442 dp environ : avec le libellé entier, la décision du porteur (moitiés à 390 et 411 dp) serait impossible. De 332 à 441 dp, il passe donc sur deux lignes entre « Reprendre » et « l'appel » (capture à 411 dp) | décidée par le porteur (2026-12-02) |
 | Test des parts un tiers, deux tiers | le garder dans `home.test.tsx` ; le déplacer | Déplacé dans `homeNarrow.test.tsx` (390 et 411 dp) | La fenêtre par défaut de Jest a un `fontScale` de 2 : l'ancien test voyait désormais les boutons empilés | à relire |
 | Parcours Maestro `seance-annulee` | assertion à 320 dp seule ; assertion selon la disposition | `runFlow` conditionnel : si « Annuler » n'est pas à gauche de « Faire l'appel », « Faire l'appel » doit être dessous ; appui sur le « Annuler » au-dessus des appels manquants (au lieu de `leftOf`) | Le parcours reste juste à 320 et à 411 dp (l'émulateur sera peut-être remis à 411 dp à la PR du jalon) | à relire |
 
