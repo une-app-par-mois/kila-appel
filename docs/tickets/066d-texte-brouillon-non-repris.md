@@ -45,11 +45,27 @@ Seul cas réel : un créneau à au moins deux groupes, dont ceux du brouillon so
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Moment où le texte du refus est choisi | À l'appui, sur le brouillon lu à ce moment ; à l'affichage | À l'affichage : l'état ne garde que le code `DRAFT_IN_PROGRESS` ; le texte est calculé au rendu à partir de `inProgress`, `loaded` et `loadFailed`. `notRecordable` seulement si la lecture a réussi et n'est pas en échec (`useLoaded` garde l'ancienne valeur quand une relecture échoue) | Revue du code : un appui fait avant la fin de la lecture se corrige ; une relecture en échec ne laisse pas un `notRecordable` périmé. D'abord « à l'appui » (lettre du plan) | changée après revue |
+| Test du 065 de `historyStates.test.tsx` (brouillon de la séance **sans aucun groupe**, donc non repris) | Le compléter d'un groupe actif ; l'attendre à `notRecordable` | Une ligne `roll_call_draft_groups` (Poussins) ajoutée à son jeu de données, assertions inchangées (`sameSession`) | Le test voulait un appel de cette séance en cours, repris ; sans groupe il tombe dans le cas du 066d, couvert par le nouveau test | à relire |
+| Où mettre le test de type du hook | `cancelSession.test.tsx` (299 lignes) ; `historyStates.test.tsx` (289) ; `staticChecksDraft.test.ts` | `staticChecksDraft.test.ts`, avec les contrôles EX-14 du brouillon : test des clés (comme le 057b) et test du type exact (`Equals`, revue de sécurité) | 300 lignes au plus ; même famille de contrôle ; `import type`, rien de chargé à l'exécution | à relire |
+| Comment tester le repli `sameSession` (le dépôt ne refuse jamais pour une autre séance) | Lecture du brouillon remplacée dans le test | Nouveau fichier `src/appTests/sessionDraftRefusal.test.tsx`, mêmes cas pour annuler **et** rétablir : brouillon non repris de la séance ; brouillon lu d'un autre créneau ; d'une autre date ; lecture en échec (attente du journal `DRAFT_LOAD_FAILED`) ; relecture en échec après un brouillon non repris ; appui avant la fin de la lecture. Lecture affichée attendue avant l'appui. Les tests 066d d'abord ajoutés à `cancelSession` et `historyStates` y sont regroupés | Contradicteur : la fiche demande « brouillon d'une autre séance » pour les deux écrans ; `cancelSession.test.tsx` à 299 lignes | changée après contradiction |
+| Contre-épreuve EX-14 | Arborescence avec intrus seule ; avec aussi le cas témoin | Deux tests : arborescence aux seuls importeurs autorisés (le contrôle passe), puis la même avec `src/ui/Intrus.tsx` (le contrôle échoue) | Prouve que l'échec vient de l'intrus et non de l'arborescence fictive | à relire |
+| Lecture complète du brouillon par `useDraftInProgress` | Telle quelle ; lecture réduite au dépôt | Telle quelle : `useDraft()` lit tout le brouillon (statuts et groupes compris) en mémoire, le hook n'en rend que créneau, date et reprise | Conforme au plan validé (aucun dépôt touché) ; signalé pour information au porteur (revue de sécurité) | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG : texte juste quand l'appel en cours ne peut plus être enregistré, aussi pour annuler et rétablir (Q16).
-- Architecture : hook de lecture du brouillon ; liste EX-14 élargie (annuler, rétablir) ; nouveau fichier `staticChecksDraft.test.ts` (l. 110).
-- `docs/SECURITE.md` : journal, contrôle EX-14 déplacé et élargi.
+- Architecture : hook de lecture du brouillon `useDraftInProgress()` (`src/hooks/useRollCall.ts` : `{ slotId, date, resumable } | null`, `loaded`, `loadFailed`) ; liste EX-14 élargie (annuler, rétablir) ; nouveau fichier `staticChecksDraft.test.ts` (l. 110).
+- `docs/SECURITE.md` : journal, contrôle EX-14 déplacé et élargi ; test du type exact du hook.
+- Sur un autre ticket : appliquer au test de type du 057b (`historyCancelDraft.test.tsx` l. 62-71) la même assertion de type exact (`Equals`), qui attrape une fuite par union de types que `keyof` laisse passer.
+
+## Résultats
+
+- Branche `ticket/066d-annuler-retablir`, partie de `origin/groupe/jalon-5-confort` ; branche du groupe fusionnée (066e, PR #202), sans rebase. 9 fichiers.
+- `./scripts/test.sh` vert.
+- Contre-épreuve sur le vrai `src/` : un `src/ui/Intrus.tsx` qui importe `useDraftInProgress` fait échouer le contrôle des importeurs (`+ "src/ui/Intrus.tsx"`). Le fichier a ensuite été retiré.
+- Tests vus en échec avant les corrections de la revue : relecture en échec et appui avant la lecture, pour les deux écrans (4 sur 12).
+- Mutations (chacune retirée aussitôt) : sans la comparaison du créneau, puis de la date, dans annuler puis dans rétablir : chaque fois le test « brouillon lu d'un autre créneau » ou « d'une autre date » de l'écran échoue (1 sur 12). Retour du hook élargi par une union avec `RollCallDraft` : `tsc` refuse le test du type exact, le test des clés ne le voyait pas.
+- Non vérifié : affichage sur téléphone ; `/security-review` et relecture du porteur (à l'intégration).

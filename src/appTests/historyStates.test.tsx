@@ -159,6 +159,8 @@ describe('Historique : séances fermées et rétablir (ticket 057)', () => {
       "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, '2026-11-18', '17:32', '2026-11-18T17:32:00')",
       [s.seasonId, s.slotId],
     );
+    // Brouillon repris (son groupe est actif) : sinon le texte serait celui du 066d.
+    await db.execute('INSERT INTO roll_call_draft_groups VALUES (1, ?)', [s.groupId]);
     await renderRouter(routes, { initialUrl: `/seances/${id}` });
     await fireEvent.press(await screen.findByRole('button', { name: c.restore }));
     expect(await screen.findByText(labels.draft.sameSession)).toBeTruthy();
