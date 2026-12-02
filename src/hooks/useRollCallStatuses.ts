@@ -29,11 +29,12 @@ type Statuses = Record<number, AttendanceStatus>;
 /**
  * Écritures du brouillon (EX-14), reçues de l'écran d'appel : il lit déjà le brouillon, une seule
  * lecture par écran. Ce hook est autorisé à les faire (staticChecks EX-14, porteur, 2026-12-01).
- * Avec la dernière lecture (`draft`, `readId`) : texte d'un refus de la même séance (065).
+ * Avec la dernière lecture (`draft`, `readId`, `loadFailed`) : texte d'un refus de la même
+ * séance (065).
  */
 type DraftWriter = Pick<
   ReturnType<typeof useDraft>,
-  'setStatus' | 'setComment' | 'draft' | 'readId'
+  'setStatus' | 'setComment' | 'draft' | 'readId' | 'loadFailed'
 >;
 
 type Options = {
@@ -83,22 +84,26 @@ export const useRollCallStatuses = (options: Options) => {
    * EX-14 (065) : le brouillon qui refuse l'écriture (DRAFT_IN_PROGRESS) est celui de cet appel.
    * Lu : celui de cet appel à la dernière lecture (sameCall ; relu sans pouvoir être repris, il
    * bloque l'écran, useRollCallTarget). Aucun lu : une écriture de cet appel a réussi depuis la
-   * dernière lecture (un abandon relit le brouillon) ; sinon, celui d'une autre séance.
+   * dernière lecture (un abandon relit le brouillon) ; sinon, celui d'une autre séance. Lecture
+   * en échec : brouillon inconnu, texte générique.
    */
   const ownDraftRefused = () => {
-    const { draft: read, readId } = lastRead.current;
+    const { draft: read, readId, loadFailed } = lastRead.current;
+    if (loadFailed) return false;
     if (read) return draftTarget !== null && sameCall(read, draftTarget);
     const wrote = wroteAfter.current;
     return wrote !== null && wrote.key === targetKey && wrote.readId === readId;
   };
   const writeDraft = (write: () => Promise<Group[] | null>) => {
+    // Lecture connue à la mise en file : une relecture pendant l'écriture ne la rend pas sienne.
+    const seen = lastRead.current.readId;
     const run = writes.current.then(() => (recordedDone.current ? null : write()));
     writes.current = run.catch(() => undefined);
     run.then(
       (written) => {
         if (written) {
           draftWritten(written);
-          wroteAfter.current = { key: targetKey, readId: lastRead.current.readId };
+          wroteAfter.current = { key: targetKey, readId: seen };
         }
         const shown = refusal.current;
         refusal.current = undefined;
@@ -110,7 +115,10 @@ export const useRollCallStatuses = (options: Options) => {
           setCommentError(labels.errors.COMMENT_TOO_LONG);
           return;
         }
-        refusal.current = refusalText(e, ownDraftRefused());
+        const own = ownDraftRefused();
+        // Refus qui ne vient pas de cet appel : l'écriture réussie retenue ne vaut plus.
+        if (!own) wroteAfter.current = null;
+        refusal.current = refusalText(e, own);
         setFormError(refusal.current);
       },
     );

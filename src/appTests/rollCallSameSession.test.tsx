@@ -1,14 +1,19 @@
 // Refus quand l'appel en cours est celui de la même séance (ticket 065, EX-14, F-13, Q16) : textes
 // de `labels.draft`, choisis par l'écran (aucun code d'erreur nouveau). Vraie base node:sqlite et
 // jeu fictif : créneau du mercredi 17:30 au Gymnase, groupe Poussins, membre Alix Exemple.
+import { act, renderHook } from '@testing-library/react-native';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { type Seeded, seed } from '@/__fixtures__/seed';
 import RollCall from '@/app/appel';
 import { tabRoutes } from '@/appTests/tabRoutes';
 import { labels } from '@/config/libelles';
 import type { Db } from '@/data/db';
+import type { RollCallDraft } from '@/data/draftsRepo';
+import { DataError } from '@/data/errors';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
+import { useRollCallStatuses } from '@/hooks/useRollCallStatuses';
+import type { RollCallTarget } from '@/hooks/useRollCallTarget';
 
 let mockDb: Db | null = null;
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
@@ -75,6 +80,31 @@ describe('Appel en cours de la même séance (ticket 065)', () => {
     expect(await db.query("SELECT id FROM sessions WHERE state = 'prepared'")).toEqual([]);
   });
 
+  it('EX-14 F-13 préparer quand le brouillon lu de cette séance ne peut plus être repris : « seulement abandonné »', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 17, 0));
+    // Aînés, lié au créneau puis archivé : seul groupe du brouillon, qui ne peut plus être repris.
+    const { lastInsertRowId: aines } = await db.execute(
+      "INSERT INTO groups (season_id, name, archived_at) VALUES (?, 'Aînés', '2026-11-18')",
+      [s.seasonId],
+    );
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      aines,
+    ]);
+    await db.execute(
+      "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, ?, '16:50', '2026-11-18T16:50:00')",
+      [s.seasonId, s.slotId, DATE],
+    );
+    await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+      aines,
+    ]);
+    await openCall();
+    await fireEvent.press(await screen.findByRole('button', { name: t.prepare.save }));
+    expect(await screen.findByText(d.notRecordable)).toBeTruthy();
+    expect(screen.queryByText(d.sameSession)).toBeNull();
+    expect(await db.query("SELECT id FROM sessions WHERE state = 'prepared'")).toEqual([]);
+  });
+
   it('EX-14 enregistrer un appel dont le brouillon ne peut plus être repris : son texte, rien d’enregistré', async () => {
     await startCall();
     await unlink();
@@ -116,5 +146,93 @@ describe('Appel en cours de la même séance (ticket 065)', () => {
       expect(text).not.toMatch(/Alix|Exemple|Poussins/);
       expect(text).not.toMatch(/'/);
     }
+  });
+});
+
+// Choix du texte d'une écriture refusée (useRollCallStatuses), sans base : écritures simulées.
+describe('Écriture du brouillon refusée : quel brouillon (ticket 065, revue)', () => {
+  const POUSSINS = { id: 1, name: 'Poussins' };
+  const targetOf = (slotId: number) =>
+    ({
+      slotId,
+      group: POUSSINS,
+      groups: [POUSSINS],
+      date: DATE,
+      startedAt: '17:30',
+    }) as unknown as RollCallTarget;
+  const ownDraft: RollCallDraft = {
+    slotId: 7,
+    groups: [POUSSINS],
+    groupName: 'Poussins',
+    date: DATE,
+    startedAt: '17:30',
+    comment: null,
+    statuses: {},
+    resumable: true,
+  };
+  const refused = () => Promise.reject(new DataError('DRAFT_IN_PROGRESS'));
+  type Props = { slotId: number; draft: RollCallDraft | null; readId: number; failed: boolean };
+  const mount = (setStatus: jest.Mock, initial: Props) =>
+    renderHook(
+      (p: Props) =>
+        useRollCallStatuses({
+          draft: {
+            setStatus,
+            setComment: jest.fn(),
+            draft: p.draft,
+            readId: p.readId,
+            loadFailed: p.failed,
+          },
+          target: targetOf(p.slotId),
+          targetKey: `${p.slotId}||${DATE}`,
+          calledIds: [POUSSINS.id],
+          draftWritten: () => undefined,
+        }),
+      { initialProps: initial },
+    );
+
+  it('EX-14 lecture du brouillon en échec : brouillon inconnu, « Un autre appel est en cours. »', async () => {
+    const setStatus = jest.fn(refused);
+    const props = { slotId: 7, draft: ownDraft, readId: 1, failed: false };
+    const { result, rerender } = await mount(setStatus, props);
+    await act(async () => result.current.setStatus(1, 'absent'));
+    await waitFor(() => expect(result.current.formError).toBe(d.notRecordable));
+    await rerender({ ...props, failed: true });
+    await act(async () => result.current.setStatus(1, 'late'));
+    await waitFor(() => expect(result.current.formError).toBe(labels.errors.DRAFT_IN_PROGRESS));
+  });
+
+  it('EX-14 écriture réussie : lecture retenue à la mise en file, pas à la réponse', async () => {
+    let done: (groups: { id: number; name: string }[]) => void = () => undefined;
+    const setStatus = jest
+      .fn()
+      .mockImplementationOnce(() => new Promise((resolve) => (done = resolve)))
+      .mockImplementation(refused);
+    const props = { slotId: 7, draft: null, readId: 1, failed: false };
+    const { result, rerender } = await mount(setStatus, props);
+    await act(async () => result.current.setStatus(1, 'absent'));
+    // Relecture (vide) pendant l'écriture : un abandon a pu avoir lieu, le brouillon est inconnu.
+    await rerender({ ...props, readId: 2 });
+    await act(async () => done([POUSSINS]));
+    await act(async () => result.current.setStatus(1, 'late'));
+    await waitFor(() => expect(result.current.formError).toBe(labels.errors.DRAFT_IN_PROGRESS));
+  });
+
+  it('EX-14 refus qui ne vient pas de cet appel : l’écriture réussie retenue est oubliée', async () => {
+    const setStatus = jest
+      .fn()
+      .mockImplementationOnce(() => Promise.resolve([POUSSINS]))
+      .mockImplementation(refused);
+    const props = { slotId: 7, draft: null, readId: 1, failed: false };
+    const { result, rerender } = await mount(setStatus, props);
+    await act(async () => result.current.setStatus(1, 'absent'));
+    await rerender({ ...props, slotId: 8 });
+    await act(async () => result.current.setStatus(1, 'late'));
+    await waitFor(() => expect(result.current.formError).toBe(labels.errors.DRAFT_IN_PROGRESS));
+    await rerender(props);
+    await act(async () => result.current.setStatus(1, 'excused'));
+    await waitFor(() => expect(setStatus).toHaveBeenCalledTimes(3));
+    await act(async () => undefined);
+    expect(result.current.formError).toBe(labels.errors.DRAFT_IN_PROGRESS);
   });
 });
