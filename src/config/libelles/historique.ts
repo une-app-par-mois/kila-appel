@@ -26,7 +26,7 @@ export const historique = {
     /** EX-38, NF-06 : état écrit, pas seulement gris (Texte secondaire 600). */
     closedStates: { cancelled: 'Annulée', unscheduled: 'Non planifiée' },
     /** « Annulée · Poussins mercredi » (maquette Historique), sans motif (Q7). */
-    closedRow: (state: string, group: string) => `${state} · ${group}`,
+    closedRow: (state: string, name: string) => `${state} · ${name}`,
     /** Groupe supprimé depuis la séance (EX-02). */
     removedGroup: 'Groupe supprimé',
     /** État vide (maquette « États vides », P1). */
@@ -42,8 +42,8 @@ export const historique = {
     save: 'Enregistrer les corrections',
     delete: 'Supprimer la séance',
     deleteTitle: 'Supprimer cette séance ?',
-    deleteMessage: (group: string | null, date: string, attendances: number) => {
-      const call = group === null ? `L’appel du ${date}` : `L’appel de ${group} du ${date}`;
+    deleteMessage: (name: string | null, date: string, attendances: number) => {
+      const call = name === null ? `L’appel du ${date}` : `L’appel de ${name} du ${date}`;
       if (attendances === 0) return `${call} sera effacé définitivement.`;
       const what = attendances === 1 ? 'sa présence' : `ses ${attendances} présences`;
       return `${call} et ${what} seront effacés définitivement.`;
