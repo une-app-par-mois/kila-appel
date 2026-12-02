@@ -1,6 +1,6 @@
 # 061 — Campagne Maestro du jalon 4
 
-Statut : fusionné dans le groupe (PR #180) · Jalon : 4 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #180 dans le groupe) · Jalon : 4 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
 
 Dépend de : tous les tickets du jalon 4 (048 à 060, 062 et 062b) · Fichiers touchés : `.maestro/stage-plusieurs-groupes.yaml`, `.maestro/seance-preparee.yaml`, `.maestro/seance-annulee.yaml` (nouveaux), `scripts/e2e/sauvegarde-fictive.mjs` et `scripts/e2e/sauvegarde-fictive.test.ts` (jeu du jalon 4), `src/__fixtures__/e2eBackup.ts`, `scripts/e2e.sh` (si un fichier de plus est poussé) — 6 à 7 fichiers
 
@@ -26,9 +26,9 @@ Parcours de bout en bout de fin de jalon (`docs/CONVENTIONS.md` §5.2), sur l'é
 
 ## Critères d'acceptation
 
-- [ ] Les trois parcours verts sur l'émulateur, puis sur l'APK de la CI de la PR du jalon.
-- [ ] Les parcours des jalons 1 à 3 restent verts.
-- [ ] `scripts/e2e/sauvegarde-fictive.test.ts` : jeu du jalon 4 accepté par la vérification de la sauvegarde (SEC-10).
+- [x] Les trois parcours verts sur l'émulateur, puis sur l'APK de la CI de la PR du jalon. (Émulateur : fait, 13/13 ; APK de la CI de la PR #182 : fait le 2026-12-02, 13/13 en 24 min 4 s sur l'émulateur seul, SHA-256 `0749cd41…`, identique au journal de la CI, audit SEC-02 conforme.)
+- [x] Les parcours des jalons 1 à 3 restent verts.
+- [x] `scripts/e2e/sauvegarde-fictive.test.ts` : jeu du jalon 4 accepté par la vérification de la sauvegarde (SEC-10).
 
 ## Tests attendus
 
@@ -87,12 +87,12 @@ Après les corrections de la revue (enregistrement de la séance préparée, tro
 - Appel de 20 membres : 26,5 s (temps de Maestro compris ; 28,2 s à la première campagne).
 - NF-08, indicatif : accueil après un lancement à froid 1,54 s ; onglet Stats 2,49 s.
 - Une campagne de 11:59 s'est arrêtée après 3 parcours verts : l'émulateur s'est fermé (« device offline »), puis une seconde fois pendant la mise au point ; relancé (`-gpu swiftshader_indirect`), sans lien avec l'appli.
-- Non vérifié : l'APK de la CI de la PR du jalon (à rejouer à l'intégration).
+- APK de la CI de la PR #182 (2026-12-02) : SHA-256 `0749cd4163f64855578607c77c828e82ec5203cd4cea6afc598d271d0889044f`, identique au journal de la CI ; audit SEC-02 conforme ; **13/13 verts en 24 min 4 s**, sur l'émulateur seul.
 
 ### Preuve A55 du porteur (lecture seule)
 
 - Avant (11:58) : `firstInstallTime=2026-11-27 20:27:01`, `lastUpdateTime=2026-12-01 11:50:01`.
-- Après : non relevée, téléphone débranché vers 12:11 ; aucune commande n'a visé l'A55 (hormis la lecture « avant ») : tout est passé par `ANDROID_SERIAL=emulator-5554` ou `adb -s emulator-5554`.
+- Après : non relevée le 2026-12-01, téléphone débranché vers 12:11 ; relevée le 2026-12-02, en lecture seule : `lastUpdateTime=2026-12-01 11:50:01` (installation de l'APK de prétest) et `firstInstallTime=2026-11-27 20:27:01`, aucune mise à jour depuis ; aucune commande n'a visé l'A55 (hormis les deux lectures) : tout est passé par `ANDROID_SERIAL=emulator-5554` ou `adb -s emulator-5554`.
 
 ## À reporter
 

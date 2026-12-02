@@ -1,6 +1,6 @@
 # 048 — Domaine : séances des créneaux ponctuels et états de séance
 
-Statut : fusionné dans le groupe (PR #140, après la relecture du porteur du 2026-11-30) · Jalon : 4 · Zone sensible : **oui** (moments des relances et appels manquants : notifications et calculs affichés) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #140 dans le groupe, après la relecture du porteur du 2026-11-30) · Jalon : 4 · Zone sensible : **oui** (moments des relances et appels manquants : notifications et calculs affichés) · Trivial : non
 
 Dépend de : aucun · Fichiers touchés : `src/domain/occurrences.ts`, `src/domain/occurrences.test.ts` (appels de `missingRollCalls` avec l'état), `src/domain/occurrencesOneOff.test.ts` (nouveau ; `occurrences.test.ts` est à 288 lignes), `src/domain/reminders.ts` (types), `src/domain/remindersOneOff.test.ts` (nouveau), `src/domain/sessionStates.ts` (nouveau), `src/domain/sessionStates.test.ts` (nouveau), `src/hooks/useRollCall.ts` (appelants de `proposedSession` et `missingRollCalls` : séances avec leur état) — 8 fichiers, plus `src/domain/attendance.test.ts` si la signature de `isSlotDate` change (à recompter à la séance de lancement)
 

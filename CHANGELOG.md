@@ -107,6 +107,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Statistiques : saisie de la période (dates, date reçue, saison gardée) commune à l'export CSV et au rapport PDF, sans changement de comportement, sauf une date en double dans l'adresse, qui affiche désormais l'erreur sous le champ au lieu de planter (SEC-06) — ticket 045 (PR #124).
 - Sauvegarde : le dossier d'export est vidé au début de chaque export, sous le verrou commun, et plus à l'ouverture de l'écran (SEC-10) — ticket 014g.
 - Cadrage : contacts d'urgence facultatifs, chacun avec un nom et un téléphone obligatoires, comme EX-05 et l'appli depuis le ticket 008 ; aucun changement de l'appli (décision du porteur à la clôture du jalon 3).
+- Plan : jalon 4 fait (PR #182) ; jalon 5 recalé à 5 tickets et 8 h, fiches 065 à 068 créées sur les réponses du porteur (texte du refus pour la même séance, nom du créneau d'abord, dates d'une saison sous l'appel en cours, seuil NF-08 de l'import en CI) ; aucun changement de l'appli (clôture du jalon 4).
 
 ### Sécurité
 
@@ -125,6 +126,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Sécurité : nom d'auteur du registre des licences sans reste de chevron ; test sans RegExp construite (019).
 - Outillage : audit de l'APK plus strict, `allowBackup` lu sur l'élément `application` seul et exigé à `false` ; espace de noms Android comparé tel quel ; plus aucune RegExp construite dans le dépôt (SEC-02, correctif de la PR du jalon 2, PR #89).
 - Outillage : test exhaustif des caractères invisibles (`validationInvisible.test.ts`) sans RegExp construite, motifs constants, sans désactiver Semgrep (correctif de la PR du jalon 3, PR #137).
+- Outillage : liste des tags exclus de Maestro jointe sans modifier `IFS` dans `scripts/e2e.sh`, alerte Semgrep `ifs-tampering` levée sans règle ignorée (correctif de la PR du jalon 4, PR #183).
 
 ### Corrigé
 

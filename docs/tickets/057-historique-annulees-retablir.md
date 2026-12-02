@@ -1,6 +1,6 @@
 # 057 — Historique : séances annulées et non planifiées, rétablir
 
-Statut : fusionné dans le groupe (PR #172) · Jalon : 4 · Zone sensible : non (lecture et écran ; rétablir est écrit par le 054) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #172 dans le groupe) · Jalon : 4 · Zone sensible : non (lecture et écran ; rétablir est écrit par le 054) · Trivial : non
 
 Dépend de : **054b** (`useSessionState` vient du 054a ; aucun écran du 055 au 057 avant le 054b ; 054 découpé le 2026-11-30), **056** (`MissingCalls.tsx`, bouton « Annuler ») · Fichiers touchés : `src/data/sessionsHistoryRepo.ts` (nouveau : `history` sorti de `sessionsRepo.ts`, 299 lignes ; états et groupes joints), `src/data/sessionsHistoryStates.test.ts` (nouveau ; `sessionsHistory.test.ts` est à 283 lignes), `src/data/sessionsRepo.ts` (`history` délègue ; nom de groupe joint au lieu du plus petit identifiant, l. 66-68), `src/hooks/useHistory.ts`, `src/app/(tabs)/historique.tsx`, `src/app/seances/[id].tsx` (séance annulée ou non planifiée), `src/ui/ClosedSession.tsx` (nouveau : « Rétablir la séance »), `src/config/libelles/historique.ts`, `src/appTests/historyStates.test.tsx` (nouveau) — 9 fichiers
 

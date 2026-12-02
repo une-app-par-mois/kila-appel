@@ -1,6 +1,6 @@
 # 054b2 — Données : borne du nombre de statuts et contrôle d'inscription commun
 
-Statut : fusionné dans le groupe (PR #166) · Jalon : 4 · Zone sensible : **oui** (appel, correction, préparation ; RM-03, SEC-06, SEC-10) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #166 dans le groupe) · Jalon : 4 · Zone sensible : **oui** (appel, correction, préparation ; RM-03, SEC-06, SEC-10) · Trivial : non
 
 Dépend de : **054b** (reprise d'une séance préparée, `sessionOf`, fusionné, PR #161), **054b3** (`draftChecks.ts`, fusionné, PR #163) · Découpé du 054b par le porteur le 2026-11-30 (séance de lancement du lot J4-6) · Fichiers touchés (à préciser au plan) : `src/domain/validation.ts` (300 lignes, à découper d'abord), un nouveau module du domaine pour la borne des statuts, `src/data/sessionRecord.ts` (~298 lignes), `src/data/sessionStatesRepo.ts` (300 lignes), `src/data/sessionsRepo.ts` (correction EX-18), `src/data/draftChecks.ts`, un module commun du dépôt (inscription, horaire du créneau, codes d'état), `src/data/sessionRecordCommon.test.ts` (300 lignes, à alléger), un nouveau fichier de test — environ 9 à 10 fichiers, fiche comprise : redécoupage possible au plan.
 

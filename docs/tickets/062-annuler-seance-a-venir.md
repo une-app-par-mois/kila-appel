@@ -1,6 +1,6 @@
 # 062 — Annuler une séance d'un jour à venir
 
-Statut : fusionné dans le groupe (PR #177) · Jalon : 4, avant le 061 (décision du porteur du 2026-12-01) · Zone sensible : non (entrée d'écran ; l'écriture passe par « Que s'est-il passé ? », 056, et le dépôt du 054a, inchangés) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #177 dans le groupe) · Jalon : 4, avant le 061 (décision du porteur du 2026-12-01) · Zone sensible : non (entrée d'écran ; l'écriture passe par « Que s'est-il passé ? », 056, et le dépôt du 054a, inchangés) · Trivial : non
 
 Dépend de : **056** (écran « Que s'est-il passé ? », PR #168), **055** (écran de préparation, PR #167), **060** (frise, PR #175) · Créé à l'intégration du lot J4-9 (décision du porteur du 2026-12-01 : annuler une séance à venir est hors du 060, ticket à suivre) · Fichiers touchés (à préciser au plan, selon l'entrée choisie) : `scripts/maquettes.mjs` et `design/maquettes/index.html` (maquette de l'entrée, validée avant le code), `src/ui/RollCallPreparation.tsx` (entrée depuis l'écran de préparation) ou `src/ui/SessionStrip.tsx` (appui long sur la pastille), `src/config/libelles/` (libellé lecteur d'écran), un test d'écran, la fiche — environ 5 à 6 fichiers
 

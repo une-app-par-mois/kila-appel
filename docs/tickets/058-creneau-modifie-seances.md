@@ -1,6 +1,6 @@
 # 058 — Créneau modifié ou supprimé : sort des séances non enregistrées
 
-Statut : **découpé en 058a et 058b** (décision du porteur du 2026-11-30, lancement du lot J4-4) ; **058a fusionné dans le groupe** (PR #153, 2026-11-30, relu par le porteur) ; **058b à faire** (`058b-comptes-confirmations-saison.md`, lot J4-5) · Jalon : 4 · Zone sensible : **oui** (effacement de séances et de statuts, ABS-05 ; confirmations d'effacement) · Trivial : non
+Statut : **découpé en 058a et 058b** (décision du porteur du 2026-11-30, lancement du lot J4-4) , **faits** (PR #182 vers `main`) : 058a (PR #153 dans le groupe, 2026-11-30, relu par le porteur), 058b (`058b-comptes-confirmations-saison.md`, PR #156 dans le groupe) · Jalon : 4 · Zone sensible : **oui** (effacement de séances et de statuts, ABS-05 ; confirmations d'effacement) · Trivial : non
 
 Dépend de : **049b** (créneaux ponctuels dans le dépôt), **054a** (séances préparées, annulées, non planifiées ; 054 découpé le 2026-11-30) · Fichiers touchés : `src/data/slotsRepo.ts` (`update`, `deletionImpact`, `remove`), `src/data/slotsSessionsCleanup.test.ts` (nouveau), `src/data/membersRepo.ts` et `src/data/seasonsRepo.ts` (comptes des confirmations, l. 173 et 180), `src/data/deletionCounts.test.ts` (nouveau), `src/app/creneaux/[id].tsx` (confirmations), `src/config/libelles/creneaux.ts`, `src/appTests/slotsCleanup.test.tsx` (nouveau) — 8 fichiers
 

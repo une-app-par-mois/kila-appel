@@ -1,6 +1,6 @@
 # 052a — Données : l'enregistrement crédite les groupes appelés
 
-Statut : fusionné dans le groupe (PR #147, 2026-11-30, relu par le porteur) · Jalon : 4 · Zone sensible : oui (RM-03, `group_count`, passage à `recorded`, lecture du brouillon) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #147 dans le groupe, 2026-11-30, relu par le porteur) · Jalon : 4 · Zone sensible : oui (RM-03, `group_count`, passage à `recorded`, lecture du brouillon) · Trivial : non
 
 Dépend de : **051** · Fichiers touchés : `src/domain/validation.ts`, `src/data/sessionRecord.ts`, `src/data/sessionRecord.test.ts`, `src/data/sessionRecordCommon.test.ts` (nouveau), `src/data/sessionsRepo.test.ts`, `src/data/sessionStateTriggers.test.ts`, `src/data/draftsRepo.test.ts` (appels à `record`), `src/__fixtures__/e2eBackup.ts`, `src/hooks/useRollCall.test.tsx` (l. 140), `src/app/appel.tsx` (une ligne), `src/domain/validation.test.ts` (deux lignes, type seulement) — 11 fichiers, plus cette fiche
 

@@ -1,6 +1,6 @@
 # 055b — Appel : reprise de la préparation à l'heure de début
 
-Statut : fusionné dans le groupe (PR #171) · Jalon : 4 · Zone sensible : non (écran et hooks ; écritures par `recordSession` et le brouillon, déjà relus) — **oui si le ticket doit toucher un dépôt** (`src/data/`) : le plan est alors validé par le porteur · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #171 dans le groupe) · Jalon : 4 · Zone sensible : non (écran et hooks ; écritures par `recordSession` et le brouillon, déjà relus) — **oui si le ticket doit toucher un dépôt** (`src/data/`) : le plan est alors validé par le porteur · Trivial : non
 
 Dépend de : **055** (écran de préparation, fusionné, PR #167), **054b** (séance préparée enregistrée, PR #161), **054b2** (`sessionToResume`, PR #166) · Découpé du 055 le 2026-12-01 (décision automatique, plus de 10 fichiers) · **Requis avant la PR du jalon vers `main`** · Fichiers touchés (à préciser au plan) : `src/app/appel.tsx` (**300 lignes : à découper d'abord**, par exemple un hook ou un composant de l'appel en mode `call`), un nouveau module issu de ce découpage, `src/hooks/useRollCall.ts` (295 lignes) ou `src/hooks/useRollCallTarget.ts` (statuts de départ), `src/config/libelles/appel.ts` (texte propre des refus du brouillon), `src/appTests/rollCallPreparation.test.tsx` ou un nouveau test de la reprise, `src/appTests/rollCall.test.tsx` — environ 7 à 8 fichiers, fiche comprise.
 

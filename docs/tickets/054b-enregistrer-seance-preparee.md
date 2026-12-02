@@ -1,6 +1,6 @@
 # 054b — Données : enregistrer une séance préparée
 
-Statut : fusionné dans le groupe (PR #161) · Jalon : 4 · Zone sensible : **oui** (passage `prepared` → `recorded`, `group_count`, statuts remplacés ; SEC-10) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #161 dans le groupe) · Jalon : 4 · Zone sensible : **oui** (passage `prepared` → `recorded`, `group_count`, statuts remplacés ; SEC-10) · Trivial : non
 
 Dépend de : **054c** (`canRecord` à l'écriture), **052a** (groupes appelés) · Troisième morceau du 054 (`docs/tickets/054-preparer-annuler-retablir-depot.md`), découpé par le porteur le 2026-11-30.
 

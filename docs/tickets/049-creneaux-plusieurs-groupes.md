@@ -1,6 +1,6 @@
 # 049 — Créneaux à plusieurs groupes : règles et dépôt
 
-Statut : fusionné dans le groupe (PR #141) · Jalon : 4 · Zone sensible : non (créneaux : aucune séance écrite ni effacée) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #141 dans le groupe) · Jalon : 4 · Zone sensible : non (créneaux : aucune séance écrite ni effacée) · Trivial : non
 
 Dépend de : aucun en code ; fusionné après le 048 dans le lot J4-1 (ordre du découpage validé) · Fichiers touchés : `src/domain/slotRules.ts` (nouveau : `SlotInput` et `validateSlot` sortis de `validation.ts`, qui est à 288 lignes), `src/domain/slotRules.test.ts` (nouveau : tests de `validateSlot` déplacés et nouveaux), `src/domain/validation.ts` (règles du créneau retirées, `optionalVisible` exporté), `src/domain/validation.test.ts` (tests déplacés), `src/domain/validationInvisible.test.ts` (import et créneau d'exemple), `src/data/slotsRepo.ts`, `src/data/slotsRepo.test.ts`, `src/data/invisibleTextsRepo.test.ts` (créneau d'exemple), `src/hooks/useSlots.test.tsx` (créneau d'exemple), `src/app/creneaux/[id].tsx` (retouche de type : `groupIds: [groupId]`, import) — 10 fichiers ; plus `src/hooks/useSlots.ts` (import de `SlotInput`) et `src/config/libelles/commun.ts` (libellé `GROUP_DUPLICATE`) : **12 fichiers** (exception datée du porteur, 2026-11-30, séance de lancement J4-1)
 
