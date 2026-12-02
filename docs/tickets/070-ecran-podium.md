@@ -85,4 +85,4 @@ Aucune.
 ## À reporter
 
 - CHANGELOG : Statistiques d'un groupe : podium des membres par taux de présence sur la période, ex æquo sur la même marche (F-14, EX-37).
-- Architecture : `src/ui/Podium.tsx` (marches du podium, rendu seul).
+- Architecture : `src/ui/Podium.tsx` (marches du podium, rendu seul, lu d'un bloc par le lecteur d'écran).

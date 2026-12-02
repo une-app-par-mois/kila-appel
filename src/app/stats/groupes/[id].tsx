@@ -3,7 +3,7 @@
 // membre » (nom, taux), triés par nom. Affiche ce que calculent les tickets 023 et 069.
 // Période en paramètres de route (`periode`, ou `du` et `au`), transmise à l'écran d'un membre.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
@@ -31,15 +31,14 @@ const periodName = ({ season, period }: StatsContext) =>
     : t.periodShown(toDisplayDate(period.from), toDisplayDate(period.to));
 
 /**
- * Marches du podium (069) ; une erreur du calcul retire la section sans planter l'écran, et le
- * journal ne porte que l'identifiant du groupe, jamais l'erreur ni un nom (ABS-04).
+ * Marches du podium (069), sans journal pendant le rendu ; `null` si le calcul échoue : la section
+ * disparaît sans planter l'écran, et l'effet de l'écran écrit le journal (ABS-04).
  */
-const safePodium = (groupId: number, members: readonly MemberStatsRow[]): PodiumStep[] => {
+const safePodium = (members: readonly MemberStatsRow[]): PodiumStep[] | null => {
   try {
     return podium(members);
   } catch {
-    log('PODIUM_FAILED', { groupId });
-    return [];
+    return null;
   }
 };
 
@@ -76,7 +75,13 @@ export default function StatsGroupScreen() {
     choiceFromParams(params),
   );
   const group = stats?.group ?? null;
-  const steps = useMemo(() => (group ? safePodium(groupId, group.members) : []), [group, groupId]);
+  const computed = useMemo(() => (group ? safePodium(group.members) : []), [group]);
+  const podiumFailed = computed === null;
+  const steps = computed ?? [];
+  useEffect(() => {
+    // Identifiant du groupe seul, jamais l'erreur ni un nom (ABS-04).
+    if (podiumFailed) log('PODIUM_FAILED', { groupId });
+  }, [podiumFailed, groupId]);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/stats'));
   const error = loadFailed
     ? labels.common.loadFailed
