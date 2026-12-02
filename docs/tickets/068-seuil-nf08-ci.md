@@ -44,6 +44,7 @@ Aucune : seuils fixés par le porteur ; confirmé à la pré-analyse du 2026-12-
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Quand appliquer le seuil de 6 s | `CI` non vide ; `CI === 'true'` | `process.env.CI` non vide (GitHub pose `true`, `builds.yml` pose `1`) | Couvre les deux valeurs | décidée par le porteur le 2026-12-02 |
+| Comment vérifier les deux seuils dans un test | fonction `nf08ImportLimitMs(ci)` dans le fichier de test, testée pour `undefined`, `''`, `true` et `1` ; seul `CI=1 ./scripts/test.sh` | fonction locale au fichier de test, deux tests unitaires « NF-08 » | Les deux seuils sont vérifiés à chaque passage, sans dépendre de la variable du poste ; rien n'est ajouté à `src/` hors tests | à relire |
 
 ## Questions pour le porteur
 
@@ -51,3 +52,10 @@ Aucune : seuils fixés par le porteur ; confirmé à la pré-analyse du 2026-12-
 
 - CHANGELOG : test NF-08 de l'import, seuil de 6 s en CI, 2 s sur le poste (décision du porteur du 2026-12-02).
 - Architecture : rien.
+
+## Résultats
+
+- `./scripts/test.sh` (sans `CI`) : vert, seuil de 2 000 ms.
+- `CI=1 npx jest src/data/memberImportDuplicates.test.ts` : vert, seuil de 6 000 ms.
+- Tests ajoutés : « NF-08 : 2 000 ms sans CI », « NF-08 : 6 000 ms quand CI est posée » ; vus en échec avant le code.
+- Non vérifié : la CI GitHub (elle tourne sur la PR du jalon 5).

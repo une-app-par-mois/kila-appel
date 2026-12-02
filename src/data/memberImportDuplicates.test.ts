@@ -180,8 +180,23 @@ describe('ABS-03 keepImportColumns', () => {
   });
 });
 
+// NF-08 : 2 s sur le poste ; 6 s quand `CI` est posée (non vide), le runner de la CI étant plus
+// lent (décision du porteur du 2026-12-02, ticket 068). GitHub pose `true`, builds.yml pose `1`.
+const nf08ImportLimitMs = (ci: string | undefined) => (ci ? 6000 : 2000);
+
+describe('NF-08 seuil du volume (ticket 068)', () => {
+  it('NF-08 : 2 000 ms sans CI', () => {
+    expect(nf08ImportLimitMs(undefined)).toBe(2000);
+    expect(nf08ImportLimitMs('')).toBe(2000);
+  });
+  it('NF-08 : 6 000 ms quand CI est posée', () => {
+    expect(nf08ImportLimitMs('true')).toBe(6000);
+    expect(nf08ImportLimitMs('1')).toBe(6000);
+  });
+});
+
 describe('NF-08 volume', () => {
-  it('2 000 lignes importées en moins de 2 s, 500 membres déjà présents (mesure indicative)', async () => {
+  it('2 000 lignes importées en moins de 2 s (6 s en CI), 500 membres déjà présents (mesure indicative)', async () => {
     for (let i = 0; i < 500; i += 1)
       await base.db.execute('INSERT INTO members (last_name, first_name) VALUES (?, ?)', [
         `Existant${i}`,
@@ -195,6 +210,6 @@ describe('NF-08 volume', () => {
     const outcome = await run(rows);
     const elapsed = performance.now() - started;
     expect(outcome).toMatchObject({ ok: true, result: { added: 2000, enrolled: 1000 } });
-    expect(elapsed).toBeLessThan(2000);
+    expect(elapsed).toBeLessThan(nf08ImportLimitMs(process.env.CI));
   });
 });
