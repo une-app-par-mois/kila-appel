@@ -196,6 +196,18 @@ describe('EX-28 plannedReminders : relances des 7 jours à venir', () => {
     ]);
   });
 
+  it('EX-28 F-11 groupNames d’un hebdomadaire dans l’ordre de sortGroups (075)', () => {
+    // Ordre binaire de SQLite en entrée (withGroups) : « Poussins » avant « Écureuils ».
+    const groups = [
+      { id: 3, name: 'Poussins' },
+      { id: 4, name: 'Écureuils' },
+    ];
+    const [reminder] = plannedReminders(
+      input({ slots: [slot({ groups })], activeGroupIds: [3, 4] }),
+    );
+    expect(reminder?.groupNames).toEqual(['Écureuils', 'Poussins']);
+  });
+
   it('EX-28 tri par moment de la relance, puis par créneau', () => {
     const slots = [
       slot({ id: 12, startTime: '14:00' }),

@@ -6,6 +6,7 @@ import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import type { Slot } from '@/data/slotsRepo';
+import { sortGroups } from '@/domain/attendance';
 import { endTime } from '@/domain/slots';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSlots } from '@/hooks/useSlots';
@@ -28,7 +29,8 @@ const schedule = (when: string, slot: Slot) =>
  * groupes · lieu.
  */
 const rowTexts = (slot: Slot): { title: string; subtitle: string } => {
-  const groups = t.groups(slot.groups.map((g) => g.name));
+  // Ticket 075 : groupes dans l'ordre de l'accueil (EX-34), pas l'ordre binaire du dépôt.
+  const groups = t.groups(sortGroups(slot.groups).map((g) => g.name));
   const withPlace = t.details([groups, slot.place ?? ''].filter((p) => p !== ''));
   if (slot.weekday !== null)
     return { title: schedule(labels.weekdays[slot.weekday - 1] ?? '', slot), subtitle: withPlace };
