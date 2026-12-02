@@ -182,9 +182,22 @@ describe('Brouillon d’appel (EX-14)', () => {
     await db.execute("UPDATE groups SET archived_at = '2026-11-18' WHERE id = ?", [s.groupId]);
     await open('/');
     expect(await screen.findByText(d.unresumable)).toBeTruthy();
+    expect(screen.queryByText(d.unresumableNoGroup)).toBeNull();
     // Pas de Bienvenue pendant un appel en cours (décision du porteur du 2026-11-27, 012b).
     expect(screen.queryByRole('header', { name: labels.welcome.title })).toBeNull();
     expect(await button(d.abandon)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: d.resume })).toBeNull();
+  });
+
+  it('EX-14 Q16 créneau nommé dont le brouillon n’a plus aucun groupe : texte sans groupe (066e)', async () => {
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await insertDraft(s.slotId, DATE, '18:00', null, [[s.memberId, 'absent']]);
+    await db.execute('DELETE FROM groups WHERE id = ?', [s.groupId]);
+    expect(await db.query('SELECT group_id FROM roll_call_draft_groups')).toEqual([]);
+    await open('/');
+    expect(await screen.findByText(d.unresumableNoGroup)).toBeTruthy();
+    expect(screen.queryByText(d.unresumable)).toBeNull();
+    expect(screen.queryByText(d.unresumableMany)).toBeNull();
     expect(screen.queryByRole('button', { name: d.resume })).toBeNull();
   });
 
