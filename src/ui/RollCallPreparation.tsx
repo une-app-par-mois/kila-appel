@@ -144,7 +144,10 @@ export const RollCallPreparation = (props: Props) => {
     } catch (e) {
       saving.current = false;
       setBusy(false);
-      if ((e as { code?: string } | null)?.code === 'SESSION_NOT_PREPARABLE') start();
+      const code = (e as { code?: string } | null)?.code;
+      if (code === 'SESSION_NOT_PREPARABLE') start();
+      // EX-14 F-13 (065) : seul le brouillon de cette séance bloque une préparation (dépôt).
+      else if (code === 'DRAFT_IN_PROGRESS') setError(labels.draft.sameSession);
       else setError(errorMessage(e));
     }
   };

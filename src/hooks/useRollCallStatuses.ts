@@ -6,16 +6,20 @@
 // la file ; rien n'est écrit après un enregistrement réussi.
 import { useEffect, useRef, useState } from 'react';
 import { labels } from '@/config/libelles';
+import { sameCall } from '@/data/draftsRepo';
 import type { AttendanceStatus } from '@/domain/validation';
 import type { useDraft } from '@/hooks/useRollCall';
 import type { RollCallTarget } from '@/hooks/useRollCallTarget';
 import { errorMessage } from '@/ui/errorMessage';
 
 /**
- * EX-14 (055b) : texte d'un refus du brouillon. Code connu : son message (DRAFT_IN_PROGRESS garde
- * son texte actuel, Q16) ; erreur inconnue : `writeFailed`. Jamais le texte de l'erreur (ABS-04).
+ * EX-14 (055b) : texte d'un refus du brouillon. Brouillon de cet appel qui ne peut plus être repris
+ * (065, Q16) : `notRecordable` ; autre code connu : son message ; erreur inconnue : `writeFailed`.
+ * Jamais le texte de l'erreur (ABS-04).
  */
-const refusalText = (error: unknown): string => {
+const refusalText = (error: unknown, ownDraft: boolean): string => {
+  if (ownDraft && (error as { code?: unknown } | null)?.code === 'DRAFT_IN_PROGRESS')
+    return labels.draft.notRecordable;
   const text = errorMessage(error);
   return text === labels.errors.unknown ? labels.draft.writeFailed : text;
 };
@@ -25,8 +29,12 @@ type Statuses = Record<number, AttendanceStatus>;
 /**
  * Écritures du brouillon (EX-14), reçues de l'écran d'appel : il lit déjà le brouillon, une seule
  * lecture par écran. Ce hook est autorisé à les faire (staticChecks EX-14, porteur, 2026-12-01).
+ * Avec la dernière lecture (`draft`, `readId`) : texte d'un refus de la même séance (065).
  */
-type DraftWriter = Pick<ReturnType<typeof useDraft>, 'setStatus' | 'setComment'>;
+type DraftWriter = Pick<
+  ReturnType<typeof useDraft>,
+  'setStatus' | 'setComment' | 'draft' | 'readId'
+>;
 
 type Options = {
   draft: DraftWriter;
@@ -67,12 +75,31 @@ export const useRollCallStatuses = (options: Options) => {
   const recordedDone = useRef(false);
   // Dernier refus du brouillon affiché : effacé à la prochaine écriture réussie.
   const refusal = useRef<string | undefined>(undefined);
+  // 065 : dernière lecture du brouillon, et lecture après laquelle une écriture de cet appel a réussi.
+  const lastRead = useRef(draft);
+  lastRead.current = draft;
+  const wroteAfter = useRef<{ key: string | null; readId: number } | null>(null);
+  /**
+   * EX-14 (065) : le brouillon qui refuse l'écriture (DRAFT_IN_PROGRESS) est celui de cet appel.
+   * Lu : celui de cet appel à la dernière lecture (sameCall ; relu sans pouvoir être repris, il
+   * bloque l'écran, useRollCallTarget). Aucun lu : une écriture de cet appel a réussi depuis la
+   * dernière lecture (un abandon relit le brouillon) ; sinon, celui d'une autre séance.
+   */
+  const ownDraftRefused = () => {
+    const { draft: read, readId } = lastRead.current;
+    if (read) return draftTarget !== null && sameCall(read, draftTarget);
+    const wrote = wroteAfter.current;
+    return wrote !== null && wrote.key === targetKey && wrote.readId === readId;
+  };
   const writeDraft = (write: () => Promise<Group[] | null>) => {
     const run = writes.current.then(() => (recordedDone.current ? null : write()));
     writes.current = run.catch(() => undefined);
     run.then(
       (written) => {
-        if (written) draftWritten(written);
+        if (written) {
+          draftWritten(written);
+          wroteAfter.current = { key: targetKey, readId: lastRead.current.readId };
+        }
         const shown = refusal.current;
         refusal.current = undefined;
         setFormError((f) => (f === shown ? undefined : f));
@@ -83,7 +110,7 @@ export const useRollCallStatuses = (options: Options) => {
           setCommentError(labels.errors.COMMENT_TOO_LONG);
           return;
         }
-        refusal.current = refusalText(e);
+        refusal.current = refusalText(e, ownDraftRefused());
         setFormError(refusal.current);
       },
     );

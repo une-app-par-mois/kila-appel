@@ -91,8 +91,11 @@ export default function RollCallScreen() {
       setKept({ members, groups: shownGroups });
       setSaved(true);
     } catch (e) {
-      if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
-        call.setCommentError(errorMessage(e));
+      const code = (e as { code?: string } | null)?.code;
+      if (code === 'COMMENT_TOO_LONG') call.setCommentError(errorMessage(e));
+      // EX-14 (065) : l'enregistrement ne refuse DRAFT_IN_PROGRESS que pour le brouillon de cet
+      // appel qui ne peut plus être repris (sessionRecord, checkDraft).
+      else if (code === 'DRAFT_IN_PROGRESS') call.setFormError(labels.draft.notRecordable);
       else call.setFormError(errorMessage(e));
       saving.current = false;
       setBusy(false);

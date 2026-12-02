@@ -49,10 +49,18 @@ Pré-analyse et séance de découpage du jalon 5 (2026-12-02) : répondues par l
 | Texte pour annuler, préparer ou rétablir pendant l'appel de la même séance | — | « L'appel de cette séance est en cours : enregistrez-le ou abandonnez-le d'abord. » | Réponse à Q16 du jalon 4 | décidée par le porteur le 2026-12-02 |
 | Texte quand le brouillon de la même séance ne peut plus être repris (enregistrement refusé, `sessionRecord` l. 95 ; écriture du brouillon refusée en cours d'appel, `useRollCallStatuses`) | — | « Cet appel ne peut plus être enregistré, seulement abandonné depuis l'accueil. » | Le seul geste possible est l'abandon depuis l'accueil | décidée par le porteur le 2026-12-02 |
 | Où vivent les textes | `libelles/commun.ts` ; `labels.draft` (`libelles/appel.ts`) | `labels.draft`, dans `src/config/libelles/appel.ts` ; `commun.ts` non touché | Textes propres au brouillon ; évite un fichier commun avec le 067 | décidée par le porteur le 2026-12-02 |
+| Apostrophes des deux textes | Droites, à la lettre de la réponse ; typographiques « ’ » | « ’ » (`L’appel`, `d’abord`, `l’accueil`), clés `labels.draft.sameSession` et `labels.draft.notRecordable` | Demandé au lancement du lot J5-2 ; mêmes apostrophes que les textes voisins de `labels.draft` | à relire |
+| Comment l'écran sait que le brouillon est celui de sa séance | Relire le brouillon au refus ; déduire de ce que l'écran sait déjà | Annuler, préparer, rétablir et enregistrer : le dépôt ne refuse `DRAFT_IN_PROGRESS` que pour le brouillon de ce créneau à cette date (`draftBusy`, `checkDraft`), le texte propre est donc toujours le bon. Écriture du brouillon (`useRollCallStatuses`) : brouillon lu de cet appel (`sameCall`), ou, sans brouillon lu, une écriture de cet appel réussie depuis la dernière lecture ; sinon « Un autre appel est en cours. » | Aucune lecture de plus, `useRollCall.ts` non touché (10 fichiers) ; un abandon relit le brouillon (`notifyDataChanged`), donc un brouillon d'une autre séance n'apparaît qu'après une lecture vide sans écriture réussie | à relire |
+| Bouton gardé après le texte propre (annuler, rétablir) | Garder ; retirer | Gardé, comme avant (refus non définitif) | Q16 : enregistrer ou abandonner l'appel débloque l'action | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
-- CHANGELOG : texte du refus quand l'appel en cours est celui de la même séance (Q16).
-- Architecture : rien, ou le code d'erreur nouveau s'il est créé.
+- CHANGELOG : texte propre quand l'appel en cours est celui de la même séance (annuler, préparer, rétablir) ou quand son brouillon ne peut plus être enregistré (Q16, ticket 065).
+- Architecture : rien (aucun code d'erreur nouveau ; les écrans choisissent le texte de `DRAFT_IN_PROGRESS`, `labels.draft.sameSession` et `labels.draft.notRecordable`).
+
+## Résultats
+
+- Tests : `src/appTests/rollCallSameSession.test.tsx` (préparer, enregistrer, écriture du brouillon de la même séance, lu ou écrit à l'ouverture ; écriture refusée par une autre séance ; textes sans nom) ; `cancelSession.test.tsx` et `historyStates.test.tsx` attendent le texte propre.
+- Non vérifié : tenue du texte en grande taille de texte sur l'A55 (NF-05), à faire à la main.

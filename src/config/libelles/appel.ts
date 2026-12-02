@@ -83,6 +83,10 @@ export const appel = {
       'Le brouillon n’a pas pu être enregistré : l’appel continue, enregistrez-le avant de quitter.',
     inProgress: (group: string, date: string) =>
       `Un appel est en cours : ${group}, ${date}. Reprenez-le ou abandonnez-le depuis l’accueil.`,
+    /** EX-14 F-13 (065, Q16) : annuler, préparer ou rétablir pendant l'appel de cette séance. */
+    sameSession: 'L’appel de cette séance est en cours : enregistrez-le ou abandonnez-le d’abord.',
+    /** EX-14 (065, Q16) : brouillon de cet appel qui ne peut plus être repris. */
+    notRecordable: 'Cet appel ne peut plus être enregistré, seulement abandonné depuis l’accueil.',
   },
   /** Appel sans créneau (maquette, EX-39, ticket 010c). */
   freeRollCall: {
