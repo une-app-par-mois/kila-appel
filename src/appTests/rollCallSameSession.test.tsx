@@ -163,7 +163,7 @@ describe('Écriture du brouillon refusée : quel brouillon (ticket 065, revue)',
   const ownDraft: RollCallDraft = {
     slotId: 7,
     groups: [POUSSINS],
-    groupName: 'Poussins',
+    sessionName: 'Poussins',
     date: DATE,
     startedAt: '17:30',
     comment: null,

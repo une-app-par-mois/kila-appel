@@ -58,10 +58,31 @@ Dernière partie de Q17 (portée décidée par le porteur le 2026-12-02) : parto
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Où calculer le nom de l'appel en cours | Dans chaque écran ; dans `draftsRepo.get()` | `draftsRepo` : le champ du brouillon porte le nom de l'appel, `slotSessionName(nom du créneau, groupes du brouillon)` ; la carte, l'abandon, le refus (`appel.tsx`) et la préparation le lisent ; `RollCallEntry` ne joint plus les groupes lui-même | Une seule règle (066a, 066b) | à relire |
+| Nom du champ du brouillon | Renommer `groupName` en `sessionName` ; garder | Renommé `sessionName` dans `RollCallDraft` et le type `otherDraft` de `RollCallPreparation.tsx`, avec leurs lectures (`appel.tsx`, `RollCallEntry.tsx`) et les tests ; `DraftNotice.groupName` (restauration) garde son nom : il porte bien des groupes | Aucun ticket ne reprendrait ce renommage, voulu au jalon 5 par le porteur (un mot par notion) | à relire ; changée après contradiction (d'abord « gardé ») |
+| Lecture du nom du créneau | Requête à part avec `?` ; sous-requête dans la lecture existante | Sous-requête `(SELECT sl.name FROM slots sl WHERE sl.id = d.slot_id)` dans la première lecture du brouillon, comme `SLOT_NAME` de `sessionNames.ts` | Aucune valeur extérieure dans la requête (rien à paramétrer, SEC-05 tenu) ; aucune écriture ni contrôle du dépôt changé | à relire |
+| Groupes joints sans nom de créneau : ordre | Ordre SQL (`ORDER BY g.name`, binaire) ; ordre des sections (`sortGroups`) | `sortGroups` (par `slotSessionName`), pour tous les endroits | La carte suivait déjà `sortGroups` ; le refus et la préparation suivaient l'ordre SQL (« Zèbres et Élite ») : les quatre endroits disent maintenant la même chose | à relire |
+| Créneau du brouillon supprimé | Groupes joints ; rien | Rien à faire : supprimer le créneau efface son brouillon (`ON DELETE CASCADE`, `roll_call_drafts.slot_id`) | Le cas « créneau supprimé » des critères n'existe pas pour un brouillon | à relire |
+| Créneau nommé dont tous les groupes du brouillon ont été supprimés | Nom du créneau ; « groupe supprimé » | Nom du créneau | Règle `sessionName` du 066a (« même si ses groupes sont archivés ou supprimés ») ; « groupe supprimé » reste pour un créneau sans nom | à relire |
 
 ## Questions pour le porteur
+
+Aucune.
+
+## Résultats
+
+- `src/data/draftsRepo.ts` (260 → 263 lignes) : nom du créneau lu avec le brouillon ; `groupName` par `slotSessionName`.
+- `src/ui/RollCallEntry.tsx` (174 → 169 lignes) : carte « Appel en cours » et confirmation d'abandon lisent `draft.groupName`.
+- `src/app/appel.tsx` et `src/ui/RollCallPreparation.tsx` : lecture renommée `sessionName` (refus à l'ouverture, « autre brouillon ») ; `src/hooks/useRollCallTarget.ts` inchangé.
+- Tests renommés : `draftsRepoCalled.test.ts`, `rollCallSameSession.test.tsx`. Commentaire de `RollCallDraft` : l'ordre de `groups` (SQL binaire) peut différer de celui de `sessionName` (`sortGroups`) ; tri de `groups` inchangé.
+- Après la revue : 10 fichiers (limite atteinte).
+- Tests : `draftsRepo.test.ts` (créneau nommé, renommé, groupes supprimés ; sans nom `null` et blanc, ordre des sections ; appel sans créneau), `draft.test.tsx` (carte et abandon d'un créneau nommé ; refus à l'ouverture paramétré sans nom / nommé), `rollCallPreparation.test.tsx` (« autre brouillon » paramétré sans nom / nommé ; 300 lignes). `rollCallRefused.test.tsx` non touché : le refus par un brouillon est testé dans `draft.test.tsx`.
+- Résumé de restauration et relance : non touchés (`draftGroupName.ts`, `useRestore.ts`), groupes joints.
+- Non vérifié : nom long du créneau sur la carte « Appel en cours » en grande taille de texte (NF-05), à voir sur le téléphone.
 
 ## À reporter
 
 - CHANGELOG : l'appel en cours est nommé par son créneau sur l'accueil, l'abandon, le refus à l'ouverture et la préparation (Q17).
-- Architecture : rien.
+- Architecture : rien (le brouillon lu par `draftsRepo` porte le nom de l'appel, `sessionName` ; fin de l'écart transitoire des noms du 066b).
+- Vers le 066d : la carte d'un créneau nommé dont tous les groupes du brouillon ont été supprimés dit « Ce groupe n'est plus actif » (`labels.draft.unresumable`) alors qu'aucun groupe n'est affiché.
+- Vers le 072c : `src/data/draftGroupName.ts` (résumé de restauration) joint les groupes en ordre binaire SQL, alors que les quatre autres endroits suivent `sortGroups` : l'aligner sur `sortGroups` en gardant les groupes joints. Recompter les fichiers du 072c : `src/data/draftsRepo.ts` importe maintenant `slotSessionName` de `src/data/sessionNames.ts` (son déplacement dans `src/domain/` le touche).

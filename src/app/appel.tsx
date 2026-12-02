@@ -107,7 +107,7 @@ export default function RollCallScreen() {
       ? labels.common.loadFailed
       : blockingDraft
         ? labels.draft.inProgress(
-            blockingDraft.groupName ?? labels.draft.removedGroup,
+            blockingDraft.sessionName ?? labels.draft.removedGroup,
             toDisplayDate(blockingDraft.date),
           )
         : problem

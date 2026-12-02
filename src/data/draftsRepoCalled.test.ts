@@ -59,7 +59,7 @@ describe('Brouillon des groupes appelés (EX-14, RM-03, tickets 051 et 052b1)', 
         { id: ainesId, name: 'Aînés' },
         { id: s.groupId, name: 'Poussins' },
       ],
-      groupName: 'Aînés et Poussins',
+      sessionName: 'Aînés et Poussins',
       date: '2026-11-18',
       startedAt: '17:32',
       comment: null,
@@ -75,7 +75,7 @@ describe('Brouillon des groupes appelés (EX-14, RM-03, tickets 051 et 052b1)', 
       await repo.setStatus({ ...target, groupIds: [s.groupId] }, s.memberId, 'absent', NOW),
     ).toEqual([{ id: s.groupId, name: 'Poussins' }]);
     expect(await groupsOfDraft()).toEqual([s.groupId]);
-    expect(await repo.get()).toMatchObject({ groupName: 'Poussins', resumable: true });
+    expect(await repo.get()).toMatchObject({ sessionName: 'Poussins', resumable: true });
   });
 
   it('RM-03 un groupe lié au créneau après l’ouverture de l’appel n’est pas écrit', async () => {
@@ -192,16 +192,16 @@ describe('Brouillon des groupes appelés (EX-14, RM-03, tickets 051 et 052b1)', 
     await expect(
       repo.setStatus({ ...free, groupIds: [ainesId] }, s.memberId, 'late', NOW),
     ).rejects.toMatchObject({ code: 'DRAFT_IN_PROGRESS' });
-    expect(await repo.get()).toMatchObject({ groupName: 'Poussins', resumable: true });
+    expect(await repo.get()).toMatchObject({ sessionName: 'Poussins', resumable: true });
   });
 
   it('EX-14 resumable faux quand plus aucun groupe du brouillon n’est actif', async () => {
     const repo = draftsRepo(db);
     await repo.setStatus(target, s.memberId, 'absent', NOW);
     await db.execute("UPDATE groups SET archived_at = '2026-11-19' WHERE id = ?", [s.groupId]);
-    expect(await repo.get()).toMatchObject({ groupName: 'Aînés et Poussins', resumable: true });
+    expect(await repo.get()).toMatchObject({ sessionName: 'Aînés et Poussins', resumable: true });
     await db.execute("UPDATE groups SET archived_at = '2026-11-19' WHERE id = ?", [ainesId]);
-    expect(await repo.get()).toMatchObject({ groupName: 'Aînés et Poussins', resumable: false });
+    expect(await repo.get()).toMatchObject({ sessionName: 'Aînés et Poussins', resumable: false });
   });
 
   /** Brouillon du créneau au 18/11 sur ces groupes (comme un brouillon d'avant le 051). */
@@ -222,7 +222,7 @@ describe('Brouillon des groupes appelés (EX-14, RM-03, tickets 051 et 052b1)', 
     await db.execute("UPDATE groups SET archived_at = '2026-11-19' WHERE id = ?", [s.groupId]);
     const repo = draftsRepo(db);
     const draft = await repo.get();
-    expect(draft).toMatchObject({ groupName: 'Poussins', resumable: false });
+    expect(draft).toMatchObject({ sessionName: 'Poussins', resumable: false });
     const other = { ...target, groupIds: [ainesId] };
     expect(draft && sameCall(draft, other)).toBe(false);
     await expect(repo.setStatus(other, s.otherMemberId, 'late', NOW)).rejects.toMatchObject({

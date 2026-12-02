@@ -4,10 +4,10 @@
 // jamais les statistiques ni l'historique (contrôle EX-14 de staticChecks).
 // Requêtes paramétrées seulement ; aucun nom dans les erreurs (ABS-04).
 
-import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
 import { checkCallDate, checkMemberCalled, checkSessionState } from '@/data/draftChecks';
 import { DataError } from '@/data/errors';
+import { slotSessionName } from '@/data/sessionNames';
 import { isIsoDate } from '@/domain/formats';
 import {
   type AttendanceStatus,
@@ -32,17 +32,19 @@ export type DraftTarget = {
 };
 
 /**
- * `groups` : groupes appelés du brouillon par nom puis identifiant, archivés ou retirés du créneau
- * depuis compris ; vide si tous ont été supprimés (le brouillon reste, pour pouvoir l'abandonner).
- * `groupName` : leurs noms joints, dans le même ordre (ticket 051). `resumable` faux : saison plus
- * active, ou plus aucun groupe du brouillon utilisable (actif, et lié au créneau pour un appel de
- * créneau) ; le brouillon ne peut plus qu'être abandonné, même si un autre groupe du créneau est
- * actif (ses statuts seraient perdus ; revues des tickets 011 et 051).
+ * `groups` : groupes appelés du brouillon par nom puis identifiant (ordre SQL binaire), archivés ou
+ * retirés du créneau depuis compris ; vide si tous ont été supprimés (le brouillon reste, pour
+ * pouvoir l'abandonner). `sessionName` : nom de l'appel (EX-09, Q17, 066c) : nom actuel de son
+ * créneau, sinon ses groupes joints dans l'ordre des sections (sortGroups, qui peut différer de
+ * celui de `groups` : « Élite » après « Zèbres » en binaire) ; `null` sans nom ni groupe.
+ * `resumable` faux : saison plus active, ou plus aucun groupe du brouillon utilisable (actif, et
+ * lié au créneau pour un appel de créneau) ; le brouillon ne peut plus qu'être abandonné, même si
+ * un autre groupe du créneau est actif (ses statuts seraient perdus ; revues des tickets 011 et 051).
  */
 export type RollCallDraft = {
   slotId: number | null;
   groups: { id: number; name: string }[];
-  groupName: string | null;
+  sessionName: string | null;
   date: string;
   startedAt: string;
   comment: string | null;
@@ -52,6 +54,7 @@ export type RollCallDraft = {
 
 type DraftRow = {
   slot_id: number | null;
+  slot_name: string | null;
   date: string;
   started_at: string;
   comment: string | null;
@@ -140,6 +143,7 @@ export const draftsRepo = (db: Db) => {
   const read = async (tx: Db): Promise<RollCallDraft | null> => {
     const [row] = await tx.query<DraftRow>(
       `SELECT d.slot_id, d.date, d.started_at, d.comment,
+         (SELECT sl.name FROM slots sl WHERE sl.id = d.slot_id) AS slot_name,
          EXISTS (SELECT 1 FROM seasons se WHERE se.id = d.season_id AND se.is_active = 1)
            AS season_active
        FROM roll_call_drafts d WHERE d.id = 1`,
@@ -164,7 +168,7 @@ export const draftsRepo = (db: Db) => {
     return {
       slotId: row.slot_id,
       groups: groups.map(({ id, name }) => ({ id, name })),
-      groupName: groups.length > 0 ? joinFr(groups.map((g) => g.name)) : null,
+      sessionName: slotSessionName(row.slot_name, groups) || null,
       date: row.date,
       startedAt: row.started_at,
       comment: row.comment,
