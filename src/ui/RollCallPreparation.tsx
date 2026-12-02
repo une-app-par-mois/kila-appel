@@ -50,7 +50,7 @@ type Props = {
    */
   otherDraft: {
     slotId: number | null;
-    groupName: string | null;
+    sessionName: string | null;
     date: string;
     resumable: boolean;
   } | null;
@@ -133,7 +133,7 @@ export const RollCallPreparation = (props: Props) => {
   /** Séance commencée : l'appel prend le relais, sauf si un autre appel est en cours (EX-14). */
   const start = () => {
     if (otherDraft) {
-      const group = otherDraft.groupName ?? labels.draft.removedGroup;
+      const group = otherDraft.sessionName ?? labels.draft.removedGroup;
       setError(labels.draft.inProgress(group, toDisplayDate(otherDraft.date)));
       return;
     }

@@ -32,7 +32,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     expect(await repo.get()).toEqual({
       slotId: s.slotId,
       groups: [{ id: s.groupId, name: 'Poussins' }],
-      groupName: 'Poussins',
+      sessionName: 'Poussins',
       date: '2026-11-18',
       startedAt: '17:32',
       comment: null,
@@ -134,7 +134,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     const repo = draftsRepo(db);
     await repo.setStatus(target, s.memberId, 'absent', NOW);
     await db.execute('DELETE FROM groups WHERE id = ?', [s.groupId]);
-    expect(await repo.get()).toMatchObject({ groups: [], groupName: null, resumable: false });
+    expect(await repo.get()).toMatchObject({ groups: [], sessionName: null, resumable: false });
   });
 
   it.each([
@@ -147,9 +147,54 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
       const repo = draftsRepo(db);
       await repo.setStatus(target, s.memberId, 'absent', NOW);
       await db.execute(sql);
-      expect(await repo.get()).toMatchObject({ groupName: 'Poussins', resumable: false });
+      expect(await repo.get()).toMatchObject({ sessionName: 'Poussins', resumable: false });
     },
   );
+
+  describe('EX-09 Q17 nom de l’appel en cours (066c)', () => {
+    const named = (name: string | null) =>
+      db.execute('UPDATE slots SET name = ? WHERE id = ?', [name, s.slotId]);
+
+    it('EX-09 Q17 créneau nommé : son nom actuel, même si ses groupes ont été supprimés', async () => {
+      await named('Stage de Noël');
+      const repo = draftsRepo(db);
+      await repo.setStatus(target, s.memberId, 'absent', NOW);
+      expect(await repo.get()).toMatchObject({ sessionName: 'Stage de Noël' });
+      await named('Stage d’hiver');
+      expect((await repo.get())?.sessionName).toBe('Stage d’hiver');
+      await db.execute('DELETE FROM groups WHERE id = ?', [s.groupId]);
+      expect(await repo.get()).toMatchObject({ groups: [], sessionName: 'Stage d’hiver' });
+    });
+
+    it.each([null, '   '])(
+      'EX-09 Q17 créneau sans nom (%p) : ses groupes joints, dans l’ordre des sections',
+      async (name) => {
+        await named(name);
+        const ids: number[] = [];
+        for (const g of ['Zèbres', 'Élite']) {
+          const { lastInsertRowId } = await db.execute(
+            'INSERT INTO groups (season_id, name) VALUES (?, ?)',
+            [s.seasonId, g],
+          );
+          await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+            s.slotId,
+            lastInsertRowId,
+          ]);
+          ids.push(Number(lastInsertRowId));
+        }
+        const repo = draftsRepo(db);
+        await repo.setComment({ ...target, groupIds: ids }, 'Stage', NOW);
+        expect((await repo.get())?.sessionName).toBe('Élite et Zèbres');
+      },
+    );
+
+    it('EX-39 Q17 appel sans créneau : le nom de son groupe', async () => {
+      await named('Stage de Noël');
+      const free = { slotId: null, groupIds: [s.groupId], date: '2026-11-17', startedAt: '10:05' };
+      await draftsRepo(db).setComment(free, 'Stage', NOW);
+      expect((await draftsRepo(db).get())?.sessionName).toBe('Poussins');
+    });
+  });
 
   it('EX-14 un commentaire vide ne crée pas de brouillon (aucun groupe rendu)', async () => {
     expect(await draftsRepo(db).setComment(target, '   ', NOW)).toBeNull();

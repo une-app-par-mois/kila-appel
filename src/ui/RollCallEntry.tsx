@@ -1,6 +1,6 @@
 // Entrée de l'appel sur l'accueil (maquettes Accueil, Accueil avec un appel interrompu, Abandon) :
 // - un brouillon (EX-14) : carte « Appel en cours », Abandonner (confirmé) ou Reprendre l'appel ;
-//   elle remplace « Maintenant » ;
+//   elle remplace « Maintenant » ; nommée par son créneau, sinon ses groupes (Q17, 066c) ;
 // - sinon « Maintenant » : la séance proposée (EX-09, titrée du nom du créneau, sinon de tous ses
 //   groupes, Q17, tickets 052c et 066b),
 //   « Annuler » (un tiers, EX-38, ticket 056 : même préparée) et « Faire l'appel » (deux tiers),
@@ -11,9 +11,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
-import { joinFr } from '@/config/libelles/outils';
 import { theme } from '@/config/theme';
-import { sortGroups } from '@/domain/attendance';
 import type { LocalNow } from '@/domain/occurrences';
 import { endTime } from '@/domain/slots';
 import { useGroups } from '@/hooks/useGroups';
@@ -27,9 +25,6 @@ import { Section } from '@/ui/Screen';
 
 const d = labels.draft;
 const h = labels.home;
-/** Noms joints dans l'ordre des sections de l'appel (EX-34, ticket 052c). */
-const joined = (groups: { id: number; name: string }[]) =>
-  joinFr(sortGroups(groups).map((g) => g.name));
 
 type Props = { now: LocalNow; onError: (message: string | undefined) => void };
 
@@ -56,7 +51,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
   useEffect(() => onError(failed ? labels.common.loadFailed : undefined), [failed, onError]);
 
   if (draft) {
-    const group = draft.groups.length > 0 ? joined(draft.groups) : d.removedGroup;
+    const group = draft.sessionName ?? d.removedGroup;
     const groupsCause = draft.groups.length > 1 && draft.groups.some((g) => inActiveSeason(g.id));
     const absents = Object.values(draft.statuses).filter((s) => s === 'absent').length;
     // Un brouillon qui ne peut plus être repris (groupe supprimé ou archivé, saison changée…) ne

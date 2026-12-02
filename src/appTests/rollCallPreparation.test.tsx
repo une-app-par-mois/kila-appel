@@ -181,18 +181,26 @@ describe('Préparation d’un appel (EX-36, ticket 055)', () => {
     expect(await count(db, 'attendances', excused, [DATE])).toBe(1);
   });
 
-  it('EX-36 EX-14 Q3 séance commencée avant l’appui et brouillon d’un autre appel : reste en préparation, « Un appel est en cours »', async () => {
-    await draftOf('2026-11-11');
-    jest.setSystemTime(new Date(2026, 10, 18, 17, 29));
-    await openCall();
-    await fireEvent.press(await row('Sam Fictif', p.expected));
-    jest.setSystemTime(new Date(2026, 10, 18, 17, 30));
-    await fireEvent.press(screen.getByRole('button', { name: p.save }));
-    expect(await screen.findByText(labels.draft.inProgress('Poussins', '11/11/2026'))).toBeTruthy();
-    expect(await row('Sam Fictif', st.excused)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: t.save })).toBeNull();
-    expect(await db.query('SELECT date FROM roll_call_drafts')).toEqual([{ date: '2026-11-11' }]);
-  });
+  // EX-09 Q17 (066c) : l'autre appel est nommé par son créneau, sinon par ses groupes.
+  it.each([
+    [null, 'Poussins'],
+    ['Stage de Noël', 'Stage de Noël'],
+  ])(
+    'EX-36 EX-14 EX-09 Q3 séance commencée avant l’appui et brouillon d’un autre appel (créneau %p) : reste en préparation, « Un appel est en cours »',
+    async (slotName, name) => {
+      await db.execute('UPDATE slots SET name = ? WHERE id = ?', [slotName, s.slotId]);
+      await draftOf('2026-11-11');
+      jest.setSystemTime(new Date(2026, 10, 18, 17, 29));
+      await openCall();
+      await fireEvent.press(await row('Sam Fictif', p.expected));
+      jest.setSystemTime(new Date(2026, 10, 18, 17, 30));
+      await fireEvent.press(screen.getByRole('button', { name: p.save }));
+      expect(await screen.findByText(labels.draft.inProgress(name, '11/11/2026'))).toBeTruthy();
+      expect(await row('Sam Fictif', st.excused)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: t.save })).toBeNull();
+      expect(await db.query('SELECT date FROM roll_call_drafts')).toEqual([{ date: '2026-11-11' }]);
+    },
+  );
 
   it('EX-36 EX-14 relais vers l’appel : seuls les membres de la liste passent au brouillon', async () => {
     jest.setSystemTime(new Date(2026, 10, 18, 17, 29));
