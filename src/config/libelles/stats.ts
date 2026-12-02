@@ -1,6 +1,6 @@
 // Textes de l'onglet Statistiques, du choix d'une période (ticket 024) et des statistiques d'un
-// groupe et d'un membre (ticket 025), du fichier CSV des présences (ticket 036) ; EX-27, EX-31,
-// RM-01, RM-03.
+// groupe et d'un membre (ticket 025), du podium (ticket 070), du fichier CSV des présences
+// (ticket 036) ; EX-27, EX-31, EX-37, RM-01, RM-03.
 import { plural } from './outils';
 
 type Counts = { present: number; late: number; excused: number; absent: number };
@@ -32,6 +32,16 @@ export const stats = {
       byMember: 'Par membre',
       sorted: (n: number) => `Triés par nom ; ${plural(n, 'membre', 'membres')}.`,
       noMember: 'Aucun membre sur la période.',
+    },
+    /** Podium d'un groupe (F-14, EX-37, ticket 070). */
+    podium: {
+      title: 'Podium',
+      /** Seulement si une marche a plusieurs membres (Q10). */
+      tied: 'Ex æquo au même rang.',
+      /** Membres au-delà des 3 premiers noms d'une marche (Q7). */
+      more: (n: number) => `+ ${n}`,
+      /** Une annonce par marche, noms complets (NF-06) : « Rang 1, Léa Michel, Zoé Blanc, 100 % ». */
+      step: (rank: number, names: string, rate: string) => `Rang ${rank}, ${names}, ${rate}`,
     },
     memberScreen: {
       /** « Poussins mercredi · saison 2026-2027 » ou « Poussins mercredi · du … au … ». */

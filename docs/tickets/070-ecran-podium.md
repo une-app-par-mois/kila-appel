@@ -64,8 +64,23 @@ Séance de découpage du jalon 5 (2026-12-02) : Q7 à Q10 (écarts de maquette) 
 | Q10 — « Ex æquo au même rang. » | Seulement avec des ex æquo ; toujours | Seulement si une marche a plusieurs membres | Sans ex æquo, la phrase n'explique rien | décidée par le porteur le 2026-12-02 |
 | Q11 — Grande taille de texte, tablette, lecteur d'écran | — | Hauteurs 120, 96, 80 en hauteur minimale ; noms sur 2 lignes au plus ; largeur bornée et centrée sur la tablette ; ordre visuel 2, 1, 3 ; une annonce par marche, lue 1, 2, 3, noms complets | NF-05, NF-06 | à relire |
 | Q12 — Appui sur une marche | Aucun ; ouvre le membre | Aucun | Absent de la maquette ; « Par membre » ouvre déjà le membre | à relire |
+| D1 (codage) — Ordre 2, 1, 3 à l'écran, 1, 2, 3 au lecteur d'écran | Marches 1 et 2 dans une rangée inversée, puis la 3 ; ordre d'accessibilité forcé par marche ; une seule annonce pour tout le podium | Rangée inversée | Ordre de l'arbre = ordre de lecture, sans API propre à une plateforme ; une annonce par marche (Q11) | à relire |
+| D2 (codage) — Annonce d'une marche | « Rang 1, Léa Michel, Zoé Blanc, 100 % » ; « Premier : … » | « Rang N, noms complets, taux » | Court, sans ordinal à accorder ; même forme que les lignes lues d'un bloc | à relire |
+| D3 (codage) — Place du « + N » (Q7) | Sur sa propre ligne sous les noms ; à la suite des noms | Sur sa propre ligne | Avec les noms limités à 2 lignes, « + N » à la suite serait coupé par les points de suspension | à relire |
+| D4 (codage) — Rayon 8 et hauteurs 120, 96, 80 | Constantes de la maquette dans `Podium.tsx` ; nouveaux jetons | Constantes, commentées par la classe de la maquette | La fiche exclut de toucher `theme.ts` ; aucun jeton existant ne vaut 8 | à relire |
+| D5 (codage) — Erreur du calcul du podium | Section absente, journal `PODIUM_FAILED` avec l'identifiant du groupe ; message d'erreur à l'écran | Section absente, journal sans nom ni texte d'erreur (ABS-04) | « Par membre » reste utilisable ; aucun texte nouveau | à relire |
+| D6 — Cas Q7 à Q10 dans la maquette | Ne pas les dessiner (décrits ici) ; les dessiner et régénérer la page | Non dessinés ; `scripts/maquettes.mjs` et `design/maquettes/index.html` inchangés | La fiche ne les prévoit que « si » ; réponses du porteur écrites ci-dessus | en attente du porteur |
 
 ## Questions pour le porteur
+
+Aucune.
+
+## Résultats
+
+- `src/ui/Podium.tsx` (nouveau) : 3 marches, ordre visuel 2, 1, 3, lecture 1, 2, 3 ; marche vide ignorée ; 3 noms puis « + N » ; mention des ex æquo seulement s'il y en a.
+- Écran du groupe : section « Podium » dans une carte, entre le sous-titre et « Par membre », absente si personne n'est classé ou si le calcul échoue.
+- Tests : `src/appTests/statsPodium.test.tsx` (9 tests F-14) ; `statsGroup.test.tsx` : assertion « Podium masqué » retirée.
+- Non vérifié : rendu sur téléphone et tablette, grande taille de texte, ordre réel de TalkBack et VoiceOver (VoiceOver peut suivre la position à l'écran plutôt que l'arbre) : au prétest du jalon 5.
 
 ## À reporter
 

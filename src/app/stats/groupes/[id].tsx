@@ -1,16 +1,20 @@
 // Statistiques d'un groupe (maquette « Statistiques d'un groupe (podium) », EX-27, RM-01,
-// ticket 025) : période et nombre de séances, puis « Par membre » (nom, taux), triés par nom. Le
-// podium (F-14) arrive au jalon 5. Affiche ce que calcule le ticket 023, sans rien recalculer.
+// ticket 025) : période et nombre de séances, « Podium » (F-14, EX-37, ticket 070), puis « Par
+// membre » (nom, taux), triés par nom. Affiche ce que calculent les tickets 023 et 069.
 // Période en paramètres de route (`periode`, ou `du` et `au`), transmise à l'écran d'un membre.
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
+import { log } from '@/data/log';
 import type { MemberStatsRow } from '@/data/statsRepo';
 import { attendanceRate, formatRate } from '@/domain/attendanceRate';
 import { toDisplayDate } from '@/domain/formats';
+import { type PodiumStep, podium } from '@/domain/podium';
 import { type StatsContext, useGroupStats } from '@/hooks/useStats';
 import { Card } from '@/ui/Card';
+import { Podium } from '@/ui/Podium';
 import { Screen, Section } from '@/ui/Screen';
 import { choiceFromParams, periodParams, type StatsPeriodParams } from '@/ui/statsPeriodParams';
 
@@ -25,6 +29,19 @@ const periodName = ({ season, period }: StatsContext) =>
   period.kind === 'season' && season
     ? season.name
     : t.periodShown(toDisplayDate(period.from), toDisplayDate(period.to));
+
+/**
+ * Marches du podium (069) ; une erreur du calcul retire la section sans planter l'écran, et le
+ * journal ne porte que l'identifiant du groupe, jamais l'erreur ni un nom (ABS-04).
+ */
+const safePodium = (groupId: number, members: readonly MemberStatsRow[]): PodiumStep[] => {
+  try {
+    return podium(members);
+  } catch {
+    log('PODIUM_FAILED', { groupId });
+    return [];
+  }
+};
 
 /** Ligne « Par membre » : appuyable entière, sans chevron ; nom, « Archivé » et taux lus d'un bloc. */
 const MemberLine = ({ member, onPress }: { member: MemberStatsRow; onPress: () => void }) => {
@@ -59,6 +76,7 @@ export default function StatsGroupScreen() {
     choiceFromParams(params),
   );
   const group = stats?.group ?? null;
+  const steps = useMemo(() => (group ? safePodium(groupId, group.members) : []), [group, groupId]);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/stats'));
   const error = loadFailed
     ? labels.common.loadFailed
@@ -91,6 +109,14 @@ export default function StatsGroupScreen() {
     >
       {group && inputError === null && (
         <>
+          {steps.length > 0 && (
+            <>
+              <Section title={labels.stats.podium.title} />
+              <Card>
+                <Podium steps={steps} />
+              </Card>
+            </>
+          )}
           <Section title={g.byMember} />
           <Card>
             {group.members.map((member) => (
