@@ -52,7 +52,7 @@ describe('Historique : séances fermées et groupes joints (ticket 057)', () => 
         startTime: '17:30',
         state: 'cancelled',
         groupIds: [s.groupId],
-        groupName: 'Poussins',
+        sessionName: 'Poussins',
       },
       expect.objectContaining({ id: cancelled, state: 'cancelled' }),
       expect.objectContaining({ id: unscheduled, state: 'unscheduled' }),
@@ -88,12 +88,12 @@ describe('Historique : séances fermées et groupes joints (ticket 057)', () => 
     ]);
     await db.execute("UPDATE groups SET archived_at = '2026-11-20' WHERE id = ?", [aines]);
     const [closed] = await repo().closedHistory(ALL);
-    expect(closed).toMatchObject({ groupName: 'Poussins', groupIds: [aines, s.groupId] });
-    expect((await repo().getClosed(shared))?.groupName).toBe('Poussins');
-    expect((await repo().history(ALL))[0]?.groupName).toBe('Aînés et Poussins');
-    expect((await repo().get(s.sessionId))?.groupName).toBe('Aînés et Poussins');
+    expect(closed).toMatchObject({ sessionName: 'Poussins', groupIds: [aines, s.groupId] });
+    expect((await repo().getClosed(shared))?.sessionName).toBe('Poussins');
+    expect((await repo().history(ALL))[0]?.sessionName).toBe('Aînés et Poussins');
+    expect((await repo().get(s.sessionId))?.sessionName).toBe('Aînés et Poussins');
     await db.execute("UPDATE groups SET archived_at = '2026-11-20' WHERE id = ?", [s.groupId]);
-    expect((await repo().getClosed(shared))?.groupName).toBe('Aînés et Poussins');
+    expect((await repo().getClosed(shared))?.sessionName).toBe('Aînés et Poussins');
   });
 
   it('F-11 Q17 séance commune nommée par tous ses groupes, triés par nom ; « null » sans groupe', async () => {
@@ -104,13 +104,13 @@ describe('Historique : séances fermées et groupes joints (ticket 057)', () => 
     ]);
     const [row] = await repo().closedHistory(ALL);
     expect(row).toMatchObject({ id: shared, groupIds: [aines, s.groupId] });
-    expect(row?.groupName).toBe('Aînés et Poussins');
+    expect(row?.sessionName).toBe('Aînés et Poussins');
     const [recorded] = await repo().history(ALL);
-    expect(recorded).toMatchObject({ id: s.sessionId, groupName: 'Aînés et Poussins' });
-    expect((await repo().get(s.sessionId))?.groupName).toBe('Aînés et Poussins');
+    expect(recorded).toMatchObject({ id: s.sessionId, sessionName: 'Aînés et Poussins' });
+    expect((await repo().get(s.sessionId))?.sessionName).toBe('Aînés et Poussins');
     await db.execute('DELETE FROM groups WHERE id IN (?, ?)', [s.groupId, aines]);
     expect(await repo().closedHistory(ALL)).toEqual([
-      expect.objectContaining({ id: shared, groupIds: [], groupName: null }),
+      expect.objectContaining({ id: shared, groupIds: [], sessionName: null }),
     ]);
   });
 
@@ -123,7 +123,7 @@ describe('Historique : séances fermées et groupes joints (ticket 057)', () => 
       slotId: s.slotId,
       date: '2026-11-11',
       state: 'unscheduled',
-      groupName: 'Poussins',
+      sessionName: 'Poussins',
     });
     expect(await repo().getClosed(s.sessionId)).toBeNull();
     expect(await repo().getClosed(prepared)).toBeNull();
@@ -142,10 +142,10 @@ describe('Historique : séances fermées et groupes joints (ticket 057)', () => 
     ]);
     await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
     const names = async () => [
-      (await repo().history(ALL))[0]?.groupName,
-      (await repo().get(s.sessionId))?.groupName,
-      (await repo().closedHistory(ALL))[0]?.groupName,
-      (await repo().getClosed(shared))?.groupName,
+      (await repo().history(ALL))[0]?.sessionName,
+      (await repo().get(s.sessionId))?.sessionName,
+      (await repo().closedHistory(ALL))[0]?.sessionName,
+      (await repo().getClosed(shared))?.sessionName,
     ];
     expect(await names()).toEqual(Array(4).fill('Stage de Noël'));
     await db.execute('UPDATE groups SET archived_at = ? WHERE id IN (?, ?)', [
@@ -169,14 +169,14 @@ describe('Historique : séances fermées et groupes joints (ticket 057)', () => 
       aines,
     ]);
     await db.execute("UPDATE slots SET name = '' WHERE id = ?", [s.slotId]);
-    expect((await repo().history(ALL))[0]?.groupName).toBe('Aînés et Poussins');
+    expect((await repo().history(ALL))[0]?.sessionName).toBe('Aînés et Poussins');
     await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
     await db.execute('DELETE FROM slots WHERE id = ?', [s.slotId]);
-    expect((await repo().get(s.sessionId))?.groupName).toBe('Aînés et Poussins');
-    expect((await repo().getClosed(shared))?.groupName).toBe('Aînés et Poussins');
+    expect((await repo().get(s.sessionId))?.sessionName).toBe('Aînés et Poussins');
+    expect((await repo().getClosed(shared))?.sessionName).toBe('Aînés et Poussins');
     await db.execute('DELETE FROM groups WHERE id IN (?, ?)', [s.groupId, aines]);
-    expect((await repo().closedHistory(ALL))[0]?.groupName).toBeNull();
-    expect((await repo().history(ALL))[0]?.groupName).toBeNull();
+    expect((await repo().closedHistory(ALL))[0]?.sessionName).toBeNull();
+    expect((await repo().history(ALL))[0]?.sessionName).toBeNull();
   });
 
   it('EX-16 état vide : aucune séance fermée jusqu’à aujourd’hui', async () => {

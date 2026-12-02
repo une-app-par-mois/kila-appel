@@ -76,7 +76,7 @@ describe('Historique des séances (EX-16 à EX-18)', () => {
         date: '2026-11-25',
         startTime: '17:30',
         groupId: s.groupId,
-        groupName: 'Poussins',
+        sessionName: 'Poussins',
         present: 2,
         total: 2,
       },
@@ -85,7 +85,7 @@ describe('Historique des séances (EX-16 à EX-18)', () => {
         date: '2026-11-24',
         startTime: '10:05',
         groupId: s.groupId,
-        groupName: 'Poussins',
+        sessionName: 'Poussins',
         present: 0,
         total: 2,
       },
@@ -122,7 +122,7 @@ describe('Historique des séances (EX-16 à EX-18)', () => {
   it('EX-02 séance dont le groupe a été supprimé : sans groupe, jamais sous un filtre de groupe', async () => {
     await db.execute('DELETE FROM groups WHERE id = ?', [s.groupId]);
     expect(await repo().history({ seasonId: null, groupId: null, from: null })).toEqual([
-      expect.objectContaining({ id: s.sessionId, groupId: null, groupName: null, present: 2 }),
+      expect.objectContaining({ id: s.sessionId, groupId: null, sessionName: null, present: 2 }),
     ]);
     expect(await repo().history({ seasonId: null, groupId: s.groupId, from: null })).toEqual([]);
   });
@@ -202,7 +202,7 @@ describe('Historique des séances (EX-16 à EX-18)', () => {
       slotId: s.slotId,
       date: '2026-11-25',
       startTime: '17:30',
-      groupName: 'Poussins',
+      sessionName: 'Poussins',
       comment: 'Gymnase froid',
       attendances: [
         { memberId: s.memberId, firstName: 'Alix', lastName: 'Exemple', status: 'present' },

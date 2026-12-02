@@ -40,7 +40,7 @@ const rowView = (row: HistoryRow) => {
       dot: true,
       chevron: false,
     };
-  const group = row.groupName ?? h.removedGroup;
+  const group = row.sessionName ?? h.removedGroup;
   if (row.kind === 'session')
     return {
       key: `s${row.id}`,

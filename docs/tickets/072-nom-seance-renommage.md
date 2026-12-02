@@ -45,8 +45,15 @@ Depuis le 066a (Q17), le champ `groupName` de l'historique, du détail et des s�
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Commentaire du type `HistorySession` : la mention `sessionName` (Q17) désigne maintenant aussi le champ | garder tel quel ; préciser « de `sessionNames.ts` » | préciser « `sessionName` de `sessionNames.ts` » | le champ et la fonction portent le même nom : la précision dit d'où vient la valeur, sans redite | à relire |
 
 ## Questions pour le porteur
+
+## Résultats
+
+- Fichiers : 7 (recompte conforme à l'estimation) — `src/data/sessionsRepo.ts`, `src/app/(tabs)/historique.tsx` (l. 43 seulement : les l. 38 et 111 lisent un `MissingRollCall`, 072b), `src/app/seances/[id].tsx`, `src/ui/ClosedSession.tsx`, `src/data/sessionsHistory.test.ts`, `src/data/sessionsHistoryStates.test.ts`, cette fiche.
+- Test d'abord : les deux tests de lecture passés à `sessionName` ont échoué (9 sur 24) avant le renommage, puis sont passés.
+- Tests d'écran (`history.test.tsx`, `historyStates.test.tsx`, `sessionDetail.test.tsx`) inchangés et verts : aucun texte affiché ne bouge.
 
 ## À reporter
 

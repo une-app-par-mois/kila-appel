@@ -107,7 +107,7 @@ export default function SessionDetailScreen() {
 
   return (
     <Screen
-      title={session ? (session.groupName ?? labels.history.removedGroup) : labels.history.title}
+      title={session ? (session.sessionName ?? labels.history.removedGroup) : labels.history.title}
       subtitle={
         session && (
           <Text style={styles.subtitle}>{t.subtitle(day ?? '', date, session.startTime)}</Text>
@@ -169,7 +169,7 @@ export default function SessionDetailScreen() {
           <ConfirmDialog
             visible={confirming}
             title={t.deleteTitle}
-            message={t.deleteMessage(session.groupName, date, attendances.length)}
+            message={t.deleteMessage(session.sessionName, date, attendances.length)}
             note={reappears ? t.reappears : undefined}
             cancelLabel={t.keep}
             confirmLabel={t.deleteConfirm}

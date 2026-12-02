@@ -99,7 +99,7 @@ export const ClosedSession = ({ closed, restorable, onRestoring, onDone }: Props
 
   return (
     <Screen
-      title={closed.groupName ?? labels.history.removedGroup}
+      title={closed.sessionName ?? labels.history.removedGroup}
       subtitle={subtitle}
       onBack={busy || leaving ? undefined : onDone}
       error={refusal?.text}
