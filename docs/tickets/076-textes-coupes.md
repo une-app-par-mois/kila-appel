@@ -102,10 +102,33 @@ Toutes sont à poser au porteur à la séance de lancement du lot J5-6 : chacune
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| (a) Libellé des onglets « Historique » et « Paramètres » coupés à 320 dp | 1. pleine largeur de l'onglet, une ligne ; 2. icônes seules ; 3. places inégales | 1 : libellé à toute la largeur de son onglet (débord de 4 dp de chaque côté, 72 dp au lieu de 56 à 320 dp), une ligne (`numberOfLines={1}`) ; en grande taille de texte, réduit jusqu'à 12 pt au plus petit, jamais en dessous (mise en œuvre : voir plus bas) ; rendu identique à la maquette en taille normale ; cinq places de même largeur ; nom complet lu par le lecteur d'écran (`accessibilityLabel` inchangé) | Seule option sans écart à la maquette en taille normale ; écart à la charte §4 limité à la grande taille de texte | décidée par le porteur (2026-12-02) |
+| (b) Nom « Benjamins » coupé dans une pastille de la frise | 1. nom qui mord sur la marge intérieure ; 2. pastilles plus larges ; 3. nom en 14 pt | 1 : seul le nom passe à 4 dp de marge de chaque côté (82 dp au lieu de 74, 80 pour « Maintenant »), comme le mot qui déborde dans la maquette ; date, état, largeur de la pastille et centrage inchangés. **Limite connue** : un mot plus long encore (« Benjamines » 87,2 dp, « Compétition » 91,2 dp en 16 pt) peut toujours se couper | Rendu de la maquette, sans élargir la pastille | décidée par le porteur (2026-12-02) |
+| Libellé du rond « Nouvel appel » : même traitement que les onglets ? | 1. inchangé (deux lignes entre ses mots) ; 2. une ligne réduite comme les onglets | 1 : inchangé. « Nouvel appel » (environ 74 dp) ne tiendrait pas sur une ligne dans 72 dp : Android le terminerait par des points de suspension en taille normale. La coupure entre les mots n'est pas un défaut (fiche, Contexte) | Aucun mot coupé, rendu de la maquette | à relire |
+| (a) Mise en œuvre de « réduit jusqu'à 12 pt, jamais en dessous » | 1. multiplicateur calculé (`maxFontSizeMultiplier` = largeur de l'onglet / mot mesuré, au moins 1) ; 2. `adjustsFontSizeToFit` avec `minimumFontScale` (fiche, option 1) ; 3. `adjustsFontSizeToFit` avec la prop non documentée `minimumFontSize` | 1 : mots mesurés sur la police plus 3 dp, comme au 074 (« Accueil » 44, « Stats » 32, « Historique » 62, « Paramètres » 69) ; `numberOfLines={1}` reste en filet (points de suspension plutôt qu'un mot coupé si la mesure se trompait) | Vu sur l'émulateur : avec React Native 0.88, `minimumFontScale` est ignoré (prop iOS de l'ancienne architecture) et `adjustsFontSizeToFit` réduisait « Paramètres » sous 12 pt dès la taille normale. La prop `minimumFontSize` n'est pas typée, et Android la lit en pixels, pas en dp | à relire |
+| (a) Jusqu'où le libellé grandit en grande taille de texte | 1. jusqu'à la largeur de son onglet (64 dp à 320 dp) ; 2. jusqu'à la boîte de l'onglet plus 4 dp de chaque côté (72 dp) | 1 : à 12 pt, le libellé garde le droit de déborder de 4 dp de chaque côté ; grandi, il reste dans son onglet. Chaque libellé grandit seul, sans attendre ses voisins (« s'il ne tient pas », fiche) | Avec 2, vu sur l'émulateur à 320 dp et texte à 1,3 : « Historique » et « Paramètres » se touchaient (les boîtes voisines se chevauchent de 8 dp). Avec 1 : 2 dp d'écart mesurés | à relire |
+| (a) Place du libellé : 72 dp à 320 dp (fiche) | — | La boîte du libellé fait bien 72 dp : l'onglet (64 dp, un cinquième de 320) plus 4 dp de chaque côté, soit une marge de -8 dp sur la marge intérieure de 4 dp. Une marge de -4 dp ne donnait que 64 dp (mesuré : « Paramètres » encore réduit) | Lecture de la décision du porteur (« toute la largeur de son onglet, au plus 4 dp de débord de chaque côté ») et du calcul de la fiche (environ 2 dp entre deux libellés voisins) | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG (Corrigé) : « Accueil : le libellé « Historique » de la barre d'onglets et le nom d'une pastille de la frise (« Benjamins ») ne se coupent plus au milieu d'un mot (NF-06) (076). »
-- Architecture : selon l'option retenue (rien pour les options 1).
+- Architecture : rien (options 1).
+- `docs/DECISIONS.md` : les lignes de « Décisions » ci-dessus (deux décidées par le porteur, quatre à relire).
+- Limite connue (b) : un mot de plus de 80 dp × taille de texte en 16 pt se coupe encore dans une pastille (« Benjamines » 87,2 dp, « Compétition » 91,2 dp).
+- Limite (a) : à 320 dp, « Paramètres » touche le bord droit de l'écran (dernière colonne d'encre au pixel 319, aucune lettre perdue à la capture). Sous 320 dp en taille normale, il se terminerait par des points de suspension.
+- Non regardé pendant ce ticket : les autres rangées de boutons en parts 1 et 2 (`ConfirmDialog`, `WithdrawDialog`, `RestoreSummary`…) à 320 dp (Hors périmètre de la fiche).
+
+## Résultats
+
+Émulateur `emulator-5554`, APK de version construit en local, données fictives déjà présentes (groupes Poussins et Benjamins). Captures lues à la main.
+
+- **Mesure d'abord (avant, 320x640, densité 160, texte 1,0)** : `uiautomator` donne « Historique » [196,583][252,616] et « Paramètres » [260,583][316,616], soit 56 dp de large sur 33 dp de haut, deux lignes. La capture montre « Historiqu / e » **et « Paramètr / es »** : le calcul de la fiche était juste (65,1 dp ne tient pas dans 56), la capture du 074 était l'exception.
+- **Avant, frise à 320 dp** : pastille « Mer. 09, Benjamins » coupée en « Benjamin / s ».
+- **Premier essai (marge de -4 dp, `adjustsFontSizeToFit`, `minimumFontScale`)** : boîte du libellé de 64 dp ; « Paramètres » sur une ligne mais visiblement réduit sous 12 pt. Cause trouvée dans React Native 0.88 : `minimumFontScale` n'est lu par aucune plateforme dans la nouvelle architecture ; Android réduit jusqu'à 4 dp. D'où les décisions « Mise en œuvre » et « Place du libellé ».
+- **Après, 320 dp, texte 1,0** : les quatre libellés sur une ligne en 12 pt (18 dp de haut). Encre de « Historique » de 196 à 251 et de « Paramètres » de 257 à 319 : 5 dp d'écart, « Paramètres » au bord droit. « Nouvel appel » sur deux lignes entre ses mots, inchangé. Frise : « Benjamins » entier sur une ligne ([159,180][233,204]).
+- **Après, 320 dp, texte 1,3 (essai, puis remis à 1,0)** : « Accueil » et « Stats » grandis ; « Historique » à peine grandi, « Paramètres » en 12 pt, une ligne chacun, 2 dp d'écart (encre de 194 à 254, puis à partir de 257). Le second essai à 72 dp de croissance les faisait se toucher.
+- **Après, 411x914 (essai)** : frise avec « Benjamins » entier sur une ligne ([253,180][327,204]), « Poussins » et « Stage » inchangés ; barre d'onglets conforme à la maquette, « Nouvel appel » sur une ligne comme avant.
+- **Réglages remis et vérifiés** : `wm size` 320x640, `wm density` 160, `font_scale` 1.0.
+- Non vérifié : iOS (le multiplicateur est le même calcul, mais le rendu n'a pas été vu) ; A55 en grande taille et en taille maximale (prétest du porteur) ; tablette.
