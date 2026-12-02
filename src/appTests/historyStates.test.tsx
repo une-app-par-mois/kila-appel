@@ -26,8 +26,8 @@ const routes = {
 };
 const h = labels.history;
 const c = labels.closedSession;
-const closedRow = (state: 'cancelled' | 'unscheduled', group: string, day: string) =>
-  labels.rowAccessibility(h.closedRow(h.closedStates[state], group), day);
+const closedRow = (state: 'cancelled' | 'unscheduled', name: string, day: string) =>
+  labels.rowAccessibility(h.closedRow(h.closedStates[state], name), day);
 const missing = (group: string, day: string) =>
   labels.rowAccessibility(h.missingRow(group), h.missingWhen(day, '17:30'));
 /** Libellé de la zone d'appui d'une ligne (« Annuler » d'un appel manquant en est à part, 057b). */
