@@ -52,9 +52,25 @@ Créé à l'intégration du lot J5-3 (2026-12-02, décision automatique) : regro
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Montage du test (b) : nom fait d'une tabulation, ou nom vide écrit sous `PRAGMA ignore_check_constraints` ? | 1. nom vide `''`, contrainte `CHECK` levée le temps de l'écriture ; 2. tabulation (montage prévu) et `trim()` ajouté à la garde de `loadStrip` ; 3. tabulation, test seul | 1 | Le montage prévu ne teste pas la garde : `slotSessionName` ne `trim` pas les noms joints, un groupe nommé « \t » donne des pastilles au libellé « \t » (essayé : 6 pastilles). Seul un nom `''` rend un libellé vide, et la base le refuse : la contrainte est levée dans le test, puis remise. Option 2 changerait le comportement de la frise seule (les autres endroits montreraient « \t ») ; option 3 serait un test rouge | en attente du porteur (ajuste le montage prévu au lancement ; test seul, facile à défaire) |
+| `draftGroupName.ts` importe `sortGroups` du domaine ? | 1. import de `@/domain/attendance` ; 2. tri recopié dans `data` | 1 | Usage établi (`draftsRepo.ts`, `stripRepo.ts` et une trentaine de fichiers de `data`) ; une seule règle de tri pour les cinq endroits qui nomment l'appel en cours | à relire |
+| `ORDER BY g.name, g.id` de la requête de `draftGroupName` | 1. retiré ; 2. gardé | 1 | Le tri par `sortGroups` décide seul de l'ordre ; garder l'ordre SQL serait du code mort. La requête lit `g.id` en plus, rien d'autre | à relire |
+| Type attendu de `route` dans l'égalité exacte du 057b | 1. écrit en entier (`'/'`, `'/appel-libre'`, `/appel` et ses deux formes de `params` telles que TypeScript les normalise, `null`) ; 2. repris de `ReturnType<typeof useNewRollCallRoute>` | 1 | Option 2 est tautologique : une union ajoutée à `route` passerait. Contrepartie : un changement de forme de la route casse ce test, à mettre à jour avec lui | à relire |
 
 ## Questions pour le porteur
 
+Aucune question réservée. La première décision ci-dessus (montage du test (b)) est dans la file du porteur.
+
 ## À reporter
 
+- **CHANGELOG** (Modifié) : « Le résumé de restauration range les groupes de l'appel en cours comme la carte « Appel en cours » (accents compris : « Écureuils et Poussins ») (073). »
+- **ARCHITECTURE**, entrée « Tables du brouillon (EX-14) » : « `draftGroupName` lit l'identifiant et le nom des groupes de l'appel en cours et les joint dans l'ordre de `sortGroups` (073), comme les quatre autres endroits qui nomment l'appel en cours ; plus d'`ORDER BY` SQL. »
+- **Observation, pour le porteur ou un ticket futur** : la garde de `loadStrip` ne joue que pour un nom exactement vide. Un groupe nommé d'espaces non ASCII ou d'une tabulation (impossible à la saisie et à la restauration, SEC-06 ; seulement par écriture directe en base) donne des pastilles au libellé blanc, ici comme sur la carte « Maintenant ». Pas de changement proposé : SEC-06 ferme l'entrée.
+
 ## Résultats
+
+- (a) `draftGroupName.test.ts`, « Écureuils avant Poussins » : vu en échec avant le code (« Poussins et Écureuils », ordre binaire), puis vert.
+- (b) `stripRepo.test.ts`, « seul groupe actif au nom vide » : vert ; mutation `groups.length > 0 && label` → `groups.length > 0` : le test échoue (6 pastilles au libellé vide), mutation retirée. Montage prévu (tabulation) essayé d'abord : 6 pastilles « \t », d'où la décision ci-dessus.
+- (c) `historyCancelDraft.test.tsx`, égalité exacte : `tsc -p tsconfig.test.json` vert. Mutations retirées aussitôt : `inProgress` élargi par une union (`… | { slotId; date; comment: string | null }`) → refusée par l'égalité exacte, alors que l'ancien test `keyof`, remis à côté le temps de l'essai, l'acceptait ; `route` élargie par une union (`null | { draftId: number }`) → refusée.
+- `./scripts/test.sh` vert : 226 suites, 4 546 tests.
+- Fichiers : `src/data/draftGroupName.ts`, `src/data/draftGroupName.test.ts`, `src/data/stripRepo.test.ts`, `src/appTests/historyCancelDraft.test.tsx`, cette fiche (5).

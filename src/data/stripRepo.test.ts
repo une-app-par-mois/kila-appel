@@ -150,6 +150,16 @@ describe('Frise de l’accueil : lecture (ticket 060)', () => {
     expect(strip.items.find((i) => i.sessionId === free)?.label).toBe('Poussins');
   });
 
+  // Report du 072c (ticket 073). La base refuse un nom vide (CHECK) : contrainte levée le temps de
+  // l'écrire. Une tabulation passerait le CHECK, mais le libellé « \t » n'est pas vide (pas de trim).
+  it('F-12 EX-09 seul groupe actif au nom vide (sauvegarde) : pas de pastille sans nom', async () => {
+    await db.execute('DELETE FROM sessions');
+    await db.execute('PRAGMA ignore_check_constraints = ON');
+    await db.execute("UPDATE groups SET name = '' WHERE id = ?", [s.groupId]);
+    await db.execute('PRAGMA ignore_check_constraints = OFF');
+    expect(await brief()).toEqual([]);
+  });
+
   it('F-12 autre saison et séances hors période ignorées', async () => {
     await add('2026-11-11', 'recorded', [s.groupId], { slotId: null, seasonId: s.otherSeasonId });
     await add('2026-10-20', 'recorded', [s.groupId], { slotId: null });
