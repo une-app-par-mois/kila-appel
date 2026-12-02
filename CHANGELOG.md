@@ -6,6 +6,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Tests : campagne Maestro du jalon 5 (podium des statistiques, noms de séance du 066 dans les parcours du calendrier) — ticket 071 (PR #206).
 - Statistiques d'un groupe : podium des membres par taux de présence sur la période, ex æquo sur la même marche, 3 noms au plus puis « + N » ; lu d'un bloc par le lecteur d'écran (F-14, EX-37) — ticket 070 (PR #193).
 - Statistiques : classement du podium d'un groupe par taux de présence, ex æquo au même rang, calcul seul (écran au 070) (F-14, EX-37) — ticket 069 (PR #189).
 - Saisons : changer les dates d'une saison est refusé si l'appel en cours en sortirait ; rien n'est effacé (EX-01, EX-14, Q18) — ticket 067 (PR #188).
@@ -107,6 +108,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Restauration : le résumé range les groupes de l'appel en cours comme la carte « Appel en cours » (accents compris : « Écureuils et Poussins ») (EX-14) — ticket 073 (PR #205).
 - Séances : « Que s'est-il passé ? » et « Rétablir la séance » disent « Cet appel ne peut plus être enregistré, seulement abandonné depuis l’accueil. » quand l'appel en cours de la même séance ne peut plus être repris (EX-14, Q16) — ticket 066d (PR #203).
 - Appel : l'écran d'appel bloqué et la préparation disent « Cet appel ne peut plus être enregistré… » pour l'appel de la même séance qui ne peut plus être repris, et ne proposent plus de reprendre un autre appel qui ne peut plus l'être ; carte « Appel en cours » sans aucun groupe : « Cet appel ne peut plus être repris, seulement abandonné. » (EX-14, Q16) — ticket 066e (PR #202).
 - Accueil : l'appel en cours porte le nom de son créneau sur la carte « Appel en cours », dans la confirmation d'abandon, le refus à l'ouverture d'un appel et la préparation ; sans nom, ses groupes joints dans l'ordre de l'appel (EX-09, EX-14, Q17) — ticket 066c (PR #198).

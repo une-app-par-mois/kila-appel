@@ -1,6 +1,6 @@
 # 071 — Campagne Maestro du jalon 5
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
+Statut : fusionné dans le groupe (PR #206) · Jalon : 5 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
 
 Dépend de : tous les tickets du jalon 5 (065, 066a, 066b, 066c, 067 à 070, et les tickets des défauts du prétest sur l'A55 placés au jalon 5) · Fichiers touchés : `.maestro/statistiques.yaml` (podium de Poussins), `.maestro/stage-plusieurs-groupes.yaml`, `.maestro/seance-annulee.yaml` et `.maestro/seance-preparee.yaml` (noms des séances après le 066, textes après le 065, si leurs assertions changent), cette fiche — 2 à 5 fichiers
 
