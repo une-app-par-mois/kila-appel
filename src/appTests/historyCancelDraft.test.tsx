@@ -59,15 +59,21 @@ describe('Historique et appel en cours (ticket 057b)', () => {
     await db.close();
   });
 
-  it('EX-14 l’historique ne reçoit ni écriture ni autre champ du brouillon (type)', () => {
-    type Start = ReturnType<typeof useRollCallStart>;
-    type Exposed = keyof Start | keyof NonNullable<Start['inProgress']>;
-    type Forbidden = Exclude<
-      Exposed,
-      'route' | 'inProgress' | 'inProgressKnown' | 'slotId' | 'date'
-    >;
-    const onlySlotAndDate: [Forbidden] extends [never] ? true : false = true;
-    expect(onlySlotAndDate).toBe(true);
+  // Ticket 073 (comme le 066d) : type exact, qui attrape aussi une fuite par union de types.
+  it('EX-14 l’historique ne reçoit ni écriture ni autre champ du brouillon (type exact)', () => {
+    type Equals<A, B> =
+      (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+    // Route : forme normalisée par TypeScript (les deux `params` de `/appel` en une union).
+    type Params =
+      | { creneau: number; date: string; groupe?: undefined }
+      | { groupe: number; date: string; creneau?: undefined };
+    type Expected = {
+      route: '/' | '/appel-libre' | { pathname: '/appel'; params: Params } | null;
+      inProgress: { slotId: number | null; date: string } | null;
+      inProgressKnown: boolean;
+    };
+    const exact: Equals<ReturnType<typeof useRollCallStart>, Expected> = true;
+    expect(exact).toBe(true);
   });
 
   it('EX-14 une seule lecture de l’appel en cours par chargement de l’historique', async () => {

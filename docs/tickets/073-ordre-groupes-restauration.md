@@ -52,9 +52,27 @@ Créé à l'intégration du lot J5-3 (2026-12-02, décision automatique) : regro
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Montage du test (b) et garde de `loadStrip` : le libellé « \t » d'un groupe nommé d'une tabulation n'est pas vide pour la garde `&& label` | 1. tabulation (montage prévu) et garde `label.trim()`, selon le critère de la fiche (« vide après trim() ») ; 2. nom vide `''` écrit sous `PRAGMA ignore_check_constraints`, garde inchangée ; 3. tabulation, test seul (rouge) | 1 | Choix d'abord : option 2 (test seul). Changé après revue et contradiction : la fiche demande « vide après `trim()` », et le montage n'était pas une décision du porteur. La garde est défensive : un tel nom ne vient que d'une écriture hors des règles de l'appli (saisie et restauration le refusent, SEC-06, `backupRows.ts`) | changée après revue et contradiction (à relire) |
+| `draftGroupName.ts` importe `sortGroups` du domaine ? | 1. import de `@/domain/attendance` ; 2. tri recopié dans `data` | 1 | Usage établi (`draftsRepo.ts`, `stripRepo.ts` et une trentaine de fichiers de `data`) ; une seule règle de tri pour les cinq endroits qui nomment l'appel en cours | à relire |
+| `ORDER BY g.name, g.id` de la requête de `draftGroupName` | 1. retiré ; 2. gardé | 1 | Le tri par `sortGroups` décide seul de l'ordre ; garder l'ordre SQL serait du code mort. La requête lit `g.id` en plus, rien d'autre | à relire |
+| Type attendu de `route` dans l'égalité exacte du 057b | 1. écrit en entier (`'/'`, `'/appel-libre'`, `/appel` et ses deux formes de `params` telles que TypeScript les normalise, `null`) ; 2. repris de `ReturnType<typeof useNewRollCallRoute>` | 1 | Option 2 est tautologique : une union ajoutée à `route` passerait. Contrepartie : un changement de forme de la route casse ce test, à mettre à jour avec lui | à relire |
 
 ## Questions pour le porteur
 
+Aucune.
+
 ## À reporter
 
+- **CHANGELOG** (Modifié) : « Le résumé de restauration range les groupes de l'appel en cours comme la carte « Appel en cours » (accents compris : « Écureuils et Poussins ») (073). »
+- **ARCHITECTURE**, entrée « Tables du brouillon (EX-14) » : « `draftGroupName` lit l'identifiant et le nom des groupes de l'appel en cours et les joint dans l'ordre de `sortGroups` (073), comme les quatre autres endroits qui nomment l'appel en cours ; plus d'`ORDER BY` SQL. »
+- **ARCHITECTURE**, l. 130, entrée « Nom d'une séance (066a, Q17) » : remplacer « ; le résumé de restauration les joint encore en ordre SQL binaire (ticket 073) » par « ; le résumé de restauration les joint dans l'ordre de `sortGroups` depuis le 073 ». Ajouter : « `loadStrip` : garde défensive, pas de pastille si le libellé est vide après `trim()` (nom écrit hors des règles de l'appli, SEC-06 le refuse à la saisie et à la restauration ; 073). »
+- **ARCHITECTURE**, l. 249 (journal du 051) : « `src/data/draftGroupName.ts` : noms joints » est à compléter par « (triés par `sortGroups` depuis le 073, et non plus par nom puis identifiant en SQL) », pour que le journal ne laisse pas croire à un tri par nom puis id.
+- **Écart antérieur relevé par la revue, pour un prochain ticket** : la relance (`src/domain/reminders.ts` l. 105) et la liste des créneaux (`src/app/creneaux/index.tsx` l. 31) joignent les groupes en ordre binaire, via `slot.groups` de `src/data/slotsRepo.ts` l. 61. À aligner sur `sortGroups` ; hors du 073.
+
 ## Résultats
+
+- (a) `draftGroupName.test.ts`, « Écureuils avant Poussins » : vu en échec avant le code (« Poussins et Écureuils », ordre binaire), puis vert.
+- (b) `stripRepo.test.ts`, « garde défensive : seul groupe actif au nom vide après trim » : groupe nommé d'une tabulation (`char(9)`, passe le `CHECK`). Vu en échec avec la garde `&& label` (6 pastilles « \t »), vert avec `&& label.trim()` (correction après revue). Premier passage : nom `''` sous `PRAGMA ignore_check_constraints` et mutation de la garde, abandonné.
+- (c) `historyCancelDraft.test.tsx`, égalité exacte : `tsc -p tsconfig.test.json` vert. Mutations retirées aussitôt : `inProgress` élargi par une union (`… | { slotId; date; comment: string | null }`) → refusée par l'égalité exacte, alors que l'ancien test `keyof`, remis à côté le temps de l'essai, l'acceptait ; `route` élargie par une union (`null | { draftId: number }`) → refusée.
+- `./scripts/test.sh` vert : 226 suites, 4 546 tests.
+- Fichiers : `src/data/draftGroupName.ts`, `src/data/draftGroupName.test.ts`, `src/data/stripRepo.ts`, `src/data/stripRepo.test.ts`, `src/appTests/historyCancelDraft.test.tsx`, cette fiche (6).
