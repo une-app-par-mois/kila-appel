@@ -120,7 +120,7 @@ Décision du porteur du 2026-11-27 : les tickets avancent par lots de 2 à 4, et
 
 **Fichiers partagés.** Pour éviter les conflits entre agents :
 
-- un agent de code n'écrit que dans la fiche de son ticket, sections « Décisions », « Questions pour le porteur » et « À reporter », avec la ligne du CHANGELOG et celle de l'architecture ;
+- un agent de code n'écrit que dans la fiche de son ticket, sections « Décisions », « Questions pour le porteur », « À reporter » et « Résultats », avec la ligne du CHANGELOG et celle de l'architecture ;
 - `ETAT.md`, `CHANGELOG.md`, `docs/tickets/README.md`, `docs/DECISIONS.md`, `docs/QUESTIONS.md`, `docs/ARCHITECTURE.md` et `PROMPTS.md` ne sont modifiés qu'à l'intégration, par l'IA principale.
 
 ## Mode de CI

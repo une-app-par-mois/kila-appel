@@ -121,6 +121,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Sauvegarde : le dossier d'export est vidé au début de chaque export, sous le verrou commun, et plus à l'ouverture de l'écran (SEC-10) — ticket 014g.
 - Cadrage : contacts d'urgence facultatifs, chacun avec un nom et un téléphone obligatoires, comme EX-05 et l'appli depuis le ticket 008 ; aucun changement de l'appli (décision du porteur à la clôture du jalon 3).
 - Plan : jalon 4 fait (PR #182) ; jalon 5 recalé à 5 tickets et 8 h, fiches 065 à 068 créées sur les réponses du porteur (texte du refus pour la même séance, nom du créneau d'abord, dates d'une saison sous l'appel en cours, seuil NF-08 de l'import en CI) ; aucun changement de l'appli (clôture du jalon 4).
+- Plan : jalon 5 fait (PR #213), 18 tickets ; réponses du porteur à la file de questions (textes et rendus gardés, seuils NF-08 gardés, émulateur de référence à 411x914, dessins du podium gardés) ; section « Résultats » des fiches autorisée aux agents de code (`CLAUDE.md`) ; aucun changement de l'appli (clôture du jalon 5).
 
 ### Sécurité
 
