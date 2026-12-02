@@ -1,6 +1,6 @@
 # 065 — Texte du refus quand l'appel en cours est celui de la même séance
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (les écrans choisissent le texte, aucun code d'erreur nouveau ; décision du porteur du 2026-12-02) · Trivial : non
+Statut : fusionné dans le groupe (PR #192) · Jalon : 5 · Zone sensible : non (les écrans choisissent le texte, aucun code d'erreur nouveau ; décision du porteur du 2026-12-02) · Trivial : non
 
 Dépend de : aucun (jalon 4 fait) · Fichiers touchés (estimation, recomptée à la séance de lancement du lot J5-2) : `src/config/libelles/appel.ts` (`labels.draft` : les deux textes ; `commun.ts` non touché), `src/ui/ClosedSession.tsx` (« Rétablir la séance », 057), `src/hooks/useRollCallStatuses.ts` (refus du brouillon, 055b), l'écran « Que s'est-il passé ? » (`src/app/seances/annuler.tsx`, 056) et la préparation (055), leurs tests d'écran — environ 6 à 8 fichiers
 

@@ -1,6 +1,6 @@
 # 066b — Nom d'une séance (2/3) : accueil, appels manquants, « Que s'est-il passé ? »
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (lecture et affichage) · Trivial : non
+Statut : fusionné dans le groupe (PR #194) · Jalon : 5 · Zone sensible : non (lecture et affichage) · Trivial : non
 
 Dépend de : **066a** (règle du nom, `src/data/sessionNames.ts`) ; **après le 065** dans le lot J5-2 (fichiers communs : `src/app/seances/annuler.tsx`, `src/appTests/cancelSession.test.tsx`) · Fichiers touchés (estimation, recomptée à la séance de lancement) : `src/hooks/useMissingRollCalls.ts` (nouveau : `loadMissingRollCalls` et `useMissingRollCalls` sortis de `useRollCall.ts`), `src/hooks/useRollCall.ts` (299 lignes : fonctions sorties, réexportées pour ne pas toucher leurs importeurs ; `useProposedSession` donne le nom du créneau), `src/ui/RollCallEntry.tsx` (carte « Maintenant »), `src/app/seances/annuler.tsx` (sous-titre), `src/hooks/useRollCall.test.tsx`, `src/appTests/home.test.tsx`, `src/appTests/history.test.tsx`, `src/appTests/cancelSession.test.tsx`, cette fiche — 9 fichiers ; `src/app/appel.tsx` non touché
 

@@ -1,6 +1,6 @@
 # 068 — Test NF-08 de l'import : seuil de 6 s en CI seulement
 
-Statut : à faire · Jalon : 5 · Zone sensible : non (seuil d'un test ; changement de contrôle décidé par le porteur le 2026-12-02) · Trivial : oui
+Statut : fusionné dans le groupe (PR #191) · Jalon : 5 · Zone sensible : non (seuil d'un test ; changement de contrôle décidé par le porteur le 2026-12-02) · Trivial : oui
 
 Dépend de : aucun · Fichiers touchés : `src/data/memberImportDuplicates.test.ts` (test « NF-08 volume », l. 183-199), cette fiche — 2 fichiers ; `.github/workflows/` non modifié
 
