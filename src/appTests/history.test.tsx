@@ -148,6 +148,14 @@ describe('Historique (EX-16, EX-17)', () => {
     expect((await rows())[0]).toBe(missing('Poussins', 'Mer. 02/12'));
   });
 
+  it('EX-17 Q17 appel manquant d’un créneau nommé : son nom, comme la séance enregistrée (066a)', async () => {
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await open();
+    const [first, second] = await rows();
+    expect(first).toBe(session('Stage de Noël', 'Mer. 25/11', 2, 2));
+    expect(second).toBe(missing('Stage de Noël', 'Mer. 18/11'));
+  });
+
   it('EX-02 séance d’un groupe supprimé : « Groupe supprimé », seulement avec tous les groupes', async () => {
     await db.execute('DELETE FROM slots');
     await db.execute('DELETE FROM groups WHERE id = ?', [s.groupId]);

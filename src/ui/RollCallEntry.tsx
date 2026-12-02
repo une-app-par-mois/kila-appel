@@ -1,7 +1,8 @@
 // Entrée de l'appel sur l'accueil (maquettes Accueil, Accueil avec un appel interrompu, Abandon) :
 // - un brouillon (EX-14) : carte « Appel en cours », Abandonner (confirmé) ou Reprendre l'appel ;
 //   elle remplace « Maintenant » ;
-// - sinon « Maintenant » : la séance proposée (EX-09, titrée de tous ses groupes, ticket 052c),
+// - sinon « Maintenant » : la séance proposée (EX-09, titrée du nom du créneau, sinon de tous ses
+//   groupes, Q17, tickets 052c et 066b),
 //   « Annuler » (un tiers, EX-38, ticket 056 : même préparée) et « Faire l'appel » (deux tiers),
 //   « Appel enregistré » si elle l'est (décision du 2026-11-27), sans bouton, ou « Aucune séance à
 //   proposer. ». L'appel sans créneau
@@ -107,7 +108,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
       <Card>
         {call ? (
           <>
-            <Text style={styles.big}>{joined(call.groups)}</Text>
+            <Text style={styles.big}>{call.name}</Text>
             {roster && (
               <Text style={styles.summary}>
                 {h.session(

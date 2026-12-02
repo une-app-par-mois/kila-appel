@@ -173,6 +173,7 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.session).toEqual({
       slot,
+      name: 'Poussins',
       group: { id: 2, name: 'Poussins' },
       groups: [{ id: 2, name: 'Poussins' }],
       date: '2026-12-02',
@@ -267,7 +268,7 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
     expect(mockSlots.listBySeason).not.toHaveBeenCalled();
   });
 
-  it('EX-17 appel manquant qui nomme les deux groupes actifs du créneau (ticket 051)', async () => {
+  it('EX-17 Q17 appel manquant : nom du créneau, sinon ses deux groupes actifs (051, 066b)', async () => {
     const shared = {
       ...slot,
       groups: [
@@ -290,5 +291,9 @@ describe('useRoster, useProposedSession (EX-09, EX-15)', () => {
       groupIds: [4, 2],
       groupName: 'Aînés et Poussins',
     });
+    // Q17 (066b) : le nom du créneau d'abord.
+    mockSlots.listBySeason.mockResolvedValue([{ ...shared, name: 'Stage de Noël' }]);
+    const [named] = await loadMissingRollCalls(mockDb as never, now, { keepShown: true });
+    expect(named?.groupName).toBe('Stage de Noël');
   });
 });

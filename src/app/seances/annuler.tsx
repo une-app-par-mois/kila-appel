@@ -11,8 +11,8 @@ import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
-import { joinFr } from '@/config/libelles/outils';
 import { theme } from '@/config/theme';
+import { slotSessionName } from '@/data/sessionNames';
 import { sortGroups } from '@/domain/attendance';
 import { isIsoDate, toDisplayDate } from '@/domain/formats';
 import { slotDates, weekdayOfDate } from '@/domain/occurrences';
@@ -76,7 +76,8 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
 
   const failed = seasonsFailed || slotFailed || groupsFailed || loadFailed;
   const ready = seasons !== null && slotLoaded && loaded && (active === null || groups !== null);
-  // Comme la carte « Maintenant » : seuls les groupes actifs du créneau, dans l'ordre de l'appel.
+  // Comme la carte « Maintenant » : seuls les groupes actifs du créneau, dans l'ordre de l'appel ;
+  // le sous-titre dit le nom du créneau d'abord (Q17, 066b).
   const activeIds = new Set((groups ?? []).map((g) => g.id));
   const shown = slot ? sortGroups(slot.groups.filter((g) => activeIds.has(g.id))) : [];
   // Créneau hors de la saison active, ou date qui n'est pas une séance du créneau dans la saison
@@ -124,7 +125,7 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
     found && slot ? (
       <Text style={styles.subtitle}>
         {c.subtitle(
-          joinFr(shown.map((g) => g.name)),
+          slotSessionName(slot.name, shown),
           labels.weekdaysAbbr[weekdayOfDate(date) - 1] ?? '',
           toDisplayDate(date),
           slot.startTime,
