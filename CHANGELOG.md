@@ -110,6 +110,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Sécurité
 
+- Dépendances : `cross-spawn` 7.0.6 → 7.1.2 (outils de build et de test, absent de l'appli), avis critique GHSA-ghv9-86vm-4v8m — ticket 064, décision du porteur du 2026-12-02.
 - Saisons, contacts, aperçu de l'import : les écrans saison et contact signalent dès le premier appui un nom sans caractère visible, et l'aperçu de l'import suit la même règle que le domaine (`isHiddenText`, SEC-06) — ticket 044h (PR #132).
 - Validation : un nom, une saison, un contact, un lieu ou un nom de créneau sans caractère visible est refusé ; tous les caractères invisibles par défaut d'Unicode, U+2800, U+13430 à U+1343F, U+16FE4 et U+1D159 sont refusés, sauf U+200C, U+200D et U+FE0F ; un texte fait seulement de marques combinantes est refusé aussi ; à l'import, un nom suivi de U+200C ou U+200D est reconnu comme doublon, et une cellule de groupe faite de liants seuls est sans groupe (SEC-06, SEC-07, SEC-10) — ticket 044d (PR #130).
 - Sauvegarde : une séance enregistrée qui a des groupes doit avoir son nombre de groupes figé ; sinon la sauvegarde est refusée en entier (SEC-10, RM-03, ticket 043d) (PR #127).
