@@ -196,6 +196,27 @@ describe('Historique : séances fermées et rétablir (ticket 057)', () => {
     expect(await rows()).toContain(missing('Aînés et Poussins', 'Mer. 18/11'));
   });
 
+  it('EX-09 Q17 (066a) créneau nommé : son nom dans l’historique, le détail et « Rétablir la séance »', async () => {
+    await close('2026-11-18', 'cancelled');
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await renderRouter(routes, { initialUrl: '/historique' });
+    expect((await rows()).slice(0, 2)).toEqual([
+      labels.rowAccessibility('Stage de Noël', h.sessionWhen('Mer. 25/11', 2, 2)),
+      closedRow('cancelled', 'Stage de Noël', 'Mer. 18/11'),
+    ]);
+    await fireEvent.press(
+      screen.getByRole('button', { name: closedRow('cancelled', 'Stage de Noël', 'Mer. 18/11') }),
+    );
+    expect(await screen.findByRole('header', { name: 'Stage de Noël' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: c.restore })).toBeTruthy();
+  });
+
+  it('EX-09 EX-18 Q17 (066a) détail d’une séance enregistrée d’un créneau nommé : son nom', async () => {
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await renderRouter(routes, { initialUrl: `/seances/${s.sessionId}` });
+    expect(await screen.findByRole('header', { name: 'Stage de Noël' })).toBeTruthy();
+  });
+
   it('P1 état vide masqué quand seule une séance fermée existe ; son groupe proposé au filtre', async () => {
     await db.execute('DELETE FROM sessions');
     await db.execute('UPDATE seasons SET is_active = 0');
