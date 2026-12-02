@@ -26,8 +26,8 @@ const routes = {
 };
 const h = labels.history;
 const c = labels.closedSession;
-const closedRow = (state: 'cancelled' | 'unscheduled', group: string, day: string) =>
-  labels.rowAccessibility(h.closedRow(h.closedStates[state], group), day);
+const closedRow = (state: 'cancelled' | 'unscheduled', name: string, day: string) =>
+  labels.rowAccessibility(h.closedRow(h.closedStates[state], name), day);
 const missing = (group: string, day: string) =>
   labels.rowAccessibility(h.missingRow(group), h.missingWhen(day, '17:30'));
 /** Libellé de la zone d'appui d'une ligne (« Annuler » d'un appel manquant en est à part, 057b). */
@@ -153,15 +153,18 @@ describe('Historique : séances fermées et rétablir (ticket 057)', () => {
     expect(restoreButton()).toBeNull();
   });
 
-  it('EX-38 refus à l’appui : NOT_FOUND dit puis bouton retiré ; Q16 appel en cours, bouton gardé', async () => {
+  it('EX-38 refus à l’appui : NOT_FOUND dit puis bouton retiré ; Q16 appel de cette séance en cours (065), bouton gardé', async () => {
     const id = await close('2026-11-18', 'cancelled');
     await db.execute(
       "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, '2026-11-18', '17:32', '2026-11-18T17:32:00')",
       [s.seasonId, s.slotId],
     );
+    // Brouillon repris (son groupe est actif) : sinon le texte serait celui du 066d.
+    await db.execute('INSERT INTO roll_call_draft_groups VALUES (1, ?)', [s.groupId]);
     await renderRouter(routes, { initialUrl: `/seances/${id}` });
     await fireEvent.press(await screen.findByRole('button', { name: c.restore }));
-    expect(await screen.findByText(labels.errors.DRAFT_IN_PROGRESS)).toBeTruthy();
+    expect(await screen.findByText(labels.draft.sameSession)).toBeTruthy();
+    expect(screen.queryByText(labels.errors.DRAFT_IN_PROGRESS)).toBeNull();
     expect(restoreButton()).toBeTruthy();
     await db.execute('DELETE FROM roll_call_drafts');
     await db.execute('DELETE FROM slot_groups WHERE slot_id = ?', [s.slotId]);
@@ -194,6 +197,27 @@ describe('Historique : séances fermées et rétablir (ticket 057)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Aînés' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Poussins' }));
     expect(await rows()).toContain(missing('Aînés et Poussins', 'Mer. 18/11'));
+  });
+
+  it('EX-09 Q17 (066a) créneau nommé : son nom dans l’historique, le détail et « Rétablir la séance »', async () => {
+    await close('2026-11-18', 'cancelled');
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await renderRouter(routes, { initialUrl: '/historique' });
+    expect((await rows()).slice(0, 2)).toEqual([
+      labels.rowAccessibility('Stage de Noël', h.sessionWhen('Mer. 25/11', 2, 2)),
+      closedRow('cancelled', 'Stage de Noël', 'Mer. 18/11'),
+    ]);
+    await fireEvent.press(
+      screen.getByRole('button', { name: closedRow('cancelled', 'Stage de Noël', 'Mer. 18/11') }),
+    );
+    expect(await screen.findByRole('header', { name: 'Stage de Noël' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: c.restore })).toBeTruthy();
+  });
+
+  it('EX-09 EX-18 Q17 (066a) détail d’une séance enregistrée d’un créneau nommé : son nom', async () => {
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await renderRouter(routes, { initialUrl: `/seances/${s.sessionId}` });
+    expect(await screen.findByRole('header', { name: 'Stage de Noël' })).toBeTruthy();
   });
 
   it('P1 état vide masqué quand seule une séance fermée existe ; son groupe proposé au filtre', async () => {

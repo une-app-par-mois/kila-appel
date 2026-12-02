@@ -44,8 +44,16 @@ type Props = {
   /** Lecture de l'appel en échec (créneau, saison, groupes, liste). */
   loadFailed: boolean;
   onBack: () => void;
-  /** Brouillon lu : en préparation, forcément celui d'un autre appel (useRollCallTarget). */
-  otherDraft: { groupName: string | null; date: string } | null;
+  /**
+   * Brouillon lu : en préparation, celui d'un autre appel, ou celui de cette séance qui ne peut plus
+   * être repris (useRollCallTarget).
+   */
+  otherDraft: {
+    slotId: number | null;
+    sessionName: string | null;
+    date: string;
+    resumable: boolean;
+  } | null;
   /**
    * La séance a commencé entre l'ouverture et l'appui (SESSION_NOT_PREPARABLE) : l'écran passe en
    * appel avec les statuts des membres de la liste, rien n'est perdu (Attendu devient Présent ;
@@ -122,15 +130,31 @@ export const RollCallPreparation = (props: Props) => {
     router.push({ pathname: '/seances/annuler', params: { creneau: slotId, date } });
   };
 
+  /** EX-14 (065) : brouillon lu de cette séance qui ne peut plus être repris. */
+  const stuckHere = () =>
+    otherDraft?.slotId === slotId && otherDraft.date === date && !otherDraft.resumable;
+
   /** Séance commencée : l'appel prend le relais, sauf si un autre appel est en cours (EX-14). */
   const start = () => {
     if (otherDraft) {
-      const group = otherDraft.groupName ?? labels.draft.removedGroup;
-      setError(labels.draft.inProgress(group, toDisplayDate(otherDraft.date)));
+      // 066e : le brouillon de cette séance qui ne peut plus être repris a son texte (Q16) ;
+      // celui d'un autre appel qui ne peut plus être repris ne dit pas « Reprenez-le » (revue).
+      const group = otherDraft.sessionName ?? labels.draft.removedGroup;
+      const inProgress = otherDraft.resumable
+        ? labels.draft.inProgress
+        : labels.draft.inProgressUnresumable;
+      setError(
+        stuckHere()
+          ? labels.draft.notRecordable
+          : inProgress(group, toDisplayDate(otherDraft.date)),
+      );
       return;
     }
     onStarted(Object.fromEntries(list.map((m) => [m.memberId, statusOf(m.memberId)])));
   };
+
+  /** EX-14 (065) : texte du refus par le brouillon de cette séance. */
+  const blockedBy = () => (stuckHere() ? labels.draft.notRecordable : labels.draft.sameSession);
 
   const save = async () => {
     if (saving.current) return;
@@ -144,7 +168,11 @@ export const RollCallPreparation = (props: Props) => {
     } catch (e) {
       saving.current = false;
       setBusy(false);
-      if ((e as { code?: string } | null)?.code === 'SESSION_NOT_PREPARABLE') start();
+      const code = (e as { code?: string } | null)?.code;
+      if (code === 'SESSION_NOT_PREPARABLE') start();
+      // EX-14 F-13 (065) : seul le brouillon de cette séance bloque une préparation (dépôt) ; lu
+      // et ne pouvant plus être repris, il ne peut plus être enregistré.
+      else if (code === 'DRAFT_IN_PROGRESS') setError(blockedBy());
       else setError(errorMessage(e));
     }
   };

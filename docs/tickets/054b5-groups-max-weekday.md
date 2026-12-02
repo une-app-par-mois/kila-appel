@@ -1,6 +1,6 @@
 # 054b5 — Code : conversion du jour de la semaine partagée
 
-Statut : fusionné dans le groupe (PR #170) · Jalon : 4 · Zone sensible : non (lecture des créneaux, sans changement de comportement ; le renommage, qui touchait la zone sensible, est reporté par décision du porteur du 2026-12-01) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #170 dans le groupe) · Jalon : 4 · Zone sensible : non (lecture des créneaux, sans changement de comportement ; le renommage, qui touchait la zone sensible, est reporté par décision du porteur du 2026-12-01) · Trivial : non
 
 Dépend de : **054b2** (fusionné, PR #166) ; après le 055 (fusionné, PR #167) · Créé le 2026-12-01 à l'intégration du lot J4-7 (reports J4-4 de la fiche 054b, confirmés par la fiche 054b2) ; réduit à la conversion du jour par le porteur le 2026-12-01 · Fichiers touchés : `src/domain/occurrences.ts`, `src/domain/weekday.test.ts` (nouveau), `src/domain/slotRules.ts`, `src/data/slotsRepo.ts`, `src/data/sessionStatesRepo.ts`, `src/data/slotSessions.ts`, la fiche — 7 fichiers. Renommage `ROLL_CALL_GROUPS_MAX` → `GROUPS_MAX` reporté (`docs/IDEES.md`).
 

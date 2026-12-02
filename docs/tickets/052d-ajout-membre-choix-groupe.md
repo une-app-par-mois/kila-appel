@@ -1,6 +1,6 @@
 # 052d — Appel de plusieurs groupes : ajout d'un membre avec choix du groupe (Q8)
 
-Statut : fusionné dans le groupe (PR #162) · Jalon : 4 · Zone sensible : non (écran ; l'inscription passe par le dépôt existant) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #162 dans le groupe) · Jalon : 4 · Zone sensible : non (écran ; l'inscription passe par le dépôt existant) · Trivial : non
 
 Dépend de : **052c** (sections de l'appel) · Quatrième morceau du 052 (`docs/tickets/052-ecran-appel-plusieurs-groupes.md`), découpé par le porteur le 2026-11-30.
 

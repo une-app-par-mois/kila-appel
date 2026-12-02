@@ -35,22 +35,22 @@ const rowView = (row: HistoryRow) => {
   if (row.kind === 'missing')
     return {
       key: `m${row.slotId}|${row.date}`,
-      title: h.missingRow(row.groupName),
+      title: h.missingRow(row.sessionName),
       subtitle: h.missingWhen(dayOf(row.date), row.startTime),
       dot: true,
       chevron: false,
     };
-  const group = row.groupName ?? h.removedGroup;
+  const name = row.sessionName ?? h.removedGroup;
   if (row.kind === 'session')
     return {
       key: `s${row.id}`,
-      title: group,
+      title: name,
       subtitle: h.sessionWhen(dayOf(row.date), row.present, row.total),
     };
   const state = h.closedStates[row.state];
   return {
     key: `c${row.id}`,
-    title: h.closedRow(state, group),
+    title: h.closedRow(state, name),
     subtitle: dayOf(row.date),
     prefix: state,
   };
@@ -108,7 +108,7 @@ export default function HistoryScreen() {
         label={labels.home.cancel}
         variant="compact"
         accessibilityLabel={labels.home.cancelRow(
-          row.groupName,
+          row.sessionName,
           ...dayParts(row.date),
           row.startTime,
         )}

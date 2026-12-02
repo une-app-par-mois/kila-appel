@@ -1,6 +1,6 @@
 # 049b — Créneaux ponctuels : règles et dépôt
 
-Statut : fusionné dans le groupe (PR #144) · Jalon : 4 · Zone sensible : non (créneaux : aucune séance écrite ni effacée) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #144 dans le groupe) · Jalon : 4 · Zone sensible : non (créneaux : aucune séance écrite ni effacée) · Trivial : non
 
 Dépend de : **048** (type commun `SlotSchedule`), **049** (`slotRules.ts`, plusieurs groupes) · Fichiers touchés (réels, corrigés à l'intégration du lot J4-2) : `src/domain/slotRules.ts`, `src/domain/slotRules.test.ts`, `src/domain/validation.ts` (codes d'erreur), `src/data/slotsRepo.ts` (lectures des deux types ; `slot_dates`), `src/data/slotsRepo.test.ts`, `src/data/slotsOneOff.test.ts` (nouveau ; date d'effet d'un ponctuel comprise), `src/config/libelles/commun.ts` (libellés des nouveaux codes), `src/app/creneaux/index.tsx` et `src/app/creneaux/[id].tsx` (typage d'une ligne) — 9 fichiers ; `src/hooks/useSlots.ts` et `src/data/slotsScheduleFrom.test.ts`, prévus, non touchés
 

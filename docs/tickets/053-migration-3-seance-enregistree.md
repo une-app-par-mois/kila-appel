@@ -1,6 +1,6 @@
 # 053 — Migration 3 : la base refuse d'annuler une séance enregistrée
 
-Statut : fusionné dans le groupe (PR #142, après la relecture du porteur du 2026-11-30) · Jalon : 4 · Zone sensible : **oui** (migration du schéma ; sauvegarde et restauration) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #142 dans le groupe, après la relecture du porteur du 2026-11-30) · Jalon : 4 · Zone sensible : **oui** (migration du schéma ; sauvegarde et restauration) · Trivial : non
 
 Dépend de : aucun · Fichiers touchés : `src/data/migrations.ts` (218 lignes), `src/data/migrations.test.ts`, `src/data/sessionStateTriggers.test.ts` (nouveau), `src/data/backupCheck.test.ts` (sauvegardes des versions 1 et 2 restaurées), `src/data/backup.test.ts` (version future : `LATEST_VERSION + 1`, déjà relatif), `src/data/errors.ts` (code d'erreur rendu par le déclencheur, si besoin) — 5 à 6 fichiers
 

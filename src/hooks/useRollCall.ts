@@ -1,7 +1,6 @@
 // Appel pour les écrans (EX-09, EX-15, CONV-10) : liste de l'appel, séance proposée,
 // enregistrement. Même contrat que les autres hooks de données.
 import { useCallback, useMemo, useRef } from 'react';
-import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
 import { type DraftTarget, draftsRepo, type RollCallDraft } from '@/data/draftsRepo';
 import { enrollmentsRepo } from '@/data/enrollmentsRepo';
@@ -11,25 +10,29 @@ import { seasonsRepo } from '@/data/seasonsRepo';
 import { type RollCall, sessionsRepo } from '@/data/sessionsRepo';
 import { type Slot, slotsRepo } from '@/data/slotsRepo';
 import { byName } from '@/data/statsSql';
-import { sortGroups } from '@/domain/attendance';
 import { toIsoDate, toLocalTime } from '@/domain/formats';
-import {
-  type LocalNow,
-  missingRollCalls,
-  type Occurrence,
-  proposedSession,
-} from '@/domain/occurrences';
+import { type LocalNow, proposedSession } from '@/domain/occurrences';
+import { slotSessionName } from '@/domain/sessionNames';
 import type { AttendanceStatus } from '@/domain/validation';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 
+// Appels manquants sortis dans leur fichier (066b) ; importeurs inchangés.
+export {
+  loadMissingRollCalls,
+  type MissingRollCall,
+  useMissingRollCalls,
+} from '@/hooks/useMissingRollCalls';
+
 /**
- * Séance proposée : créneau, son premier groupe actif, tous ses groupes actifs (ceux qu'appellera
- * l'écran sans brouillon, ticket 052b1), date, heure ; `recorded` si son appel est fait.
+ * Séance proposée : créneau, son nom (celui du créneau, sinon ses groupes actifs joints, Q17, 066b),
+ * son premier groupe actif, tous ses groupes actifs (ceux qu'appellera l'écran sans brouillon,
+ * ticket 052b1), date, heure ; `recorded` si son appel est fait.
  */
 export type ProposedSession = {
   slot: Slot;
+  name: string;
   group: { id: number; name: string };
   groups: { id: number; name: string }[];
   date: string;
@@ -119,7 +122,9 @@ export const useProposedSession = (now: LocalNow) => {
             const recorded = sessions.some(
               (s) => s.slotId === slot.id && s.date === found.date && s.state === 'recorded',
             );
-            return { slot, group, groups, date: found.date, startTime: found.startTime, recorded };
+            const { date: day, startTime } = found;
+            const name = slotSessionName(slot.name, groups);
+            return { slot, name, group, groups, date: day, startTime, recorded };
           }
         : null,
     [db, date, time],
@@ -214,61 +219,18 @@ export const useDraft = () => {
   return { draft, readId: value?.readId ?? 0, loaded, loadFailed, setStatus, setComment, discard };
 };
 
-/** Appel manquant (EX-17) et ses groupes actifs par nom (051) ; `groupName` joint, `groupId` 1er. */
-export type MissingRollCall = Occurrence & {
-  groupId: number;
-  groupIds: number[];
-  groupName: string;
-};
-
 /**
- * EX-17 : séances finies sans appel de la saison active, récentes d'abord, créneaux sans groupe
- * actif exclus (EX-09) ; l'accueil retire celle sous « Maintenant » (012), l'Historique la garde.
+ * EX-14 (066d, plan du porteur du 2026-12-02) : de l'appel en cours, créneau, date et reprise
+ * possible seuls, et l'état de la lecture ; ni écriture, ni statut, ni membre. Lu par annuler et
+ * rétablir pour le texte d'un refus DRAFT_IN_PROGRESS.
  */
-export const loadMissingRollCalls = async (
-  db: Db,
-  { date, time }: LocalNow,
-  { keepShown = false } = {},
-): Promise<MissingRollCall[]> => {
-  const season = await seasonsRepo(db).getActive();
-  if (!season) return [];
-  const active = new Set((await groupsRepo(db).listBySeason(season.id)).map((g) => g.id));
-  const slots = await slotsRepo(db).listBySeason(season.id);
-  const groupsOf = new Map(
-    slots.flatMap((s) => {
-      const groups = s.groups.filter((x) => active.has(x.id));
-      return groups.length > 0 ? [[s.id, groups] as const] : [];
-    }),
-  );
-  // EX-36, EX-38 : séances avec leur état ; la même liste pour la carte « Maintenant ».
-  const sessions = await sessionsRepo(db, date).reminderSessions(season.id);
-  const usable = slots.filter((s) => groupsOf.has(s.id));
-  const shown = keepShown ? null : proposedSession(usable, season, sessions, { date, time });
-  return missingRollCalls(usable, season, sessions, { date, time })
-    .filter((o) => !(o.slotId === shown?.slotId && o.date === shown.date))
-    .reverse()
-    .map((o) => {
-      const groups = groupsOf.get(o.slotId) ?? [];
-      return {
-        ...o,
-        groupId: groups[0]?.id ?? 0,
-        groupIds: groups.map((g) => g.id),
-        // Même ordre que les sections de l'appel (ticket 052c).
-        groupName: joinFr(sortGroups(groups).map((g) => g.name)),
-      };
-    });
-};
-
-/** EX-17 : appels manquants de l'accueil. */
-export const useMissingRollCalls = (now: LocalNow) => {
-  const db = useDatabase();
-  const { date, time } = now;
-  const load = useMemo(
-    () => (db ? () => loadMissingRollCalls(db, { date, time }) : null),
-    [db, date, time],
-  );
-  const { value, loaded, loadFailed } = useLoaded(load, 'MISSING_CALLS_FAILED', {}, true);
-  return { missing: value ?? [], loaded, loadFailed };
+export const useDraftInProgress = () => {
+  const { draft, loaded, loadFailed } = useDraft();
+  return {
+    inProgress: draft && { slotId: draft.slotId, date: draft.date, resumable: draft.resumable },
+    loaded,
+    loadFailed,
+  };
 };
 
 /**

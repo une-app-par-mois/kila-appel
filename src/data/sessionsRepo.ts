@@ -2,13 +2,13 @@
 // planifiée (F-13) : le dépôt ne lit que les séances enregistrées, sauf reminderSessions (relances,
 // avec leur état), closedHistory et getClosed (séances fermées de l'historique, ticket 057).
 // Requêtes paramétrées seulement. L'enregistrement d'un appel est dans sessionRecord (ticket 051).
-import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
 import { DataError, expectChanged } from '@/data/errors';
+import { SLOT_NAME, withGroups } from '@/data/sessionNames';
 import { recordSession } from '@/data/sessionRecord';
-import { sortGroups } from '@/domain/attendance';
 import { isIsoDate } from '@/domain/formats';
 import type { ReminderSession, SessionState } from '@/domain/reminders';
+import { sessionName } from '@/domain/sessionNames';
 import {
   type AttendanceStatus,
   isId,
@@ -29,15 +29,20 @@ export type HistoryFilter = {
 };
 
 /**
- * EX-16 : ligne de l'historique ; `groupName` : noms joints de tous ses groupes (Q17, ticket 057),
- * `groupId` le plus petit identifiant ; `null` si tous ont été supprimés depuis (EX-02).
+ * EX-16 : ligne de l'historique ; `groupId` : le plus petit identifiant de ses groupes, `null` s'il
+ * n'en reste aucun (EX-02).
  */
 export type HistorySession = {
   id: number;
   date: string;
   startTime: string;
   groupId: number | null;
-  groupName: string | null;
+  /**
+   * Nom de la séance (`sessionName` de `src/domain/sessionNames.ts`, Q17, 066a) : nom du créneau,
+   * sinon les groupes joints ; `null` seulement si le créneau n'a pas de nom et qu'il ne reste aucun
+   * groupe (EX-02).
+   */
+  sessionName: string | null;
   /** RM-01 : Présent + Retard. */
   present: number;
   /** Toutes les présences, Excusé compris (décision du 2026-11-27). */
@@ -58,7 +63,8 @@ export type SessionDetail = {
   slotId: number | null;
   date: string;
   startTime: string;
-  groupName: string | null;
+  /** Nom de la séance : comme `HistorySession.sessionName`. */
+  sessionName: string | null;
   comment: string | null;
   attendances: SessionAttendance[];
 };
@@ -72,7 +78,8 @@ export type ClosedHistorySession = {
   startTime: string;
   state: ClosedState;
   groupIds: number[];
-  groupName: string | null;
+  /** Nom de la séance : comme `HistorySession.sessionName`, groupes actifs d'abord (`closedName`). */
+  sessionName: string | null;
 };
 
 /** EX-38 : séance fermée ouverte depuis l'historique (« Rétablir la séance »). */
@@ -82,34 +89,14 @@ export type ClosedSessionView = {
   slotId: number | null;
   date: string;
   state: ClosedState;
-  groupName: string | null;
+  /** Nom de la séance : comme `HistorySession.sessionName`, groupes actifs d'abord (`closedName`). */
+  sessionName: string | null;
 };
+
+type SlotName = { slotName: string | null };
 
 /** EX-18 : statuts corrigés (membres de la séance seulement) et commentaire. */
 export type Correction = { statuses: MemberStatus[]; comment: string | null };
-
-type Named = { id: number; name: string; active: boolean };
-
-// F-11, Q17 : groupes restants de chaque séance (EX-02), par nom puis identifiant (sortGroups) ;
-// identifiants passés en JSON à `json_each` (une seule valeur, SEC-05).
-export const withGroups = async <R extends { id: number }>(db: Db, rows: R[]) => {
-  const found = await db.query<{ sessionId: number; id: number; name: string; on: number }>(
-    `SELECT sg.session_id AS sessionId, g.id, g.name, g.archived_at IS NULL AS "on"
-     FROM session_groups sg JOIN groups g ON g.id = sg.group_id
-     WHERE sg.session_id IN (SELECT value FROM json_each(?))`,
-    [JSON.stringify(rows.map((r) => r.id))],
-  );
-  const bySession = new Map<number, Named[]>();
-  for (const g of found) {
-    const group = { id: g.id, name: g.name, active: g.on === 1 };
-    bySession.set(g.sessionId, [...(bySession.get(g.sessionId) ?? []), group]);
-  }
-  return rows.map((row) => ({ row, groups: sortGroups(bySession.get(row.id) ?? []) }));
-};
-const joined = (groups: Named[]) => (groups.length > 0 ? joinFr(groups.map((g) => g.name)) : null);
-/** Séance fermée : ses groupes actifs, comme « Que s'est-il passé ? » (056), sinon tous. */
-export const closedName = (groups: Named[]) =>
-  joined(groups.some((g) => g.active) ? groups.filter((g) => g.active) : groups);
 
 /** EX-16 : filtres de l'historique (?1 saison, ?2 groupe, ?3 date de début), sur la séance `s`. */
 const FILTERS = `(?1 IS NULL OR s.season_id = ?1) AND (?3 IS NULL OR s.date >= ?3)
@@ -117,7 +104,7 @@ const FILTERS = `(?1 IS NULL OR s.season_id = ?1) AND (?3 IS NULL OR s.date >= ?
                              WHERE sg.session_id = s.id AND sg.group_id = ?2))`;
 const ORDER = 'ORDER BY s.date DESC, s.start_time DESC, s.id DESC';
 const CLOSED = "s.state IN ('cancelled', 'unscheduled')";
-const CLOSED_UNTIL = `SELECT s.id, s.date, s.start_time AS startTime, s.state
+const CLOSED_UNTIL = `SELECT s.id, s.date, s.start_time AS startTime, s.state, ${SLOT_NAME}
   FROM sessions s WHERE ${CLOSED} AND s.date <= ?4`;
 const checkFilter = ({ seasonId, groupId, from }: HistoryFilter) => {
   checkId(seasonId);
@@ -175,18 +162,18 @@ export const sessionsRepo = (db: Db, today: string) => ({
   /** EX-16 : séances enregistrées (seulement), la plus récente en haut (date puis heure). */
   history: async (filter: HistoryFilter): Promise<HistorySession[]> => {
     checkFilter(filter);
-    const rows = await db.query<Omit<HistorySession, 'groupId' | 'groupName'>>(
-      `SELECT s.id, s.date, s.start_time AS startTime,
+    const rows = await db.query<Omit<HistorySession, 'groupId' | 'sessionName'> & SlotName>(
+      `SELECT s.id, s.date, s.start_time AS startTime, ${SLOT_NAME},
          (SELECT COUNT(*) FROM attendances a
           WHERE a.session_id = s.id AND a.status IN ('present', 'late')) AS present,
          (SELECT COUNT(*) FROM attendances a WHERE a.session_id = s.id) AS total
        FROM sessions s WHERE s.state = 'recorded' AND ${FILTERS} ${ORDER}`,
       [filter.seasonId, filter.groupId, filter.from],
     );
-    return (await withGroups(db, rows)).map(({ row, groups }) => ({
+    return (await withGroups(db, rows)).map(({ row, slotName, groups }) => ({
       ...row,
       groupId: groups.length > 0 ? Math.min(...groups.map((g) => g.id)) : null,
-      groupName: joined(groups),
+      sessionName: sessionName({ slotName, groups, closed: false }),
     }));
   },
 
@@ -197,14 +184,14 @@ export const sessionsRepo = (db: Db, today: string) => ({
    */
   closedHistory: async (filter: HistoryFilter): Promise<ClosedHistorySession[]> => {
     checkFilter(filter);
-    const rows = await db.query<Omit<ClosedHistorySession, 'groupIds' | 'groupName'>>(
+    const rows = await db.query<Omit<ClosedHistorySession, 'groupIds' | 'sessionName'> & SlotName>(
       `${CLOSED_UNTIL} AND ${FILTERS} ${ORDER}`,
       [filter.seasonId, filter.groupId, filter.from, today],
     );
-    return (await withGroups(db, rows)).map(({ row, groups }) => ({
+    return (await withGroups(db, rows)).map(({ row, slotName, groups }) => ({
       ...row,
       groupIds: groups.map((g) => g.id),
-      groupName: closedName(groups),
+      sessionName: sessionName({ slotName, groups, closed: true }),
     }));
   },
 
@@ -217,13 +204,13 @@ export const sessionsRepo = (db: Db, today: string) => ({
   getClosed: async (id: number): Promise<ClosedSessionView | null> => {
     // Identifiant venu de l'adresse (`/seances/[id]`) : validé avant la requête.
     if (!isId(id)) return null;
-    const [row] = await db.query<Omit<ClosedSessionView, 'groupName'>>(
-      `SELECT s.id, s.season_id AS seasonId, s.slot_id AS slotId, s.date, s.state
+    const [row] = await db.query<Omit<ClosedSessionView, 'sessionName'> & SlotName>(
+      `SELECT s.id, s.season_id AS seasonId, s.slot_id AS slotId, s.date, s.state, ${SLOT_NAME}
        FROM sessions s WHERE s.id = ? AND ${CLOSED}`,
       [id],
     );
     const [found] = row ? await withGroups(db, [row]) : [];
-    return found ? { ...found.row, groupName: closedName(found.groups) } : null;
+    return found ? { ...found.row, sessionName: sessionName({ ...found, closed: true }) } : null;
   },
 
   /** État vide de l'Historique (P1) : aucun appel enregistré, toutes saisons confondues. */
@@ -243,14 +230,14 @@ export const sessionsRepo = (db: Db, today: string) => ({
   get: async (id: number): Promise<SessionDetail | null> => {
     // Identifiant venu de l'adresse (`/seances/[id]`) : validé avant la requête.
     if (!isId(id)) return null;
-    const [row] = await db.query<Omit<SessionDetail, 'attendances' | 'groupName'>>(
+    const [row] = await db.query<Omit<SessionDetail, 'attendances' | 'sessionName'> & SlotName>(
       `SELECT s.id, s.season_id AS seasonId, s.slot_id AS slotId, s.date,
-         s.start_time AS startTime, s.comment
+         s.start_time AS startTime, s.comment, ${SLOT_NAME}
        FROM sessions s WHERE s.id = ? AND s.state = 'recorded'`,
       [id],
     );
-    if (!row) return null;
-    const [{ groups } = { groups: [] }] = await withGroups(db, [row]);
+    const [found] = row ? await withGroups(db, [row]) : [];
+    if (!found) return null;
     const attendances = await db.query<SessionAttendance>(
       `SELECT a.member_id AS memberId, m.first_name AS firstName, m.last_name AS lastName,
          a.status
@@ -262,7 +249,7 @@ export const sessionsRepo = (db: Db, today: string) => ({
       (a, b) =>
         collator.compare(a.lastName, b.lastName) || collator.compare(a.firstName, b.firstName),
     );
-    return { ...row, groupName: joined(groups), attendances };
+    return { ...found.row, sessionName: sessionName({ ...found, closed: false }), attendances };
   },
 
   /**

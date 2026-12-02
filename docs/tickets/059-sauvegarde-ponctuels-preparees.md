@@ -1,6 +1,6 @@
 # 059 — Sauvegarde : contrôles des créneaux ponctuels et des séances préparées
 
-Statut : fusionné dans le groupe (PR #154, 2026-11-30, relu par le porteur, 14 fichiers de code acceptés) · Jalon : 4 · Zone sensible : **oui** (sauvegarde et restauration, SEC-10) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #154 dans le groupe, 2026-11-30, relu par le porteur, 14 fichiers de code acceptés) · Jalon : 4 · Zone sensible : **oui** (sauvegarde et restauration, SEC-10) · Trivial : non
 
 Dépend de : **049b** (créneaux ponctuels), **054a** (séances préparées, annulées ; 054 découpé le 2026-11-30) · Fichiers touchés : `src/data/backupRows.ts` (243 lignes ; règles par ligne), `src/data/backupCheck.ts` (192 lignes ; règles entre tables), `src/data/backupRowsCalendar.test.ts` (nouveau ; `backupRows.test.ts` est à 299 lignes), `src/__fixtures__/backupFiles.ts` (jeu fictif), `src/data/fixturesBackup.test.ts` — 5 fichiers
 

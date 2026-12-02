@@ -91,25 +91,44 @@ export default function RollCallScreen() {
       setKept({ members, groups: shownGroups });
       setSaved(true);
     } catch (e) {
-      if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
-        call.setCommentError(errorMessage(e));
+      const code = (e as { code?: string } | null)?.code;
+      if (code === 'COMMENT_TOO_LONG') call.setCommentError(errorMessage(e));
+      // EX-14 (065) : l'enregistrement ne refuse DRAFT_IN_PROGRESS que pour le brouillon de cet
+      // appel qui ne peut plus être repris (sessionRecord, checkDraft).
+      else if (code === 'DRAFT_IN_PROGRESS') call.setFormError(labels.draft.notRecordable);
       else call.setFormError(errorMessage(e));
       saving.current = false;
       setBusy(false);
     }
   };
 
+  // EX-14 Q16 (066e) : bloqué par le brouillon de cette séance qui ne peut plus être repris
+  // (`target` vaut null au refus : comparaison avec les paramètres de l'écran).
+  const stuckHere =
+    blockingDraft !== null &&
+    !blockingDraft.resumable &&
+    blockingDraft.slotId !== null &&
+    // Lu comme `useRollCallTarget` (`id()`) : `creneau=0x7` n'est pas le créneau 7.
+    /^\d+$/.test(params.creneau ?? '') &&
+    blockingDraft.slotId === Number(params.creneau) &&
+    blockingDraft.date === params.date;
+  // 066e (revue) : un autre appel qui ne peut plus être repris n'est pas « à reprendre ».
+  const inProgress = blockingDraft?.resumable
+    ? labels.draft.inProgress
+    : labels.draft.inProgressUnresumable;
   const error =
     loadFailed || rosterFailed
       ? labels.common.loadFailed
-      : blockingDraft
-        ? labels.draft.inProgress(
-            blockingDraft.groupName ?? labels.draft.removedGroup,
-            toDisplayDate(blockingDraft.date),
-          )
-        : problem
-          ? labels.errors[problem]
-          : (formError ?? started);
+      : stuckHere
+        ? labels.draft.notRecordable
+        : blockingDraft
+          ? inProgress(
+              blockingDraft.sessionName ?? labels.draft.removedGroup,
+              toDisplayDate(blockingDraft.date),
+            )
+          : problem
+            ? labels.errors[problem]
+            : (formError ?? started);
   const ready = target && (kept ?? roster);
   // EX-34 (ticket 052c) : nom du créneau, sinon les groupes des sections, joints.
   const screenTitle = target

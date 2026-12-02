@@ -49,7 +49,7 @@ export const MissingCalls = ({ missing, draft }: Props) => {
               testID="missing-call"
               dot
               chevron={false}
-              title={call.groupName}
+              title={call.sessionName}
               subtitle={missingLabel(call)}
               onPress={() => router.push({ pathname: '/appel', params })}
               right={
@@ -58,7 +58,7 @@ export const MissingCalls = ({ missing, draft }: Props) => {
                     label={h.cancel}
                     variant="compact"
                     accessibilityLabel={h.cancelRow(
-                      call.groupName,
+                      call.sessionName,
                       ...dayParts(call.date),
                       call.startTime,
                     )}

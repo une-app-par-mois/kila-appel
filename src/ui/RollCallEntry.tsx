@@ -1,23 +1,25 @@
 // Entrée de l'appel sur l'accueil (maquettes Accueil, Accueil avec un appel interrompu, Abandon) :
 // - un brouillon (EX-14) : carte « Appel en cours », Abandonner (confirmé) ou Reprendre l'appel ;
-//   elle remplace « Maintenant » ;
-// - sinon « Maintenant » : la séance proposée (EX-09, titrée de tous ses groupes, ticket 052c),
+//   elle remplace « Maintenant » ; nommée par son créneau, sinon ses groupes (Q17, 066c) ;
+// - sinon « Maintenant » : la séance proposée (EX-09, titrée du nom du créneau, sinon de tous ses
+//   groupes, Q17, tickets 052c et 066b),
 //   « Annuler » (un tiers, EX-38, ticket 056 : même préparée) et « Faire l'appel » (deux tiers),
 //   « Appel enregistré » si elle l'est (décision du 2026-11-27), sans bouton, ou « Aucune séance à
 //   proposer. ». L'appel sans créneau
 //   s'ouvre par l'onglet « Nouvel appel » (ticket 012).
+// Écran étroit ou grand texte (ticket 074, NF-06) : les deux boutons passent l'un sous l'autre,
+// pleine largeur, dans le même ordre.
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
-import { joinFr } from '@/config/libelles/outils';
 import { theme } from '@/config/theme';
-import { sortGroups } from '@/domain/attendance';
 import type { LocalNow } from '@/domain/occurrences';
 import { endTime } from '@/domain/slots';
 import { useGroups } from '@/hooks/useGroups';
 import { draftRoute, useDraft, useProposedSession, useRoster } from '@/hooks/useRollCall';
 import { useSeasons } from '@/hooks/useSeasons';
+import { useStackedRow } from '@/hooks/useStackedRow';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
@@ -26,9 +28,32 @@ import { Section } from '@/ui/Screen';
 
 const d = labels.draft;
 const h = labels.home;
-/** Noms joints dans l'ordre des sections de l'appel (EX-34, ticket 052c). */
-const joined = (groups: { id: number; name: string }[]) =>
-  joinFr(sortGroups(groups).map((g) => g.name));
+// Rangées qui s'empilent (ticket 074, useStackedRow). Marges fixes : retraits de l'écran (64), marge
+// intérieure et bordure de la carte (2 × 15, ou 2 × 15,5 pour la carte d'alerte), écart (8). Boutons :
+// marges intérieures (24) et bordure du secondaire (3). Mots : avance des glyphes de Plex Sans 600
+// (« Annuler » 55,2 en 15 pt, vérifié à 56 sur l'émulateur ; « Abandonner » 85,6 ; « l’appel »
+// 54,3 et « Reprendre » 83,5 en 17 pt), plus 3 dp pour l'arrondi du rendu. En texte normal, la
+// carte « Maintenant » s'empile sous 327 dp, la carte « Appel en cours » sous 332 dp.
+const ROW_GAP = theme.spacing * 2;
+const SCREEN_MARGINS = theme.materials.retraitContenu + theme.materials.retraitDroit;
+const SECONDARY_CHROME = theme.spacing * 6 + 3;
+const PRIMARY_CHROME = theme.spacing * 6;
+const NOW_ROW = {
+  fixed: SCREEN_MARGINS + 2 * (theme.spacing * 3.5 + 1) + ROW_GAP,
+  parts: [
+    { flex: 1, chrome: SECONDARY_CHROME, word: 58 },
+    { flex: 2, chrome: PRIMARY_CHROME, word: 57 },
+  ],
+};
+// Deux moitiés, et non un tiers et deux tiers (décision du porteur du 2026-12-02) : « Reprendre
+// l'appel » passe sur deux lignes entre ses mots quand la moitié ne le loge pas en entier.
+const DRAFT_ROW = {
+  fixed: SCREEN_MARGINS + 2 * (theme.spacing * 3.5 + 1.5) + ROW_GAP,
+  parts: [
+    { flex: 1, chrome: SECONDARY_CHROME, word: 89 },
+    { flex: 1, chrome: PRIMARY_CHROME, word: 87 },
+  ],
+};
 
 type Props = { now: LocalNow; onError: (message: string | undefined) => void };
 
@@ -51,16 +76,25 @@ export const RollCallEntry = ({ now, onError }: Props) => {
   const inActiveSeason = (id: number) =>
     [...(activeGroups ?? []), ...(archivedGroups ?? [])].some((g) => g.id === id);
   const [confirm, setConfirm] = useState(false);
+  const stackNow = useStackedRow(NOW_ROW.fixed, NOW_ROW.parts);
+  const stackDraft = useStackedRow(DRAFT_ROW.fixed, DRAFT_ROW.parts);
   const failed = proposed.loadFailed || draftFailed;
   useEffect(() => onError(failed ? labels.common.loadFailed : undefined), [failed, onError]);
 
   if (draft) {
-    const group = draft.groups.length > 0 ? joined(draft.groups) : d.removedGroup;
+    const group = draft.sessionName ?? d.removedGroup;
     const groupsCause = draft.groups.length > 1 && draft.groups.some((g) => inActiveSeason(g.id));
     const absents = Object.values(draft.statuses).filter((s) => s === 'absent').length;
     // Un brouillon qui ne peut plus être repris (groupe supprimé ou archivé, saison changée…) ne
     // peut qu'être abandonné.
     const resume = draft.resumable ? () => router.push(draftRoute(draft)) : undefined;
+    // Q16 (066e) : sans aucun groupe restant, le texte ne parle pas d'un groupe qui n'est pas affiché.
+    const unresumableText =
+      draft.groups.length === 0
+        ? d.unresumableNoGroup
+        : groupsCause
+          ? d.unresumableMany
+          : d.unresumable;
     return (
       <>
         <Card warning>
@@ -68,17 +102,17 @@ export const RollCallEntry = ({ now, onError }: Props) => {
           <Text style={styles.summary}>
             {d.summary(group, draft.startedAt, d.absents(absents))}
           </Text>
-          {!resume && (
-            <Text style={styles.summary}>{groupsCause ? d.unresumableMany : d.unresumable}</Text>
-          )}
-          <View style={styles.actions}>
+          {!resume && <Text style={styles.summary}>{unresumableText}</Text>}
+          <View testID="draft-actions" style={[styles.actions, stackDraft && styles.stacked]}>
             <Button
               label={d.abandon}
               variant="secondary"
-              flex={1}
+              flex={stackDraft ? undefined : 1}
               onPress={() => setConfirm(true)}
             />
-            {resume && <Button label={d.resume} flex={2} onPress={resume} />}
+            {resume && (
+              <Button label={d.resume} flex={stackDraft ? undefined : 1} onPress={resume} />
+            )}
           </View>
         </Card>
         {confirm && (
@@ -107,7 +141,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
       <Card>
         {call ? (
           <>
-            <Text style={styles.big}>{joined(call.groups)}</Text>
+            <Text style={styles.big}>{call.name}</Text>
             {roster && (
               <Text style={styles.summary}>
                 {h.session(
@@ -121,11 +155,11 @@ export const RollCallEntry = ({ now, onError }: Props) => {
             {call.recorded ? (
               <Text style={styles.recorded}>{h.recorded}</Text>
             ) : (
-              <View style={styles.actions}>
+              <View testID="now-actions" style={[styles.actions, stackNow && styles.stacked]}>
                 <Button
                   label={h.cancel}
                   variant="secondary"
-                  flex={1}
+                  flex={stackNow ? undefined : 1}
                   onPress={() =>
                     router.push({
                       pathname: '/seances/annuler',
@@ -135,7 +169,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
                 />
                 <Button
                   label={h.start}
-                  flex={2}
+                  flex={stackNow ? undefined : 2}
                   onPress={() =>
                     router.push({
                       pathname: '/appel',
@@ -170,4 +204,5 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing,
   },
   actions: { flexDirection: 'row', gap: theme.spacing * 2, marginTop: theme.spacing * 3 },
+  stacked: { flexDirection: 'column' },
 });

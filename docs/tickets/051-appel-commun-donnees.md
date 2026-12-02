@@ -1,6 +1,6 @@
 # 051 — Appel d'un créneau ponctuel ou à plusieurs groupes : enregistrement et brouillon
 
-Statut : fusionné dans le groupe (PR #145, relecture du porteur) · Jalon : 4 · Zone sensible : **oui** (brouillon d'appel EX-14, `group_count` et RM-03 : calculs affichés, sauvegarde) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #145 dans le groupe, relecture du porteur) · Jalon : 4 · Zone sensible : **oui** (brouillon d'appel EX-14, `group_count` et RM-03 : calculs affichés, sauvegarde) · Trivial : non
 
 Dépend de : **048** (type commun, dates d'un ponctuel), **049** (créneau à plusieurs groupes) · Fichiers touchés : `src/data/sessionRecord.ts` (nouveau : `record` sorti de `sessionsRepo.ts`, qui est à 299 lignes), `src/data/sessionRecord.test.ts` (nouveau), `src/data/sessionsRepo.ts` (`record` délègue), `src/staticChecks.test.ts` (liste EX-14 : `sessionsRepo.ts` remplacé par `sessionRecord.ts`, même nombre de lignes ; le fichier est à 300), `src/data/draftsRepo.ts`, `src/data/draftsRepo.test.ts`, `src/data/draftGroupName.ts` (noms joints), `src/hooks/useRollCall.ts` (appels manquants : tous les groupes ; casts `as WeeklySlot[]` retirés), `src/hooks/useRollCall.test.tsx`, `src/data/draftGroupName.test.ts` — 10 fichiers (réels, corrigés à l'intégration du lot J4-2 : `src/config/libelles/commun.ts` non touché, `joinFr` de `src/config/libelles/outils.ts` repris ; `src/data/draftGroupName.test.ts` touché à sa place ; pas de 11e fichier)
 

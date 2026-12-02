@@ -102,6 +102,23 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     expect(screen.queryByRole('button', { name: row })).toBeNull();
   });
 
+  it('F-13 Q17 sous-titre : nom du créneau s’il en a un, sinon ses groupes actifs joints', async () => {
+    const elders = (
+      await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Aînés')", [s.seasonId])
+    ).lastInsertRowId;
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      elders,
+    ]);
+    const query = `creneau=${s.slotId}&date=2026-11-18`;
+    await openScreen(query);
+    const when = ['Mer.', '18/11/2026', '17:30'] as const;
+    expect(await screen.findByText(c.subtitle('Aînés et Poussins', ...when))).toBeTruthy();
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await openScreen(query);
+    expect(await screen.findByText(c.subtitle('Stage de Noël', ...when))).toBeTruthy();
+  });
+
   it('EX-38 « Garder la séance » revient sans rien écrire', async () => {
     const router = await renderRouter(routes, { initialUrl: '/' });
     await fireEvent.press(await button(h.cancel));
@@ -177,7 +194,7 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     expectNoIssue();
   });
 
-  it('EX-14 appel en cours de cette séance : refus à l’appui, on reste, rien d’écrit', async () => {
+  it('EX-14 F-13 appel en cours de cette séance : son texte (065) à l’appui, on reste, rien d’écrit', async () => {
     await db.execute(
       "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, '2026-11-11', '17:30', '2026-11-18T17:31')",
       [s.seasonId, s.slotId],
@@ -187,7 +204,8 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     ]);
     const router = await openScreen(`creneau=${s.slotId}&date=2026-11-11`);
     await fireEvent.press(await button(c.unscheduled));
-    expect(await screen.findByText(labels.errors.DRAFT_IN_PROGRESS)).toBeTruthy();
+    expect(await screen.findByText(labels.draft.sameSession)).toBeTruthy();
+    expect(screen.queryByText(labels.errors.DRAFT_IN_PROGRESS)).toBeNull();
     expect(router.getPathname()).toBe('/seances/annuler');
     expect(await stateOf('2026-11-11')).toBeNull();
     expect(await button(c.keep)).toBeEnabled();

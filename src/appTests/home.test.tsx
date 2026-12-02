@@ -66,14 +66,6 @@ describe('Onglets et accueil (ticket 012)', () => {
     expect(screen.queryByRole('button', { name: h.cancel })).toBeNull();
   });
 
-  it('EX-38 carte « Maintenant » : « Annuler » sur un tiers, « Faire l’appel » sur deux tiers', async () => {
-    await open();
-    const cancel = await button(h.cancel);
-    const start = await button(h.start);
-    expect(cancel.props.style).toEqual(expect.arrayContaining([{ flex: 1 }]));
-    expect(start.props.style).toEqual(expect.arrayContaining([{ flex: 2 }]));
-  });
-
   it('EX-38 Q5 appel manquant : « Annuler » sur la ligne, nommant la séance', async () => {
     await open();
     expect(await button(h.cancelRow('Poussins', 'Mercredi', 11, 'nov.', '17:30'))).toBeTruthy();
@@ -141,6 +133,39 @@ describe('Onglets et accueil (ticket 012)', () => {
     expect(screen.queryByText(h.missingRow('Mercredi', 18, 'nov.', '17:30'))).toBeNull();
     expect(screen.getByText(h.missingRow('Mercredi', 11, 'nov.', '17:30'))).toBeTruthy();
     expect(screen.getByText(h.more(6))).toBeTruthy();
+  });
+
+  it('EX-09 EX-17 Q17 créneau commun nommé : son nom sur « Maintenant » et les appels manquants', async () => {
+    const elders = (
+      await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Aînés')", [s.seasonId])
+    ).lastInsertRowId;
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      elders,
+    ]);
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await open();
+    expect(
+      await button(h.cancelRow('Stage de Noël', 'Mercredi', 11, 'nov.', '17:30')),
+    ).toBeTruthy();
+    // La carte « Maintenant » et les cinq appels manquants affichés.
+    expect(screen.getAllByText('Stage de Noël')).toHaveLength(6);
+    expect(screen.queryByText('Aînés et Poussins')).toBeNull();
+  });
+
+  it('F-11 Q17 créneau commun sans nom : ses groupes actifs joints, dans l’ordre de l’appel', async () => {
+    const elders = (
+      await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Aînés')", [s.seasonId])
+    ).lastInsertRowId;
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      elders,
+    ]);
+    await open();
+    expect(
+      await button(h.cancelRow('Aînés et Poussins', 'Mercredi', 11, 'nov.', '17:30')),
+    ).toBeTruthy();
+    expect(screen.getAllByText('Aînés et Poussins')).toHaveLength(6);
   });
 
   it('EX-17 sans appel manquant : pas de section', async () => {

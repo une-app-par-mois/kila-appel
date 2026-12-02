@@ -1,6 +1,6 @@
 # 050 — Écran : créneau ponctuel et plusieurs groupes
 
-Statut : fusionné dans le groupe (PR #148, 2026-11-30) · Jalon : 4 · Zone sensible : non (écran ; règles et données aux 049 et 049b) · Trivial : non
+Statut : fait (PR #182 vers `main` ; PR #148 dans le groupe, 2026-11-30) · Jalon : 4 · Zone sensible : non (écran ; règles et données aux 049 et 049b) · Trivial : non
 
 Dépend de : **049b** (ponctuels dans le dépôt), **051** (fusionné ; noms de groupes joints par `joinFr`, `src/config/libelles/outils.ts`) · Fichiers touchés : `src/app/creneaux/[id].tsx` (298 lignes : le formulaire sort dans un composant), `src/ui/SlotForm.tsx` (nouveau : bascule, jour ou dates, groupes), `src/ui/DateChips.tsx` (nouveau : saisie JJ/MM/AAAA puis pastilles), `src/app/creneaux/index.tsx` (ligne d'un ponctuel, groupes joints), `src/config/libelles/creneaux.ts`, `src/appTests/slots.test.tsx` (173 lignes), `src/appTests/slotsOneOff.test.tsx` (nouveau) — 7 fichiers prévus ; **9 fichiers réels** : `src/domain/slotRules.ts` et `src/domain/slotRules.test.ts` en plus (tableau à trou refusé, après la revue de sécurité du 052a)
 

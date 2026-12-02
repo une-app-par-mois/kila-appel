@@ -6,6 +6,10 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Tests : campagne Maestro du jalon 5 (podium des statistiques, noms de séance du 066 dans les parcours du calendrier) — ticket 071 (PR #206).
+- Statistiques d'un groupe : podium des membres par taux de présence sur la période, ex æquo sur la même marche, 3 noms au plus puis « + N » ; lu d'un bloc par le lecteur d'écran (F-14, EX-37) — ticket 070 (PR #193).
+- Statistiques : classement du podium d'un groupe par taux de présence, ex æquo au même rang, calcul seul (écran au 070) (F-14, EX-37) — ticket 069 (PR #189).
+- Saisons : changer les dates d'une saison est refusé si l'appel en cours en sortirait ; rien n'est effacé (EX-01, EX-14, Q18) — ticket 067 (PR #188).
 - Tests : campagne Maestro du jalon 4 (stage à deux groupes, séance préparée, séance annulée puis rétablie) — ticket 061 (PR #180).
 - Accueil : un appui long sur une séance à venir ou préparée de la frise propose de l'annuler (« Que s'est-il passé ? ») ; action « Annuler la séance » au lecteur d'écran (F-12, F-13, EX-38) — ticket 062b (PR #178).
 - Préparation d'un appel : bouton « Annuler la séance » qui ouvre « Que s'est-il passé ? » pour une séance à venir (jusqu'à 7 jours avant), puis retour à l'accueil (EX-38) — ticket 062 (PR #177).
@@ -104,9 +108,19 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Relance et liste des créneaux : les groupes sont rangés comme l'accueil (accents compris : « Écureuils et Poussins ») (EX-28, EX-34) — ticket 075 (PR #208).
+- Restauration : le résumé range les groupes de l'appel en cours comme la carte « Appel en cours » (accents compris : « Écureuils et Poussins ») (EX-14) — ticket 073 (PR #205).
+- Séances : « Que s'est-il passé ? » et « Rétablir la séance » disent « Cet appel ne peut plus être enregistré, seulement abandonné depuis l’accueil. » quand l'appel en cours de la même séance ne peut plus être repris (EX-14, Q16) — ticket 066d (PR #203).
+- Appel : l'écran d'appel bloqué et la préparation disent « Cet appel ne peut plus être enregistré… » pour l'appel de la même séance qui ne peut plus être repris, et ne proposent plus de reprendre un autre appel qui ne peut plus l'être ; carte « Appel en cours » sans aucun groupe : « Cet appel ne peut plus être repris, seulement abandonné. » (EX-14, Q16) — ticket 066e (PR #202).
+- Accueil : l'appel en cours porte le nom de son créneau sur la carte « Appel en cours », dans la confirmation d'abandon, le refus à l'ouverture d'un appel et la préparation ; sans nom, ses groupes joints dans l'ordre de l'appel (EX-09, EX-14, Q17) — ticket 066c (PR #198).
+- Accueil : la carte « Maintenant », les appels manquants (accueil et historique) et « Que s'est-il passé ? » nomment la séance par son créneau, comme à l'appel ; sans nom, les groupes actifs joints (EX-09, EX-17, Q17) — ticket 066b (PR #194).
+- Appel : texte propre quand l'appel en cours est celui de la même séance (annuler, préparer, rétablir) ou quand son brouillon ne peut plus être enregistré ; « Un autre appel est en cours. » reste pour une autre séance (EX-14, Q16) — ticket 065 (PR #192).
+- Tests : le seuil du test NF-08 de l'import passe à 6 s en CI et reste à 2 s sur le poste (décision du porteur du 2026-12-02) — ticket 068 (PR #191).
+- Séances : une séance d'un créneau nommé porte ce nom dans l'historique, le détail, « Rétablir la séance » et la frise, comme à l'appel ; sans nom, les groupes joints (EX-09, Q17) — ticket 066a (PR #187).
 - Statistiques : saisie de la période (dates, date reçue, saison gardée) commune à l'export CSV et au rapport PDF, sans changement de comportement, sauf une date en double dans l'adresse, qui affiche désormais l'erreur sous le champ au lieu de planter (SEC-06) — ticket 045 (PR #124).
 - Sauvegarde : le dossier d'export est vidé au début de chaque export, sous le verrou commun, et plus à l'ouverture de l'écran (SEC-10) — ticket 014g.
 - Cadrage : contacts d'urgence facultatifs, chacun avec un nom et un téléphone obligatoires, comme EX-05 et l'appli depuis le ticket 008 ; aucun changement de l'appli (décision du porteur à la clôture du jalon 3).
+- Plan : jalon 4 fait (PR #182) ; jalon 5 recalé à 5 tickets et 8 h, fiches 065 à 068 créées sur les réponses du porteur (texte du refus pour la même séance, nom du créneau d'abord, dates d'une saison sous l'appel en cours, seuil NF-08 de l'import en CI) ; aucun changement de l'appli (clôture du jalon 4).
 
 ### Sécurité
 
@@ -125,9 +139,12 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Sécurité : nom d'auteur du registre des licences sans reste de chevron ; test sans RegExp construite (019).
 - Outillage : audit de l'APK plus strict, `allowBackup` lu sur l'élément `application` seul et exigé à `false` ; espace de noms Android comparé tel quel ; plus aucune RegExp construite dans le dépôt (SEC-02, correctif de la PR du jalon 2, PR #89).
 - Outillage : test exhaustif des caractères invisibles (`validationInvisible.test.ts`) sans RegExp construite, motifs constants, sans désactiver Semgrep (correctif de la PR du jalon 3, PR #137).
+- Outillage : liste des tags exclus de Maestro jointe sans modifier `IFS` dans `scripts/e2e.sh`, alerte Semgrep `ifs-tampering` levée sans règle ignorée (correctif de la PR du jalon 4, PR #183).
 
 ### Corrigé
 
+- Accueil : le libellé « Historique » de la barre d'onglets et le nom d'une pastille de la frise (« Benjamins ») ne se coupent plus au milieu d'un mot (NF-06) — ticket 076 (PR #211).
+- Accueil : sur un écran étroit ou en grande taille de texte, « Annuler » et « Faire l'appel », comme « Abandonner » et « Reprendre l'appel », passent l'un sous l'autre au lieu de couper leur mot ; « Abandonner » et « Reprendre l'appel » se partagent la rangée en deux moitiés (NF-05, NF-06) — ticket 074 (PR #209).
 - Statistiques : après minuit ou une modification de la saison active, des dates retapées égales à l'ancienne saison restent des dates libres ; l'export CSV et le rapport PDF couvrent exactement la période affichée, et leur bouton attend la fin d'une relecture (EX-31, EX-32) ; date en double dans l'adresse du rapport testée (SEC-06) — ticket 046 (PR #128).
 - Alertes : le groupe affiché d'une alerte ne passe plus au groupe restant d'une séance dont un groupe a été supprimé ; jeux fictifs des tests à nombre de groupes figé rempli (RM-03, SEC-10) — ticket 043c (PR #120).
 - Statistiques, export et rapport : une présence d'un groupe supprimé ne compte plus pour l'autre groupe de la séance ; le nombre de groupes d'une séance est figé à l'enregistrement de l'appel (migration 2) (RM-03) — tickets 043 et 043b (PR #114, #116).

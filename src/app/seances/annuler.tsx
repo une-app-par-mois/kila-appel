@@ -11,13 +11,13 @@ import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
-import { joinFr } from '@/config/libelles/outils';
 import { theme } from '@/config/theme';
-import { sortGroups } from '@/domain/attendance';
 import { isIsoDate, toDisplayDate } from '@/domain/formats';
 import { slotDates, weekdayOfDate } from '@/domain/occurrences';
+import { slotSessionName } from '@/domain/sessionNames';
 import { isId } from '@/domain/validation';
 import { useGroups } from '@/hooks/useGroups';
+import { useDraftInProgress } from '@/hooks/useRollCall';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSessionState } from '@/hooks/useSessionState';
 import { useSlot } from '@/hooks/useSlots';
@@ -54,6 +54,9 @@ export default function CancelSessionScreen() {
   return <CancelSession slotId={slotId} date={date} onDone={back} />;
 }
 
+/** Refus à l'appui : son texte, ou l'appel en cours de cette séance (texte choisi à l'affichage). */
+type Refusal = { text: string; final: boolean } | { code: 'DRAFT_IN_PROGRESS'; final: false };
+
 type Props = { slotId: number; date: string; onDone: () => void };
 
 const CancelSession = ({ slotId, date, onDone }: Props) => {
@@ -62,8 +65,9 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
   const { slot, loaded: slotLoaded, loadFailed: slotFailed } = useSlot(slotId);
   const { groups, loadFailed: groupsFailed } = useGroups(active?.id ?? null);
   const { session, loaded, loadFailed, cancel, unschedule } = useSessionState(slotId, date);
+  const draft = useDraftInProgress();
   const [busy, setBusy] = useState(false);
-  const [refusal, setRefusal] = useState<{ text: string; final: boolean } | undefined>();
+  const [refusal, setRefusal] = useState<Refusal | undefined>();
   const [leaving, setLeaving] = useState(false);
   const running = useRef(false);
   // Pendant l'écriture, ni « ‹ » ni le retour système : l'écran ne se quitte qu'une fois, à la fin.
@@ -76,9 +80,10 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
 
   const failed = seasonsFailed || slotFailed || groupsFailed || loadFailed;
   const ready = seasons !== null && slotLoaded && loaded && (active === null || groups !== null);
-  // Comme la carte « Maintenant » : seuls les groupes actifs du créneau, dans l'ordre de l'appel.
+  // Comme la carte « Maintenant » : seuls les groupes actifs du créneau. Le sous-titre dit le nom du
+  // créneau, sinon ces groupes dans l'ordre de l'appel (`slotSessionName` les trie, Q17, 066b).
   const activeIds = new Set((groups ?? []).map((g) => g.id));
-  const shown = slot ? sortGroups(slot.groups.filter((g) => activeIds.has(g.id))) : [];
+  const shown = slot ? slot.groups.filter((g) => activeIds.has(g.id)) : [];
   // Créneau hors de la saison active, ou date qui n'est pas une séance du créneau dans la saison
   // (même contrôle que le dépôt, 054a, dates futures comprises) : rien à proposer.
   const found =
@@ -96,7 +101,13 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
       : closed
         ? FINAL[STATE_CODE[state]]
         : undefined;
-  const error = failed ? labels.common.loadFailed : (opening ?? refusal?.text);
+  // EX-14 (066d) : brouillon de cette séance, lu sans échec, qui ne peut plus être repris : il ne
+  // peut plus être enregistré. Sinon (pas encore lu, relecture en échec, repris) : le texte du 065.
+  const read = draft.loaded && !draft.loadFailed ? draft.inProgress : null;
+  const unrecordable = read?.slotId === slotId && read.date === date && !read.resumable;
+  const busyText = unrecordable ? labels.draft.notRecordable : labels.draft.sameSession;
+  const refusalText = refusal && ('code' in refusal ? busyText : refusal.text);
+  const error = failed ? labels.common.loadFailed : (opening ?? refusalText);
   const final = opening !== undefined || refusal?.final === true;
 
   const run = async (action: () => Promise<void>) => {
@@ -111,7 +122,13 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
     } catch (e) {
       const code = (e as { code?: unknown } | null)?.code;
       const text = typeof code === 'string' && Object.hasOwn(FINAL, code) ? FINAL[code] : undefined;
-      setRefusal(text ? { text, final: true } : { text: errorMessage(e), final: false });
+      // EX-14 F-13 (065) : le dépôt ne refuse DRAFT_IN_PROGRESS que pour le brouillon de cette
+      // séance (même créneau, même date) : le bouton reste ; texte choisi à l'affichage (066d).
+      const other: Refusal =
+        code === 'DRAFT_IN_PROGRESS'
+          ? { code, final: false }
+          : { text: errorMessage(e), final: false };
+      setRefusal(text ? { text, final: true } : other);
       running.current = false;
       setBusy(false);
     }
@@ -121,7 +138,7 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
     found && slot ? (
       <Text style={styles.subtitle}>
         {c.subtitle(
-          joinFr(shown.map((g) => g.name)),
+          slotSessionName(slot.name, shown),
           labels.weekdaysAbbr[weekdayOfDate(date) - 1] ?? '',
           toDisplayDate(date),
           slot.startTime,
