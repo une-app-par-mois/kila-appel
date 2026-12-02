@@ -108,6 +108,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Relance et liste des créneaux : les groupes sont rangés comme l'accueil (accents compris : « Écureuils et Poussins ») (EX-28, EX-34) — ticket 075 (PR #208).
 - Restauration : le résumé range les groupes de l'appel en cours comme la carte « Appel en cours » (accents compris : « Écureuils et Poussins ») (EX-14) — ticket 073 (PR #205).
 - Séances : « Que s'est-il passé ? » et « Rétablir la séance » disent « Cet appel ne peut plus être enregistré, seulement abandonné depuis l’accueil. » quand l'appel en cours de la même séance ne peut plus être repris (EX-14, Q16) — ticket 066d (PR #203).
 - Appel : l'écran d'appel bloqué et la préparation disent « Cet appel ne peut plus être enregistré… » pour l'appel de la même séance qui ne peut plus être repris, et ne proposent plus de reprendre un autre appel qui ne peut plus l'être ; carte « Appel en cours » sans aucun groupe : « Cet appel ne peut plus être repris, seulement abandonné. » (EX-14, Q16) — ticket 066e (PR #202).
@@ -142,6 +143,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Accueil : sur un écran étroit ou en grande taille de texte, « Annuler » et « Faire l'appel », comme « Abandonner » et « Reprendre l'appel », passent l'un sous l'autre au lieu de couper leur mot ; « Abandonner » et « Reprendre l'appel » se partagent la rangée en deux moitiés (NF-05, NF-06) — ticket 074 (PR #209).
 - Statistiques : après minuit ou une modification de la saison active, des dates retapées égales à l'ancienne saison restent des dates libres ; l'export CSV et le rapport PDF couvrent exactement la période affichée, et leur bouton attend la fin d'une relecture (EX-31, EX-32) ; date en double dans l'adresse du rapport testée (SEC-06) — ticket 046 (PR #128).
 - Alertes : le groupe affiché d'une alerte ne passe plus au groupe restant d'une séance dont un groupe a été supprimé ; jeux fictifs des tests à nombre de groupes figé rempli (RM-03, SEC-10) — ticket 043c (PR #120).
 - Statistiques, export et rapport : une présence d'un groupe supprimé ne compte plus pour l'autre groupe de la séance ; le nombre de groupes d'une séance est figé à l'enregistrement de l'appel (migration 2) (RM-03) — tickets 043 et 043b (PR #114, #116).

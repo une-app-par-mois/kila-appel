@@ -1,0 +1,111 @@
+# 076 — Textes coupés : onglet « Historique » à 320 dp, nom d'une pastille de la frise
+
+Statut : à faire · Jalon : 5 · Zone sensible : non (mise en page de deux textes ; aucune lecture, écriture ni texte changé) · Trivial : non
+
+Dépend de : aucun (074 fait) · Fichiers touchés (estimation de l'intégration du lot J5-5, à recompter à la séance de lancement) : `src/ui/TabBar.tsx` (106 lignes, libellé des onglets), `src/ui/SessionStrip.tsx` (178 lignes, nom d'une pastille), un nouveau `src/appTests/narrowTexts.test.tsx` (props et styles des deux textes, fenêtre simulée), cette fiche — 4 fichiers ; option 2 de (a) : `src/hooks/useStackedRow.ts` ou un hook voisin ; option 2 de (b) : `src/domain/strip.ts` (197 lignes, `stripOffset`) en plus.
+
+Créé à l'intégration du lot J5-5 (2026-12-02), sur décision du porteur du 2026-12-02 : les deux défauts vus pendant le 074 (fiche 074, « À reporter » et « Résultats ») sont corrigés au jalon 5. Lot prévu : J5-6, seul.
+
+## Contexte
+
+Deux textes coupés au milieu d'un mot, contraires à NF-06 (« textes lisibles avec la taille de police agrandie du système ») et à NF-05 (téléphone et tablette). Même règle que le 074 : aucun mot coupé.
+
+**(a) Onglet « Historique »** : sur l'émulateur à 320 dp (`wm size` 320x640, `wm density` 160), taille de texte normale, le libellé se coupe en « Historiqu / e » (capture « avant » du 074). « Paramètres » touche le bord.
+
+- Code : `src/ui/TabBar.tsx`, cinq places de même largeur (`flex: 1`, décision du porteur du 2026-11-27), marge intérieure horizontale de 4 dp (`paddingHorizontal: theme.spacing`), libellé en Plex Sans 600 12 pt (charte §4, taille minimale), sans `numberOfLines`.
+- Calcul (avance des glyphes de `assets/fonts/IBMPlexSans-SmBld.ttf`, sans crénage, même méthode que le 074) : « Historique » 58,2 dp, « Paramètres » 65,1, « Accueil » 41,0, « Stats » 29,0, « Nouvel » 39,0 et « appel » 31,3 (le rond passe sur deux lignes entre ses mots, sans défaut).
+- Place du libellé : un cinquième de la largeur moins 8 dp, soit 56 dp à 320 dp et 74 dp à 411 dp. « Historique » tient à partir de 331 dp, « Paramètres » de 366 dp. À 411 dp (A55), « Paramètres » se coupe dès la taille de texte 1,14 et « Historique » dès 1,27 : le défaut existe aussi en grande taille de texte sur un téléphone courant.
+- **Écart avec la capture** : par le calcul, « Paramètres » (65,1 dp) ne tient pas non plus dans 56 dp, alors que la capture le montre sur une ligne, au bord. À mesurer d'abord sur l'émulateur (`uiautomator`).
+
+**(b) Pastille de la frise** : sur l'émulateur à 411 dp, une pastille coupe « Benjamins » en « Benjamin / s » (capture de l'essai du 074).
+
+- Code : `src/ui/SessionStrip.tsx`, pastille de 92 dp × `max(1, fontScale)` (`PILL_WIDTH`), marge intérieure de 8 dp, bordure de 1 dp (2 pour « Maintenant », 1,5 pour « Appel manquant ») ; nom en Plex Sans 600 16 pt, `numberOfLines={2}`.
+- Place du nom : 74 dp (72 pour « Maintenant »). « Benjamins » demande 78,3 dp. D'autres noms usuels aussi : « Débutants » 77,3, « Benjamines » 87,2, « Compétition » 91,2 ; « Poussins » 66,4 tient.
+- **Le défaut ne dépend pas de la largeur de l'écran** : la pastille fait 92 dp à 320 comme à 411 dp, et sa largeur suit la taille de texte. Il a été vu à 411 dp parce que c'est là que la frise montrait « Benjamins ».
+
+## Ce que dessine la maquette
+
+- **Barre d'onglets** (`scripts/maquettes.mjs` l. 706-708 et 720-725) : `.onglet` en 12 px, 600, centré, largeur minimale 44, **sans marge intérieure horizontale** ; barre en `space-around`, téléphone de 390 px. Aucun écran étroit ni grande taille de texte dessiné. Charte §4 : libellé d'onglet 12 pt, 600, taille minimale 12 pt, « les tailles suivent le réglage de taille de texte du système (NF-06) » ; §7 : cinq onglets, rond central de 58 pt.
+- **Frise** (`scripts/maquettes.mjs` l. 397-400 et 694-695) : `.pastel` de 92 px, marge intérieure 8, `box-sizing: border-box`, nom en `.l-titre` (16 px, 600). Place du nom : 74 px, comme l'appli. La maquette affiche « Benjamins » : le navigateur ne coupe pas un mot sans point de coupure, il le **laisse déborder dans la marge intérieure**. Le rendu de la maquette, c'est donc le mot entier sur une ligne, qui mord sur la marge.
+
+## Options
+
+Toutes sont à poser au porteur à la séance de lancement du lot J5-6 : chacune s'écarte de la maquette ou de la charte, au moins en partie.
+
+### (a) Onglet « Historique »
+
+1. **(recommandée) Libellé sur une ligne, à la pleine largeur de son onglet.**
+   - Le libellé ne garde plus la marge intérieure de l'onglet et peut mordre de 4 dp de chaque côté (marge négative du texte). La place passe de 56 à 72 dp à 320 dp : « Historique » et « Paramètres » tiennent, avec environ 2 dp d'écart entre les deux libellés voisins. Les zones d'appui et les cinq places égales ne changent pas.
+   - En grande taille de texte, le libellé est ramené jusqu'à 12 pt au plus petit s'il ne tient pas (`numberOfLines={1}`, `adjustsFontSizeToFit`, `minimumFontScale` = 1 / `fontScale`), jamais sous la taille minimale de la charte.
+   - **Écart à la maquette : non** en taille de texte normale (la maquette n'a pas de marge intérieure horizontale). **Écart à la charte §4 : oui, en grande taille de texte seulement** (le libellé d'onglet grandit jusqu'à la place qu'il a, pas au-delà).
+   - Limite : sous 320 dp en taille normale, « Paramètres » se couperait de nouveau (aucun téléphone visé n'est aussi étroit).
+2. **Icônes seules quand le plus long libellé ne tient pas** (seuil calculé comme `useStackedRow` : un cinquième de la largeur contre le plus long libellé multiplié par `max(1, fontScale)`). Le nom de chaque onglet reste lu par le lecteur d'écran (`accessibilityLabel`, déjà là).
+   - **Écart à la maquette : oui, sur un écran étroit ou en grande taille de texte** (libellés absents ; à 320 dp en taille normale, tous les libellés disparaissent). Ailleurs, rendu identique à la maquette.
+3. **Places de largeurs inégales** : chaque onglet prend la largeur de son libellé, le rond garde au moins 58 dp. À 320 dp : 41 + 29 + 58 + 58,2 + 65,1 = 251 dp, il reste environ 13 dp par onglet.
+   - **Écart à la maquette : oui, partout** (onglets répartis autrement), et contraire à la décision du porteur du 2026-11-27 (cinq places de même largeur, le rond au centre ne bouge pas).
+
+Écartée : libellé réduit sous 12 pt sur un écran étroit (contraire à la charte §4, taille minimale), ou coupé par une césure (« Histori- / que » : le mot reste coupé).
+
+### (b) Nom d'une pastille de la frise
+
+1. **(recommandée) Nom autorisé à mordre sur la marge intérieure de la pastille, comme dans la maquette.**
+   - Seul le nom passe de 8 à 4 dp de marge de chaque côté (marge négative du texte), la date et l'état ne bougent pas. La place passe de 74 à 82 dp (80 pour « Maintenant ») : « Benjamins » et « Débutants » tiennent. La pastille garde 92 dp × taille de texte, le centrage (`stripOffset`) ne change pas, et la coupure reste permise entre les mots (deux lignes).
+   - **Écart à la maquette : non au rendu** (le navigateur fait déborder le mot dans la marge, l'appli lui laisse 4 dp de marge).
+   - Limite : un mot de plus de 80 dp × taille de texte se coupe encore (« Benjamines », « Compétition »).
+2. **Pastilles plus larges quand un mot ne tient pas.** Une largeur commune à toutes les pastilles de la frise, pour garder le centrage : le maximum entre 92 dp et le plus long mot des noms mesuré, plus les marges, multiplié par la taille de texte. Le mot est mesuré à l'affichage (`onTextLayout` d'un texte caché). Une borne haute (par exemple 160 dp) reste, au-delà le mot se coupe.
+   - **Écart à la maquette : oui, dès qu'un nom a un mot long** (pastilles plus larges que 92, moins de séances visibles d'un coup).
+   - Coût : plus de code, mesure asynchrone (premier rendu à 92, puis élargi), centrage recalculé ; Jest ne mesure pas le texte.
+3. **Nom de la pastille en 14 pt au lieu de 16.** « Benjamins » 68,5 dp et « Débutants » tiennent dans 74 dp ; « Compétition » (79,8) se coupe encore.
+   - **Écart à la maquette : oui, partout** (`.l-titre` en 16).
+
+Écartée : nom réduit pour tenir (`adjustsFontSizeToFit` : tailles différentes d'une pastille à l'autre, et Android coupe encore le mot sur deux lignes), ou coupé par des points de suspension (le nom ne se lit plus).
+
+## À lire
+
+- Fiche 074 (« Décisions » : calcul du seuil, mot plus 3 dp ; « Résultats » : mesures `uiautomator` ; « À reporter »)
+- `src/ui/TabBar.tsx`, `src/ui/SessionStrip.tsx`, `src/hooks/useStackedRow.ts`, `src/domain/strip.ts` (`stripOffset`)
+- `design/CHARTE.md` §4 (libellé d'onglet, taille minimale, taille de texte du système), §7 (barre d'onglets) ; maquette (`scripts/maquettes.mjs` l. 397-400, 694-695, 706-708, 720-725)
+- `docs/PRD.md` NF-05, NF-06
+
+## Ce qui change
+
+- Libellé des onglets de `TabBar.tsx` et nom des pastilles de `SessionStrip.tsx`, selon les options retenues par le porteur.
+- Aucun texte, aucune lecture, aucune écriture ne change.
+
+## Critères d'acceptation
+
+- [ ] À 320 dp en taille de texte normale, chaque libellé de la barre d'onglets tient sans mot coupé (NF-06), vérifié sur l'émulateur.
+- [ ] Une pastille de la frise nommée « Benjamins » affiche le mot entier, à 320 et à 411 dp (NF-06), vérifié sur l'émulateur.
+- [ ] À 390 dp ou plus en taille normale, la barre d'onglets et la frise restent conformes à la maquette (sauf écart décidé par le porteur).
+- [ ] Zones d'appui d'au moins 44 × 44 inchangées ; libellés lus par le lecteur d'écran inchangés.
+- [ ] Taille minimale de 12 pt respectée (charte §4).
+
+## Tests attendus
+
+- **Jest** (vu en échec d'abord) : `useWindowDimensions` simulé comme dans `src/appTests/homeNarrow.test.tsx` (320 dp et 1 ; 411 dp et 1 ; 411 dp et 2). On vérifie les props et les styles qui portent la correction (libellé d'onglet, nom d'une pastille « Benjamins »), selon l'option retenue. Jest ne calcule pas la mise en page : ce test ne prouve pas que le mot tient.
+- **Captures sur l'émulateur** (`ANDROID_SERIAL=emulator-5554`), lues à la main : à 320x640 (réglage actuel), barre d'onglets et frise ; puis à 411 dp (`wm size 411x914`, taille native), la frise avec « Benjamins » ; **réglage remis à 320x640** à la fin, vérifié. Mesures `uiautomator` des libellés (d'abord « Paramètres », voir l'écart avec la capture).
+- **A55** (prétest du porteur) : grande taille de texte et taille maximale, barre d'onglets et frise.
+- `./scripts/test.sh` vert.
+
+## Hors périmètre
+
+- Les autres rangées de boutons en parts 1 et 2 (`ConfirmDialog`, `WithdrawDialog`, `RestoreSummary`…), non regardées à 320 dp (fiche 074) : à regarder pendant ce ticket, un défaut vu devient une ligne « À reporter ».
+- Remettre l'émulateur à 411 dp pour la campagne de la PR du jalon (décision de la PR du jalon).
+- Le parcours Maestro `restaurer` à 411x822 (fiche 074, « Résultats ») : sans rapport avec ce ticket.
+
+## Questions prévues
+
+- **Réservées au porteur (écart de maquette ou de charte)** : option de (a) et option de (b). À poser à la séance de lancement du lot J5-6.
+- Seuil de l'option 2 de (a), ou borne haute de l'option 2 de (b) : fixés sur l'émulateur, décision automatique notée.
+
+## Décisions
+
+| Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- |
+
+## Questions pour le porteur
+
+## À reporter
+
+- CHANGELOG (Corrigé) : « Accueil : le libellé « Historique » de la barre d'onglets et le nom d'une pastille de la frise (« Benjamins ») ne se coupent plus au milieu d'un mot (NF-06) (076). »
+- Architecture : selon l'option retenue (rien pour les options 1).

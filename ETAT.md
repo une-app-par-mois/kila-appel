@@ -2,27 +2,28 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-02 (intégration du lot J5-4)
+Dernière mise à jour : 2026-12-02 (intégration du lot J5-5)
 
 ## En cours
 
-**Jalon 5 en cours** (Confort : F-14 ; prétest : podium conforme à la maquette) sur `groupe/jalon-5-confort`, partie de `main` à `6e7b72e`. **Lots J5-1 à J5-3 faits** (066a, 067, 069 ; 068, 065, 070, 066b ; 072, 066c, 072b, 072c, 066e, 066d ; PR #187 à #189, #191 à #194, #197 à #199 et #201 à #203 ; 067, 069 et 066d relus par le porteur). **Lot J5-4 fait** : 073 (résumé de restauration trié par `sortGroups`, garde défensive `label.trim()` de la frise, type exact du 057b ; PR #205), puis 071 (campagne Maestro du jalon 5 ; PR #206). **15 tickets sur 17** : 074 et 075 créés à l'intégration (décisions du porteur du 2026-12-02). La prochaine fiche commence au **076**.
+**Jalon 5 en cours** (Confort : F-14 ; prétest : podium conforme à la maquette) sur `groupe/jalon-5-confort`, partie de `main` à `6e7b72e`. **Lots J5-1 à J5-4 faits** (066a, 067, 069 ; 068, 065, 070, 066b ; 072, 066c, 072b, 072c, 066e, 066d ; 073, 071 ; PR #187 à #189, #191 à #194, #197 à #199, #201 à #203, #205 et #206 ; 067, 069 et 066d relus par le porteur). **Lot J5-5 fait** : 075 (relance et liste des créneaux triées par `sortGroups`, zone sensible légère, **relu par le porteur le 2026-12-02** ; PR #208), puis 074 (boutons des cartes de l'accueil empilés sur un écran étroit, `useStackedRow`, carte « Appel en cours » en deux moitiés ; PR #209). **17 tickets sur 18** : 076 créé à l'intégration (décision du porteur du 2026-12-02). La prochaine fiche commence au **077**.
 
-**Campagne Maestro du 071 : 13/13 verts** en 24 min 9 s (émulateur seul, APK local `53e49cc9…` construit depuis la branche avec le 073) : podium vérifié (marche 1 « Léa M. », « Zoé B. », 100 % ; marche 2 « Hugo M. », 64 % ; 3e marche vide ; ordre 2, 1, 3 ; annonce du lecteur d'écran) ; « Stage » dans les parcours du calendrier, les deux groupes vérifiés dans le détail. **Émulateur trouvé réglé à 320 dp** (`wm size` 320x640, `wm density` 160) au lieu de 411 dp : laissé tel quel. Défaut vu : « Annuler » coupé en « Annule / r » à 320 dp (074).
+**Campagne Maestro du 071 : 13/13 verts** (émulateur seul, 320 dp, APK local `53e49cc9…`). Depuis, seul `seance-annulee` a été rejoué au 074 (vert à 320x640 et à 411x914) : **campagne complète à rejouer** sur l'APK de la CI de la PR du jalon.
 
-**Noms de séance unifiés partout** : nom du créneau d'abord, sinon les groupes joints par `sortGroups` ; seuls le résumé de restauration et la relance gardent les groupes joints (choix du porteur), le résumé par `sortGroups` depuis le 073 ; la relance et la liste des créneaux encore en ordre binaire (075).
+**Noms de séance unifiés partout** : nom du créneau d'abord, sinon les groupes joints par `sortGroups` ; le résumé de restauration et la relance gardent les groupes joints (choix du porteur), tous deux par `sortGroups` (073, 075), comme la liste des créneaux (075).
 
 **Jalon 4 fait** : PR #182 fusionnée dans `main` en squash le 2026-12-02 (`6e7b72e`), 31 tickets, accord du porteur. CI 9/9 verte sur `4b70de4`, après les correctifs #183 (Semgrep `ifs-tampering`, `scripts/e2e.sh`) et #184 (`cross-spawn` 7.1.2). Campagne Maestro sur l'APK de la CI : **13/13 en 24 min 4 s**, émulateur seul, SHA-256 identique au journal de la CI, audit SEC-02 conforme. Questions de la file toutes répondues (`docs/QUESTIONS.md` vide) ; bilan des décisions dans `docs/DECISIONS.md` (617 lignes, 0 annulée, 1 remplacée par le porteur : Q17).
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Lot J5-5 : 074 et 075**, en parallèle, sans fichier commun. Séance de lancement : **option de mise en page du 074** (réservée au porteur, écart de maquette : boutons empilés sous un seuil, recommandé ; rangée qui passe à la ligne ; parts égales) et **classement du 075** (zone sensible légère pour la relance, recommandé : le cadrage classe les notifications en zone sensible). Puis la **PR du jalon 5 vers `main`** (CI complète, dont le seuil NF-08 de 6 s jamais joué en CI ; APK de la CI : SHA-256 identique au journal, audit SEC-02, campagne rejouée dessus) et la **séance de clôture** (file de questions, décisions à relire, décompte des annulées).
-2. **Prétest sur l'A55**, par le porteur, non bloquant (désinstaller Ki&La avant d'installer un APK) : jalons 2, 3 et 4 ; chaque défaut devient un ticket du jalon 5, classé selon `docs/PLAN.md` §5.
+1. **Lot J5-6 : 076** (textes coupés, NF-06, hors zone sensible). Séance de lancement : **option de (a)**, onglet « Historique » coupé à 320 dp (recommandée : libellé à la pleine largeur de son onglet, ramené vers 12 pt en grande taille de texte ; écart à la charte §4 en grande taille seulement), et **option de (b)**, « Benjamin / s » dans une pastille de la frise (recommandée : nom qui mord sur la marge intérieure, comme le rendu de la maquette). Toutes deux réservées au porteur (écart de maquette ou de charte possible).
+2. **PR du jalon 5 vers `main`** : CI complète (dont le seuil NF-08 de 6 s, jamais joué en CI) ; APK de la CI et son SHA-256 comparé au journal, audit SEC-02 ; **campagne Maestro complète** rejouée dessus (taille de l'émulateur à décider avant, voir « Points d'attention »). Puis la **séance de clôture** (file de questions, décisions à relire, décompte des annulées).
+3. **Prétest sur l'A55**, par le porteur, non bloquant (désinstaller Ki&La avant d'installer un APK) : jalons 2, 3 et 4 ; chaque défaut devient un ticket du jalon 5, classé selon `docs/PLAN.md` §5.
    - jalon 2 : base abîmée et restauration (014f) ; bandeau des 30 jours (014d) ; `scripts/e2e.sh --appareil-reel` ; alertes, période, conservation, statistiques (tablette, TalkBack) ; relances (permission Android 13+, refus puis réglages, relance sans nom sur l'écran verrouillé, appli fermée et ouverte, Tout effacer, Doze, redémarrage) ; NF-08 sur la sauvegarde de volume ;
    - jalon 3 : CSV ouvert sur l'ordinateur ; orientation des pages du PDF (`orientation()` de `src/hooks/useReport.ts`) ; « Rapport trop long » et cache vidé (041) ; import d'un CSV d'Excel (UTF-8, Windows-1252, MacRoman refusé) depuis Drive et Gmail ; CSV réenregistré par Excel ; plafond du PDF (NF-08) ; partage Gmail, Drive, WhatsApp ; migrations 2 et 3 (`DB_READY` version 3) ; SEC-07 sous Hermes ; U+202E dans l'aperçu ; export après minuit (046) ; Hermes et `foldText` (044d) ; caractères invisibles collés ; export CSV de 120 000 lignes (`volumeSeed`) ; **effacer les bases de test avant**.
    - jalon 4 : liste ci-dessous, plus (fiche 061) relance d'un créneau ponctuel reçue à l'heure sans nom ; aucune relance pour une séance annulée ; préparation la veille puis appel le jour venu ; action « Annuler la séance » de TalkBack sur la frise ; frise sur la tablette (NF-05).
    APK de prétest installé sur l'A55 le 2026-12-01 (APK local de 2c5b2ae). Déjà validé sur l'A55 le 2026-11-27 (APK `1a23be4`) : Bienvenue, appel, Stats, brouillon, export et restauration par Drive, Tout effacer puis restauration ; audit SEC-02 conforme.
-3. Ensuite : jalon 6 (publication Android) ; vérifications iPhone avant le jalon 7 ; PR méthode n° 1 sur `une-app-par-mois/methode-vibe-coding` à relire par le porteur.
+4. Ensuite : jalon 6 (publication Android) ; vérifications iPhone avant le jalon 7 ; PR méthode n° 1 sur `une-app-par-mois/methode-vibe-coding` à relire par le porteur.
 
 ## À vérifier sur le téléphone (jalon 4)
 
@@ -44,20 +45,23 @@ Dernière mise à jour : 2026-12-02 (intégration du lot J5-4)
 - **Carte d'un appel sans groupe** (066e) : « Cet appel ne peut plus être repris, seulement abandonné. », puis abandon.
 - `normalize('NFC')` et `toLocaleUpperCase('fr-FR')` sur Hermes (069, noms courts du podium) ; refus des nouvelles dates d'une saison sous l'appel en cours (067).
 
-## À vérifier sur l'A55 (jalon 5, lot J5-4)
+## À vérifier sur l'A55 (jalon 5, lots J5-4 et J5-5)
 
-- **Carte « Maintenant »** : « Annuler » et « Faire l'appel » en grande taille de texte et taille maximale ; carte « Appel en cours » (« Abandonner ») ; après le 074, la disposition retenue.
+- **Cartes de l'accueil** (074) : « Maintenant » côte à côte (un tiers, deux tiers) en taille normale, empilée en grande taille de texte et taille maximale (« Annuler » d'abord) ; « Appel en cours » en deux moitiés, « Reprendre / l'appel » sur deux lignes entre ses mots à 411 dp, empilée en grande taille ; aucun mot coupé ; TalkBack (« Annuler » puis « Faire l'appel ») ; tablette (côte à côte, colonne de 640 dp).
+- **Relance** (075) : « Appel non fait : Écureuils et Poussins » dans l'ordre de l'accueil, sans nom de membre sur l'écran verrouillé ; une relance déjà programmée garde l'ancien ordre jusqu'à sa reprogrammation ; liste des créneaux.
+- **Textes coupés** (076, après le ticket) : barre d'onglets et frise en grande taille de texte.
 - **Podium du 071** : conforme à la maquette, hauteurs des marches, TalkBack (rangs 1, 2, 3, noms complets), tablette.
 - **Résumé de restauration** (073) : « Écureuils et Poussins » dans l'ordre de la carte.
 
 ## Questions ouvertes
 
-File du porteur (`docs/QUESTIONS.md`), appliquées, non bloquantes : apostrophes typographiques des textes choisis (067 et 065, regroupées) ; texte reçu par le brouillon d'une saison inactive (067). Aucune question nouvelle aux lots J5-3 et J5-4 ; à poser au lancement du lot J5-5 : option du 074, classement du 075.
+File du porteur (`docs/QUESTIONS.md`), appliquées, non bloquantes : apostrophes typographiques des textes choisis (067 et 065, regroupées) ; texte reçu par le brouillon d'une saison inactive (067). Lot J5-5 : la question de file du 074 (« Reprendre l'appel » sur deux lignes) est répondue par le porteur. À poser au lancement du lot J5-6 : options (a) et (b) du 076.
 
 ## Points d'attention
 
+- **`useStackedRow`** (074) : les autres rangées en parts 1 et 2 (`ConfirmDialog`, `WithdrawDialog`, `RestoreSummary`, écran d'un groupe, Stats, inscription, détail d'une séance) n'ont pas été regardées à 320 dp ; le hook peut leur servir.
 - **Fichiers à 300 lignes** : `src/appTests/rollCallSameSession.test.tsx` et `rollCallPreparation.test.tsx` (300, 066c et 066e), `src/app/creneaux/[id].tsx`, `src/data/sessionRecordCommon.test.ts`, `src/data/expoNotifications.ts` (300) ; `slotsRepo.ts` (298) ; `src/__fixtures__/e2eBackup.ts` (281, 061).
-- **Émulateur à 320 dp** (`wm size` 320x640, `wm density` 160), laissé tel quel au 071 ; les campagnes d'avant tournaient à 411 dp. Le remettre (`wm size reset`, `wm density reset`) est à décider avant la campagne de la PR du jalon.
+- **Émulateur** : taille native 411x914, **réglage actuel 320x640** (`wm density` 160), remis ainsi après le 074 ; les campagnes d'avant le 071 tournaient à 411 dp. **À 411x822**, le sous-parcours `restaurer` touche « Nouvel appel » (barre d'onglets) au lieu de « Sauvegarde et restauration » : jouer à 411x914 ou à 320x640, jamais à 411x822. Taille de la campagne de la PR du jalon à décider avant.
 - **Campagne Maestro** : tag `calendrier` non joué du 29/08 au 01/09 ni après 22:30 (heure de l'appareil) ; `export-csv` et `rapport-pdf` seulement du 2026-11-25 au 2027-07-31 ; durée environ 25 min ; l'émulateur s'est fermé deux fois (« device offline »), relancé avec `-gpu swiftshader_indirect`.
 - **Tests NF-08 instables** sur le poste sous la charge de trois agents en parallèle (`reportGridRepo`, `attendanceExportVolume`, `memberImportDuplicates`, verts au passage suivant). Le 068 ne règle que l'import en CI (6 s, chemin CI joué seulement à la PR du jalon 5) ; un autre test de volume instable devient une question au porteur.
 - **Fiche 070** : sa table « Décisions » garde l'état d'avant la revue (rangée inversée, noms sur 2 lignes, maquette non dessinée) ; l'état final est dans `docs/DECISIONS.md` (lignes 070 du lot J5-2).
@@ -78,7 +82,7 @@ File du porteur (`docs/QUESTIONS.md`), appliquées, non bloquantes : apostrophes
 
 ## Non vérifié
 
-- Parcours du calendrier à une autre date (format « même mois » des dates du stage) ; campagne du jalon 5 jouée à 320 dp seulement, pas à 411 dp ni sur l'APK de la CI.
+- Parcours du calendrier à une autre date (format « même mois » des dates du stage) ; campagne du jalon 5 jouée à 320 dp seulement, pas à 411 dp ni sur l'APK de la CI ; 074 et 075 sans campagne complète. 074 : grande taille de texte sur l'émulateur, tablette, lecteur d'écran, iOS non vus ; 075 : notification jamais affichée sur un appareil.
 - Jalon 4 : aucun écran vu sur un téléphone réel ; centrage de la frise non vérifié (ni Jest ni Maestro ne le mesurent). Maquette régénérée au 062 non regardée dans un navigateur.
 - Écrans des jalons 2 et 3 jamais vus sur un téléphone (statistiques, alertes, relances, import, export) ; relances jamais délivrées sur un appareil ; migration 2 jamais jouée sur expo-sqlite ; NF-08 mesuré sur le poste et l'émulateur seulement.
 - Couleurs nommées (`'red'`) non détectées par CONV-16. Habilitations iOS contrôlées sur le projet généré. Polices IBM Plex absentes du poste.
