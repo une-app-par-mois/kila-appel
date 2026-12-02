@@ -144,7 +144,7 @@ describe('Frise de l’accueil (ticket 060)', () => {
         startTime: '17:30',
         groupId: s.groupId,
         groupIds: [s.groupId],
-        groupName: 'Poussins',
+        sessionName: 'Poussins',
       });
       expect(rows.some((r) => within(r).queryByText(subtitle))).toBe(true);
     }

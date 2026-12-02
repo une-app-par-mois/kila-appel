@@ -48,3 +48,10 @@ Depuis le 066b, `MissingRollCall.groupName` porte le nom de la séance (`slotSes
 
 - CHANGELOG : rien (aucun changement visible).
 - Architecture : entrée du 066b : `MissingRollCall.sessionName`.
+
+## Résultats
+
+- Fichiers : 9 — `src/hooks/useMissingRollCalls.ts` (type, commentaire, valeur), `src/ui/MissingCalls.tsx` (titre et libellé du lecteur d'écran), `src/app/(tabs)/historique.tsx` (l. 38 et 111), `src/config/libelles/historique.ts` et `src/config/libelles/accueil.ts` (CONV-01 : paramètre `group` de `missingRow` et `cancelRow` renommé `name`, comme au 072 ; appel par position, aucun texte ne bouge), `src/hooks/useRollCall.test.tsx`, `src/appTests/homeStrip.test.tsx`, `src/data/sessionRecord.test.ts`, cette fiche.
+- Test d'abord : les attentes passées à `sessionName` ont échoué (2 tests de `useRollCall.test.tsx` et `sessionRecord.test.ts`) avant le renommage, puis sont passées.
+- Lot parallèle (066c) : aucun fichier du 066c ne lit `MissingRollCall` ; `RollCallPreparation.tsx` et `appel.tsx` ne lisent que le `groupName` du brouillon, hors périmètre.
+- `home.test.tsx` et `history.test.tsx` inchangés et verts.

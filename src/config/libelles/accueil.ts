@@ -57,8 +57,8 @@ export const accueil = {
     /** EX-38 (ticket 056) : ouvre « Que s'est-il passé ? ». */
     cancel: 'Annuler',
     /** Lecteur d'écran, appel manquant : « Annuler, Benjamins lundi, lundi 24 nov. · 18:00 ». */
-    cancelRow: (group: string, weekday: string, day: number, month: string, time: string) =>
-      `Annuler, ${group}, ${weekday.toLowerCase()} ${day} ${month} · ${time}`,
+    cancelRow: (name: string, weekday: string, day: number, month: string, time: string) =>
+      `Annuler, ${name}, ${weekday.toLowerCase()} ${day} ${month} · ${time}`,
     recorded: 'Appel enregistré',
     missing: 'Appels manquants',
     /** « Lundi 24 nov. · 18:00 ». */
