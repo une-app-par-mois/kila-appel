@@ -143,3 +143,20 @@ tags:
 - assertNotVisible:
     id: 'history-row'
     index: 4
+
+# La ligne dit « Stage », plus les groupes : le détail de la séance montre qu'elle réunit bien les
+# deux groupes, avec leurs membres (Poussins mercredi : Alix Exemple, Sam Fictif, Lou Modèle ;
+# Benjamins samedi : Noa Essai, Eden Témoin), Sam Fictif absent, les autres présents.
+- tapOn: 'Stage, .* · 4/5 présents'
+- extendedWaitUntil:
+    visible: '.* ${DATE_J_1} · 10:00 · enregistrée'
+    timeout: 5000
+- assertVisible: 'Stage'
+- assertVisible: 'Alix Exemple, Présent'
+- assertVisible: 'Sam Fictif, Absent'
+- scrollUntilVisible:
+    element: 'Lou Modèle, Présent'
+- scrollUntilVisible:
+    element: 'Noa Essai, Présent'
+- scrollUntilVisible:
+    element: 'Eden Témoin, Présent'

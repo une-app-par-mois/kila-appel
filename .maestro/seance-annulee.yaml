@@ -111,8 +111,8 @@ tags:
     element:
       id: 'missing-call'
 - assertVisible: 'Appels manquants'
-- assertVisible:
-    id: 'missing-call'
-- assertVisible:
-    text: 'Stage'
-    below: 'Appels manquants'
+# Le nom « Stage » dans la ligne même de l'appel manquant : son libellé (« Stage, Mardi 1 déc. ·
+# 10:00 ») et celui de son bouton. `childOf` ne sert pas ici : `missing-call` n'est pas, dans la
+# hiérarchie d'Android, le parent de la ligne pressable.
+- assertVisible: 'Stage, .* · 10:00'
+- assertVisible: 'Annuler, Stage, .* · 10:00'

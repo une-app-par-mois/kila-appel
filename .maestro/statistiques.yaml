@@ -40,43 +40,68 @@ tags:
 - scrollUntilVisible:
     element: "Poussins, 88\u00a0%, .*"
 
-# Groupe Poussins : podium (ticket 071, F-14, EX-37, tickets 069 et 070). Rang 1 : L\u00e9a M. et Zo\u00e9 B.
-# \u00e0 100 %, un nom par ligne ; rang 2 : Hugo M. \u00e0 64 % ; 3e marche vide (Q8). Jules Lefebvre,
-# archiv\u00e9, et Emma Durand, que des excus\u00e9s, n'y sont pas (Q1). Les marches sont cach\u00e9es au lecteur
-# d'\u00e9cran : le bloc `podium` porte une seule annonce, rangs 1 puis 2, noms complets, puis la
-# mention des ex \u00e6quo (NF-06).
+# Groupe Poussins : podium (ticket 071, F-14, EX-37, tickets 069 et 070). Rang 1 : Léa M. et Zoé B.
+# à 100 %, un nom par ligne ; rang 2 : Hugo M. à 64 % ; 3e marche présente mais vide (Q8). Ordre
+# visuel des marches : 2, 1, 3. Jules Lefebvre, archivé, et Emma Durand, que des excusés, n'y sont
+# pas (Q1). Les marches sont cachées au lecteur d'écran : le bloc `podium` porte une seule annonce,
+# rangs 1 puis 2, noms complets, puis la mention des ex æquo (NF-06).
 - tapOn: "Poussins, 88\u00a0%, .*"
 - extendedWaitUntil:
     visible: 'Podium'
     timeout: 5000
 - assertVisible:
     id: 'podium'
-    text: "Rang 1, L\u00e9a Michel, Zo\u00e9 Blanc, 100\u00a0% ; Rang 2, Hugo Moreau, 64\u00a0% ; Ex \u00e6quo au m\u00eame rang\\."
+    text: "Rang 1, Léa Michel, Zoé Blanc, 100\u00a0% ; Rang 2, Hugo Moreau, 64\u00a0% ; Ex æquo au même rang\\."
+# Marche 1 : son rang, les deux ex æquo, 100 %.
 - assertVisible:
-    text: 'L\u00e9a M.'
+    text: '1'
     childOf:
       id: 'podium-step-1'
 - assertVisible:
-    text: 'Zo\u00e9 B.'
+    text: 'Léa M\.'
+    childOf:
+      id: 'podium-step-1'
+- assertVisible:
+    text: 'Zoé B\.'
     childOf:
       id: 'podium-step-1'
 - assertVisible:
     text: "100\u00a0%"
     childOf:
       id: 'podium-step-1'
+# Marche 2 : son rang, Hugo M., 64 %.
 - assertVisible:
-    text: 'Hugo M.'
+    text: '2'
+    childOf:
+      id: 'podium-step-2'
+- assertVisible:
+    text: 'Hugo M\.'
     childOf:
       id: 'podium-step-2'
 - assertVisible:
     text: "64\u00a0%"
     childOf:
       id: 'podium-step-2'
+# Marche 3 : présente (Q8), sans aucun texte.
+- assertVisible:
+    id: 'podium-step-3'
 - assertNotVisible:
     text: '.+'
     childOf:
       id: 'podium-step-3'
-- assertVisible: 'Ex \u00e6quo au m\u00eame rang\.'
+# Ordre visuel 2, 1, 3.
+- assertVisible:
+    id: 'podium-step-2'
+    leftOf:
+      id: 'podium-step-1'
+- assertVisible:
+    id: 'podium-step-3'
+    rightOf:
+      id: 'podium-step-1'
+- assertVisible:
+    text: 'Hugo M\.'
+    leftOf: 'Léa M\.'
+- assertVisible: 'Ex æquo au même rang\.'
 - assertNotVisible: 'Jules L\.|Emma D\.'
 
 # Puis Hugo Moreau : 64 %, dans la liste des membres, sous le podium.
