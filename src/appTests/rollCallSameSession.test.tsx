@@ -1,6 +1,7 @@
 // Refus quand l'appel en cours est celui de la même séance (ticket 065, EX-14, F-13, Q16) : textes
-// de `labels.draft`, choisis par l'écran (aucun code d'erreur nouveau). Vraie base node:sqlite et
-// jeu fictif : créneau du mercredi 17:30 au Gymnase, groupe Poussins, membre Alix Exemple.
+// de `labels.draft`, choisis par l'écran (aucun code d'erreur nouveau) ; appel bloqué et préparation
+// commencée au 066e. Vraie base node:sqlite et jeu fictif : créneau du mercredi 17:30 au Gymnase,
+// groupe Poussins, membre Alix Exemple.
 import { act, renderHook } from '@testing-library/react-native';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { type Seeded, seed } from '@/__fixtures__/seed';
@@ -47,6 +48,27 @@ describe('Appel en cours de la même séance (ticket 065)', () => {
     db.query("SELECT id FROM sessions WHERE date = ? AND state = 'recorded'", [DATE]);
   /** Groupe retiré du créneau : le brouillon de cet appel ne peut plus être repris (051). */
   const unlink = () => db.execute('DELETE FROM slot_groups WHERE slot_id = ?', [s.slotId]);
+  /**
+   * Brouillon de cette séance qui ne peut plus être repris : Aînés, lié au créneau puis archivé,
+   * est son seul groupe. Poussins reste actif et lié (sinon NOT_FOUND passerait avant, 066e).
+   */
+  const stuckDraft = async () => {
+    const { lastInsertRowId: aines } = await db.execute(
+      "INSERT INTO groups (season_id, name, archived_at) VALUES (?, 'Aînés', '2026-11-18')",
+      [s.seasonId],
+    );
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
+      s.slotId,
+      aines,
+    ]);
+    await db.execute(
+      "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, ?, '16:50', '2026-11-18T16:50:00')",
+      [s.seasonId, s.slotId, DATE],
+    );
+    await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+      aines,
+    ]);
+  };
   /** Appel ouvert, un appui sur Alix : le brouillon de cet appel est écrit. */
   const startCall = async () => {
     await openCall();
@@ -82,27 +104,67 @@ describe('Appel en cours de la même séance (ticket 065)', () => {
 
   it('EX-14 F-13 préparer quand le brouillon lu de cette séance ne peut plus être repris : « seulement abandonné »', async () => {
     jest.setSystemTime(new Date(2026, 10, 18, 17, 0));
-    // Aînés, lié au créneau puis archivé : seul groupe du brouillon, qui ne peut plus être repris.
-    const { lastInsertRowId: aines } = await db.execute(
-      "INSERT INTO groups (season_id, name, archived_at) VALUES (?, 'Aînés', '2026-11-18')",
-      [s.seasonId],
-    );
-    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [
-      s.slotId,
-      aines,
-    ]);
-    await db.execute(
-      "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, ?, '16:50', '2026-11-18T16:50:00')",
-      [s.seasonId, s.slotId, DATE],
-    );
-    await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
-      aines,
-    ]);
+    await stuckDraft();
     await openCall();
     await fireEvent.press(await screen.findByRole('button', { name: t.prepare.save }));
     expect(await screen.findByText(d.notRecordable)).toBeTruthy();
     expect(screen.queryByText(d.sameSession)).toBeNull();
     expect(await db.query("SELECT id FROM sessions WHERE state = 'prepared'")).toEqual([]);
+  });
+
+  it('EX-14 appel bloqué par le brouillon de cette séance qui ne peut plus être repris : « seulement abandonné » (066e)', async () => {
+    await stuckDraft();
+    await openCall();
+    expect(await screen.findByText(d.notRecordable)).toBeTruthy();
+    expect(screen.queryByText(d.inProgress('Aînés', '18/11/2026'))).toBeNull();
+    expect(screen.queryByRole('button', { name: d.resume })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.save })).toBeNull();
+    expect(await draftRows()).toHaveLength(1);
+  });
+
+  it('EX-36 EX-14 préparation dont la séance commence avant l’appui, brouillon de cette séance plus repris : « seulement abandonné » (066e)', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 17, 29));
+    await stuckDraft();
+    await openCall();
+    const save = await screen.findByRole('button', { name: t.prepare.save });
+    jest.setSystemTime(new Date(2026, 10, 18, 17, 30));
+    await fireEvent.press(save);
+    expect(await screen.findByText(d.notRecordable)).toBeTruthy();
+    expect(screen.queryByText(d.inProgress('Aînés', '18/11/2026'))).toBeNull();
+    expect(screen.queryByRole('button', { name: t.save })).toBeNull();
+    expect(await draftRows()).toHaveLength(1);
+  });
+
+  /** Créneau B du mercredi, Poussins, à l'heure donnée (066e, revue). */
+  const slotB = async (startTime: string) => {
+    const { lastInsertRowId: b } = await db.execute(
+      "INSERT INTO slots (season_id, weekday, start_time, duration_min, place, schedule_from) VALUES (?, 3, ?, 60, 'Stade', '2025-09-01')",
+      [s.seasonId, startTime],
+    );
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [b, s.groupId]);
+    return b;
+  };
+  const otherStuck = d.inProgressUnresumable('Aînés', '18/11/2026');
+
+  it('EX-14 appel bloqué par le brouillon d’un autre créneau qui ne peut plus être repris : sans « Reprenez-le » (066e)', async () => {
+    await stuckDraft();
+    const b = await slotB('16:00');
+    await renderRouter(routes, { initialUrl: `/appel?creneau=${b}&date=${DATE}` });
+    expect(await screen.findByText(otherStuck)).toBeTruthy();
+    expect(screen.queryByText(d.inProgress('Aînés', '18/11/2026'))).toBeNull();
+    expect(screen.queryByRole('button', { name: d.resume })).toBeNull();
+  });
+
+  it('EX-36 EX-14 préparation commencée, brouillon d’un autre créneau plus repris : sans « Reprenez-le » (066e)', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 18, 59));
+    await stuckDraft();
+    const b = await slotB('19:00');
+    await renderRouter(routes, { initialUrl: `/appel?creneau=${b}&date=${DATE}` });
+    const save = await screen.findByRole('button', { name: t.prepare.save });
+    jest.setSystemTime(new Date(2026, 10, 18, 19, 0));
+    await fireEvent.press(save);
+    expect(await screen.findByText(otherStuck)).toBeTruthy();
+    expect(screen.queryByText(d.inProgress('Aînés', '18/11/2026'))).toBeNull();
   });
 
   it('EX-14 enregistrer un appel dont le brouillon ne peut plus être repris : son texte, rien d’enregistré', async () => {
@@ -141,8 +203,8 @@ describe('Appel en cours de la même séance (ticket 065)', () => {
     expect(screen.queryByText(d.notRecordable)).toBeNull();
   });
 
-  it('ABS-04 les deux textes sont fixes, sans nom, aux apostrophes typographiques', () => {
-    for (const text of [d.sameSession, d.notRecordable]) {
+  it('ABS-04 les textes sont fixes, sans nom, aux apostrophes typographiques', () => {
+    for (const text of [d.sameSession, d.notRecordable, d.unresumableNoGroup, otherStuck]) {
       expect(text).not.toMatch(/Alix|Exemple|Poussins/);
       expect(text).not.toMatch(/'/);
     }

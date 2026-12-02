@@ -130,21 +130,31 @@ export const RollCallPreparation = (props: Props) => {
     router.push({ pathname: '/seances/annuler', params: { creneau: slotId, date } });
   };
 
+  /** EX-14 (065) : brouillon lu de cette séance qui ne peut plus être repris. */
+  const stuckHere = () =>
+    otherDraft?.slotId === slotId && otherDraft.date === date && !otherDraft.resumable;
+
   /** Séance commencée : l'appel prend le relais, sauf si un autre appel est en cours (EX-14). */
   const start = () => {
     if (otherDraft) {
+      // 066e : le brouillon de cette séance qui ne peut plus être repris a son texte (Q16) ;
+      // celui d'un autre appel qui ne peut plus être repris ne dit pas « Reprenez-le » (revue).
       const group = otherDraft.sessionName ?? labels.draft.removedGroup;
-      setError(labels.draft.inProgress(group, toDisplayDate(otherDraft.date)));
+      const inProgress = otherDraft.resumable
+        ? labels.draft.inProgress
+        : labels.draft.inProgressUnresumable;
+      setError(
+        stuckHere()
+          ? labels.draft.notRecordable
+          : inProgress(group, toDisplayDate(otherDraft.date)),
+      );
       return;
     }
     onStarted(Object.fromEntries(list.map((m) => [m.memberId, statusOf(m.memberId)])));
   };
 
   /** EX-14 (065) : texte du refus par le brouillon de cette séance. */
-  const blockedBy = () =>
-    otherDraft?.slotId === slotId && otherDraft.date === date && !otherDraft.resumable
-      ? labels.draft.notRecordable
-      : labels.draft.sameSession;
+  const blockedBy = () => (stuckHere() ? labels.draft.notRecordable : labels.draft.sameSession);
 
   const save = async () => {
     if (saving.current) return;
