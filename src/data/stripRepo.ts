@@ -1,13 +1,12 @@
 // Frise de l'accueil (F-12, EX-35, ticket 060) : lecture seule. Créneaux de la saison active qui ont
 // un groupe actif (mêmes filtres que la carte « Maintenant » et les appels manquants), et séances de
 // la saison dans la période de la frise, appels sans créneau compris (EX-39), avec leur identifiant
-// et leurs groupes (Q17). NF-08 : seules les séances des 35 jours sont lues. Requêtes paramétrées
+// et leur nom (`sessionName`, Q17, ticket 066a). NF-08 : seules les séances des 35 jours sont lues. Requêtes paramétrées
 // (SEC-05). Les états sont calculés par le domaine (`stripItems`).
-import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
 import { groupsRepo } from '@/data/groupsRepo';
 import { seasonsRepo } from '@/data/seasonsRepo';
-import { closedName, withGroups } from '@/data/sessionsRepo';
+import { sessionName, withGroups } from '@/data/sessionNames';
 import { slotsRepo } from '@/data/slotsRepo';
 import { sortGroups } from '@/domain/attendance';
 import type { IsoDate, LocalNow } from '@/domain/occurrences';
@@ -27,27 +26,23 @@ export type Strip = { date: IsoDate; empty: 'noSeason' | 'noSlot' | null; items:
 
 type Row = Omit<StripSession, 'label'>;
 
-/** Séances de la saison entre deux dates incluses ; nom : groupes de la séance (Q17). */
+/** Séances de la saison entre deux dates incluses ; nom : celui de l'historique (`sessionName`). */
 const stripSessions = async (
   db: Db,
   seasonId: number,
   from: IsoDate,
   to: IsoDate,
 ): Promise<StripSession[]> => {
-  const rows = await db.query<Row>(
-    `SELECT s.id, s.slot_id AS slotId, s.date, s.start_time AS startTime, s.state
+  const rows = await db.query<Row & { slotName: string | null }>(
+    `SELECT s.id, s.slot_id AS slotId, s.date, s.start_time AS startTime, s.state,
+       (SELECT sl.name FROM slots sl WHERE sl.id = s.slot_id) AS slotName
      FROM sessions s WHERE s.season_id = ? AND s.date >= ? AND s.date <= ?`,
     [seasonId, from, to],
   );
-  return (await withGroups(db, rows)).map(({ row, groups }) => ({
+  return (await withGroups(db, rows)).map(({ row, slotName, groups }) => ({
     ...row,
-    // Enregistrée : tous ses groupes ; fermée : ses groupes actifs, sinon tous (comme l'historique).
-    label:
-      row.state === 'recorded'
-        ? groups.length > 0
-          ? joinFr(groups.map((g) => g.name))
-          : null
-        : closedName(groups),
+    // Enregistrée : tous ses groupes ; sinon ses groupes actifs, sinon tous (comme l'historique).
+    label: sessionName({ slotName, groups, closed: row.state !== 'recorded' }),
   }));
 };
 
@@ -58,10 +53,14 @@ export const loadStrip = async (db: Db, now: LocalNow): Promise<Strip> => {
   const slots = await slotsRepo(db).listBySeason(season.id);
   if (slots.length === 0) return { date: now.date, empty: 'noSlot', items: [] };
   const active = new Set((await groupsRepo(db).listBySeason(season.id)).map((g) => g.id));
-  // Nom d'une occurrence : groupes actifs du créneau, dans l'ordre des sections de l'appel.
+  // Nom d'une occurrence (EX-09, 066a) : nom du créneau, sinon ses groupes actifs, dans l'ordre des
+  // sections de l'appel.
   const usable = slots.flatMap((slot): StripSlot[] => {
     const groups = sortGroups(slot.groups.filter((g) => active.has(g.id)));
-    return groups.length > 0 ? [{ ...slot, label: joinFr(groups.map((g) => g.name)) }] : [];
+    if (groups.length === 0) return [];
+    const named = groups.map((g) => ({ ...g, active: true }));
+    const label = sessionName({ slotName: slot.name, groups: named, closed: false });
+    return label ? [{ ...slot, label }] : [];
   });
   const range = stripRange(season, now.date);
   const sessions = range ? await stripSessions(db, season.id, range.from, range.to) : [];

@@ -134,6 +134,51 @@ describe('Historique : séances fermées et groupes joints (ticket 057)', () => 
     expect((await repo().history(ALL)).map((r) => r.id)).toEqual([s.sessionId]);
   });
 
+  it('EX-09 Q17 (066a) créneau nommé : son nom dans l’historique, le détail et « Rétablir », groupes archivés compris', async () => {
+    const shared = await add('2026-11-18', 'cancelled', [s.groupId, aines]);
+    await db.execute('INSERT INTO session_groups (session_id, group_id) VALUES (?, ?)', [
+      s.sessionId,
+      aines,
+    ]);
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    const names = async () => [
+      (await repo().history(ALL))[0]?.groupName,
+      (await repo().get(s.sessionId))?.groupName,
+      (await repo().closedHistory(ALL))[0]?.groupName,
+      (await repo().getClosed(shared))?.groupName,
+    ];
+    expect(await names()).toEqual(Array(4).fill('Stage de Noël'));
+    await db.execute('UPDATE groups SET archived_at = ? WHERE id IN (?, ?)', [
+      '2026-11-20',
+      s.groupId,
+      aines,
+    ]);
+    expect(await names()).toEqual(Array(4).fill('Stage de Noël'));
+    // Créneau renommé : son nom actuel.
+    await db.execute("UPDATE slots SET name = 'Stage d’hiver' WHERE id = ?", [s.slotId]);
+    expect(await names()).toEqual(Array(4).fill('Stage d’hiver'));
+    expect(await repo().history(ALL)).toEqual([
+      expect.not.objectContaining({ slotName: expect.anything() }),
+    ]);
+  });
+
+  it('F-11 Q17 (066a) créneau sans nom ou supprimé : groupes joints ; aucun groupe : null', async () => {
+    const shared = await add('2026-11-18', 'cancelled', [s.groupId, aines]);
+    await db.execute('INSERT INTO session_groups (session_id, group_id) VALUES (?, ?)', [
+      s.sessionId,
+      aines,
+    ]);
+    await db.execute("UPDATE slots SET name = '' WHERE id = ?", [s.slotId]);
+    expect((await repo().history(ALL))[0]?.groupName).toBe('Aînés et Poussins');
+    await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
+    await db.execute('DELETE FROM slots WHERE id = ?', [s.slotId]);
+    expect((await repo().get(s.sessionId))?.groupName).toBe('Aînés et Poussins');
+    expect((await repo().getClosed(shared))?.groupName).toBe('Aînés et Poussins');
+    await db.execute('DELETE FROM groups WHERE id IN (?, ?)', [s.groupId, aines]);
+    expect((await repo().closedHistory(ALL))[0]?.groupName).toBeNull();
+    expect((await repo().history(ALL))[0]?.groupName).toBeNull();
+  });
+
   it('EX-16 état vide : aucune séance fermée jusqu’à aujourd’hui', async () => {
     await add('2026-12-09', 'cancelled', [s.groupId]);
     expect(await repo().hasClosed()).toBe(false);
