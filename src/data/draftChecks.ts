@@ -1,0 +1,72 @@
+// Contrôles du brouillon d'appel (ticket 054b3, EX-14, RM-03, RM-05, SEC-10, zone sensible) : à
+// sa naissance, la date de l'appel et l'état de la séance ; à chaque statut, l'inscription du
+// membre. Lectures seules, dans la transaction de l'écriture ; requêtes paramétrées (SEC-05) ;
+// codes seuls dans les erreurs (ABS-04). L'écran fait les mêmes contrôles avant (useRollCallTarget) :
+// ceux-ci gardent la base d'une cible forgée ou périmée.
+import type { Db } from '@/data/db';
+import { DataError, expectFound } from '@/data/errors';
+import { activeSlot, checkEnrolled, oneOffDates, sessionToResume } from '@/data/sessionChecks';
+import { type IsoDate, isSlotDate } from '@/domain/occurrences';
+import { InputError } from '@/domain/validation';
+
+/**
+ * Date de l'appel, dans la saison du brouillon (DATE_OUTSIDE_SEASON). Créneau (EX-17) : une de
+ * ses dates, du jour ou passée (isSlotDate ; sinon NOT_A_SLOT_SESSION) ; les dates d'un ponctuel
+ * ne sont lues que pour lui (EX-33). Sans créneau (EX-39) : jamais future (DATE_IN_FUTURE).
+ */
+export const checkCallDate = async (
+  tx: Db,
+  target: { slotId: number | null; date: IsoDate },
+  seasonId: number,
+  today: IsoDate,
+): Promise<void> => {
+  // Saison et créneau viennent d'être lus dans la même transaction (calledGroups).
+  const [found] = await tx.query<{ start_date: string; end_date: string }>(
+    'SELECT start_date, end_date FROM seasons WHERE id = ?',
+    [seasonId],
+  );
+  const season = expectFound(found);
+  if (target.date < season.start_date || target.date > season.end_date)
+    throw new InputError('DATE_OUTSIDE_SEASON');
+  if (target.slotId === null) {
+    if (target.date > today) throw new InputError('DATE_IN_FUTURE');
+    return;
+  }
+  // Horaire du créneau et dates d'un ponctuel : sessionChecks (054b2). activeSlot filtre la saison
+  // active, comme calledGroups juste avant dans la même transaction : aucun refus nouveau.
+  const slot = await activeSlot(tx, target.slotId);
+  const dates = slot.weekday === null ? await oneOffDates(tx, target.slotId) : undefined;
+  const schedule = { weekday: slot.weekday, scheduleFrom: slot.schedule_from, dates };
+  if (!isSlotDate(schedule, target.date, today)) throw new DataError('NOT_A_SLOT_SESSION');
+};
+
+/**
+ * RM-05, EX-36, EX-38 : état de la séance du créneau à cette date (appel de créneau seulement),
+ * même ordre que l'appel (sessionRecord, 054b). Aucune ligne ou séance préparée : accepté (une
+ * préparée se reprend) ; enregistrée, annulée ou non planifiée : refusée avec son code. SEC-10 :
+ * état inconnu, ou séance non enregistrée avec un group_count (043d) ou d'une autre saison que le
+ * créneau : copie modifiée (NOT_FOUND).
+ */
+export const checkSessionState = async (
+  tx: Db,
+  slotId: number,
+  date: IsoDate,
+  seasonId: number,
+): Promise<void> => {
+  // Même lecture que l'appel (sessionChecks.sessionToResume, 054b2).
+  await sessionToResume(tx, slotId, date, seasonId);
+};
+
+/**
+ * RM-03 : le membre est inscrit, à la date de l'appel, à l'un des groupes du brouillon (archivés
+ * depuis compris) et n'est pas archivé ; sinon NOT_ENROLLED (membre inconnu compris). Liste de
+ * groupes vide refusée avant la requête : protection contre un `IN ()`, erreur de syntaxe SQL
+ * (inatteignable depuis setStatus, dont le brouillon a au moins un groupe). Règle commune de
+ * sessionChecks.checkEnrolled (054b2), pour un membre.
+ */
+export const checkMemberCalled = (
+  tx: Db,
+  date: IsoDate,
+  groupIds: readonly number[],
+  memberId: number,
+): Promise<void> => checkEnrolled(tx, date, groupIds, [memberId]);

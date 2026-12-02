@@ -9,11 +9,13 @@ import type { Db, SqlValue } from '@/data/db';
 import { isValidSetting } from '@/data/settingsRepo';
 import { isIsoDate } from '@/domain/formats';
 import { isSessionState } from '@/domain/reminders';
+import { SLOT_DATES_MAX } from '@/domain/slotRules';
 import {
   isAttendanceStatus,
   isHiddenText,
   isId,
   isTime,
+  ROLL_CALL_GROUPS_MAX,
   validateComment,
   validateContact,
   validateGroupName,
@@ -140,13 +142,31 @@ const RULES: Rule[] = [
   },
   {
     // EX-08 : le déclencheur de schedule_from ne protège que les modifications (ticket 005).
+    // SEC-10 (ticket 059) : jour 1 à 7, ou NULL pour un ponctuel (F-10) qui seul a des dates, 1 à
+    // SLOT_DATES_MAX (EX-33, Q14) ; groupes de la saison du créneau (revue de sécurité du 051, M1),
+    // ROLL_CALL_GROUPS_MAX au plus (borne commune décidée par le porteur le 2026-11-30).
     table: 'slots',
-    columns: 'id, season_id, start_time, place, name, schedule_from',
+    columns: (schema) =>
+      `id, season_id, weekday, start_time, place, name, schedule_from,
+       (SELECT count(*) FROM ${schema}.slot_dates d WHERE d.slot_id = slots.id) AS date_rows,
+       (SELECT count(*) FROM ${schema}.slot_groups sg WHERE sg.slot_id = slots.id) AS group_rows,
+       (SELECT count(*) FROM ${schema}.slot_groups sg LEFT JOIN ${schema}.groups g ON g.id = sg.group_id
+        WHERE sg.slot_id = slots.id AND g.season_id IS NOT slots.season_id) AS foreign_groups`,
     check: (r) => {
       time(r.start_time);
       optionalLabel(r.place);
       optionalLabel(r.name);
       date(r.schedule_from);
+      const dates = Number(r.date_rows);
+      ensure(
+        r.weekday === null
+          ? dates >= 1 && dates <= SLOT_DATES_MAX
+          : Number.isInteger(r.weekday) &&
+              Number(r.weekday) >= 1 &&
+              Number(r.weekday) <= 7 &&
+              dates === 0,
+      );
+      ensure(Number(r.group_rows) <= ROLL_CALL_GROUPS_MAX && Number(r.foreign_groups) === 0);
     },
   },
   { table: 'slot_dates', columns: 'slot_id, date', check: (r) => date(r.date) },
@@ -155,14 +175,19 @@ const RULES: Rule[] = [
     // RM-03, SEC-10 (tickets 043, 043d) : nombre de groupes figé, entier sûr de 1 ou plus, jamais
     // inférieur aux groupes de la séance (un groupe supprimé le laisse supérieur). NULL (inconnu) :
     // refusé sur une séance enregistrée qui a des groupes, la seule dont l'appli fige le nombre
-    // (`sessionsRepo.record`) ; admis sur les autres états (décision du porteur du 2026-11-28).
-    // État connu seulement, en plus du CHECK du schéma (revue du 043d).
+    // (`sessionsRepo.record`). État connu seulement, en plus du CHECK du schéma (revue du 043d).
+    // SEC-10 (ticket 059, décisions du porteur du 2026-11-30) : une séance non enregistrée n'a pas
+    // de nombre figé (054a F3) et ne porte que Présent ou Excusé (EX-36, EX-38) ; une séance de
+    // créneau est de la saison du créneau ; ROLL_CALL_GROUPS_MAX groupes au plus (F-11).
     table: 'sessions',
     columns: (schema) =>
       // Au-delà des entiers sûrs, lu 0 (refusé) : le pilote SQLite ne le lirait pas en nombre exact.
       `id, season_id, slot_id, date, start_time, state, comment,
        CASE WHEN group_count > ${Number.MAX_SAFE_INTEGER} THEN 0 ELSE group_count END AS group_count,
-       (SELECT count(*) FROM ${schema}.session_groups sg WHERE sg.session_id = sessions.id) AS group_rows`,
+       (SELECT count(*) FROM ${schema}.session_groups sg WHERE sg.session_id = sessions.id) AS group_rows,
+       (SELECT count(*) FROM ${schema}.attendances a
+        WHERE a.session_id = sessions.id AND a.status NOT IN ('present', 'excused')) AS marked,
+       (SELECT sl.season_id FROM ${schema}.slots sl WHERE sl.id = sessions.slot_id) AS slot_season`,
     check: (r) => {
       date(r.date);
       time(r.start_time);
@@ -171,10 +196,14 @@ const RULES: Rule[] = [
       const n = r.group_count;
       const groupRows = Number(r.group_rows);
       ensure(
-        n === null
-          ? r.state !== 'recorded' || groupRows === 0
-          : typeof n === 'number' && isId(n) && Number.isSafeInteger(n) && n >= groupRows,
+        r.state === 'recorded'
+          ? n === null
+            ? groupRows === 0
+            : typeof n === 'number' && isId(n) && Number.isSafeInteger(n) && n >= groupRows
+          : n === null && Number(r.marked) === 0,
       );
+      ensure(groupRows <= ROLL_CALL_GROUPS_MAX);
+      ensure(r.slot_id === null || r.slot_season === r.season_id);
     },
   },
   { table: 'session_groups', columns: 'session_id, group_id', check: none },

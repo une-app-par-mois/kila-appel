@@ -1,0 +1,114 @@
+# Séance préparée (ticket 061, EX-35, EX-36, EX-38) : sauvegarde du calendrier
+# (`kila-e2e-calendrier.db`, src/__fixtures__/e2eBackup.ts). La séance du stage à J+2 (pastille
+# « À venir » de la frise) est préparée (Noa Essai excusé), reprise, annulée depuis la préparation
+# (062), rétablie depuis sa pastille « Annulée » (057) : elle redevient « Préparée », statuts
+# intacts. Enfin la séance du jour préparée dans le jeu (Sam Fictif excusé) : son appel reprend la
+# préparation (EX-36, le jour venu) et s'enregistre ; l'Historique la compte une fois, à 2/3.
+# JOUR_J et JOUR_J2 : jours du mois du jour et de J+2, passés par scripts/e2e.sh (le jour distingue
+# la pastille de 23:59 du jour de celle de J+7).
+appId: com.jitavision.kila
+# scripts/e2e.sh exclut ce tag hors de sa fenêtre (jour et heure de l'appareil).
+tags:
+  - calendrier
+---
+- runFlow:
+    file: sous-parcours/restaurer.yaml
+    env:
+      FICHIER: 'kila-e2e-calendrier.db'
+      RESUME: '5 membres · 2 groupes · 0 séance'
+
+# Frise : la pastille de J+2, à droite de la séance de 23:59 du jour ; la frise est glissée vers la
+# gauche depuis celle-ci si J+2 n'est pas encore dans l'écran.
+- extendedWaitUntil:
+    visible: '.* ${JOUR_J} .*, 23:59, Benjamins, À venir'
+    timeout: 10000
+- repeat:
+    while:
+      notVisible: '.* ${JOUR_J2} .*, 10:00, .*, À venir'
+    times: 3
+    commands:
+      - swipe:
+          from: '.* ${JOUR_J} .*, 23:59, Benjamins, À venir'
+          direction: LEFT
+- tapOn: '.* ${JOUR_J2} .*, 10:00, .*, À venir'
+
+# Préparation (EX-36) : Attendu ↔ Excusé, puis « Enregistrer la préparation » ramène à l'accueil.
+- extendedWaitUntil:
+    visible: '.* · 10:00 · Gymnase · 2 groupes · préparation'
+    timeout: 5000
+- assertVisible: 'Alix Exemple, Attendu'
+- scrollUntilVisible:
+    element: 'Noa Essai, Attendu'
+- tapOn: 'Noa Essai, Attendu'
+- assertVisible: 'Noa Essai, Excusé'
+- scrollUntilVisible:
+    element: 'Enregistrer la préparation'
+- tapOn: 'Enregistrer la préparation'
+- extendedWaitUntil:
+    visible: '.* ${JOUR_J2} .*, 10:00, .*, Préparée'
+    timeout: 5000
+
+# Reprise de la préparation : l'excusé est retrouvé ; puis « Annuler la séance » (062).
+- tapOn: '.* ${JOUR_J2} .*, 10:00, .*, Préparée'
+- extendedWaitUntil:
+    visible: '.* · préparation'
+    timeout: 5000
+- assertVisible: 'Alix Exemple, Attendu'
+- scrollUntilVisible:
+    element: 'Noa Essai, Excusé'
+- scrollUntilVisible:
+    element: 'Annuler la séance'
+- tapOn: 'Annuler la séance'
+- extendedWaitUntil:
+    visible: 'Que s’est-il passé ?'
+    timeout: 5000
+- tapOn: 'La séance a été annulée'
+
+# Retour à l'accueil : la pastille dit « Annulée » ; elle ouvre « Rétablir la séance » (057).
+- extendedWaitUntil:
+    visible: '.* ${JOUR_J2} .*, 10:00, .*, Annulée'
+    timeout: 5000
+- tapOn: '.* ${JOUR_J2} .*, 10:00, .*, Annulée'
+- extendedWaitUntil:
+    visible: 'Rétablir la séance'
+    timeout: 5000
+- tapOn: 'Rétablir la séance'
+
+# Rétablie : de nouveau « Préparée », Noa Essai toujours excusé.
+- extendedWaitUntil:
+    visible: '.* ${JOUR_J2} .*, 10:00, .*, Préparée'
+    timeout: 5000
+- tapOn: '.* ${JOUR_J2} .*, 10:00, .*, Préparée'
+- extendedWaitUntil:
+    visible: '.* · préparation'
+    timeout: 5000
+- assertVisible: 'Alix Exemple, Attendu'
+- scrollUntilVisible:
+    element: 'Noa Essai, Excusé'
+- back
+
+# Le jour venu (EX-36) : la séance du jour, préparée la veille dans le jeu, est « Maintenant » ;
+# son appel part de la préparation (Sam Fictif excusé, les autres présents).
+- scrollUntilVisible:
+    element: 'Faire l’appel'
+- tapOn: 'Faire l’appel'
+- extendedWaitUntil:
+    visible: 'Sam Fictif, Excusé'
+    timeout: 5000
+- assertVisible: 'Alix Exemple, Présent'
+- assertVisible: 'Lou Modèle, Présent'
+
+# Préparée puis enregistrée (critère du PLAN) : une seule séance de Poussins, 2 présents sur 3.
+- scrollUntilVisible:
+    element: 'Enregistrer l’appel'
+- tapOn: 'Enregistrer l’appel'
+- extendedWaitUntil:
+    visible: 'Appel enregistré'
+    timeout: 5000
+- tapOn: 'Historique'
+- extendedWaitUntil:
+    visible: 'Poussins, .* · 2/3 présents'
+    timeout: 5000
+- assertNotVisible:
+    text: 'Poussins, .* présents?'
+    index: 1

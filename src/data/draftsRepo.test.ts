@@ -19,7 +19,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     s = await seed(db);
     // Le jeu fictif a un brouillon (créneau, 02/12) : chaque test part sans.
     await db.execute('DELETE FROM roll_call_drafts');
-    target = { slotId: s.slotId, groupId: s.groupId, date: '2026-11-18', startedAt: '17:32' };
+    target = { slotId: s.slotId, groupIds: [s.groupId], date: '2026-11-18', startedAt: '17:32' };
   });
   afterEach(async () => {
     await db.close();
@@ -31,7 +31,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     await repo.setStatus(target, s.memberId, 'absent', NOW);
     expect(await repo.get()).toEqual({
       slotId: s.slotId,
-      groupId: s.groupId,
+      groups: [{ id: s.groupId, name: 'Poussins' }],
       groupName: 'Poussins',
       date: '2026-11-18',
       startedAt: '17:32',
@@ -61,7 +61,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
   });
 
   it('EX-14 le commentaire seul crée aussi le brouillon ; appel sans créneau (EX-39)', async () => {
-    const free = { slotId: null, groupId: s.groupId, date: '2026-11-17', startedAt: '10:05' };
+    const free = { slotId: null, groupIds: [s.groupId], date: '2026-11-17', startedAt: '10:05' };
     await draftsRepo(db).setComment(free, 'Stage', NOW);
     expect(await draftsRepo(db).get()).toMatchObject({ slotId: null, startedAt: '10:05' });
   });
@@ -95,7 +95,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
       code: 'COMMENT_TOO_LONG',
     });
     await expect(
-      repo.setStatus({ ...target, groupId: 9999 }, s.memberId, 'absent', NOW),
+      repo.setStatus({ ...target, groupIds: [9999] }, s.memberId, 'absent', NOW),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(
       repo.setStatus({ ...target, startedAt: '9:05' }, s.memberId, 'absent', NOW),
@@ -117,16 +117,16 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     await repo.setStatus(target, s.memberId, 'absent', NOW);
     const call = {
       slotId: s.slotId,
-      groupId: s.groupId,
+      groupIds: [s.groupId],
       date: '2026-11-18',
       startTime: '17:30',
       statuses: [{ memberId: s.memberId, status: 'absent' as const }],
       comment: null,
     };
     // Un autre appel (sans créneau) ne touche pas au brouillon.
-    await sessionsRepo(db, '2026-11-18').record({ ...call, slotId: null });
+    await sessionsRepo(db, '2026-11-18').record({ ...call, slotId: null }, '18:00');
     expect(await repo.get()).not.toBeNull();
-    await sessionsRepo(db, '2026-11-18').record(call);
+    await sessionsRepo(db, '2026-11-18').record(call, '18:00');
     expect(await repo.get()).toBeNull();
   });
 
@@ -134,7 +134,7 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     const repo = draftsRepo(db);
     await repo.setStatus(target, s.memberId, 'absent', NOW);
     await db.execute('DELETE FROM groups WHERE id = ?', [s.groupId]);
-    expect(await repo.get()).toMatchObject({ groupId: null, groupName: null, resumable: false });
+    expect(await repo.get()).toMatchObject({ groups: [], groupName: null, resumable: false });
   });
 
   it.each([
@@ -151,8 +151,8 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
     },
   );
 
-  it('EX-14 un commentaire vide ne crée pas de brouillon', async () => {
-    await draftsRepo(db).setComment(target, '   ', NOW);
+  it('EX-14 un commentaire vide ne crée pas de brouillon (aucun groupe rendu)', async () => {
+    expect(await draftsRepo(db).setComment(target, '   ', NOW)).toBeNull();
     expect(await count(db, 'roll_call_drafts')).toBe(0);
   });
 });

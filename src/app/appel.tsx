@@ -1,25 +1,29 @@
 // Appel (maquette Appel, EX-09 à EX-15, EX-39) : `?creneau=<id>&date=<AAAA-MM-JJ>`, ou `?groupe=`
-// pour un appel sans créneau (`useRollCallTarget`). Tous les inscrits à
-// la date démarrent à Présent ; un appui fait passer au statut suivant. Brouillon (EX-14, ticket 011) : chaque changement est écrit aussitôt ; l'appel est repris tel
-// quel à la réouverture ; un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27).
+// sans créneau (`useRollCallTarget`). Un appui passe au statut suivant. Statuts, commentaire et
+// brouillon (EX-14, 011) : `useRollCallStatuses`, écrit à chaque changement, repris à la
+// réouverture ; un brouillon d'un autre appel bloque celui-ci (décision du 2026-11-27). Avant l'heure de début :
+// préparation (EX-36, ticket 055, `RollCallPreparation`), puis l'appel si la séance a commencé.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
+import { joinFr } from '@/config/libelles/outils';
 import { theme } from '@/config/theme';
-import { countStatuses, matchesName, nextStatus, SEARCH_FROM } from '@/domain/attendance';
+import { countStatuses, SEARCH_FROM, sortGroups } from '@/domain/attendance';
 import { toDisplayDate } from '@/domain/formats';
 import { weekdayOfDate } from '@/domain/occurrences';
-import type { AttendanceStatus } from '@/domain/validation';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { draftRoute, useDraft, useRollCall, useRoster } from '@/hooks/useRollCall';
+import { useRollCallStatuses } from '@/hooks/useRollCallStatuses';
 import { useRollCallTarget } from '@/hooks/useRollCallTarget';
 import { useSavedReturn } from '@/hooks/useSavedReturn';
-import { AttendanceCounter, StatusPill } from '@/ui/Attendance';
+import { useSlot } from '@/hooks/useSlots';
+import { AttendanceCounter } from '@/ui/Attendance';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { errorMessage } from '@/ui/errorMessage';
-import { NoMatch } from '@/ui/NoMatch';
+import { RollCallList } from '@/ui/RollCallList';
+import { RollCallPreparation } from '@/ui/RollCallPreparation';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 
@@ -28,85 +32,68 @@ const t = labels.rollCall;
 export default function RollCallScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ creneau?: string; groupe?: string; date?: string }>();
-  const { target, groupName, problem, blockingDraft, loadFailed } = useRollCallTarget(params);
+  const { target, title, problem, blockingDraft, loadFailed, draftWritten } =
+    useRollCallTarget(params);
+  // Clé de l'appel (créneau et date, ou groupe choisi), pas de ses groupes : un groupe qui sort ne
+  // fait ni reprendre le brouillon une seconde fois, ni vider la liste (RM-03, 052b1).
+  const targetKey =
+    target && `${target.slotId}|${target.slotId === null ? target.group.id : ''}|${target.date}`;
+  const calledIds = target?.groups.map((g) => g.id) ?? null;
   const { roster, loadFailed: rosterFailed } = useRoster(
-    target?.group.id ?? null,
+    calledIds,
     target?.date ?? '',
+    targetKey ?? '',
   );
   const { record } = useRollCall();
+  // Liens du créneau, relus à chaque changement : un groupe délié n'est pas proposé à l'ajout (Q8).
+  const { slot } = useSlot(target?.slotId ?? 0);
   const draft = useDraft();
+  const call = useRollCallStatuses({ draft, target, targetKey, calledIds, draftWritten });
+  const { statusOf, comment, commentError, formError } = call;
 
-  const [statuses, setStatuses] = useState<Record<number, AttendanceStatus>>({});
   const [query, setQuery] = useState('');
-  const [comment, setComment] = useState('');
-  const [commentError, setCommentError] = useState<string | undefined>();
-  const [formError, setFormError] = useState<string | undefined>();
   const [saved, setSaved] = useState(false);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
-
-  // EX-14 : un brouillon de cet appel est repris tel quel, une seule fois par appel.
-  const resumed = useRef<string | null>(null);
-  const targetKey = target && `${target.slotId}|${target.group.id}|${target.date}`;
-  const ownDraft = target?.draft ?? null;
-  useEffect(() => {
-    if (targetKey === null || resumed.current === targetKey) return;
-    resumed.current = targetKey;
-    if (!ownDraft) return;
-    setStatuses(ownDraft.statuses);
-    setComment(ownDraft.comment ?? '');
-  }, [targetKey, ownDraft]);
+  // Préparation dont la séance a commencé : message du relais vers l'appel (055).
+  const [started, setStarted] = useState<string | undefined>();
 
   // Les écritures du brouillon ne rechargent pas les autres écrans : l'accueil le fait ici.
   useEffect(() => () => notifyDataChanged(), []);
 
-  const draftTarget = target && {
-    slotId: target.slotId,
-    groupId: target.group.id,
-    date: target.date,
-    startedAt: target.startedAt,
-  };
-  /** Une écriture du brouillon qui échoue est dite ; l'appel continue à l'écran. */
-  const writeDraft = (write: () => Promise<void>) => {
-    // Rien après « Enregistrer » : l'enregistrement efface le brouillon, il ne doit pas renaître.
-    if (saving.current) return;
-    write().then(
-      () => setFormError((f) => (f === labels.draft.writeFailed ? undefined : f)),
-      (e) => {
-        if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
-          setCommentError(errorMessage(e));
-        else setFormError(labels.draft.writeFailed);
-      },
-    );
-  };
-
   // « Appel enregistré », puis retour à l'Historique (ticket 013).
   useSavedReturn(saved);
 
-  const statusOf = (memberId: number) => statuses[memberId] ?? 'present';
-  const members = roster ?? [];
+  // Après « Enregistrer », la liste enregistrée et ses sections restent affichées telles quelles.
+  type Kept = { members: NonNullable<typeof roster>; groups: { id: number; name: string }[] };
+  const [kept, setKept] = useState<Kept | null>(null);
+  const members = kept?.members ?? roster ?? [];
+  const shownGroups = kept?.groups ?? target?.groups ?? [];
   const counts = countStatuses(members.map((m) => statusOf(m.memberId)));
+  // EX-11 : à partir de 20 membres au total, toutes sections comprises (ticket 052c).
   const searchable = members.length >= SEARCH_FROM;
-  const shown = searchable ? members.filter((m) => matchesName(query, m)) : members;
 
   const save = async () => {
     if (!target || saving.current) return;
     saving.current = true;
     setBusy(true);
     try {
+      await call.flush();
       await record({
         slotId: target.slotId,
-        groupId: target.group.id,
+        groupIds: calledIds ?? [],
         date: target.date,
         startTime: target.startTime,
         statuses: members.map((m) => ({ memberId: m.memberId, status: statusOf(m.memberId) })),
         comment,
       });
+      call.markRecorded();
+      setKept({ members, groups: shownGroups });
       setSaved(true);
     } catch (e) {
       if ((e as { code?: string } | null)?.code === 'COMMENT_TOO_LONG')
-        setCommentError(errorMessage(e));
-      else setFormError(errorMessage(e));
+        call.setCommentError(errorMessage(e));
+      else call.setFormError(errorMessage(e));
       saving.current = false;
       setBusy(false);
     }
@@ -122,22 +109,27 @@ export default function RollCallScreen() {
           )
         : problem
           ? labels.errors[problem]
-          : formError;
-  const ready = target && roster;
+          : (formError ?? started);
+  const ready = target && (kept ?? roster);
+  // EX-34 (ticket 052c) : nom du créneau, sinon les groupes des sections, joints.
+  const screenTitle = target
+    ? target.slotName || joinFr(sortGroups(shownGroups).map((g) => g.name)) || title
+    : title;
   const subtitle = target
     ? t.subtitle(
         labels.weekdaysAbbr[weekdayOfDate(target.date) - 1] ?? '',
         toDisplayDate(target.date),
         target.startTime,
         target.place,
+        shownGroups.length,
       )
     : undefined;
   // EX-12 : nouveau membre inscrit au groupe à la date de la séance, puis retour à l'appel.
-  const enrollMembers = () => {
+  const enrollMembers = (groupId: number) => {
     if (!target) return;
     router.push({
       pathname: '/groupes/[id]/inscrire',
-      params: { id: target.group.id, debut: target.date },
+      params: { id: groupId, debut: target.date },
     });
   };
 
@@ -145,15 +137,41 @@ export default function RollCallScreen() {
     if (!target) return;
     // Le nouveau membre doit apparaître au retour : la recherche est vidée.
     setQuery('');
+    // Q8 (ticket 052d) : à plusieurs groupes, ceux des sections encore liés au créneau, à choisir
+    // (Nouveau membre ne garde que les actifs) ; sinon celui de l'appel.
+    const linked = (id: number) =>
+      target.slotId === null || (slot?.groups.some((g) => g.id === id) ?? false);
+    const ids = sortGroups(target.groups)
+      .map((g) => g.id)
+      .filter(linked);
+    const group =
+      target.groups.length > 1 ? { groupes: ids.join(',') } : { groupe: target.group.id };
     router.push({
       pathname: '/membres/nouveau',
-      params: { groupe: target.group.id, debut: target.date, retour: '1', appel: '1' },
+      params: { ...group, debut: target.date, retour: '1', appel: '1' },
     });
   };
 
+  if (target?.mode === 'prepare' && target.slotId !== null && subtitle && !started)
+    return (
+      <RollCallPreparation
+        call={{ slotId: target.slotId, date: target.date, groups: shownGroups }}
+        members={roster}
+        title={screenTitle ?? t.entry}
+        subtitle={subtitle}
+        loadFailed={loadFailed || rosterFailed}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        otherDraft={draft.draft}
+        onStarted={(prepared) => {
+          setStarted(t.prepare.started);
+          call.start(prepared);
+        }}
+      />
+    );
+
   return (
     <Screen
-      title={groupName ?? t.entry}
+      title={screenTitle ?? t.entry}
       subtitle={subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       error={error}
@@ -179,51 +197,17 @@ export default function RollCallScreen() {
               onChangeText={setQuery}
             />
           )}
-          <Card>
-            {shown.map((m) => {
-              const name = `${m.firstName} ${m.lastName}`;
-              const status = statusOf(m.memberId);
-              return (
-                <Pressable
-                  key={m.memberId}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.row(name, labels.statuses[status])}
-                  accessibilityHint={t.rowHint}
-                  disabled={busy || saved}
-                  onPress={() => {
-                    const next = nextStatus(status);
-                    setStatuses((s) => ({ ...s, [m.memberId]: next }));
-                    if (draftTarget)
-                      writeDraft(() => draft.setStatus(draftTarget, m.memberId, next));
-                  }}
-                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-                >
-                  <Text testID="roll-call-name" style={styles.name}>
-                    {name}
-                  </Text>
-                  <StatusPill status={status} />
-                </Pressable>
-              );
-            })}
-            {shown.length === 0 &&
-              (members.length === 0 ? (
-                <>
-                  <Text style={styles.empty}>{t.noMember}</Text>
-                  {/* Maquette « Appel d'un groupe vide » : inscrire des membres existants dès la
-                      date de l'appel, puis revenir (décision du porteur du 2026-11-27). */}
-                  {!saved && (
-                    <Button
-                      label={labels.group.addMembers}
-                      variant="secondary"
-                      disabled={busy}
-                      onPress={enrollMembers}
-                    />
-                  )}
-                </>
-              ) : (
-                <NoMatch query={query} />
-              ))}
-          </Card>
+          <RollCallList
+            groups={shownGroups}
+            members={members}
+            query={query}
+            searchable={searchable}
+            statusOf={statusOf}
+            busy={busy}
+            saved={saved}
+            onStatus={call.setStatus}
+            onEnroll={enrollMembers}
+          />
           {!saved && (
             <Button label={t.addMember} variant="secondary" disabled={busy} onPress={addMember} />
           )}
@@ -233,11 +217,7 @@ export default function RollCallScreen() {
             multiline
             editable={!busy && !saved}
             value={comment}
-            onChangeText={(v) => {
-              setComment(v);
-              setCommentError(undefined);
-              if (draftTarget) writeDraft(() => draft.setComment(draftTarget, v));
-            }}
+            onChangeText={call.changeComment}
             error={commentError}
           />
           {saved ? (
@@ -261,18 +241,6 @@ const styles = StyleSheet.create({
     color: theme.colors.texteSecondaire,
     marginTop: theme.spacing,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing * 2,
-    minHeight: theme.minTouchTarget,
-    paddingVertical: theme.spacing * 2,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.quadrillage,
-  },
-  pressed: { opacity: 0.6 },
-  name: { flex: 1, fontFamily: theme.fonts.text, fontSize: 16, color: theme.colors.texte },
-  empty: { fontFamily: theme.fonts.text, fontSize: 16, color: theme.colors.texteSecondaire },
   saved: {
     fontFamily: theme.fonts.textSemi,
     fontSize: 17,

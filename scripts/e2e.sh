@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Parcours de bout en bout Maestro (docs/CONVENTIONS.md §5.2, campagne de fin de jalon, tickets 016,
-# 030 et 042).
+# 030, 042 et 061).
 #   ./scripts/e2e.sh [--appareil-reel] <fichier.apk>
 # EFFACE LES DONNÉES DE L'APPLI SUR L'APPAREIL : désinstallation, puis réinstallation de l'APK.
 # Par défaut, seul un émulateur est accepté ; un téléphone branché est refusé, sauf
@@ -108,7 +108,8 @@ node --experimental-transform-types --disable-warning=ExperimentalWarning \
 # sauvegarde qui porte leurs groupes.
 node --experimental-transform-types --disable-warning=ExperimentalWarning \
   scripts/e2e/csv-fictifs.mjs "$work" "$today"
-# Une sauvegarde par parcours (jalon 1, alerte, statistiques, volume de NF-08, import), puis les CSV.
+# Une sauvegarde par parcours (jalon 1, alerte, statistiques, volume de NF-08, import, calendrier),
+# puis les CSV.
 for file in "$work/$BACKUP_PREFIX"*.db "$work/$BACKUP_PREFIX"*.csv; do
   name="$(basename "$file")"
   adb_ shell rm -f "$DOWNLOADS/$name"
@@ -116,9 +117,48 @@ for file in "$work/$BACKUP_PREFIX"*.db "$work/$BACKUP_PREFIX"*.csv; do
 done
 
 echo "== Parcours Maestro"
-skip=()
+excluded=()
 if [ ! -f "$work/${BACKUP_PREFIX}statistiques.db" ]; then
   echo "::warning::Parcours statistiques, export-csv et rapport-pdf non joués : jour de l'appareil $today hors du jeu du 023." >&2
-  skip=(--exclude-tags statistiques)
+  excluded+=(statistiques)
 fi
-"$maestro" --device "$serial" test "${skip[@]}" .maestro
+# Calendrier du jalon 4 (ticket 061, tag `calendrier`) : le stage tient dans la saison du jour
+# (pas du 29 août au 1er septembre : J-1 ou J+3 en sortirait, le jeu n'est alors pas écrit), et la
+# campagne finit avant
+# minuit (pas après 22:30 : la séance de 23:59 resterait la suivante, le jour ne changerait pas).
+clock="$(adb_ shell date +%H:%M | tr -d '\r')"
+if [ ! -f "$work/${BACKUP_PREFIX}calendrier.db" ]; then
+  echo "::warning::Parcours du calendrier non joués : jour de l'appareil $today hors du jeu du 061 (du 29/08 au 01/09)." >&2
+  excluded+=(calendrier)
+elif [[ ! "$clock" =~ ^[0-9]{2}:[0-9]{2}$ ]] || [[ "$clock" > "22:30" ]]; then
+  echo "::warning::Parcours du calendrier non joués : heure de l'appareil « $clock » après 22:30." >&2
+  excluded+=(calendrier)
+fi
+# Jours J-1, J+1, J+2 (JJ/MM/AAAA, saisis dans le formulaire du créneau), ces trois dates telles
+# que la liste des créneaux les écrit (« 30/11, 02/12 et 03/12 », ou « 05, 06 et 07/12 » dans un
+# même mois), et jours du mois de J-1, J, J+2, J+3 (libellés des pastilles de la frise), comptés
+# depuis le jour de l'appareil.
+day_of() {
+  node -e 'const [t, n, f] = process.argv.slice(1);
+    const d = new Date(`${t}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + Number(n));
+    const [y, m, j] = d.toISOString().slice(0, 10).split("-");
+    console.log(f === "d" ? String(Number(j)) : `${j}/${m}/${y}`);' "$today" "$1" "$2"
+}
+stage=("$(day_of -1 dmy)" "$(day_of 1 dmy)" "$(day_of 2 dmy)")
+if [ "${stage[0]:3}" = "${stage[2]:3}" ]; then
+  stage_dates="${stage[0]:0:2}, ${stage[1]:0:2} et ${stage[2]:0:5}"
+else
+  stage_dates="${stage[0]:0:5}, ${stage[1]:0:5} et ${stage[2]:0:5}"
+fi
+dates=(
+  -e "DATE_J_1=${stage[0]}" -e "DATE_J1=${stage[1]}" -e "DATE_J2=${stage[2]}"
+  -e "DATES_STAGE=$stage_dates" -e "JOUR_J_1=$(day_of -1 d)" -e "JOUR_J=$(day_of 0 d)"
+  -e "JOUR_J2=$(day_of 2 d)" -e "JOUR_J3=$(day_of 3 d)"
+)
+skip=()
+if [ "${#excluded[@]}" -gt 0 ]; then
+  # Liste jointe par des virgules sans toucher à IFS (Semgrep, ifs-tampering).
+  joined=$(printf '%s,' "${excluded[@]}")
+  skip=(--exclude-tags "${joined%,}")
+fi
+"$maestro" --device "$serial" test "${skip[@]}" "${dates[@]}" .maestro

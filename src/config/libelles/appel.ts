@@ -10,8 +10,11 @@ export const appel = {
   rollCall: {
     entry: 'Nouvel appel',
     noSession: 'Aucune séance à proposer.',
-    subtitle: (day: string, date: string, time: string, place: string | null) =>
-      [`${day} ${date}`, time, place].filter(Boolean).join(' · '),
+    /** « Sam. 27/12/2026 · 10:00 · Gymnase · 2 groupes » : le nombre à partir de deux (052c). */
+    subtitle: (day: string, date: string, time: string, place: string | null, groups = 1) =>
+      [`${day} ${date}`, time, place, groups > 1 ? `${groups} groupes` : null]
+        .filter(Boolean)
+        .join(' · '),
     /** Lecteur d'écran : nom et statut, puis ce que fait un appui. */
     row: (name: string, status: string) => `${name}, ${status}`,
     rowHint: 'Touchez pour passer au statut suivant',
@@ -36,6 +39,23 @@ export const appel = {
     addMember: 'Ajouter un membre',
     save: 'Enregistrer l’appel',
     saved: 'Appel enregistré',
+    /** Préparation d'un appel (maquette « Préparation d'un appel », EX-36, ticket 055). */
+    prepare: {
+      /** Fin du sous-titre, en gras : « Jeu. 27/11/2026 · 20:00 · préparation ». */
+      mode: 'préparation',
+      /** Sous-titre de l'appel suivi du séparateur, avant `mode`. */
+      lead: (subtitle: string) => `${subtitle} · `,
+      explanation:
+        'La séance n’a pas commencé : notez les excusés à l’avance. Elle ne compte nulle part avant d’être enregistrée le jour venu.',
+      /** Statut Présent affiché en préparation (pastille à contour, NF-06). */
+      expected: 'Attendu',
+      rowHint: 'Touchez pour basculer entre Attendu et Excusé',
+      save: 'Enregistrer la préparation',
+      /** Ouvre « Que s'est-il passé ? » pour cette séance (EX-38, ticket 062). */
+      cancel: 'Annuler la séance',
+      /** Séance commencée avant « Enregistrer la préparation » : l'appel prend le relais. */
+      started: 'La séance a commencé : faites l’appel.',
+    },
   },
   /** Brouillon d'appel (maquettes Accueil avec un appel interrompu, Abandon, EX-14, ticket 011). */
   draft: {
@@ -48,6 +68,9 @@ export const appel = {
     removedGroup: 'groupe supprimé',
     unresumable:
       'Ce groupe n’est plus actif : cet appel ne peut plus être repris, seulement abandonné.',
+    /** Même texte, brouillon de plusieurs groupes (ticket 052c). */
+    unresumableMany:
+      'Ces groupes ne sont plus actifs : cet appel ne peut plus être repris, seulement abandonné.',
     resume: 'Reprendre l’appel',
     abandon: 'Abandonner',
     abandonTitle: 'Abandonner l’appel en cours ?',

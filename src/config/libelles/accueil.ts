@@ -1,5 +1,5 @@
 // Textes de la barre d'onglets et de l'accueil (ticket 012, EX-09, EX-17), rappels de sauvegarde
-// (ticket 014d, EX-21).
+// (ticket 014d, EX-21), « Que s'est-il passé ? » (ticket 056, EX-38).
 
 export const accueil = {
   /** Barre d'onglets (maquette) : seulement les écrans existants (décision du 2026-11-27). */
@@ -54,6 +54,11 @@ export const accueil = {
         .filter(Boolean)
         .join(' · '),
     start: 'Faire l’appel',
+    /** EX-38 (ticket 056) : ouvre « Que s'est-il passé ? ». */
+    cancel: 'Annuler',
+    /** Lecteur d'écran, appel manquant : « Annuler, Benjamins lundi, lundi 24 nov. · 18:00 ». */
+    cancelRow: (group: string, weekday: string, day: number, month: string, time: string) =>
+      `Annuler, ${group}, ${weekday.toLowerCase()} ${day} ${month} · ${time}`,
     recorded: 'Appel enregistré',
     missing: 'Appels manquants',
     /** « Lundi 24 nov. · 18:00 ». */
@@ -65,6 +70,60 @@ export const accueil = {
     backupBanner: (days: number) => `Pas de sauvegarde depuis ${days} jours`,
     backupBannerText: 'Vos données ne vivent que sur cet appareil.',
     backupNow: 'Sauvegarder maintenant',
+  },
+  /** Frise des séances (maquette Accueil complet, F-12, EX-35, ticket 060). */
+  strip: {
+    /** « Mer. 26 », « Lun. 01 » (décision du porteur du 2026-12-01 ; chiffres de la maquette). */
+    day: (weekday: string, day: number) => `${weekday} ${String(day).padStart(2, '0')}`,
+    /** NF-06 : état toujours écrit ; Annulée et Non planifiée comme l'historique. */
+    states: {
+      done: 'Fait',
+      missing: 'Appel manquant',
+      now: 'Maintenant',
+      prepared: 'Préparée',
+      upcoming: 'À venir',
+      cancelled: 'Annulée',
+      unscheduled: 'Non planifiée',
+    },
+    monthsLong: [
+      'janvier',
+      'février',
+      'mars',
+      'avril',
+      'mai',
+      'juin',
+      'juillet',
+      'août',
+      'septembre',
+      'octobre',
+      'novembre',
+      'décembre',
+    ],
+    /** Lecteur d'écran : « Mercredi 26 novembre, 14:00, Poussins, Appel manquant ». */
+    pill: (
+      weekday: string,
+      day: number,
+      month: string,
+      time: string,
+      group: string,
+      state: string,
+    ) => `${weekday} ${day} ${month}, ${time}, ${group}, ${state}`,
+    /** Action du lecteur d'écran (appui long à l'écran) sur À venir et Préparée (EX-38, 062b). */
+    cancel: 'Annuler la séance',
+    /** État vide (maquette « États vides du lot 2 », Frise). */
+    empty: 'Aucun créneau déclaré : la frise se remplira dès votre premier créneau.',
+  },
+  /** « Que s'est-il passé ? » (maquette Annuler une séance, EX-38, ticket 056). */
+  cancelSession: {
+    title: 'Que s’est-il passé ?',
+    /** « Poussins mercredi · Mer. 26/11/2026 · 14:00 ». */
+    subtitle: (groups: string, weekday: string, date: string, time: string) =>
+      `${groups} · ${weekday} ${date} · ${time}`,
+    cancelled: 'La séance a été annulée',
+    unscheduled: 'Aucune séance prévue ce jour-là',
+    unscheduledHint: 'Vacances, salle fermée…',
+    keep: 'Garder la séance',
+    recorded: 'L’appel de cette séance est déjà enregistré : elle ne peut plus être annulée.',
   },
   /** Invitation à sauvegarder (maquette), une seule fois, après le premier appel enregistré. */
   backupInvite: {

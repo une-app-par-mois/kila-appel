@@ -40,7 +40,10 @@ export const addMember = (db: Db, lastName: string, archivedAt: string | null = 
     archivedAt,
   ]);
 
-/** Ancienne saison 2023-2024 : groupe, créneau, séance ; membres et présences au choix. */
+/**
+ * Ancienne saison 2023-2024 : groupe, créneau ponctuel à une date (seul un ponctuel a des dates,
+ * SEC-10, ticket 059), séance de cette date ; membres et présences au choix.
+ */
 export const oldSeason = async (db: Db, s: Seeded) => {
   const seasonId = await addSeason(db, '2023-2024', '2023-09-01', '2024-07-31');
   const groupId = await insert(db, 'INSERT INTO groups (season_id, name) VALUES (?, ?)', [
@@ -49,11 +52,11 @@ export const oldSeason = async (db: Db, s: Seeded) => {
   ]);
   const slotId = await insert(
     db,
-    'INSERT INTO slots (season_id, weekday, start_time, duration_min, schedule_from) VALUES (?, 2, ?, 60, ?)',
+    'INSERT INTO slots (season_id, weekday, start_time, duration_min, schedule_from) VALUES (?, NULL, ?, 60, ?)',
     [seasonId, '18:00', '2023-09-01'],
   );
   await db.execute('INSERT INTO slot_groups (slot_id, group_id) VALUES (?, ?)', [slotId, groupId]);
-  await db.execute('INSERT INTO slot_dates (slot_id, date) VALUES (?, ?)', [slotId, '2023-10-10']);
+  await db.execute('INSERT INTO slot_dates (slot_id, date) VALUES (?, ?)', [slotId, '2023-10-03']);
   const sessionId = await insert(
     db,
     "INSERT INTO sessions (season_id, slot_id, date, start_time, state) VALUES (?, ?, ?, ?, 'recorded')",

@@ -1,0 +1,126 @@
+// « Rétablir la séance » (maquette Séance annulée : rétablir, EX-38, ticket 057) : séance annulée
+// ou non planifiée ouverte depuis l'historique (frise au 060). Rétablir passe par le dépôt des états
+// (054a, sessionStatesRepo, sans relire l'état) : une séance passée redevient un appel manquant, une préparation revient
+// intacte. Sans confirmation : rien de visible n'est effacé (054a F2, ABS-05). Bouton masqué si la
+// séance n'est plus due (saison inactive, créneau supprimé, date hors du créneau) ; un refus final
+// à l'appui est dit, puis le bouton est retiré. Après une réussite, retour sans message (décision
+// du porteur du 2026-12-01). Seul `slotId` irait dans un journal (ABS-04).
+import { usePreventRemove } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { labels } from '@/config/libelles';
+import { theme } from '@/config/theme';
+import { DataError } from '@/data/errors';
+import { sessionStatesRepo } from '@/data/sessionStatesRepo';
+import type { ClosedSessionView } from '@/data/sessionsRepo';
+import { toDisplayDate, toIsoDate, toLocalTime } from '@/domain/formats';
+import { weekdayOfDate } from '@/domain/occurrences';
+import { notifyDataChanged } from '@/hooks/dataChanged';
+import { useDatabase } from '@/hooks/useDatabase';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { errorMessage } from '@/ui/errorMessage';
+import { Screen } from '@/ui/Screen';
+
+const c = labels.closedSession;
+
+/** Refus qui ferment la séance pour de bon (Q16 : DRAFT_IN_PROGRESS garde son texte et le bouton). */
+const FINAL: Record<string, string> = {
+  ALREADY_RECORDED: labels.errors.ALREADY_RECORDED,
+  // Créneau, groupes ou saison changés entre l'ouverture et l'appui.
+  NOT_FOUND: labels.errors.NOT_FOUND,
+  NOT_A_SLOT_SESSION: labels.errors.NOT_FOUND,
+  DATE_OUTSIDE_SEASON: labels.errors.NOT_FOUND,
+};
+
+type Props = {
+  closed: ClosedSessionView;
+  restorable: boolean;
+  /**
+   * Vrai avant l'écriture, faux si elle échoue : l'écran parent garde la séance affichée, sans
+   * « Cet élément n'existe plus. », même si son rechargement finit avant la fin de l'écriture.
+   */
+  onRestoring: (restoring: boolean) => void;
+  onDone: () => void;
+};
+
+export const ClosedSession = ({ closed, restorable, onRestoring, onDone }: Props) => {
+  const db = useDatabase();
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<{ text: string; final: boolean } | undefined>();
+  const [leaving, setLeaving] = useState(false);
+  const running = useRef(false);
+  // Pendant l'écriture, ni « ‹ » ni le retour système : l'écran ne se quitte qu'une fois, à la fin.
+  usePreventRemove(busy);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `onDone` relit le routeur à l'appel.
+  useEffect(() => {
+    if (leaving) onDone();
+  }, [leaving]);
+
+  const restore = async (slotId: number) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setRefusal(undefined);
+    onRestoring(true);
+    try {
+      if (!db) throw new DataError('DB_NOT_READY');
+      // Date et heure de l'appareil lues à l'appui (CONV-11), comme useSessionState.
+      const now = new Date();
+      await sessionStatesRepo(db, { date: toIsoDate(now), time: toLocalTime(now) }).restore(
+        slotId,
+        closed.date,
+      );
+      notifyDataChanged();
+      setBusy(false);
+      setLeaving(true);
+    } catch (e) {
+      const code = (e as { code?: unknown } | null)?.code;
+      const text = typeof code === 'string' && Object.hasOwn(FINAL, code) ? FINAL[code] : undefined;
+      setRefusal(text ? { text, final: true } : { text: errorMessage(e), final: false });
+      onRestoring(false);
+      running.current = false;
+      setBusy(false);
+    }
+  };
+
+  const day = labels.weekdaysAbbr[weekdayOfDate(closed.date) - 1] ?? '';
+  const subtitle = (
+    <Text style={styles.subtitle}>
+      {c.when(day, toDisplayDate(closed.date))}
+      <Text style={styles.state}>{labels.history.closedStates[closed.state]}</Text>
+    </Text>
+  );
+  const slotId = closed.slotId;
+  const shown = restorable && refusal?.final !== true && !leaving;
+
+  return (
+    <Screen
+      title={closed.groupName ?? labels.history.removedGroup}
+      subtitle={subtitle}
+      onBack={busy || leaving ? undefined : onDone}
+      error={refusal?.text}
+    >
+      <Card>
+        <Text style={styles.text}>{c.messages[closed.state]}</Text>
+      </Card>
+      {shown && slotId !== null && (
+        <View style={styles.actions}>
+          <Button
+            label={c.restore}
+            variant="secondary"
+            disabled={busy}
+            onPress={() => void restore(slotId)}
+          />
+        </View>
+      )}
+    </Screen>
+  );
+};
+
+const styles = StyleSheet.create({
+  subtitle: { fontFamily: theme.fonts.digits, fontSize: 14, color: theme.colors.texteSecondaire },
+  state: { fontFamily: theme.fonts.textSemi },
+  text: { fontFamily: theme.fonts.text, fontSize: 16, color: theme.colors.texte },
+  actions: { marginTop: theme.spacing * 3 },
+});

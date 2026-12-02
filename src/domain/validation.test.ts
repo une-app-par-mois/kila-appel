@@ -1,10 +1,12 @@
 import {
   InputError,
+  type MemberStatus,
+  STATUSES_MAX,
   validateMember,
   validateName,
   validateRollCall,
   validateSeason,
-  validateSlot,
+  validateStatuses,
 } from '@/domain/validation';
 
 describe('Validation des saisies avant la base', () => {
@@ -151,79 +153,10 @@ describe('EX-03 validateMember', () => {
   });
 });
 
-describe('EX-07 créneau hebdomadaire', () => {
-  const slot = {
-    weekday: 3,
-    startTime: '14:00',
-    durationMin: 90,
-    place: '  Gymnase  ',
-    name: '   ',
-    groupId: 4,
-  };
-
-  it('EX-07 accepte un créneau valide ; lieu nettoyé, nom vide → aucun', () => {
-    expect(validateSlot(slot)).toEqual({
-      weekday: 3,
-      startTime: '14:00',
-      durationMin: 90,
-      place: 'Gymnase',
-      name: null,
-      groupId: 4,
-    });
-    expect(validateSlot({ ...slot, place: null, name: 'Technique' })).toMatchObject({
-      place: null,
-      name: 'Technique',
-    });
-  });
-
-  it.each([0, 8, 2.5, Number.NaN])('EX-07 refuse le jour %p', (weekday) => {
-    expect(() => validateSlot({ ...slot, weekday })).toThrow(
-      expect.objectContaining({ code: 'WEEKDAY_INVALID' }),
-    );
-  });
-
-  it.each(['24:00', '9:00', '14:60', '14h00', ''])('EX-07 refuse l’heure %j', (startTime) => {
-    expect(() => validateSlot({ ...slot, startTime })).toThrow(
-      expect.objectContaining({ code: 'TIME_INVALID' }),
-    );
-  });
-
-  it.each([0, 1441, 30.5, Number.NaN])('EX-07 refuse la durée %p', (durationMin) => {
-    expect(() => validateSlot({ ...slot, durationMin })).toThrow(
-      expect.objectContaining({ code: 'DURATION_INVALID' }),
-    );
-  });
-
-  it.each([0, -1, 1.5, Number.NaN])(
-    'EX-07 refuse le groupe %p (aucun groupe choisi)',
-    (groupId) => {
-      expect(() => validateSlot({ ...slot, groupId })).toThrow(
-        expect.objectContaining({ code: 'GROUP_REQUIRED' }),
-      );
-    },
-  );
-
-  it('EX-07 ne garde que les champs du créneau', () => {
-    expect(Object.keys(validateSlot({ ...slot, extra: 1 } as typeof slot)).sort()).toEqual([
-      'durationMin',
-      'groupId',
-      'name',
-      'place',
-      'startTime',
-      'weekday',
-    ]);
-  });
-
-  it('EX-07 durées limites : 1 min et 24 h', () => {
-    expect(validateSlot({ ...slot, durationMin: 1 }).durationMin).toBe(1);
-    expect(validateSlot({ ...slot, durationMin: 1440 }).durationMin).toBe(1440);
-  });
-});
-
 describe('EX-15 appel à enregistrer', () => {
   const call = {
     slotId: 3,
-    groupId: 2,
+    groupIds: [2],
     date: '2026-12-02',
     startTime: '17:30',
     statuses: [
@@ -287,7 +220,57 @@ describe('EX-15 appel à enregistrer', () => {
     expect(() => validateRollCall({ ...call, startTime: '9:00' })).toThrow(
       expect.objectContaining({ code: 'TIME_INVALID' }),
     );
-    expect(() => validateRollCall({ ...call, groupId: 0 })).toThrow(
+    expect(() => validateRollCall({ ...call, groupIds: [0] })).toThrow(
+      expect.objectContaining({ code: 'GROUP_REQUIRED' }),
+    );
+  });
+});
+
+describe('SEC-06 borne du nombre de statuts (ticket 054b2)', () => {
+  const many = (n: number): MemberStatus[] =>
+    Array.from({ length: n }, (_, i) => ({ memberId: i + 1, status: 'present' }));
+  const refused = (statuses: unknown) =>
+    expect(() => validateStatuses(statuses as MemberStatus[])).toThrow(
+      expect.objectContaining({ code: 'STATUS_INVALID' }),
+    );
+
+  it('SEC-06 accepte 2 000 statuts, refuse 2 001 (STATUS_INVALID)', () => {
+    expect(STATUSES_MAX).toBe(2000);
+    expect(validateStatuses(many(2000))).toHaveLength(2000);
+    refused(many(2001));
+  });
+
+  it('SEC-06 refuse un tableau creux de 10⁶ cases sans en lire une seule', () => {
+    const read = jest.fn();
+    // Proxy : toute lecture d'une case est comptée ; la longueur se lit sans bruit.
+    const hollow = new Proxy(new Array(1_000_000), {
+      get: (target, key, receiver) => {
+        if (typeof key === 'string' && /^\d+$/.test(key)) read(key);
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    refused(hollow);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('SEC-06 refuse une entrée qui n’est pas un tableau', () => {
+    for (const value of [null, undefined, 'present', 42, { length: 1 }]) refused(value);
+  });
+
+  it('SEC-06 appel : 2 001 statuts refusés, ordre des contrôles inchangé', () => {
+    const call = {
+      slotId: 3,
+      groupIds: [2],
+      date: '2026-12-02',
+      startTime: '17:30',
+      statuses: many(2001),
+      comment: null,
+    };
+    expect(() => validateRollCall(call)).toThrow(
+      expect.objectContaining({ code: 'STATUS_INVALID' }),
+    );
+    // Un groupe invalide reste refusé avant les statuts (ordre de validateRollCall).
+    expect(() => validateRollCall({ ...call, groupIds: [] })).toThrow(
       expect.objectContaining({ code: 'GROUP_REQUIRED' }),
     );
   });

@@ -36,7 +36,7 @@ describe('SEC-06 dépôts : saison, créneau, contact (ticket 044c)', () => {
     durationMin: 60,
     place,
     name,
-    groupId: s.groupId,
+    groupIds: [s.groupId],
   });
 
   it.each(REFUSED)(

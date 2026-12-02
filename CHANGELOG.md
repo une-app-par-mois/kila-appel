@@ -6,6 +6,37 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Tests : campagne Maestro du jalon 4 (stage à deux groupes, séance préparée, séance annulée puis rétablie) — ticket 061 (PR #180).
+- Accueil : un appui long sur une séance à venir ou préparée de la frise propose de l'annuler (« Que s'est-il passé ? ») ; action « Annuler la séance » au lecteur d'écran (F-12, F-13, EX-38) — ticket 062b (PR #178).
+- Préparation d'un appel : bouton « Annuler la séance » qui ouvre « Que s'est-il passé ? » pour une séance à venir (jusqu'à 7 jours avant), puis retour à l'accueil (EX-38) — ticket 062 (PR #177).
+- Accueil : frise des séances (28 jours passés, 7 à venir), chacune marquée faite, manquante, maintenant, préparée, à venir, annulée ou non planifiée ; un appui ouvre l'appel ou la séance (F-12, EX-35) — ticket 060 (PR #175).
+- Historique : annuler un appel manquant depuis sa ligne, comme sur l'accueil (F-13, EX-38) ; plus de chevron sur les lignes d'appel manquant (historique et accueil, maquette) — ticket 057b (PR #174).
+- Historique : séances annulées et non planifiées affichées à part, rétablissables ; séance commune nommée par tous ses groupes (F-13, EX-16, EX-38) — ticket 057 (PR #172).
+- Appel : à l'heure de début, l'appel d'une séance préparée reprend la préparation (Excusés gardés, brouillon par-dessus, inscrits depuis à Présent) ; refus du brouillon expliqués par leur texte (F-13, EX-36, EX-14) — ticket 055b (PR #171).
+- Accueil : annuler une séance ou la marquer non planifiée (« Que s'est-il passé ? »), depuis la séance du moment ou un appel manquant (F-13, EX-38) — ticket 056 (PR #168).
+- Appel : préparer l'appel d'une séance à venir, jusqu'à 7 jours avant (Attendu, Excusé ; F-13, EX-36) — ticket 055 (PR #167).
+- Données : 2 000 statuts au plus à l'appel, à la correction et à la préparation (SEC-06), refus avant toute lecture ; contrôles d'inscription, d'état de séance et de créneau mis en commun — ticket 054b2 (PR #166).
+- Appel : une séance annulée, non planifiée, ou une date du créneau hors de la saison, est refusée dès l'ouverture de l'écran d'appel, comme une séance déjà enregistrée (EX-14, EX-38, RM-05) — ticket 054b4 (PR #164).
+- Appel : le brouillon refuse une date hors du créneau ou de la saison, une séance enregistrée, annulée ou non planifiée, et le statut d'un membre non inscrit aux groupes appelés (EX-14, RM-03, RM-05) — ticket 054b3 (PR #163).
+- Appel : à l'ajout d'un membre dans un appel commun, choix de son groupe (F-11, EX-12) — ticket 052d (PR #162).
+- Séances : une séance préparée s'enregistre comme un appel ; une séance annulée ou non planifiée refuse l'enregistrement (F-13, EX-36, EX-38) — ticket 054b (PR #161).
+- Appel : la liste d'un appel à plusieurs groupes est lue en une seule requête (NF-01, EX-34) — ticket 052c2 (PR #160).
+- Appel : un appel commun à plusieurs groupes, une section par groupe (par ordre alphabétique), recherche sur toutes ; titre au nom du créneau, sous-titre avec le lieu ; la carte « Maintenant » nomme tous les groupes (F-11, EX-34, EX-09) — ticket 052c (PR #158).
+- Appel : une séance de créneau ne s'enregistre pas avant son heure de début (F-13, Q3) — ticket 054c (PR #157).
+- Données : les confirmations de suppression d'un membre et d'une saison ne comptent que les présences des séances enregistrées (EX-01, ABS-05) — ticket 058b (PR #156).
+- Données : changer les dates d'une saison est refusé si des dates de créneau ponctuel tomberaient hors des nouvelles dates (EX-01, `SLOT_DATES_OUTSIDE_SEASON`) — ticket 058b (PR #156).
+- Sauvegarde : créneaux ponctuels, créneaux à plusieurs groupes et séances préparées, annulées ou non planifiées vérifiés avant toute restauration ; une sauvegarde qui contient ce que l'appli n'écrit pas est refusée en entier (SEC-10, F-10, F-13) — ticket 059 (PR #154).
+- Créneaux : supprimer un créneau, ou le modifier, efface ses séances préparées, annulées ou non planifiées qui ne tombent plus sur lui, statuts compris, et le dit avant ; les séances enregistrées restent ; une modification qui empêcherait d'enregistrer l'appel en cours est refusée (F-13, EX-07, EX-14, ABS-05) — ticket 058a (PR #153).
+- Appel : un créneau à plusieurs groupes appelle et crédite tous ses groupes actifs, fixés à l'ouverture ; le brouillon les garde et les reprend (RM-03, EX-14, EX-34, F-11) — ticket 052b1 (PR #152).
+- Créneaux : 50 groupes au plus, comme pour un appel (`TOO_MANY_GROUPS`, « 50 groupes au plus. ») (F-11, EX-34) — ticket 052b2 (PR #151).
+- Séances : préparer, annuler, non planifier et rétablir une séance, côté données (écrans aux 055 à 057) ; garde-fous contre `REPLACE INTO`, les imports de fixtures et l'écriture de `group_count` hors de l'enregistrement (F-13, EX-36, EX-38) — ticket 054a (PR #149).
+- Créneaux : créer un créneau ponctuel (stage, rattrapage) à une ou plusieurs dates, et un créneau à plusieurs groupes, depuis l'écran (F-10, F-11, EX-33, EX-34) — ticket 050 (PR #148).
+- Appel : l'enregistrement crédite les groupes appelés ; un groupe ajouté au créneau pendant l'appel n'est pas crédité, un groupe archivé ou retiré pendant l'appel l'est s'il est dans le brouillon (RM-03, F-11) — ticket 052a (PR #147).
+- Appel : un seul appel pour un créneau à plusieurs groupes ou pour une date d'un créneau ponctuel ; chaque présence compte pour le groupe du membre ; un appel manquant nomme tous les groupes (données ; écran au 052) (F-10, F-11, EX-33, EX-34, RM-03) — ticket 051 (PR #145).
+- Créneaux : créneau ponctuel à une ou plusieurs dates, dans la saison (règles et données ; écran au 050) (F-10, EX-33) — ticket 049b (PR #144).
+- Données : la base refuse d'annuler une séance dont l'appel est enregistré, et d'enregistrer une séance sans son nombre de groupes (migration 3) (F-13, EX-38, RM-03) — ticket 053 (PR #142).
+- Créneaux : un créneau peut réunir plusieurs groupes (règles et données ; écran au 050) (F-11, EX-34) — ticket 049 (PR #141).
+- Séances : règles des créneaux ponctuels et des états de séance (préparée, annulée, non planifiée) ; une séance préparée reste due, une annulée ne réclame plus d'appel ; rien n'est encore branché à un écran (F-10, F-13, EX-33, EX-36, EX-38) — ticket 048 (PR #140).
 - Statistiques : rapport PDF A4 (synthèse de la période, puis une page par groupe avec le taux de chaque membre), sur une période et un groupe, avec aperçu et avertissement « en clair », partagé par le système ; bouton « Rapport PDF » de l'onglet Stats (F-09, EX-32, SEC-09) — ticket 041 (PR #121).
 - Membres : import d'une liste depuis un fichier CSV, avec aperçu, doublons et lignes invalides signalés avant d'importer (F-07, EX-30) — ticket 035 (PR #105).
 - Statistiques : export des présences en CSV (une ligne par séance et par membre), sur une période et un groupe, par le partage du système (F-08, EX-31, SEC-09, SEC-10) — ticket 037 (PR #103).
@@ -75,9 +106,11 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 - Statistiques : saisie de la période (dates, date reçue, saison gardée) commune à l'export CSV et au rapport PDF, sans changement de comportement, sauf une date en double dans l'adresse, qui affiche désormais l'erreur sous le champ au lieu de planter (SEC-06) — ticket 045 (PR #124).
 - Sauvegarde : le dossier d'export est vidé au début de chaque export, sous le verrou commun, et plus à l'ouverture de l'écran (SEC-10) — ticket 014g.
+- Cadrage : contacts d'urgence facultatifs, chacun avec un nom et un téléphone obligatoires, comme EX-05 et l'appli depuis le ticket 008 ; aucun changement de l'appli (décision du porteur à la clôture du jalon 3).
 
 ### Sécurité
 
+- Dépendances : `cross-spawn` 7.0.6 → 7.1.2 (outils de build et de test, absent de l'appli), avis critique GHSA-ghv9-86vm-4v8m — ticket 064, décision du porteur du 2026-12-02.
 - Saisons, contacts, aperçu de l'import : les écrans saison et contact signalent dès le premier appui un nom sans caractère visible, et l'aperçu de l'import suit la même règle que le domaine (`isHiddenText`, SEC-06) — ticket 044h (PR #132).
 - Validation : un nom, une saison, un contact, un lieu ou un nom de créneau sans caractère visible est refusé ; tous les caractères invisibles par défaut d'Unicode, U+2800, U+13430 à U+1343F, U+16FE4 et U+1D159 sont refusés, sauf U+200C, U+200D et U+FE0F ; un texte fait seulement de marques combinantes est refusé aussi ; à l'import, un nom suivi de U+200C ou U+200D est reconnu comme doublon, et une cellule de groupe faite de liants seuls est sans groupe (SEC-06, SEC-07, SEC-10) — ticket 044d (PR #130).
 - Sauvegarde : une séance enregistrée qui a des groupes doit avoir son nombre de groupes figé ; sinon la sauvegarde est refusée en entier (SEC-10, RM-03, ticket 043d) (PR #127).
@@ -91,6 +124,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Outillage : glob forcé en 14.0.6 sur la plage vulnérable (>= 9.0.0) par `overrides`, faille GHSA-3g3m-2fjr-6pw4 levée ; garde-fou `scripts/glob.test.js` ; comparaison de versions commune (`scripts/lock-versions.js`) et échec si une dépendance déclare glob >= 15 ou minimatch >= 12 (« ajuster l'override ») — ticket 018.
 - Sécurité : nom d'auteur du registre des licences sans reste de chevron ; test sans RegExp construite (019).
 - Outillage : audit de l'APK plus strict, `allowBackup` lu sur l'élément `application` seul et exigé à `false` ; espace de noms Android comparé tel quel ; plus aucune RegExp construite dans le dépôt (SEC-02, correctif de la PR du jalon 2, PR #89).
+- Outillage : test exhaustif des caractères invisibles (`validationInvisible.test.ts`) sans RegExp construite, motifs constants, sans désactiver Semgrep (correctif de la PR du jalon 3, PR #137).
 
 ### Corrigé
 

@@ -1,9 +1,11 @@
-// Créneaux de la saison active (maquette, EX-07) : « Mercredi 14:00 – 15:30 », puis groupe · lieu.
-// Un seul bouton « Nouveau créneau » au lot 1 (décision du porteur du 2026-11-27).
+// Créneaux de la saison active (maquette, EX-07, EX-33) : hebdomadaires, « Mercredi 14:00 – 15:30 »
+// puis groupes · lieu ; ponctuels ensuite, dans une seconde carte (ticket 050). Un seul bouton
+// « Nouveau créneau » (Q6, décision du porteur du 2026-11-30).
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
+import type { Slot } from '@/data/slotsRepo';
 import { endTime } from '@/domain/slots';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSlots } from '@/hooks/useSlots';
@@ -14,11 +16,38 @@ import { Screen } from '@/ui/Screen';
 
 const t = labels.slots;
 
+/** « Mercredi 14:00 – 15:30 », ou la durée pour un créneau de 24 h ; `when` : jour ou dates. */
+const schedule = (when: string, slot: Slot) =>
+  slot.durationMin === 1440
+    ? t.rowFullDay(when, slot.startTime, labels.duration(slot.durationMin))
+    : t.row(when, slot.startTime, endTime(slot.startTime, slot.durationMin));
+
+/**
+ * D13 : hebdomadaire, groupes joints puis lieu. Ponctuel (décision du porteur du 2026-11-30) :
+ * avec un nom, le nom puis « dates · groupes » (maquette) ; sans nom, dates et horaire, puis
+ * groupes · lieu.
+ */
+const rowTexts = (slot: Slot): { title: string; subtitle: string } => {
+  const groups = t.groups(slot.groups.map((g) => g.name));
+  const withPlace = t.details([groups, slot.place ?? ''].filter((p) => p !== ''));
+  if (slot.weekday !== null)
+    return { title: schedule(labels.weekdays[slot.weekday - 1] ?? '', slot), subtitle: withPlace };
+  const dates = t.shortDates(slot.dates);
+  return slot.name !== null
+    ? { title: slot.name, subtitle: t.details([dates, groups].filter((p) => p !== '')) }
+    : { title: schedule(dates, slot), subtitle: withPlace };
+};
+
 export default function Slots() {
   const router = useRouter();
   const { seasons, loadFailed: seasonsFailed } = useSeasons();
   const active = seasons?.find((s) => s.isActive);
   const { slots, loadFailed } = useSlots(active?.id ?? null);
+  // Le dépôt rend les hebdomadaires d'abord, puis les ponctuels par première date.
+  const cards = [
+    slots?.filter((s) => s.weekday !== null) ?? [],
+    slots?.filter((s) => s.weekday === null) ?? [],
+  ].filter((list) => list.length > 0);
   return (
     <Screen
       title={t.title}
@@ -32,32 +61,17 @@ export default function Slots() {
           <Button label={t.toSeasons} onPress={() => router.push('/saisons')} />
         </Card>
       )}
-      {slots && slots.length > 0 && (
-        <Card>
-          {slots.map((slot) => (
+      {cards.map((list) => (
+        <Card key={list[0]?.weekday === null ? 'oneOff' : 'weekly'}>
+          {list.map((slot) => (
             <ListRow
               key={slot.id}
-              title={
-                slot.durationMin === 1440
-                  ? t.rowFullDay(
-                      labels.weekdays[slot.weekday - 1] ?? '',
-                      slot.startTime,
-                      labels.duration(slot.durationMin),
-                    )
-                  : t.row(
-                      labels.weekdays[slot.weekday - 1] ?? '',
-                      slot.startTime,
-                      endTime(slot.startTime, slot.durationMin),
-                    )
-              }
-              subtitle={t.details(
-                [...slot.groups.map((g) => g.name), slot.place ?? ''].filter((p) => p !== ''),
-              )}
+              {...rowTexts(slot)}
               onPress={() => router.push(`/creneaux/${slot.id}`)}
             />
           ))}
         </Card>
-      )}
+      ))}
       {slots && slots.length === 0 && (
         <Card>
           <Text style={styles.text}>{t.empty}</Text>

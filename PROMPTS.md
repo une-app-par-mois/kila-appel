@@ -602,6 +602,261 @@ Avant de passer aux tickets suivants, je veux voir avec toi comment optimiser le
 
 **Leçon** : ajouter des fichiers fictifs dans Téléchargements peut casser les parcours existants (fichier poussé hors de l'écran du sélecteur) : faire défiler plutôt qu'attendre.
 
+### Clôture du jalon 3 — 2026-11-29
+
+**Prompt clé** : PR du jalon 3 vers `main`, correction de l'alerte de la CI, campagne Maestro sur l'APK de la CI, contrôle bloquant du porteur (CSV et PDF sur l'ordinateur), fusion, puis séance de clôture (questions de `docs/QUESTIONS.md`, bilan des décisions, arbitrage des jalons 4 et 5).
+
+**Ce que l'IA a fait** :
+- **CI de la PR #136** : premier passage avec Semgrep bloquant (`detect-non-literal-regexp` dans `src/domain/validationInvisible.test.ts`, fonction `property(name)`). Correctif par la branche `ticket/047-semgrep-regexp-test` (PR #137, sans fiche, sans `/code-review` : un fichier de test, motifs constants, sans `nosemgrep`). Ensuite, CI 9/9 verte sur le dernier commit (`3d1395b`).
+- **Campagne Maestro** sur l'APK de la CI (sha256 `07fa49e6…`) : 10 parcours sur 10 en 19 min 22 s sur `emulator-5554`.
+- **Contrôle bloquant** : PDF créé par l'appli sur l'émulateur, récupéré par Impression > Enregistrer en PDF, ouvert sur l'ordinateur par le porteur ; `adb logcat` sans tentative de connexion pendant la création.
+- **Fusion** de la PR #136 en squash (`main` à `4b1bddc`) ; 27 tickets passés à « fait » ; branche `groupe/jalon-4-calendrier-complet` partie de `main`.
+- **Séance de clôture** : 3 questions de la file posées (la quatrième, 044h, était déjà répondue) ; 7 lignes ajoutées en bas de `docs/DECISIONS.md`, sans toucher aux lignes d'origine ; ligne des contacts d'urgence du cadrage alignée sur EX-05.
+
+**Ce qui a été corrigé** : l'alerte Semgrep n'a été vue qu'à la CI de la PR du jalon, une fois les 27 tickets fusionnés : en mode par jalon, Semgrep ne tourne pas sur les branches de ticket, et ni les hooks ni `/code-review` ne l'avaient signalée.
+
+**Ce que j'ai corrigé ou refusé** : rien à corriger dans le code. Le porteur confirme les options appliquées (035 : « Ignorer Léo Garcia » ; 044d : U+0378 et U+E000 acceptés comme visibles) et la recommandation du 043c (cadrage aligné sur EX-05). Il accepte le PDF réimprimé de l'émulateur pour le contrôle bloquant ; l'ouverture d'un CSV et l'orientation des pages du PDF passent au prétest sur l'A55, non bloquant. Il garde les jalons 4 et 5 en version 1.0 : environ 5 semaines d'avance couvrent la marge de 30 % manquante ; à revoir à la fin du jalon 4.
+
+**Bilan des décisions du jalon 3** : 511 lignes de `docs/DECISIONS.md` (121 décidées par le porteur, 390 de l'IA) ; 47 changées après contradiction ; 13 changées après revue ; 0 contestée maintenue ; 0 annulée (2 depuis le début du projet, celles du 015b) ; 0 en attente après cette séance.
+
+**Leçons** :
+- En mode par jalon, une alerte d'analyse statique arrive à la toute fin, sur une branche qui rassemble 27 tickets : un test exhaustif écrit avec des RegExp construites aurait pu être signalé dès son ticket. Ne jamais construire de RegExp, même dans un test.
+- Un contrôle « ouvert sur l'ordinateur » dépend des applis de partage de l'appareil : l'émulateur sans compte n'a aucune cible pour un CSV ; prévoir le chemin de récupération en même temps que le critère.
+
+### Découpage du jalon 4 — 2026-11-30
+
+**Prompt clé** : séance de découpage du jalon 4 (Calendrier complet : F-10, F-11, F-13) : analyse du code existant (schéma déjà prêt, code qui suppose partout un créneau hebdomadaire à un groupe), 14 questions en QCM, puis rédaction des fiches par un agent, sans code applicatif.
+
+**Ce que l'IA a fait** :
+- **Fiches** 048 à 061, avec 049b : le 049 du découpage validé touchait 17 fichiers (changer `SlotInput` fait bouger 7 tests), coupé en 049 (plusieurs groupes) et 049b (ponctuels) ; 6 fiches en zone sensible, plans à valider aux séances de lancement ; fichiers pleins (`sessionsRepo.ts` 299 lignes, `validation.ts` 288, `appel.tsx` 283, `creneaux/[id].tsx` 298, `staticChecks.test.ts` 300) contournés par de nouveaux fichiers.
+- **Documents** : PRD (EX-07, EX-36, EX-38 précisées), PLAN (jalon 4 à 15 tickets et 24 h, jalon 5 réduit à F-14, totaux recomptés), README des tickets (ligne 047 ajoutée), maquette (un seul bouton « Nouveau créneau », Lieu sur le ponctuel, « Annuler » sur un appel manquant, ajout d'un membre dans un appel commun, phrase des séances effacées), 42 lignes ajoutées à `docs/DECISIONS.md`, Q11 à Q14 dans `docs/QUESTIONS.md`.
+
+**Ce que j'ai corrigé ou refusé** : frise F-12 avancée au jalon 4 (Q1) ; migration 3 simple (Q2) ; préparation même le jour même (Q3) ; séances non enregistrées d'un créneau modifié effacées (Q4) ; annulation tant qu'aucun appel n'est enregistré, même depuis un appel manquant (Q5) ; un seul bouton « Nouveau créneau » (Q6) ; pas de motif (Q7) ; choix du groupe à l'ajout seulement à plusieurs groupes (Q8) ; ABS-08 sans changement (Q9) ; découpage validé (Q10).
+
+**Leçon** : changer la forme d'une entrée partagée (`SlotInput`) fait bouger tous les tests qui la construisent ; compter ces fichiers dès le découpage, ou garder l'entrée compatible (choix fait pour `record` au 051).
+
+### Lot J4-1 (048, 049, 053) — 2026-11-30
+
+**Prompt clé** : premier lot du jalon 4, deux tickets en zone sensible (048 domaine des ponctuels et des états de séance, 053 migration 3) et un hors zone (049 créneaux à plusieurs groupes) ; trois agents de code en parallèle, `/code-review`, contradicteur, revue de sécurité des zones sensibles, puis intégration documentaire.
+
+**Réponses du porteur** : plans du 048 et du 053 validés ; 053 : tout passage depuis `recorded` refusé, `recorded` → `prepared` compris ; 049 à 12 fichiers ; relecture et fusion du 048 (11 fichiers : deux aides de test retypées pour le type à deux cas) et du 053 (14 fichiers : tests adaptés au déclencheur ; déclencheur RM-03 aligné sur `checkRows`, présenté au porteur).
+
+**Ce que l'IA a fait** :
+- **Développement** : `SlotSchedule` à deux cas, dates d'un ponctuel, états de séance dans les appels manquants, les relances et la carte « Maintenant », `sessionStates.ts` (048) ; `slotRules.ts`, plusieurs groupes au dépôt, date d'effet avancée seulement si l'ensemble change (049) ; migration 3, deux déclencheurs, `forceState` pour les copies modifiées (053).
+- **Intégration** : 48 lignes ajoutées à `docs/DECISIONS.md` ; Q11 reformulée ; ADR-003, ARCHITECTURE §4.1, §4.2 et journal, SEC-10 ; reports dans les fiches 049b, 050, 051, 054 (`slotSessions` supprimé, carte et écran ensemble à `state = 'recorded'`, `canRecord` dans `record()`, garde-fous statiques), 059 (contrôle croisé de D2).
+
+**Ce qui a été corrigé** :
+- 048 : 2 défauts importants trouvés par la 2e revue de code (carte « Maintenant » en désaccord avec l'écran d'appel pour une séance préparée ; séance en cours écartée quand une séance chevauchante est annulée) ; 3 décisions changées après contradiction (type à deux cas, « 7 jours glissants » et calcul des 7 jours en jours de calendrier).
+- 049 : 1 défaut important trouvé par `/code-review` (l'écran à un seul choix retirait les autres groupes d'un créneau) : `keptGroupIds`.
+- 053 : règle RM-03 du déclencheur alignée sur `checkRows` (une séance sans groupe passe avec NULL).
+- Dépassements de fichiers des trois tickets posés au porteur et acceptés.
+
+**Leçons** :
+- Un type rendu plus strict (union à deux cas) casse les aides de test qui construisent l'ancien type : les compter au plan.
+- Un déclencheur ajouté fait échouer les tests qui préparaient leurs données par une mise à jour interdite : inventorier ces tests avant d'estimer le nombre de fichiers.
+- La base et le contrôle des copies doivent dire la même règle, sinon une sauvegarde valide devient impossible à reproduire dans l'appli.
+
+### Lot J4-2 (049b, 051) — 2026-11-30
+
+**Prompt clé** : deuxième lot du jalon 4, un ticket hors zone (049b créneaux ponctuels, règles et dépôt) et un en zone sensible (051 séance commune et brouillon) ; deux agents de code en parallèle, 049b fusionné en premier, puis second tour du 051 sur la branche du groupe ; `/code-review`, contradicteur, revue de sécurité du 051, puis intégration documentaire.
+
+**Réponses du porteur** : plan du 051 validé (10 fichiers ; 11e seulement si `sessionRecord.test.ts` dépassait 300 lignes, non utilisé) ; supprimer un groupe efface toujours l'appel en cours qui le contient ; « groupes crédités = groupes appelés » tranché au 052, le 051 écrit les groupes actifs du créneau à l'enregistrement ; relecture et fusion du 051 validées.
+
+**Ce que l'IA a fait** :
+- **Développement** : `SlotInput` et `Slot` à deux cas, 1 à 60 dates dans la saison du créneau, type fixé, `slot_dates` lu et écrit pour un ponctuel (049b) ; `src/data/sessionRecord.ts` (`recordSession`), brouillon identifié par créneau et date, noms joints par `joinFr`, appels manquants qui nomment tous les groupes, casts retirés au second tour (051).
+- **Intégration** : 40 lignes ajoutées à `docs/DECISIONS.md` ; Q15 ajoutée ; CONFORMITE §3 (note ABS-08, Q9) ; ARCHITECTURE §4.1, §4.2 et journal ; SECURITE (M1) ; reports dans les fiches 050, 052 (à découper), 054, 057, 058, 059 ; deux idées.
+
+**Ce qui a été corrigé** :
+- 049b : 3 constats importants de `/code-review` : 2 reportés au 050 (l'écran d'édition ouvre un ponctuel sans pouvoir l'enregistrer ; liste et titre à jour vide), 1 en file du porteur (Q15 : nouveaux groupes ou nouvelle heure d'un ponctuel) ; le refus d'un ponctuel à l'enregistrement, signalé aussi, est levé par le 051 fusionné juste après.
+- 051 : revue de sécurité sans constat grave, **M1 corrigé** (groupes du créneau d'une autre saison écrits) ; 4 défauts importants en deux passes de `/code-review`, dont un introduit par une correction de la 1re passe (`resumable` aligné sur `sameCall` : un brouillon dont tous les groupes sont archivés se rouvrait sur un autre groupe, statuts perdus) ; 1 décision changée après contradiction (`groupId` du brouillon par nom, plus `Math.min`) ; 2 constats reportés au 052.
+
+**Leçons** :
+- Une correction de revue peut créer un défaut : refaire une passe de revue sur la correction elle-même, surtout en zone sensible.
+- Deux tickets d'un lot qui partagent un contrat de type (`Slot`) : fusionner le fournisseur d'abord, puis un second tour court du consommateur, plutôt que des casts temporaires.
+- Les reports d'un ticket de données vers l'écran qui suit font grossir sa fiche (052 : environ 12 fichiers) : compter ces reports à l'intégration et les découper au lancement.
+
+### Lot J4-3 (052a, 050, 054a) — 2026-11-30
+
+**Prompt clé** : troisième lot du jalon 4 ; à la séance de lancement, découper le 052 (environ 12 fichiers) et le 054 (environ 11, zone sensible), valider les plans de zone sensible ; trois agents de code en parallèle (052a, 050, 054a), fusionnés dans cet ordre ; `/code-review`, contradicteur, revue de sécurité du 052a et du 054a, relecture du porteur, puis intégration documentaire.
+
+**Réponses du porteur** : 052 découpé en 052a (groupes appelés à l'enregistrement), 052b (brouillon et cible), 052c (écran à sections), 052d (ajout d'un membre, Q8) ; 054 découpé en 054a (dépôt des états, garde-fous), 054c (`canRecord`), 054b (séance préparée enregistrée) ; groupe appelé archivé ou retiré pendant l'appel crédité s'il est dans le brouillon ; pas de migration 4, garde-fou statique pour `group_count` ; annuler, préparer ou rétablir pendant un appel : refus `DRAFT_IN_PROGRESS` ; `sessionStatesRepo.ts` ajouté à la liste EX-14 ; « même borne partout » (50 groupes) ; cinq choix d'écran du 050 (« + date », « · Archivé », liste, noms complets, Plex Mono Medium) ; séance non enregistrée avec `group_count` refusée ; relectures et fusions du 052a et du 054a validées.
+
+**Ce que l'IA a fait** :
+- **Développement** : `groupIds` (groupes appelés) vérifiés contre le créneau et le brouillon de cet appel (052a) ; formulaire d'un créneau ponctuel ou multi-groupes, `DateChips`, liste à deux cartes (050) ; `sessionStatesRepo` et `useSessionState`, gardes d'état dans le SQL, garde-fous statiques sur le SQL normalisé (054a).
+- **Intégration** : 86 lignes de `docs/DECISIONS.md`, Q16, fiches 052b, 052c, 052d, 054c, 054b, reports dans les fiches 055 à 060, ADR-003 (pas de migration 4), SECURITE, ARCHITECTURE, PLAN (20 tickets), ETAT.
+
+**Ce qui a été corrigé** :
+- 052a : deux passes de `/code-review` ; la borne de 50, contestée par le contradicteur, tranchée par le porteur (« même borne partout ») ; le brouillon contrôlé aussi dans la couche données (groupes reçus hors du brouillon refusés ; brouillon qui ne peut plus être repris : `DRAFT_IN_PROGRESS`, F2 de la revue de sécurité, l'envoi d'un groupe lié après coup effaçait ses statuts) ; ordre des refus rétabli en 2e passe (contrôle du brouillon après RM-05, longueur bornée avant `Array.from`).
+- 050 : 2 décisions contestées par le contradicteur et changées (champ de date vide, titre d'un ponctuel) ; remarques mineures de revue corrigées ; tableau à trou refusé dans `slotRules.ts` (même motif que le 052a).
+- 054a : point bloquant EX-14 (les deux listes interdisaient la lecture du brouillon) tranché par le porteur ; 4 défauts importants en deux passes de `/code-review` (préparer pendant un appel, `get`, rétablir revérifié, heure du créneau), la correction de rétablir n'ayant pas eu de 3e passe ; 2 décisions changées après contradiction ; l'agent a refusé, à raison, une consigne de revue qui aurait remis `group_count` à NULL hors de `sessionRecord.ts` et affaibli le garde-fou : question posée, tranchée par le porteur.
+
+**Leçons** :
+- Un garde-fou statique décidé par le porteur peut entrer en conflit avec une demande de revue : l'agent doit le signaler plutôt que d'ajouter une exception.
+- Découper au lancement un ticket gonflé par les reports (052, 054) tient les morceaux sous 10 fichiers, mais chaque morceau suivant reçoit de nouveaux reports (052b déjà à environ 12) : recompter au lancement.
+
+### Lot J4-4 (052b1, 052b2, 058a, 059) — 2026-11-30
+
+**Prompt clé** : quatrième lot du jalon 4 ; à la séance de lancement, découper le 052b (environ 12 fichiers) et le 058, valider les plans de zone sensible du 052b1, du 058a et du 059, trancher la question `checkRows` du 059 ; agents de code en parallèle, chacun dans son worktree ; `/code-review`, contradicteur, revue de sécurité des trois zones sensibles, relecture du porteur, fusions dans l'ordre 052b2, 052b1, 058a, 059, puis intégration documentaire.
+
+**Réponses du porteur** : 052b découpé en 052b1 (brouillon et cible) et 052b2 (borne de 50 du créneau), 052b2 ajouté au lot ; 058 découpé en 058a et 058b (lot J4-5) ; séances passées non enregistrées d'un hebdomadaire déplacé effacées ; modification qui rendrait impossible l'appel en cours refusée, y compris quand elle retire tous ses groupes ; textes des confirmations (« N séances préparées, annulées ou non planifiées de ce créneau seront effacées. », « Enregistrer les modifications ? ») ; trois refus de séances et contrôles du calendrier à la restauration, borne de 50 comprise ; 059 gardé à 14 fichiers ; créneau existant à plus de 50 groupes refusé en modification ; relectures et fusions validées.
+
+**Ce que l'IA a fait** :
+- **Développement** : `validateGroupIds` et `TOO_MANY_GROUPS` (052b2) ; groupes appelés tenus par le brouillon en base, `useRoster(groupIds, date, callKey)`, `readId`, file des écritures (052b1) ; `slotSessions.ts`, `updateImpact`, confirmations et nombre annoncé recompté (058a) ; nouveaux contrôles de `checkRows`, 5e jeu fictif (059).
+- **Intégration** : 84 lignes de `docs/DECISIONS.md`, deux questions à poser plus tard, fiche 058b, reports dans les fiches 052c, 052d, 054b, 054c, textes du porteur dans `scripts/maquettes.mjs`, ARCHITECTURE, SECURITE, CONFORMITE, PLAN (22 tickets), ETAT.
+
+**Ce qui a été corrigé** :
+- 052b1 : cinq passes de `/code-review` et deux revues de sécurité ; le verrou local de l'écran ouvrait un nouveau cas à chaque passe (groupe supprimé gardé, écriture créatrice échouée) : remplacé à la 4e passe par le brouillon en base comme seule source, écritures sérialisées ; 5e passe : `readId`, « Enregistrer » qui attend la file, ordre « déjà enregistrée » puis borne.
+- 058a : l'appel en cours pouvait être vidé de ses groupes par une modification du créneau (refus ajouté, confirmé par le porteur) ; un renommage réécrivait le passé (réécriture limitée à aujourd'hui et après, si l'heure ou les groupes changent) ; nombre annoncé recompté dans la transaction, confirmation redemandée s'il change.
+- 059 : l'agent a dépassé la limite de 10 fichiers sans s'arrêter ; tranché par le porteur à 14 ; deux vérifications de `cascades.test.ts` passaient à vide sans la ligne `slot_dates` retirée de `seed` (contradicteur).
+- 052b2 ajouté au lot pour éviter un export bloqué : le 059 refuse un créneau à plus de 50 groupes, qu'il fallait d'abord empêcher à la saisie.
+- Des relecteurs ont changé de branche dans le dossier principal : consigne « ne pas changer de branche » ajoutée aux prompts de revue.
+
+**Leçons** :
+- Une conception qui demande une correction à chaque passe de revue (verrou local) est à remplacer, pas à rapiécer : chercher la source unique.
+- Une règle de restauration (059) suppose que l'appli ne peut plus écrire le cas refusé : fusionner d'abord la borne à la saisie (052b2).
+
+### Lot J4-5 (054c, 058b, 052c) — 2026-11-30
+
+**Prompt clé** : cinquième lot du jalon 4 ; à la séance de lancement, valider les plans de zone sensible du 054c (`canRecord` à l'enregistrement) et du 058b (confirmations de membre et de saison, dates d'une saison réduites), trancher la question des dates de ponctuel hors saison et les écarts de maquette du 052c (titre, ordre, sous-titre, éléments gardés) ; agents de code en parallèle, chacun dans son worktree ; `/code-review`, contradicteur, revue de sécurité des deux zones sensibles, relecture du porteur, fusions dans l'ordre 058b, 054c, 052c, puis intégration documentaire.
+
+**Réponses du porteur** : 054c en un seul ticket de 16 fichiers ; refus à l'appui sur « Enregistrer » avec le texte existant ; changement d'heure du créneau pendant un appel accepté ; plan du 058b validé, refus `SLOT_DATES_OUTSIDE_SEASON` ; 052c : sections par ordre alphabétique, titre au nom du créneau dès qu'il existe, sous-titre avec le lieu, éléments de l'appel d'un groupe gardés ; à la relecture : statuts d'une séance annulée non annoncés (accepté), date de ponctuel hors saison acceptée à la restauration (clôt 059 D10), texte « Des séances tombent hors de ces dates. » maintenu.
+
+**Ce que l'IA a fait** :
+- **Développement** : `recordSession(db, now: LocalNow, input)`, `canRecord` dans la transaction, une lecture de l'horloge à l'appui (054c) ; `deletionImpact` filtrés sur `recorded`, `expectDatesFit` avec les dates de ponctuel (058b) ; `RollCallList.tsx`, `sortGroups`, titre et sous-titre de l'appel, carte « Maintenant » aux groupes joints (052c).
+- **Intégration** : 53 lignes de `docs/DECISIONS.md`, Q17 et Q18 ajoutées, question des dates de ponctuel fermée, fiche 052c2 (lecture de la liste en une requête, découpée du 052c), PRD EX-01, maquette « Appel de plusieurs groupes », ARCHITECTURE, PLAN (23 tickets), IDEES (TOCTOU de `remove`), reports dans les fiches 054b, 055, 052d, ETAT.
+
+**Ce que le porteur a corrigé** :
+- 054c : la règle de l'heure de début s'appliquait aussi à l'appel sans créneau (heure d'ouverture) ; contestée par le contradicteur, la revue de code et la revue de sécurité (un recul d'horloge bloquait l'enregistrement avec un message faux) ; le porteur a tranché à la relecture : règle réservée à l'appel d'un créneau.
+
+**Ce qui a été corrigé en revue** :
+- 052c : le titre nommait un groupe supprimé dont la section avait disparu, et l'accueil gardait l'ordre SQL binaire (« Poussins et élite ») : titre aux groupes des sections, comparateur `sortGroups` partagé (contradicteur).
+- 058b : une date de ponctuel déjà hors des anciennes dates (sauvegarde restaurée) bloquait tout changement de dates de la saison : seules comptent les dates que le changement fait sortir.
+- 052c : la lecture en une requête `IN (…)` aurait porté le ticket au-delà de 10 fichiers : sortie dans le 052c2.
+
+**Leçons** :
+- Une règle d'horloge sans heure prévue (appel sans créneau) crée des refus faux au premier recul d'horloge : la borner aux cas qui ont une heure de début.
+
+### Lot J4-6 (052c2, 054b, 052d, 054b3, 054b4) — 2026-11-30 et 2026-12-01
+
+**Prompt clé** : sixième lot du jalon 4 ; à la séance de lancement, valider le plan de zone sensible du 054b (reprise d'une séance préparée), trancher son découpage, la borne du nombre de statuts, le sort d'un brouillon face à une préparation et l'ordre des pastilles du 052d ; agents de code en parallèle (au plus trois), chacun dans son worktree ; `/code-review`, contradicteur, revue de sécurité des zones sensibles, relecture du porteur, fusions une par une (PR #160 à #164), puis intégration documentaire relancée depuis zéro après la pause.
+
+**Réponses du porteur** : 054 découpé une fois de plus, en 054b (réduit), 054b2 (borne de 2 000 statuts, code `STATUS_INVALID`, `checkEnrolled` commun, lot suivant) et 054b3 (contrôles du brouillon, dans ce lot, module à part) ; brouillon refusé sur une séance annulée ou non planifiée ; date de l'appel sans créneau contrôlée ; au 055, préparation comme base et brouillon par-dessus ; pastilles du 052d dans l'ordre des sections.
+
+**Ce que l'IA a fait** :
+- **Développement** : `enrollmentsRepo.listByGroups` en une requête (052c2) ; reprise d'une préparée par UPDATE de la même ligne, refus `SESSION_CANCELLED` et `SESSION_UNSCHEDULED`, `slotSessions` retiré (054b) ; pastilles de choix du groupe dans Nouveau membre, paramètre `groupes` validé (052d) ; `draftChecks.ts` (date, état, inscription à la naissance du brouillon et à chaque statut) (054b3) ; `sessionState` à la place de `isRecorded`, refus à l'ouverture de l'appel (054b4).
+- **Intégration** : 74 lignes de `docs/DECISIONS.md` (ajout seul), Q18 complétée, fiche 054b2, reports vers les fiches 055 et 054b, maquette « ajout-multi », ARCHITECTURE (`isRecorded` → `sessionState`), PLAN (26 tickets), IDEES, CHANGELOG, ETAT (point bloquant du 055).
+
+**Ce que le porteur a corrigé ou découpé** :
+- 054 découpé en trois (054b, 054b2, 054b3) à la séance de lancement, puis, à la relecture du 054b3, l'extension « refus à l'ouverture de l'appel » sortie en 054b4 (11 fichiers sinon), faite dans le même lot.
+- Relecture du 054b : fusion acceptée, mais **le 055 est requis avant la PR du jalon vers `main`** (statuts préparés non affichés à l'écran d'appel).
+- Pause demandée par le porteur le 2026-11-30 pour le quota (crédit à 94 %), avant tout push de l'intégration ; reprise le 2026-12-01 depuis zéro.
+
+**Ce qui a été corrigé en revue** :
+- 054b : garde d'état redondante des DELETE retirée. 052d : groupes déliés du créneau écartés, groupe unique figé, appui sur une pastille sans effet pendant l'enregistrement. 054b3 : SEC-10 aligné sur `sessionOf`. 054b4 : refus attendant les saisons, échec de lecture journalisé puis oublié.
+
+**Leçons** :
+- Un ticket de zone sensible qui frôle 10 fichiers se découpe dès le lancement ; une extension demandée à la relecture devient un ticket à part plutôt qu'un dépassement.
+
+### Lot J4-7 (054b2, 055, 056) — 2026-12-01
+
+**Prompt clé** : septième lot du jalon 4 ; à la séance de lancement, valider le plan de zone sensible du 054b2 (borne de 2 000 statuts, contrôles communs), le contenu de l'écran de préparation (055) et les écarts de maquette du 056 ; trois agents de code en parallèle, chacun dans son worktree ; `/code-review` high, contradicteur, revue de sécurité du 054b2, relecture du porteur, fusions une par une (PR #166, #167, #168 ; 056 après le 055), puis intégration documentaire.
+
+**Réponses du porteur** : 054b2 en un seul ticket (10 fichiers, trois commits relus séparément), mise en commun étendue à la lecture de l'état de séance du brouillon (`draftChecks.checkSessionState`) ; écran de préparation avec lieu, « N groupes », sections et recherche, sans compteur, brouillon, commentaire ni ajout ; 056 : variante « choix » de `Button`, « Mer. » partout (maquette corrigée), « Annuler » caché sur la ligne de l'appel en cours ; 054b2 relu, fusion acceptée.
+
+**Ce que l'IA a fait** :
+- **Développement** : `invisibleText.ts` sorti de `validation.ts`, `STATUSES_MAX` en tête de `validateStatuses`, `sessionChecks.ts` (`checkEnrolled`, `refuseState`, `sessionToResume`, `activeSlot`, `oneOffDates`) (054b2) ; mode `prepare` figé à l'ouverture, `RollCallPreparation.tsx`, pastille « Attendu », relais vers l'appel si la séance commence avant l'appui (055) ; `seances/annuler.tsx`, « Annuler » sur la carte et les appels manquants, variante `choice` (056).
+- **Découpages (décisions automatiques)** : 055 en 055 et 055b (plus de 10 fichiers) ; 056 gardé à 11 fichiers (dépassement dû aux décisions du porteur).
+- **Intégration** : 55 lignes de `docs/DECISIONS.md` (ajout seul), file du porteur (brouillon d'un autre appel face à une préparation, Q12 complétée), fiches 055b et 054b5 (renommage `GROUPS_MAX`, conversion du jour partagée), risque du 056 dans la fiche 057, ARCHITECTURE (`sessionOf` → `sessionToResume`), SECURITE (SEC-06), PLAN (23 sur 28), CHANGELOG, ETAT.
+
+**Contestations retenues** :
+- Contradicteur : 054b2, `checkCallDate` passe par `activeSlot` ; 055, message « La séance a commencé : faites l'appel. » au relais, pas de relais vers l'appel si un autre brouillon existe (EX-14), « quitter sans enregistrer » posé au porteur avec Q12 ; 056, aide « Vacances, salle fermée… » lue une fois, heure dans le libellé « Annuler » de ligne.
+- Revue de sécurité du 054b2 : copie unique par les indices, case vide, `null` ou non-objet refusées. Revue du 055 : refus passager pendant le chargement (garde ajoutée, sans test : au 055b) ; risque confirmé : jusqu'au 055b, l'appel d'une séance préparée efface les Excusés préparés.
+- Aucune décision contestée maintenue, aucune annulée.
+
+**Leçons** :
+- Un risque connu laissé par un découpage (055b) se note comme point bloquant avant la PR du jalon et dans la liste de ce qu'il ne faut pas tester sur le téléphone.
+
+### Lot J4-8 (054b5, 055b, 057) — 2026-12-01
+
+**Prompt clé** : huitième lot du jalon 4 ; à la séance de lancement, trancher le périmètre du 054b5 (zone sensible ou non), les décisions « à relire » du lot J4-7 et le retour après « Rétablir la séance » ; trois agents de code en parallèle, chacun dans son worktree ; `/code-review` high et contradicteur sur chaque ticket, fusions une par une (PR #170 054b5, #171 055b, #172 057), puis intégration documentaire.
+
+**Réponses du porteur** : 054b5 réduit à la conversion du jour (hors zone sensible), renommage `ROLL_CALL_GROUPS_MAX` → `GROUPS_MAX` reporté au prochain ticket de zone sensible qui touche `backupRows.ts` ; pendant le lot, `useRollCallStatuses.ts` (055b) ajouté à la liste du contrôle EX-14 ; l'historique y sera autorisé pour cacher « Annuler » sur la ligne de l'appel en cours (au 057b) ; après « Rétablir la séance », retour à l'écran précédent sans message (écart de maquette validé).
+
+**Ce que l'IA a fait** :
+- **Développement** : `WEEKDAYS` et `toWeekday` dans `occurrences.ts`, utilisés par trois dépôts et `slotRules.ts` (054b5) ; `appel.tsx` découpé vers `useRollCallStatuses.ts`, reprise de la préparation à l'heure de début (Excusés gardés, brouillon par-dessus), lecture rangée avec la clé de l'appel, refus du brouillon expliqués (055b) ; séances fermées dans l'historique, noms joints, `ClosedSession.tsx` et « Rétablir la séance » (057).
+- **Découpage (décision automatique)** : 057 en 057 et 057b (11 fichiers avec l'autorisation EX-14) ; ordre de fusion 054b5 avant 055b (plus de fichier commun après le report du renommage).
+- **Intégration** : 48 lignes de `docs/DECISIONS.md` (ajout seul), Q16 et Q17 élargies, fiche 057b, reports dans `docs/IDEES.md` et la fiche 060, en-tête du 054b5 corrigé, ARCHITECTURE, SECURITE (contrôle EX-14), PLAN (26 sur 29), CHANGELOG, ETAT.
+
+**Contestations retenues** :
+- Contradicteur du 057 : une séance fermée est nommée par ses groupes actifs, comme « Que s'est-il passé ? » (une même séance, un seul nom).
+- Revues : 054b5, `slotRules.ts` inclus et `backupRows.ts` reporté ; 055b, lecture de la préparation en deux temps (D2), `sessionState` gardé (D14), lecture rangée avec la clé de l'appel (D15 : sinon les Excusés d'une autre séance étaient copiés), `errorMessage` seul (D16) ; 057, écran parent marqué « en cours » avant l'écriture, `useSessionState` abandonné.
+- Aucune décision contestée maintenue, aucune annulée.
+
+**Leçons** :
+- Dans un test d'écran, un `findAll…` dans un `waitFor` laisse les tests suivants du fichier sans rendu : ne jamais imbriquer.
+- Une lecture asynchrone liée à un appel se range avec sa clé : un écran resté monté peut changer d'appel.
+
+### Lot J4-9 (057b, 060) — 2026-12-01
+
+**Prompt clé** : neuvième lot du jalon 4 ; à la séance du lot, trancher le chevron des lignes d'appel manquant, la date et l'ordre des pastilles de la frise, et l'annulation d'une séance à venir ; deux agents de code en parallèle, chacun dans son worktree ; `/code-review` high et contradicteur sur chaque ticket, fusions une par une (PR #174 057b, #175 060), puis intégration documentaire.
+
+**Réponses du porteur** : chevron retiré des lignes d'appel manquant (historique et accueil) ; pastilles datées « Mer. 26 » et rangées par date et heure ; annuler une séance d'un jour à venir hors du 060, ticket à suivre (fiche 062, jalon à placer).
+
+**Ce que l'IA a fait** :
+- **Développement** : « Annuler » sur les appels manquants de l'historique, caché sur la ligne de l'appel en cours, lue par `useRollCallStart` (créneau et date seulement), `historique.tsx` dans la liste du contrôle EX-14 et motif élargi (057b) ; frise des séances sur l'accueil, `strip.ts`, `stripRepo.ts`, `useStrip.ts`, `SessionStrip.tsx`, états calculés avec les fonctions de la carte et des appels manquants, centrage borné (060).
+- **Intégration** : 38 lignes de `docs/DECISIONS.md` (ajout seul), Q17 complétée (frise), fiche 062, maquette de la frise « Mer. 26 », report dans `docs/IDEES.md` (appels sans créneau face à la carte « Aucun créneau déclaré »), ARCHITECTURE, SECURITE (contrôle EX-14), PLAN (28 sur 29), CHANGELOG, ETAT.
+
+**Contestations retenues** :
+- Contradicteur du 057b : `useDraft()` donnait tout le brouillon et ses écritures à l'historique ; accès réduit au créneau et à la date (D1).
+- Contradicteur du 060 : une séance préparée le soir s'affichait « Maintenant » dès le matin ; Préparée passe avant Maintenant. Rayon des pastilles : jeton `champ` (12), comme la maquette.
+- Aucune décision contestée maintenue, aucune annulée.
+
+**Leçons** :
+- Élargir une liste autorisée d'un contrôle statique peut exiger d'en élargir le motif, sinon le fichier sort de la détection : le contrôle devient plus strict, pas plus lâche.
+- Une ligne qui gagne un bouton après une lecture garde une structure stable (un `right` vide d'abord), sinon le lecteur d'écran perd le focus.
+
+### Lot J4-10 (062, 062b) — 2026-12-01
+
+**Prompt clé** : dixième lot du jalon 4 ; à la séance de lancement, placer la fiche 062 et choisir l'entrée pour annuler une séance d'un jour à venir, maquette à l'appui ; 062 découpé en 062 et 062b, deux agents de code en parallèle sans fichier commun ; `/code-review` high et contradicteur sur chaque ticket, fusions une par une (PR #177 062, #178 062b), puis intégration documentaire.
+
+**Réponses du porteur** : 062 au jalon 4, avant le 061 ; deux entrées (bouton « Annuler la séance » de la préparation, appui long sur la pastille « À venir » ou « Préparée » de la frise) ; aucun indice visuel sur la pastille ; EX-38 précisée au PRD.
+
+**Ce que l'IA a fait** :
+- **Développement** : bouton « Annuler la séance » sous « Enregistrer la préparation », retour à l'accueil de la pile par `dismissTo('/')` (aussi après l'enregistrement, défaut du 055 corrigé), boutons bloqués jusqu'à la relecture, maquette de la frise remise dans l'ordre des dates (062) ; appui long de 800 ms et action « Annuler la séance » au lecteur d'écran sur la frise (062b).
+- **Intégration** : 33 lignes de `docs/DECISIONS.md` (ajout seul), EX-38 précisée au PRD, Q12 complétée (062, D4), fiche 061 complétée (parcours d'annulation), `docs/IDEES.md` (séances non planifiées au-delà de J+7), ARCHITECTURE, PLAN (30 sur 31, total 92), CHANGELOG, ETAT.
+
+**Contestations retenues** :
+- Contradicteur du 062 : `replace('/')` empilait un second accueil ; retour à l'accueil de la pile par `dismissTo('/')` (D2).
+- Revue de code du 062b : à 500 ms, un appui simple un peu lent ouvrait l'annulation ; délai porté à 800 ms.
+- Aucune décision contestée maintenue, aucune annulée.
+
+**Leçons** :
+- `router.replace('/')` depuis un écran empilé ajoute un accueil au lieu d'y revenir : revenir à la racine de la pile (`dismissTo`).
+- Un appui long qui partage la cible d'un appui simple demande un délai plus long que le défaut, sinon un appui lent change d'action.
+
+### Lot J4-11 (061), fin du développement du jalon 4 — 2026-12-01
+
+**Prompt clé** : onzième et dernier lot du jalon 4, la campagne Maestro (hors zone sensible) ; un agent de code sur l'émulateur seul, `/code-review` high, contradicteur, fusion de la PR #180 dans le groupe, puis intégration documentaire.
+
+**Réponses du porteur** : la campagne Maestro verte sur l'APK de la CI de la PR du jalon suffit à la fusion du jalon 4 ; prétest sur l'A55 non bloquant, ses défauts deviennent des tickets du jalon 5. APK local de 2c5b2ae installé sur l'A55 pour son prétest.
+
+**Ce que l'IA a fait** :
+- **Développement** : jeu fictif `kila-e2e-calendrier.db` (deux groupes, stage à J-1, J+2, J+3, séance du jour préparée la veille), parcours `stage-plusieurs-groupes`, `seance-preparee`, `seance-annulee` (tag `calendrier`), dates relatives passées par `e2e.sh`. **Campagne 13/13 verte en 24 min 7 s** sur l'émulateur ; appel de 20 membres 26,5 s ; les 10 parcours des jalons 1 à 3 sans retouche.
+- **Intégration** : 15 lignes ajoutées à `docs/DECISIONS.md` (ajout seul) ; jalon 4 à 31 tickets sur 31 ; §8 de l'architecture ; CHANGELOG ; bilan des décisions du jalon dans `ETAT.md`.
+
+**Ce que j'ai dû corriger** :
+- La séance préparée n'était qu'ouverte : le parcours l'enregistre maintenant (critère « préparée puis enregistrée »), une seule séance à 2/3 dans l'Historique.
+- Les dates du stage n'étaient vérifiées qu'en partie : la liste des créneaux exige les trois dates exactes (`DATES_STAGE`).
+- Le glissement de la frise visait deux pastilles (le jour et J+7) : ancrage sur une pastille unique (`JOUR_J`).
+- Fenêtre du jeu trop large (25/08–01/09) : ramenée au 29/08–01/09 (changée après contradiction).
+- Le numéro de série de l'A55 était écrit dans la fiche (commit intermédiaire 776d3be) : retiré, absent du squash vers `main`.
+
+**Bilan des décisions du jalon 4** : 612 lignes de `docs/DECISIONS.md` (98 décidées ou posées au porteur, 514 de l'IA) ; 27 changées après contradiction ; 46 changées après revue ; 2 contestées maintenues ; **0 annulée** (2 depuis le début du projet, celles du 015b) ; 20 lignes « en attente du porteur », pour la séance de clôture.
+
+**Leçons** :
+- Un sélecteur Maestro par texte partiel peut viser plusieurs pastilles d'une frise : ancrer sur une valeur unique passée par le script.
+- Un numéro de série d'appareil n'a rien à faire dans une fiche : il reste dans l'historique de la branche, seul le squash l'efface de `main`.
+
 ### [Étape] — [AAAA-MM-JJ]
 
 **Prompt**

@@ -162,7 +162,7 @@ describe('Rapport PDF : cas limites de l’écran (ticket 041, EX-32)', () => {
     expect(await screen.findByText(t.tooLarge)).toBeTruthy();
     await act(async () => {
       await db.execute(
-        `UPDATE sessions SET state = 'cancelled' WHERE id = (SELECT MIN(id) FROM sessions
+        `DELETE FROM sessions WHERE id = (SELECT MIN(id) FROM sessions
          WHERE state = 'recorded' AND date >= '2026-11-01')`,
       );
       notifyDataChanged();

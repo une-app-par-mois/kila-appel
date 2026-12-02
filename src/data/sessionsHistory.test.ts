@@ -29,6 +29,15 @@ describe('Historique des séances (EX-16 à EX-18)', () => {
   });
 
   const repo = () => sessionsRepo(db, TODAY);
+  // EX-38 (ticket 053) : la base refuse d'annuler une séance enregistrée ; la séance du jeu est
+  // remplacée par une séance annulée de même identifiant, insérée directement dans cet état.
+  const cancelSeeded = async () => {
+    await db.execute('DELETE FROM sessions WHERE id = ?', [s.sessionId]);
+    await db.execute(
+      "INSERT INTO sessions (id, season_id, slot_id, date, start_time, state) VALUES (?, ?, ?, '2026-11-25', '17:30', 'cancelled')",
+      [s.sessionId, s.seasonId, s.slotId],
+    );
+  };
   /** Séance enregistrée à la main : saison, groupe (ou aucun), date, heure, statuts. */
   const addSession = async (
     seasonId: number,
@@ -129,7 +138,7 @@ describe('Historique des séances (EX-16 à EX-18)', () => {
 
   it('EX-16 savoir si un appel a déjà été enregistré (état vide de l’Historique)', async () => {
     expect(await repo().hasRecorded()).toBe(true);
-    await db.execute("UPDATE sessions SET state = 'cancelled'");
+    await cancelSeeded();
     expect(await repo().hasRecorded()).toBe(false);
   });
 
@@ -203,7 +212,7 @@ describe('Historique des séances (EX-16 à EX-18)', () => {
     expect(await repo().get(9999)).toBeNull();
     // Adresse mal formée (« /seances/abc ») : introuvable, sans requête.
     expect(await repo().get(Number.NaN)).toBeNull();
-    await db.execute("UPDATE sessions SET state = 'cancelled'");
+    await cancelSeeded();
     expect(await repo().get(s.sessionId)).toBeNull();
   });
 

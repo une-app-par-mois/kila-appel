@@ -1,6 +1,6 @@
 # 040a — Rapport PDF : adaptateur expo-print et nettoyage
 
-Statut : fusionné dans le groupe (PR #115, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (sortie de données de mineurs ; WebView ; copies en clair dans le cache) · Trivial : non
+Statut : fait (PR #136 vers `main` ; PR #115 dans le groupe, après la relecture du porteur du 2026-11-28) · Jalon : 3 · Zone sensible : **oui** (sortie de données de mineurs ; WebView ; copies en clair dans le cache) · Trivial : non
 
 Dépend de : 033, 038, 039, 039b · Fichiers touchés : `src/data/expoPrint.ts` et son test (nouveaux), `src/hooks/cacheCopies.ts` (`cache/Print/`), `src/hooks/useStartupCleanup.test.tsx`, `src/__fixtures__/expoModules.ts` (faux expo-print), `src/data/expoExports.ts` et son test, `src/appTests/eraseAll.test.tsx` (dossier `Print`), `src/staticChecksPrint.test.ts` (« exactement », reporté du 038) — 9 fichiers
 

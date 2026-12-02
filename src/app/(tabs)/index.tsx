@@ -2,10 +2,12 @@
 // recherche d'un contact d'urgence (EX-06), appel en cours ou séance du moment (EX-09, EX-14),
 // appels manquants (EX-17), bandeau de sauvegarde en bas (EX-21, ticket 014d), même pendant un
 // appel en cours. Alertes d'assiduité (EX-25, ticket 022) entre les appels manquants et le bandeau,
-// appel en cours compris ; illisibles : section cachée, avec l'erreur. Hors de ce ticket :
-// « Annuler » une séance (jalon 2) ; décisions du porteur du 2026-11-27. Bienvenue (P1, ticket 012b) remplace l'accueil tant qu'une étape reste et qu'aucun
+// appel en cours compris ; illisibles : section cachée, avec l'erreur ; décisions du porteur du
+// 2026-11-27. « Annuler » une séance depuis la carte ou un appel manquant (EX-38, ticket 056 ;
+// décision du porteur du 2026-11-30, Q5). Bienvenue (P1, ticket 012b) remplace l'accueil tant qu'une étape reste et qu'aucun
 // appel n'est fait, jamais pendant un appel en cours ; si l'avancement ne se lit pas, l'accueil
-// s'affiche avec l'erreur (rien n'y est caché).
+// s'affiche avec l'erreur (rien n'y est caché). Frise des séances (F-12, EX-35, ticket 060) sous la
+// recherche, au-dessus de « Maintenant » ; illisible : masquée, avec l'erreur.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
@@ -17,6 +19,7 @@ import { useBackupBanner } from '@/hooks/useBackupReminder';
 import { useLocalNow } from '@/hooks/useLocalNow';
 import { useDraft, useMissingRollCalls } from '@/hooks/useRollCall';
 import { useSetupProgress } from '@/hooks/useSeasons';
+import { useStrip } from '@/hooks/useStrip';
 import { AttendanceAlerts } from '@/ui/AttendanceAlerts';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -24,6 +27,7 @@ import { Icon } from '@/ui/Icon';
 import { MissingCalls } from '@/ui/MissingCalls';
 import { RollCallEntry } from '@/ui/RollCallEntry';
 import { Screen } from '@/ui/Screen';
+import { SessionStrip } from '@/ui/SessionStrip';
 import { isSetupDone, Welcome } from '@/ui/Welcome';
 
 const h = labels.home;
@@ -37,9 +41,10 @@ export default function Home() {
   const { missing, loadFailed } = useMissingRollCalls(now);
   const setup = useSetupProgress(now.date);
   const alerts = useAlerts(now.date);
+  const strip = useStrip(now);
   // Bandeau illisible : caché, sans message (revue du 014d).
   const backupDays = useBackupBanner(now.date);
-  // Seule l'existence d'un appel en cours compte ici (pas de Bienvenue pendant un appel).
+  // Appel en cours : pas de Bienvenue, et pas d'« Annuler » sur la ligne de sa séance (056).
   const { draft, loaded: draftLoaded } = useDraft();
   const [entryError, setEntryError] = useState<string | undefined>();
   const title = h.title(
@@ -59,7 +64,9 @@ export default function Home() {
     <Screen
       title={title}
       error={
-        loadFailed || setup.loadFailed || alerts.loadFailed ? labels.common.loadFailed : entryError
+        loadFailed || setup.loadFailed || alerts.loadFailed || strip.loadFailed
+          ? labels.common.loadFailed
+          : entryError
       }
     >
       <Pressable
@@ -71,8 +78,9 @@ export default function Home() {
         <Icon name="search" />
         <Text style={styles.searchText}>{labels.emergency.entry}</Text>
       </Pressable>
+      {!strip.loadFailed && <SessionStrip strip={strip.strip} today={now.date} />}
       <RollCallEntry now={now} onError={setEntryError} />
-      <MissingCalls missing={missing} />
+      <MissingCalls missing={missing} draft={draft} />
       {!alerts.loadFailed && (
         <AttendanceAlerts alerts={alerts.alerts} threshold={alerts.threshold} />
       )}

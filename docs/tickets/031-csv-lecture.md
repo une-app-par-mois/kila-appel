@@ -1,6 +1,6 @@
 # 031 — Import CSV : décodage et lecture du fichier
 
-Statut : fusionné dans le groupe (PR #93) · Jalon : 3 · Zone sensible : **oui** (import CSV : fichier extérieur lu, `docs/CADRAGE.md` « Zones sensibles ») · Trivial : non
+Statut : fait (PR #136 vers `main` ; PR #93 dans le groupe) · Jalon : 3 · Zone sensible : **oui** (import CSV : fichier extérieur lu, `docs/CADRAGE.md` « Zones sensibles ») · Trivial : non
 
 Dépend de : aucun · Fichiers touchés : `src/domain/csvDecode.ts` et son test (nouveaux), `src/domain/csvParse.ts` et son test (nouveaux), `src/__fixtures__/csvFiles.ts` (nouveau : fichiers fictifs et piégés, en octets) — 5 fichiers (6 si `csvParse.test.ts` dépasse 300 lignes : second fichier de test)
 

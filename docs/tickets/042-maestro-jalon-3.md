@@ -1,6 +1,6 @@
 # 042 — Campagne Maestro du jalon 3
 
-Statut : fusionné dans le groupe (PR #134) · Jalon : 3 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
+Statut : fait (PR #136 vers `main` ; PR #134 dans le groupe) · Jalon : 3 · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
 
 Dépend de : 035, 037, 041 (et 040 pour le parcours du rapport) · Fichiers touchés : `.maestro/import-csv.yaml`, `.maestro/export-csv.yaml`, `.maestro/rapport-pdf.yaml` (nouveaux), `.maestro/sous-parcours/feuille-partage.yaml` (nouveau), `scripts/e2e/csv-fictifs.mjs` et son test `scripts/e2e/csv-fictifs.test.ts` (nouveaux), `scripts/e2e.sh` — 7 fichiers
 
@@ -26,7 +26,7 @@ Parcours de bout en bout de fin de jalon (`docs/CONVENTIONS.md` §5.2), sur l'é
 
 ## Critères d'acceptation
 
-- [ ] Les trois parcours verts sur l'émulateur, puis sur l'APK de la CI de la PR du jalon. (Émulateur : fait, 10/10 ; APK de la CI : à faire à la PR du jalon.)
+- [x] Les trois parcours verts sur l'émulateur, puis sur l'APK de la CI de la PR du jalon. (Émulateur : fait, 10/10 ; APK de la CI de la PR #136 : fait le 2026-11-29, 10/10 en 19 min 22 s sur `emulator-5554`, sha256 `07fa49e6…`.)
 - [x] Import : mêmes membres et mêmes accents pour le fichier UTF-8 et le fichier Windows-1252.
 - [x] Les parcours des jalons 1 et 2 restent verts.
 
@@ -78,4 +78,4 @@ Aucune.
 - Critères d'acceptation (à cocher à l'intégration) : trois parcours verts sur l'émulateur ; mêmes membres et mêmes accents pour les deux encodages ; parcours des jalons 1 et 2 verts. Reste : la campagne sur l'APK de la CI de la PR du jalon.
 - Résultats (2026-11-29, émulateur `emulator-5554`, Android 16 / API 36, jour de l'appareil 2026-11-29 ; APK de version construit en local depuis `0f0ca4f` plus ce ticket, aucun code de l'appli changé, sha256 `36b186962ab13a85…`) : `./scripts/e2e.sh` complet, **10/10 parcours verts**, `exit 0`, 19 min 26 s (Maestro), 19 min 32 s en tout ; `import-csv` 1 min 56 s (deux passes), `export-csv` 51 s, `rapport-pdf` 50 s. Feuille de partage reconnue par le nom du fichier pour les deux exports (secours des libellés jamais utilisé). Deuxième passe contrôlée : CSV Windows-1252 renommé sur l'émulateur, elle échoue bien sur son nom.
 - Après les corrections de revue (bouton du PDF attendu actif, liste du sélecteur attendue, extension exigée en secours, membres cherchés dans l'ordre de l'écran), même APK : `import-csv` (1 min 59 s), `export-csv` (54 s), `rapport-pdf` (56 s) et `sauvegarde-restauration` (1 min 15 s, sélecteur du jalon 1) rejoués seuls : 4/4 verts ; secours de la feuille de partage toujours sauté (nom trouvé).
-- Non vérifié : la campagne sur l'APK de la CI (à lancer par l'IA principale) ; l'A55 (décision du porteur) ; le secours des libellés de la feuille de partage (Android 16 montre toujours le nom) ; la campagne hors du 2026-11-25 au 2027-07-31 (`export-csv` et `rapport-pdf` exclus avec `statistiques`) ; DocumentsUI en français pour les CSV ; le contenu des fichiers exportés et leur ouverture sur l'ordinateur (contrôle bloquant du porteur, ci-dessus).
+- Non vérifié : l'A55 (décision du porteur) ; le secours des libellés de la feuille de partage (Android 16 montre toujours le nom) ; la campagne hors du 2026-11-25 au 2027-07-31 (`export-csv` et `rapport-pdf` exclus avec `statistiques`) ; DocumentsUI en français pour les CSV ; l'ouverture d'un CSV sur l'ordinateur et l'orientation des pages du PDF (reportées au prétest sur l'A55, non bloquant ; le PDF de l'émulateur, réimprimé, a été ouvert et jugé correct par le porteur le 2026-11-29).

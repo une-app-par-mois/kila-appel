@@ -1,21 +1,21 @@
-// Dépôt des séances enregistrées (EX-15, ADR-004 : une ligne n'existe qu'une fois l'appel fait).
-// Requêtes paramétrées seulement. Le brouillon (ticket 011) n'est jamais lu ici : seulement
-// effacé quand son appel est enregistré.
+// Dépôt des séances (EX-15, ADR-004). Une ligne peut être enregistrée, préparée, annulée ou non
+// planifiée (F-13) : le dépôt ne lit que les séances enregistrées, sauf reminderSessions (relances,
+// avec leur état), closedHistory et getClosed (séances fermées de l'historique, ticket 057).
+// Requêtes paramétrées seulement. L'enregistrement d'un appel est dans sessionRecord (ticket 051).
+import { joinFr } from '@/config/libelles/outils';
 import type { Db } from '@/data/db';
-import { current } from '@/data/enrollmentsRepo';
 import { DataError, expectChanged } from '@/data/errors';
+import { recordSession } from '@/data/sessionRecord';
+import { sortGroups } from '@/domain/attendance';
 import { isIsoDate } from '@/domain/formats';
-import { slotDates, type WeeklySlot } from '@/domain/occurrences';
-import type { ReminderSession } from '@/domain/reminders';
+import type { ReminderSession, SessionState } from '@/domain/reminders';
 import {
   type AttendanceStatus,
-  InputError,
   isId,
   type MemberStatus,
   type RollCallInput,
   validateComment,
   validateDate,
-  validateRollCall,
   validateStatuses,
 } from '@/domain/validation';
 
@@ -28,7 +28,10 @@ export type HistoryFilter = {
   from: string | null;
 };
 
-/** EX-16 : ligne de l'historique ; groupe `null` s'il a été supprimé depuis (EX-02). */
+/**
+ * EX-16 : ligne de l'historique ; `groupName` : noms joints de tous ses groupes (Q17, ticket 057),
+ * `groupId` le plus petit identifiant ; `null` si tous ont été supprimés depuis (EX-02).
+ */
 export type HistorySession = {
   id: number;
   date: string;
@@ -60,12 +63,67 @@ export type SessionDetail = {
   attendances: SessionAttendance[];
 };
 
+export type ClosedState = 'cancelled' | 'unscheduled';
+
+/** EX-38 : séance annulée ou non planifiée de l'historique ; groupes triés par nom (sortGroups). */
+export type ClosedHistorySession = {
+  id: number;
+  date: string;
+  startTime: string;
+  state: ClosedState;
+  groupIds: number[];
+  groupName: string | null;
+};
+
+/** EX-38 : séance fermée ouverte depuis l'historique (« Rétablir la séance »). */
+export type ClosedSessionView = {
+  id: number;
+  seasonId: number;
+  slotId: number | null;
+  date: string;
+  state: ClosedState;
+  groupName: string | null;
+};
+
 /** EX-18 : statuts corrigés (membres de la séance seulement) et commentaire. */
 export type Correction = { statuses: MemberStatus[]; comment: string | null };
 
-// Lot 1 : un groupe par séance ; plusieurs (F-11) : le plus ancien donne le nom.
-const GROUP_OF_SESSION =
-  'LEFT JOIN groups g ON g.id = (SELECT MIN(sg.group_id) FROM session_groups sg WHERE sg.session_id = s.id)';
+type Named = { id: number; name: string; active: boolean };
+
+// F-11, Q17 : groupes restants de chaque séance (EX-02), par nom puis identifiant (sortGroups) ;
+// identifiants passés en JSON à `json_each` (une seule valeur, SEC-05).
+export const withGroups = async <R extends { id: number }>(db: Db, rows: R[]) => {
+  const found = await db.query<{ sessionId: number; id: number; name: string; on: number }>(
+    `SELECT sg.session_id AS sessionId, g.id, g.name, g.archived_at IS NULL AS "on"
+     FROM session_groups sg JOIN groups g ON g.id = sg.group_id
+     WHERE sg.session_id IN (SELECT value FROM json_each(?))`,
+    [JSON.stringify(rows.map((r) => r.id))],
+  );
+  const bySession = new Map<number, Named[]>();
+  for (const g of found) {
+    const group = { id: g.id, name: g.name, active: g.on === 1 };
+    bySession.set(g.sessionId, [...(bySession.get(g.sessionId) ?? []), group]);
+  }
+  return rows.map((row) => ({ row, groups: sortGroups(bySession.get(row.id) ?? []) }));
+};
+const joined = (groups: Named[]) => (groups.length > 0 ? joinFr(groups.map((g) => g.name)) : null);
+/** Séance fermée : ses groupes actifs, comme « Que s'est-il passé ? » (056), sinon tous. */
+export const closedName = (groups: Named[]) =>
+  joined(groups.some((g) => g.active) ? groups.filter((g) => g.active) : groups);
+
+/** EX-16 : filtres de l'historique (?1 saison, ?2 groupe, ?3 date de début), sur la séance `s`. */
+const FILTERS = `(?1 IS NULL OR s.season_id = ?1) AND (?3 IS NULL OR s.date >= ?3)
+  AND (?2 IS NULL OR EXISTS (SELECT 1 FROM session_groups sg
+                             WHERE sg.session_id = s.id AND sg.group_id = ?2))`;
+const ORDER = 'ORDER BY s.date DESC, s.start_time DESC, s.id DESC';
+const CLOSED = "s.state IN ('cancelled', 'unscheduled')";
+const CLOSED_UNTIL = `SELECT s.id, s.date, s.start_time AS startTime, s.state
+  FROM sessions s WHERE ${CLOSED} AND s.date <= ?4`;
+const checkFilter = ({ seasonId, groupId, from }: HistoryFilter) => {
+  checkId(seasonId);
+  checkId(groupId);
+  if (from !== null) validateDate(from);
+};
 const collator = new Intl.Collator('fr', { sensitivity: 'base' });
 const checkId = (id: number | null) => {
   if (id !== null && !isId(id)) throw new DataError('NOT_FOUND');
@@ -74,100 +132,11 @@ const checkId = (id: number | null) => {
 /** `today` : jour de l'appareil ; une séance de créneau n'est jamais future (décision du 2026-11-27). */
 export const sessionsRepo = (db: Db, today: string) => ({
   /**
-   * EX-15 : enregistre la séance, son groupe figé et une présence par membre, d'un bloc ; rend son
-   * identifiant. Groupe de la saison active, date dans la saison, créneau lié au groupe, une
-   * séance par créneau et par date (RM-05), membres inscrits au groupe à la date (RM-03). Une
-   * séance de créneau en est une vraie : bon jour, bonne heure, pas future (EX-17, ticket 005).
+   * EX-15 : enregistre l'appel et rend l'identifiant de sa séance (sessionRecord, ticket 051).
+   * `time` : heure de l'appareil, lue avec `today` (F-13 Q3, 054c : jamais avant l'heure de début).
    */
-  record: async (input: RollCall): Promise<number> => {
-    const call = validateRollCall(input);
-    validateDate(today);
-    return db.transaction(async (tx) => {
-      const [group] = await tx.query<{ season_id: number; start_date: string; end_date: string }>(
-        `SELECT g.season_id, s.start_date, s.end_date FROM groups g
-         JOIN seasons s ON s.id = g.season_id
-         WHERE g.id = ? AND g.archived_at IS NULL AND s.is_active = 1`,
-        [call.groupId],
-      );
-      if (!group) throw new DataError('NOT_FOUND');
-      if (call.date < group.start_date || call.date > group.end_date)
-        throw new InputError('DATE_OUTSIDE_SEASON');
-      // EX-39 : un appel sans créneau n'est jamais futur non plus (décision du 2026-11-27).
-      if (call.slotId === null && call.date > today) throw new InputError('DATE_IN_FUTURE');
-      if (call.slotId !== null) {
-        const [slot] = await tx.query<{
-          weekday: WeeklySlot['weekday'];
-          start_time: string;
-          schedule_from: string;
-        }>(
-          `SELECT s.weekday, s.start_time, s.schedule_from FROM slots s
-           JOIN slot_groups sg ON sg.slot_id = s.id
-           WHERE s.id = ? AND s.season_id = ? AND sg.group_id = ? AND s.weekday IS NOT NULL`,
-          [call.slotId, group.season_id, call.groupId],
-        );
-        if (!slot) throw new DataError('NOT_FOUND');
-        const weekly: WeeklySlot = {
-          id: call.slotId,
-          weekday: slot.weekday,
-          startTime: slot.start_time,
-          durationMin: 1,
-          scheduleFrom: slot.schedule_from,
-        };
-        const season = { startDate: group.start_date, endDate: group.end_date };
-        const last = today < call.date ? today : call.date;
-        if (
-          call.startTime !== slot.start_time ||
-          slotDates(weekly, season, call.date, last)[0] !== call.date
-        )
-          throw new DataError('NOT_A_SLOT_SESSION');
-        const [taken] = await tx.query<{ id: number }>(
-          'SELECT id FROM sessions WHERE slot_id = ? AND date = ?',
-          [call.slotId, call.date],
-        );
-        if (taken) throw new DataError('ALREADY_RECORDED');
-      }
-      // RM-03 : tous les membres de la liste inscrits au groupe à la date, en une requête.
-      const ids = call.statuses.map((x) => x.memberId);
-      if (ids.length > 0) {
-        const [row] = await tx.query<{ n: number }>(
-          `SELECT COUNT(DISTINCT e.member_id) AS n FROM enrollments e
-           JOIN members m ON m.id = e.member_id
-           WHERE e.group_id = ?1 AND m.archived_at IS NULL AND ${current(2)}
-             AND e.member_id IN (${ids.map((_, i) => `?${i + 3}`).join(', ')})`,
-          [call.groupId, call.date, ...ids],
-        );
-        if (row?.n !== ids.length) throw new DataError('NOT_ENROLLED');
-      }
-      const { lastInsertRowId: id } = await tx.execute(
-        `INSERT INTO sessions (season_id, slot_id, date, start_time, state, comment)
-         VALUES (?, ?, ?, ?, 'recorded', ?)`,
-        [group.season_id, call.slotId, call.date, call.startTime, call.comment],
-      );
-      await tx.execute('INSERT INTO session_groups (session_id, group_id) VALUES (?, ?)', [
-        id,
-        call.groupId,
-      ]);
-      // RM-03 (ticket 043) : nombre de groupes écrits, figé ici et jamais changé ensuite (F-11).
-      await tx.execute(
-        `UPDATE sessions SET group_count =
-           (SELECT count(*) FROM session_groups WHERE session_id = ?1) WHERE id = ?1`,
-        [id],
-      );
-      for (const { memberId, status } of call.statuses) {
-        await tx.execute(
-          'INSERT INTO attendances (session_id, member_id, status) VALUES (?, ?, ?)',
-          [id, memberId, status],
-        );
-      }
-      // EX-14 : le brouillon de cet appel disparaît dans la même écriture (jamais un autre).
-      await tx.execute(
-        `DELETE FROM roll_call_drafts WHERE id = 1 AND slot_id IS ? AND date = ?
-           AND EXISTS (SELECT 1 FROM roll_call_draft_groups WHERE draft_id = 1 AND group_id = ?)`,
-        [call.slotId, call.date, call.groupId],
-      );
-      return id;
-    });
-  },
+  record: (input: RollCall, time: string): Promise<number> =>
+    recordSession(db, { date: today, time }, input),
 
   /** EX-39 : un appel du groupe est déjà enregistré ce jour-là, avec ou sans créneau. */
   isGroupRecorded: async (groupId: number, date: string): Promise<boolean> =>
@@ -179,21 +148,18 @@ export const sessionsRepo = (db: Db, today: string) => ({
       )
     ).length > 0,
 
-  /** RM-05 : une séance existe déjà pour ce créneau à cette date (l'écran le dit avant l'appel). */
-  isRecorded: async (slotId: number, date: string): Promise<boolean> =>
+  /**
+   * RM-05, EX-36, EX-38 : état de la séance du créneau à cette date, `null` sans séance. L'écran
+   * d'appel refuse dès l'ouverture une séance enregistrée, annulée ou non planifiée ; une séance
+   * préparée s'ouvre pour être reprise (054b, 054b4). État sûr : CHECK de `sessions.state`.
+   */
+  sessionState: async (slotId: number, date: string): Promise<SessionState | null> =>
     (
-      await db.query<{ id: number }>('SELECT id FROM sessions WHERE slot_id = ? AND date = ?', [
-        slotId,
-        date,
-      ])
-    ).length > 0,
-
-  /** EX-17 : séances des créneaux de la saison (créneau, date) ; une seule par créneau et date (RM-05). */
-  slotSessions: async (seasonId: number): Promise<{ slotId: number; date: string }[]> =>
-    db.query<{ slotId: number; date: string }>(
-      'SELECT slot_id AS slotId, date FROM sessions WHERE season_id = ? AND slot_id IS NOT NULL ORDER BY date',
-      [seasonId],
-    ),
+      await db.query<{ state: SessionState }>(
+        'SELECT state FROM sessions WHERE slot_id = ? AND date = ?',
+        [slotId, date],
+      )
+    )[0]?.state ?? null,
 
   /**
    * EX-28, EX-36, EX-38 : séances des créneaux de la saison avec leur état, futures comprises ;
@@ -207,23 +173,57 @@ export const sessionsRepo = (db: Db, today: string) => ({
     ),
 
   /** EX-16 : séances enregistrées (seulement), la plus récente en haut (date puis heure). */
-  history: async ({ seasonId, groupId, from }: HistoryFilter): Promise<HistorySession[]> => {
-    checkId(seasonId);
-    checkId(groupId);
-    if (from !== null) validateDate(from);
-    return db.query<HistorySession>(
-      `SELECT s.id, s.date, s.start_time AS startTime, g.id AS groupId, g.name AS groupName,
+  history: async (filter: HistoryFilter): Promise<HistorySession[]> => {
+    checkFilter(filter);
+    const rows = await db.query<Omit<HistorySession, 'groupId' | 'groupName'>>(
+      `SELECT s.id, s.date, s.start_time AS startTime,
          (SELECT COUNT(*) FROM attendances a
           WHERE a.session_id = s.id AND a.status IN ('present', 'late')) AS present,
          (SELECT COUNT(*) FROM attendances a WHERE a.session_id = s.id) AS total
-       FROM sessions s ${GROUP_OF_SESSION}
-       WHERE s.state = 'recorded' AND (?1 IS NULL OR s.season_id = ?1)
-         AND (?3 IS NULL OR s.date >= ?3)
-         AND (?2 IS NULL OR EXISTS (SELECT 1 FROM session_groups sg
-                                    WHERE sg.session_id = s.id AND sg.group_id = ?2))
-       ORDER BY s.date DESC, s.start_time DESC, s.id DESC`,
-      [seasonId, groupId, from],
+       FROM sessions s WHERE s.state = 'recorded' AND ${FILTERS} ${ORDER}`,
+      [filter.seasonId, filter.groupId, filter.from],
     );
+    return (await withGroups(db, rows)).map(({ row, groups }) => ({
+      ...row,
+      groupId: groups.length > 0 ? Math.min(...groups.map((g) => g.id)) : null,
+      groupName: joined(groups),
+    }));
+  },
+
+  /**
+   * EX-38, EX-16 (ticket 057) : séances annulées ou non planifiées jusqu'à aujourd'hui compris (la
+   * frise montre les suivantes, 060), mêmes filtres que `history` ; une séance préparée n'y est
+   * jamais (EX-36). État sûr : CHECK de `sessions.state`.
+   */
+  closedHistory: async (filter: HistoryFilter): Promise<ClosedHistorySession[]> => {
+    checkFilter(filter);
+    const rows = await db.query<Omit<ClosedHistorySession, 'groupIds' | 'groupName'>>(
+      `${CLOSED_UNTIL} AND ${FILTERS} ${ORDER}`,
+      [filter.seasonId, filter.groupId, filter.from, today],
+    );
+    return (await withGroups(db, rows)).map(({ row, groups }) => ({
+      ...row,
+      groupIds: groups.map((g) => g.id),
+      groupName: closedName(groups),
+    }));
+  },
+
+  /** État vide de l'Historique (ticket 057) : une séance fermée jusqu'à aujourd'hui l'empêche. */
+  hasClosed: async (): Promise<boolean> =>
+    (await db.query<{ id: number }>(`${CLOSED_UNTIL} LIMIT 1`, [null, null, null, today])).length >
+    0,
+
+  /** EX-38 : séance annulée ou non planifiée ; `null` sinon (enregistrée, préparée, absente). */
+  getClosed: async (id: number): Promise<ClosedSessionView | null> => {
+    // Identifiant venu de l'adresse (`/seances/[id]`) : validé avant la requête.
+    if (!isId(id)) return null;
+    const [row] = await db.query<Omit<ClosedSessionView, 'groupName'>>(
+      `SELECT s.id, s.season_id AS seasonId, s.slot_id AS slotId, s.date, s.state
+       FROM sessions s WHERE s.id = ? AND ${CLOSED}`,
+      [id],
+    );
+    const [found] = row ? await withGroups(db, [row]) : [];
+    return found ? { ...found.row, groupName: closedName(found.groups) } : null;
   },
 
   /** État vide de l'Historique (P1) : aucun appel enregistré, toutes saisons confondues. */
@@ -243,14 +243,14 @@ export const sessionsRepo = (db: Db, today: string) => ({
   get: async (id: number): Promise<SessionDetail | null> => {
     // Identifiant venu de l'adresse (`/seances/[id]`) : validé avant la requête.
     if (!isId(id)) return null;
-    const [row] = await db.query<Omit<SessionDetail, 'attendances'>>(
+    const [row] = await db.query<Omit<SessionDetail, 'attendances' | 'groupName'>>(
       `SELECT s.id, s.season_id AS seasonId, s.slot_id AS slotId, s.date,
-         s.start_time AS startTime, g.name AS groupName, s.comment
-       FROM sessions s ${GROUP_OF_SESSION}
-       WHERE s.id = ? AND s.state = 'recorded'`,
+         s.start_time AS startTime, s.comment
+       FROM sessions s WHERE s.id = ? AND s.state = 'recorded'`,
       [id],
     );
     if (!row) return null;
+    const [{ groups } = { groups: [] }] = await withGroups(db, [row]);
     const attendances = await db.query<SessionAttendance>(
       `SELECT a.member_id AS memberId, m.first_name AS firstName, m.last_name AS lastName,
          a.status
@@ -262,7 +262,7 @@ export const sessionsRepo = (db: Db, today: string) => ({
       (a, b) =>
         collator.compare(a.lastName, b.lastName) || collator.compare(a.firstName, b.firstName),
     );
-    return { ...row, attendances };
+    return { ...row, groupName: joined(groups), attendances };
   },
 
   /**

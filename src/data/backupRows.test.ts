@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 // EX-20, SEC-10 : chaque ligne d'une sauvegarde rejouée contre les règles de l'appli (ticket 014).
-import { seed } from '@/__fixtures__/seed';
+import { forceState, seed } from '@/__fixtures__/seed';
 import { checkRows } from '@/data/backupRows';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
@@ -52,6 +52,11 @@ describe('checkRows : toute ligne de la copie passe les règles de l’appli', (
     await db.execute("INSERT INTO settings (key, value) VALUES ('backup_invite_seen', '1')");
     await db.execute("INSERT INTO settings (key, value) VALUES ('retention_seasons', '2')");
     await db.execute("UPDATE sessions SET comment = 'Séance fictive'");
+    // Un créneau ponctuel et sa date (F-10) : `seed` n'a qu'un hebdomadaire (ticket 059).
+    await db.execute(
+      "INSERT INTO slots (id, season_id, start_time, duration_min, schedule_from) VALUES (9, 1, '10:00', 60, '2026-11-27')",
+    );
+    await db.execute("INSERT INTO slot_dates (slot_id, date) VALUES (9, '2026-12-05')");
     // Les contraintes de la base sont contournées : seule checkRows doit refuser.
     await db.execute('PRAGMA ignore_check_constraints = ON');
     await db.execute('PRAGMA foreign_keys = OFF');
@@ -176,7 +181,8 @@ describe('checkRows : toute ligne de la copie passe les règles de l’appli', (
       "UPDATE roll_call_drafts SET comment = ' Note'",
     ],
   ])('refuse : %s (INVALID_DATA)', async (_rule, sql) => {
-    await db.execute(sql);
+    // Copie modifiée hors de l'appli : un état forgé passe outre les déclencheurs (ticket 053).
+    await (sql.includes('SET state') ? forceState(db, sql) : db.execute(sql));
     expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
   });
 
@@ -223,16 +229,7 @@ describe('checkRows : toute ligne de la copie passe les règles de l’appli', (
     expect(await checkRows(db, TODAY)).toBeNull();
   });
 
-  it.each(['prepared', 'cancelled', 'unscheduled'])(
-    'SEC-10 RM-03 accepte une séance %s à groupes et group_count NULL, pas un nombre nul',
-    async (state) => {
-      await db.execute('UPDATE sessions SET state = ?, group_count = NULL', [state]);
-      expect(await checkRows(db, TODAY)).toBeNull();
-      // Les autres contrôles restent pour tous les états.
-      await db.execute('UPDATE sessions SET group_count = 0');
-      expect(await checkRows(db, TODAY)).toBe('INVALID_DATA');
-    },
-  );
+  // Séances non enregistrées : backupRowsCalendar.test.ts (ticket 059).
 
   it('SEC-06 accepte un nom et un prénom de 100 caractères', async () => {
     await db.execute('UPDATE members SET last_name = ?, first_name = ?', [

@@ -67,6 +67,13 @@ export const commun = {
     TIME_INVALID: 'Heure à écrire sous la forme HH:MM.',
     DURATION_INVALID: 'Durée de 1 min à 24 h, sous la forme « 1 h 30 » ou en minutes.',
     GROUP_REQUIRED: 'Choisissez un groupe.',
+    GROUP_DUPLICATE: 'Ce groupe est choisi deux fois.',
+    // ROLL_CALL_GROUPS_MAX (domain/validation.ts), comparé par slotRules.test.ts.
+    TOO_MANY_GROUPS: '50 groupes au plus.',
+    DATES_REQUIRED: 'Ajoutez au moins une date.',
+    DATE_DUPLICATE: 'Cette date est déjà ajoutée.',
+    TOO_MANY_DATES: '60 dates au plus.',
+    SLOT_KIND_CHANGED: 'Le type d’un créneau ne change pas après sa création.',
     STATUS_INVALID: 'Statut de présence inconnu.',
     COMMENT_TOO_LONG: '500 caractères au plus.',
     RETENTION_INVALID: 'Choisissez de garder 1, 2 ou 3 saisons.',
@@ -76,10 +83,18 @@ export const commun = {
     SLOT_INVALID: 'Créneau introuvable.',
     NOT_A_SLOT_SESSION: 'Ce créneau n’a pas lieu à cette date et à cette heure.',
     DRAFT_IN_PROGRESS: 'Un autre appel est en cours.',
+    SESSION_CANCELLED: 'Cette séance est annulée.',
+    SESSION_UNSCHEDULED: 'Cette séance n’est pas planifiée.',
+    SESSION_NOT_PREPARABLE:
+      'Cette séance ne se prépare pas : elle a commencé ou a lieu dans plus de 7 jours.',
+    SESSION_NOT_STARTED:
+      'La séance n’a pas commencé : l’appel s’enregistre à partir de son heure de début.',
     NOT_ENROLLED: 'Un membre de la liste n’est pas inscrit au groupe à cette date.',
     PHONE_INVALID: 'Numéro à 10 chiffres commençant par 0, ou +33 suivi de 9 chiffres.',
     ALREADY_ENROLLED: 'Un des membres est déjà inscrit à ce groupe.',
-    SESSIONS_OUTSIDE_SEASON: 'Des séances ont déjà eu lieu hors de ces dates.',
+    SESSIONS_OUTSIDE_SEASON: 'Des séances tombent hors de ces dates.',
+    SLOT_DATES_OUTSIDE_SEASON:
+      'Des créneaux ont des dates hors de ces dates de saison : retirez-les d’abord.',
     ENROLLMENTS_OUTSIDE_SEASON: 'Des inscriptions commencent hors de ces dates.',
     NOT_FOUND: 'Cet élément n’existe plus.',
     unknown: 'L’opération a échoué. Réessayez.',
