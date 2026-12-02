@@ -1,9 +1,10 @@
 /**
  * @jest-environment node
  */
-// Contrôles EX-14 du brouillon d'appel, sortis tels quels de src/staticChecks.test.ts (066d,
-// décision du porteur du 2026-12-02 : ce fichier était à 300 lignes). La recherche passe dans une
-// fonction, éprouvée sur une arborescence fictive (contre-épreuve durable).
+// Contrôles EX-14 du brouillon d'appel, déplacés de src/staticChecks.test.ts (066d, décision du
+// porteur du 2026-12-02 : ce fichier était à 300 lignes). La recherche passe par `filesMatching`,
+// sans changement de motif ni de liste (deux importeurs ajoutés, décidés) ; elle est éprouvée sur
+// une arborescence fictive (contre-épreuve durable).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { tempDir } from '@/__fixtures__/backupFiles';
@@ -92,6 +93,19 @@ describe('Hook du brouillon d’annuler et rétablir (066d)', () => {
     const onlyAllowed: [Forbidden] extends [never] ? true : false = true;
     expect(onlyAllowed).toBe(true);
   });
+
+  // Revue de sécurité du 066d : type exact, qui attrape aussi une fuite par union de types.
+  it('EX-14 son type est exactement créneau, date, reprise et état de la lecture (type)', () => {
+    type Equals<A, B> =
+      (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+    type Expected = {
+      inProgress: { slotId: number | null; date: string; resumable: boolean } | null;
+      loaded: boolean;
+      loadFailed: boolean;
+    };
+    const exact: Equals<ReturnType<typeof useDraftInProgress>, Expected> = true;
+    expect(exact).toBe(true);
+  });
 });
 
 describe('Contre-épreuve du contrôle des importeurs du brouillon (066d)', () => {
@@ -115,7 +129,7 @@ describe('Contre-épreuve du contrôle des importeurs du brouillon (066d)', () =
     }
   });
 
-  it('EX-14 un troisième importeur non décidé fait échouer le contrôle', () => {
+  it('EX-14 un importeur non décidé fait échouer le contrôle', () => {
     const dir = fictive(['src/ui/Intrus.tsx']);
     try {
       const reading = draftReaders(dir.path(''));

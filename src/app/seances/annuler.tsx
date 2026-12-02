@@ -54,6 +54,9 @@ export default function CancelSessionScreen() {
   return <CancelSession slotId={slotId} date={date} onDone={back} />;
 }
 
+/** Refus à l'appui : son texte, ou l'appel en cours de cette séance (texte choisi à l'affichage). */
+type Refusal = { text: string; final: boolean } | { code: 'DRAFT_IN_PROGRESS'; final: false };
+
 type Props = { slotId: number; date: string; onDone: () => void };
 
 const CancelSession = ({ slotId, date, onDone }: Props) => {
@@ -62,9 +65,9 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
   const { slot, loaded: slotLoaded, loadFailed: slotFailed } = useSlot(slotId);
   const { groups, loadFailed: groupsFailed } = useGroups(active?.id ?? null);
   const { session, loaded, loadFailed, cancel, unschedule } = useSessionState(slotId, date);
-  const { inProgress } = useDraftInProgress();
+  const draft = useDraftInProgress();
   const [busy, setBusy] = useState(false);
-  const [refusal, setRefusal] = useState<{ text: string; final: boolean } | undefined>();
+  const [refusal, setRefusal] = useState<Refusal | undefined>();
   const [leaving, setLeaving] = useState(false);
   const running = useRef(false);
   // Pendant l'écriture, ni « ‹ » ni le retour système : l'écran ne se quitte qu'une fois, à la fin.
@@ -98,7 +101,13 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
       : closed
         ? FINAL[STATE_CODE[state]]
         : undefined;
-  const error = failed ? labels.common.loadFailed : (opening ?? refusal?.text);
+  // EX-14 (066d) : brouillon de cette séance, lu sans échec, qui ne peut plus être repris : il ne
+  // peut plus être enregistré. Sinon (pas encore lu, relecture en échec, repris) : le texte du 065.
+  const read = draft.loaded && !draft.loadFailed ? draft.inProgress : null;
+  const unrecordable = read?.slotId === slotId && read.date === date && !read.resumable;
+  const busyText = unrecordable ? labels.draft.notRecordable : labels.draft.sameSession;
+  const refusalText = refusal && ('code' in refusal ? busyText : refusal.text);
+  const error = failed ? labels.common.loadFailed : (opening ?? refusalText);
   const final = opening !== undefined || refusal?.final === true;
 
   const run = async (action: () => Promise<void>) => {
@@ -114,14 +123,12 @@ const CancelSession = ({ slotId, date, onDone }: Props) => {
       const code = (e as { code?: unknown } | null)?.code;
       const text = typeof code === 'string' && Object.hasOwn(FINAL, code) ? FINAL[code] : undefined;
       // EX-14 F-13 (065) : le dépôt ne refuse DRAFT_IN_PROGRESS que pour le brouillon de cette
-      // séance (même créneau, même date) : son texte, le bouton reste. Brouillon lu de cette séance
-      // qui ne peut plus être repris : il ne peut plus être enregistré (066d) ; sinon, ou pas encore
-      // lu, ou lecture en échec : le texte du 065.
-      const unrecordable =
-        inProgress?.slotId === slotId && inProgress.date === date && !inProgress.resumable;
-      const busyText = unrecordable ? labels.draft.notRecordable : labels.draft.sameSession;
-      const other = code === 'DRAFT_IN_PROGRESS' ? busyText : errorMessage(e);
-      setRefusal(text ? { text, final: true } : { text: other, final: false });
+      // séance (même créneau, même date) : le bouton reste ; texte choisi à l'affichage (066d).
+      const other: Refusal =
+        code === 'DRAFT_IN_PROGRESS'
+          ? { code, final: false }
+          : { text: errorMessage(e), final: false };
+      setRefusal(text ? { text, final: true } : other);
       running.current = false;
       setBusy(false);
     }

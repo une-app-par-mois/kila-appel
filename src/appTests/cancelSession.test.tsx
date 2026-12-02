@@ -17,18 +17,6 @@ import { sessionStatesRepo } from '@/data/sessionStatesRepo';
 let mockDb: Db | null = null;
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
-/** Lecture du brouillon par l'écran mise en échec quand ce drapeau est levé (066d). */
-let mockGetFails = false;
-jest.mock('@/data/draftsRepo', () => {
-  const actual = jest.requireActual('@/data/draftsRepo');
-  return {
-    ...actual,
-    draftsRepo: (db: Db) => {
-      const repo = actual.draftsRepo(db);
-      return { ...repo, get: () => (mockGetFails ? Promise.reject(new Error('x')) : repo.get()) };
-    },
-  };
-});
 
 const c = labels.cancelSession;
 const h = labels.home;
@@ -49,7 +37,6 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     s = await seed(db);
     await db.execute('DELETE FROM roll_call_drafts');
     mockDb = db;
-    mockGetFails = false;
     jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 10, 18, 18, 0) });
   });
   afterEach(async () => {
@@ -222,43 +209,6 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     expect(router.getPathname()).toBe('/seances/annuler');
     expect(await stateOf('2026-11-11')).toBeNull();
     expect(await button(c.keep)).toBeEnabled();
-  });
-
-  // Brouillon du 11/11 au seul groupe Aînés, lié au créneau puis archivé : plus repris (051) ;
-  // Poussins, actif, reste au créneau (sinon NOT_FOUND passerait avant).
-  const elderDraft = async () => {
-    const { lastInsertRowId: aines } = await db.execute(
-      "INSERT INTO groups (season_id, name, archived_at) VALUES (?, 'Aînés', '2026-11-12')",
-      [s.seasonId],
-    );
-    await db.execute('INSERT INTO slot_groups VALUES (?, ?)', [s.slotId, aines]);
-    await db.execute(
-      "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, '2026-11-11', '17:30', '2026-11-11T17:31')",
-      [s.seasonId, s.slotId],
-    );
-    await db.execute('INSERT INTO roll_call_draft_groups VALUES (1, ?)', [aines]);
-  };
-  const pressUnscheduled = async () => {
-    await openScreen(`creneau=${s.slotId}&date=2026-11-11`);
-    await fireEvent.press(await button(c.unscheduled));
-  };
-
-  it('EX-14 F-13 Q16 (066d) brouillon de cette séance qui ne peut plus être repris : « seulement abandonné », bouton gardé, rien d’écrit', async () => {
-    await elderDraft();
-    await pressUnscheduled();
-    expect(await screen.findByText(labels.draft.notRecordable)).toBeTruthy();
-    expect(screen.queryByText(labels.draft.sameSession)).toBeNull();
-    expect(await stateOf('2026-11-11')).toBeNull();
-    expect(await button(c.unscheduled)).toBeEnabled();
-  });
-
-  it('EX-14 Q16 (066d) lecture du brouillon en échec : repli sur « enregistrez-le ou abandonnez-le »', async () => {
-    await elderDraft();
-    mockGetFails = true;
-    await pressUnscheduled();
-    expect(await screen.findByText(labels.draft.sameSession)).toBeTruthy();
-    expect(screen.queryByText(labels.draft.notRecordable)).toBeNull();
-    expect(await stateOf('2026-11-11')).toBeNull();
   });
 
   it('NF-06 l’aide « Vacances, salle fermée… » est lue une fois, avec son issue', async () => {

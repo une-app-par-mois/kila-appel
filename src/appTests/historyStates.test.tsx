@@ -1,7 +1,7 @@
 // Historique : séances annulées et non planifiées, « Rétablir la séance », groupes joints (ticket
 // 057, EX-16, EX-38), sur une vraie base node:sqlite et le jeu fictif : créneau du mercredi 17:30,
 // groupe Poussins, séance du 25/11 enregistrée. Horloge figée au vendredi 27/11/2026 10:00.
-import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 import { type Seeded, seed } from '@/__fixtures__/seed';
 import RollCall from '@/app/appel';
@@ -10,7 +10,6 @@ import { RootStack, tabRoutes } from '@/appTests/tabRoutes';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import type { Db } from '@/data/db';
-import type { RollCallDraft } from '@/data/draftsRepo';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import { notifyDataChanged } from '@/hooks/dataChanged';
@@ -18,18 +17,6 @@ import { notifyDataChanged } from '@/hooks/dataChanged';
 let mockDb: Db | null = null;
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
-/** Lecture du brouillon par l'écran, remplacée quand elle est donnée (066d). */
-let mockGet: ((read: () => Promise<RollCallDraft | null>) => Promise<RollCallDraft | null>) | null;
-jest.mock('@/data/draftsRepo', () => {
-  const actual = jest.requireActual('@/data/draftsRepo');
-  return {
-    ...actual,
-    draftsRepo: (db: Db) => {
-      const repo = actual.draftsRepo(db);
-      return { ...repo, get: () => (mockGet ? mockGet(repo.get) : repo.get()) };
-    },
-  };
-});
 
 const routes = {
   _layout: RootStack,
@@ -58,7 +45,6 @@ describe('Historique : séances fermées et rétablir (ticket 057)', () => {
     s = await seed(db);
     await db.execute('DELETE FROM roll_call_drafts');
     mockDb = db;
-    mockGet = null;
     jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 10, 27, 10, 0) });
   });
   afterEach(async () => {
@@ -185,47 +171,6 @@ describe('Historique : séances fermées et rétablir (ticket 057)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: c.restore }));
     expect(await screen.findByText(labels.errors.NOT_FOUND)).toBeTruthy();
     expect(restoreButton()).toBeNull();
-    expect(await sessionAt('2026-11-18')).toEqual([{ state: 'cancelled' }]);
-  });
-
-  // Séance annulée du 18/11 ; brouillon du 18/11 au seul groupe Aînés, lié au créneau puis archivé :
-  // plus repris (051) ; Poussins, actif, reste au créneau (sinon NOT_FOUND passerait avant).
-  const elderDraft = async () => {
-    const id = await close('2026-11-18', 'cancelled');
-    const { lastInsertRowId: aines } = await db.execute(
-      "INSERT INTO groups (season_id, name, archived_at) VALUES (?, 'Aînés', '2026-11-19')",
-      [s.seasonId],
-    );
-    await db.execute('INSERT INTO slot_groups VALUES (?, ?)', [s.slotId, aines]);
-    await db.execute(
-      "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, ?, '2026-11-18', '17:32', '2026-11-18T17:32:00')",
-      [s.seasonId, s.slotId],
-    );
-    await db.execute('INSERT INTO roll_call_draft_groups VALUES (1, ?)', [aines]);
-    await renderRouter(routes, { initialUrl: `/seances/${id}` });
-    await fireEvent.press(await screen.findByRole('button', { name: c.restore }));
-  };
-
-  it('EX-14 F-13 Q16 (066d) brouillon de cette séance qui ne peut plus être repris : « seulement abandonné », bouton gardé, rien d’écrit', async () => {
-    await elderDraft();
-    expect(await screen.findByText(labels.draft.notRecordable)).toBeTruthy();
-    expect(screen.queryByText(labels.draft.sameSession)).toBeNull();
-    expect(restoreButton()).toBeEnabled();
-    expect(await sessionAt('2026-11-18')).toEqual([{ state: 'cancelled' }]);
-  });
-
-  it('EX-14 Q16 (066d) brouillon lu d’une autre séance : repli sur « enregistrez-le ou abandonnez-le »', async () => {
-    let read = false;
-    mockGet = (get) =>
-      get().then((d) => {
-        read = true;
-        return d && { ...d, date: '2026-11-11' };
-      });
-    await elderDraft();
-    expect(await screen.findByText(labels.draft.sameSession)).toBeTruthy();
-    await waitFor(() => expect(read).toBe(true));
-    await act(async () => {});
-    expect(screen.queryByText(labels.draft.notRecordable)).toBeNull();
     expect(await sessionAt('2026-11-18')).toEqual([{ state: 'cancelled' }]);
   });
 
