@@ -59,7 +59,8 @@ export const loadMissingRollCalls = async (
         ...o,
         groupId: groups[0]?.id ?? 0,
         groupIds: groups.map((g) => g.id),
-        // Groupes dans l'ordre des sections de l'appel (ticket 052c).
+        // Nom de la séance : celui du créneau, sinon ses groupes actifs dans l'ordre de l'appel
+        // (Q17, 052c).
         groupName: slotSessionName(nameOf.get(o.slotId) ?? null, groups),
       };
     });

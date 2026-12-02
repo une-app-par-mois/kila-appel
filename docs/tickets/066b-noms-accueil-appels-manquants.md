@@ -64,3 +64,6 @@ Suite du 066a pour l'accueil : la carte « Maintenant », les appels manquants (
 
 - CHANGELOG : la carte « Maintenant », les appels manquants et « Que s'est-il passé ? » nomment la séance par son créneau, comme à l'appel (Q17).
 - Architecture : `src/hooks/useMissingRollCalls.ts` (appels manquants, sorti de `useRollCall.ts`).
+- Écart transitoire jusqu'au 066c : la carte « Appel en cours » et le message d'abandon (`RollCallEntry.tsx` l. 59, `d.abandonMessage`) gardent les groupes joints.
+- `loadStrip` (`src/data/stripRepo.ts` l. 58) refait à la main ce que fait `slotSessionName` (tri `sortGroups`, groupes marqués actifs, `sessionName`) : lui faire appeler `slotSessionName(slot.name, groups)` pour une seule règle. Non fait ici : 11e fichier (correction de revue du 066b).
+- `src/data/sessionNames.ts` : `slotSessionName`, `sessionName`, `joined` et `closedName` sont des fonctions pures, mieux placées dans `src/domain/` (seul `withGroups` lit la base) ; à voir avec le renommage `groupName` → `sessionName`.
