@@ -2,8 +2,8 @@
 # (`kila-e2e-sauvegarde-fictive.db`, sans créneau), un créneau « À des dates précises » saisi à
 # l'écran : J-1, J+1, J+2 (DATE_J_1, DATE_J1, DATE_J2, passées par scripts/e2e.sh ; JOUR_J_1 :
 # jour du mois de J-1), les deux groupes, un lieu et un nom. Puis l'appel manquant de J-1, commun
-# aux deux groupes (deux sections), est enregistré : l'Historique montre une seule séance, des deux
-# groupes.
+# aux deux groupes (deux sections), est enregistré : l'Historique montre une seule séance, nommée
+# « Stage » (nom du créneau d'abord, ticket 066, Q17 du jalon 4).
 appId: com.jitavision.kila
 # scripts/e2e.sh exclut ce tag hors de sa fenêtre (jour et heure de l'appareil).
 tags:
@@ -91,20 +91,20 @@ tags:
     timeout: 5000
 
 # Accueil (retour aux Paramètres, puis l'onglet) : sans séance du jour, la carte « Maintenant »
-# propose la séance passée la plus proche (EX-09), celle du stage à J-1, des deux groupes.
+# propose la séance passée la plus proche (EX-09), celle du stage à J-1, nommée « Stage ».
 - back
 - tapOn: 'Accueil'
 - extendedWaitUntil:
     visible: '10:00 – 11:30 · Gymnase · 5 membres'
     timeout: 5000
-- assertVisible: '.* ${JOUR_J_1} .*, 10:00, Benjamins samedi et Poussins mercredi, .*'
+- assertVisible: '.* ${JOUR_J_1} .*, 10:00, Stage, .*'
 
-# Historique : l'appel manquant du stage nomme les deux groupes ; il ouvre l'appel commun.
+# Historique : l'appel manquant porte le nom du stage ; il ouvre l'appel commun.
 - tapOn: 'Historique'
 - extendedWaitUntil:
-    visible: 'Appel manquant · Benjamins samedi et Poussins mercredi, .* · 10:00'
+    visible: 'Appel manquant · Stage, .* · 10:00'
     timeout: 5000
-- tapOn: 'Appel manquant · Benjamins samedi et Poussins mercredi, .* · 10:00'
+- tapOn: 'Appel manquant · Stage, .* · 10:00'
 
 # Appel commun (F-11, EX-34) : deux sections, une par groupe.
 - extendedWaitUntil:
@@ -131,10 +131,10 @@ tags:
     visible: 'Appel enregistré'
     timeout: 5000
 
-# Historique : une seule séance de J-1, des deux groupes (4 présents sur 5), plus d'appel manquant.
+# Historique : une seule séance de J-1, « Stage » (4 présents sur 5), plus d'appel manquant.
 - tapOn: 'Historique'
 - extendedWaitUntil:
-    visible: 'Benjamins samedi et Poussins mercredi, .* · 4/5 présents'
+    visible: 'Stage, .* · 4/5 présents'
     timeout: 5000
 - assertNotVisible: 'Appel manquant · .*'
 - assertVisible:

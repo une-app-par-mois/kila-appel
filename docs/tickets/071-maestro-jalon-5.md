@@ -47,10 +47,45 @@ Parcours de bout en bout de fin de jalon (`docs/CONVENTIONS.md` §5.2), sur l'é
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Où vérifier le podium | Parcours à part ; `statistiques.yaml` | `statistiques.yaml` (même jeu `statsSeed`, même fenêtre du tag) | Pas de jeu ni de fichier de plus | à relire |
+| Attendu du podium, périmé depuis le 070 (« Léa M. · Zoé B. » sur une ligne) | Garder l'attendu de la fiche ; suivre le rendu du 070 | Rendu du 070 : « Léa M. » et « Zoé B. » séparés dans la marche 1 (`podium-step-1`), « Hugo M. » et 64 % dans la marche 2, marche 3 sans texte, annonce unique du bloc `podium` vérifiée en entier, « Ex æquo au même rang. » visible, ni « Jules L. » ni « Emma D. » | Consigne de l'IA principale ; le 070 est fusionné et validé | à relire |
+| Ligne de l'appel manquant hors de l'écran à la fin de `seance-annulee` (1re campagne) | Défiler jusqu'au titre « Appels manquants » ; défiler jusqu'à la ligne `missing-call` | La ligne, puis titre et « Stage » sous le titre vérifiés | Sur l'écran de 320 dp de l'émulateur, le titre rogné en bas comptait déjà pour visible ; défaut du parcours, pas de l'appli | à relire |
+| Stage du jeu du calendrier, nommé « Stage » | Garder « Benjamins et Poussins » ; « Stage » | « Stage » partout où le parcours attendait les groupes joints (Historique, « Annuler », « Annulée », « Que s'est-il passé ? », pastille de la frise) ; la liste des créneaux garde « dates · groupes » | Nom du créneau d'abord (066, Q17 du jalon 4) | à relire |
 
 ## Questions pour le porteur
 
+Aucune.
+
+## Résultats de la campagne (émulateur, 2026-12-02)
+
+APK de version construit en local depuis `6dea63b` (`groupe/jalon-5-confort`, sans les retouches de `.maestro/`, qui ne sont pas dans l'APK), SHA-256 `90290e424ce1780f85ef0ebaae215dd80326684bda3763f22652179e3ca5b5da` ; `ANDROID_SERIAL=emulator-5554 ./scripts/e2e.sh`, émulateur seul, API 36, jour de l'appareil 2026-12-02. L'émulateur avait une taille forcée (`wm size` 320x640, `wm density` 160 : écran de 320 dp), trouvée ainsi et laissée telle quelle.
+
+- 1re campagne, de 15:56 à 16:22 : 12/13 verts ; `seance-annulee` en échec à sa dernière étape (ligne `missing-call` hors de l'écran, voir « Décisions »). Corrigée, puis rejouée seule : verte.
+- Contre-épreuve : l'ancien `seance-annulee.yaml` (avant retouche), rejoué seul sur le même APK, échoue sur « Benjamins et Poussins · .* · 10:00 » (le stage s'appelle « Stage » depuis le 066).
+- **Campagne finale, de 16:26 à 16:50 : 13/13 verts en 24 min 7 s.**
+
+| Parcours | Résultat | Durée |
+| --- | --- | --- |
+| appel-20-membres | vert | 5 min 46 s |
+| brouillon-fermeture-forcee | vert | 5 min 54 s |
+| sauvegarde-restauration | vert | 1 min 14 s |
+| alerte-traitee | vert | 56 s |
+| statistiques (podium compris) | vert | 1 min 2 s |
+| relance-reglage | vert | 41 s |
+| volume-nf08 | vert | 33 s |
+| import-csv | vert | 1 min 38 s |
+| export-csv | vert | 49 s |
+| rapport-pdf | vert | 51 s |
+| stage-plusieurs-groupes | vert | 1 min 47 s |
+| seance-preparee | vert | 1 min 24 s |
+| seance-annulee | vert | 1 min 26 s |
+
+- Appel de 20 membres : 24,3 s (temps de Maestro compris). NF-08, indicatif : accueil après un lancement à froid 1,50 s ; onglet Stats 2,51 s.
+- Podium vérifié : marche 1 « Léa M. », « Zoé B. », 100 % ; marche 2 « Hugo M. », 64 % ; marche 3 sans texte ; annonce du bloc `podium` « Rang 1, Léa Michel, Zoé Blanc, 100 % ; Rang 2, Hugo Moreau, 64 % ; Ex æquo au même rang. » ; mention « Ex æquo au même rang. » visible ; ni « Jules L. » ni « Emma D. ».
+- Aucun parcours instable : aucune relance sans correction.
+- **Défaut d'affichage vu sur la capture de l'échec** (écran de 320 dp, taille de texte normale) : le bouton « Annuler » de la carte « Maintenant » coupe le mot sur deux lignes (« Annule » puis « r »), à côté de « Faire l'appel » (`flex` 1 et 2, `src/ui/RollCallEntry.tsx`, inchangé depuis le jalon 4). Contraire à NF-05 (aucun texte coupé). Non corrigé ici (aucun code de l'appli dans ce ticket) : à classer en ticket.
+- **Non vérifié** : l'APK de la CI de la PR du jalon 5 vers `main` (SHA-256 identique au journal de la CI, audit SEC-02, campagne rejouée dessus) ; l'émulateur sans taille forcée (écran de 411 dp des campagnes précédentes) ; l'A55 (prétest du porteur : maquette, grande taille de texte, TalkBack, tablette) ; les hauteurs des marches (ni Jest ni Maestro ne les mesurent).
+
 ## À reporter
 
-- CHANGELOG : rien (parcours de test).
+- CHANGELOG : Tests : campagne Maestro du jalon 5 (podium des statistiques, noms de séance du 066 dans les parcours du calendrier) — ticket 071.
 - Architecture : rien.

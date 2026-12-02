@@ -7,6 +7,7 @@
 #   → l'appel manquant revient.
 # JOUR_J et JOUR_J3 (jours du mois du jour et de J+3), DATE_J_1 (J-1, JJ/MM/AAAA) : passés par
 # scripts/e2e.sh. Le jour du mois distingue la pastille de 23:59 du jour de celle de J+7.
+# Le stage du jeu s'appelle « Stage » : nom du créneau d'abord (ticket 066, Q17 du jalon 4).
 appId: com.jitavision.kila
 # scripts/e2e.sh exclut ce tag hors de sa fenêtre (jour et heure de l'appareil).
 tags:
@@ -71,7 +72,7 @@ tags:
 - extendedWaitUntil:
     visible: 'Que s’est-il passé ?'
     timeout: 5000
-- assertVisible: 'Benjamins et Poussins · .* · 10:00'
+- assertVisible: 'Stage · .* · 10:00'
 - tapOn: 'La séance a été annulée'
 - extendedWaitUntil:
     visible: '.* ${JOUR_J3} .*, 10:00, .*, Annulée'
@@ -80,18 +81,18 @@ tags:
 # Appel manquant du stage à J-1 : « Annuler » dans l'Historique (057b), puis « Rétablir ».
 - tapOn: 'Historique'
 - extendedWaitUntil:
-    visible: 'Appel manquant · Benjamins et Poussins, .* · 10:00'
+    visible: 'Appel manquant · Stage, .* · 10:00'
     timeout: 5000
-- tapOn: 'Annuler, Benjamins et Poussins, .* · 10:00'
+- tapOn: 'Annuler, Stage, .* · 10:00'
 - extendedWaitUntil:
     visible: 'Que s’est-il passé ?'
     timeout: 5000
 - tapOn: 'La séance a été annulée'
 - extendedWaitUntil:
-    visible: 'Annulée · Benjamins et Poussins, .*'
+    visible: 'Annulée · Stage, .*'
     timeout: 5000
 - assertNotVisible: 'Appel manquant · .*'
-- tapOn: 'Annulée · Benjamins et Poussins, .*'
+- tapOn: 'Annulée · Stage, .*'
 - extendedWaitUntil:
     visible: 'Rétablir la séance'
     timeout: 5000
@@ -99,12 +100,19 @@ tags:
 - assertVisible: '.* ${DATE_J_1} · Annulée'
 - tapOn: 'Rétablir la séance'
 - extendedWaitUntil:
-    visible: 'Appel manquant · Benjamins et Poussins, .* · 10:00'
+    visible: 'Appel manquant · Stage, .* · 10:00'
     timeout: 5000
 
-# L'appel manquant est revenu sur l'accueil aussi.
+# L'appel manquant est revenu sur l'accueil aussi. Le défilement vise la ligne, pas le titre de la
+# section : sur un petit écran (320 dp), le titre, rogné en bas de l'écran sous la carte
+# « Maintenant », comptait déjà pour visible, et la ligne restait dessous (ticket 071).
 - tapOn: 'Accueil'
 - scrollUntilVisible:
-    element: 'Appels manquants'
+    element:
+      id: 'missing-call'
+- assertVisible: 'Appels manquants'
 - assertVisible:
     id: 'missing-call'
+- assertVisible:
+    text: 'Stage'
+    below: 'Appels manquants'

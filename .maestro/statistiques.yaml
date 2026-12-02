@@ -40,11 +40,48 @@ tags:
 - scrollUntilVisible:
     element: "Poussins, 88\u00a0%, .*"
 
-# Groupe Poussins, puis Hugo Moreau : 64 %.
+# Groupe Poussins : podium (ticket 071, F-14, EX-37, tickets 069 et 070). Rang 1 : L\u00e9a M. et Zo\u00e9 B.
+# \u00e0 100 %, un nom par ligne ; rang 2 : Hugo M. \u00e0 64 % ; 3e marche vide (Q8). Jules Lefebvre,
+# archiv\u00e9, et Emma Durand, que des excus\u00e9s, n'y sont pas (Q1). Les marches sont cach\u00e9es au lecteur
+# d'\u00e9cran : le bloc `podium` porte une seule annonce, rangs 1 puis 2, noms complets, puis la
+# mention des ex \u00e6quo (NF-06).
 - tapOn: "Poussins, 88\u00a0%, .*"
 - extendedWaitUntil:
-    visible: "Hugo Moreau, 64\u00a0%"
+    visible: 'Podium'
     timeout: 5000
+- assertVisible:
+    id: 'podium'
+    text: "Rang 1, L\u00e9a Michel, Zo\u00e9 Blanc, 100\u00a0% ; Rang 2, Hugo Moreau, 64\u00a0% ; Ex \u00e6quo au m\u00eame rang\\."
+- assertVisible:
+    text: 'L\u00e9a M.'
+    childOf:
+      id: 'podium-step-1'
+- assertVisible:
+    text: 'Zo\u00e9 B.'
+    childOf:
+      id: 'podium-step-1'
+- assertVisible:
+    text: "100\u00a0%"
+    childOf:
+      id: 'podium-step-1'
+- assertVisible:
+    text: 'Hugo M.'
+    childOf:
+      id: 'podium-step-2'
+- assertVisible:
+    text: "64\u00a0%"
+    childOf:
+      id: 'podium-step-2'
+- assertNotVisible:
+    text: '.+'
+    childOf:
+      id: 'podium-step-3'
+- assertVisible: 'Ex \u00e6quo au m\u00eame rang\.'
+- assertNotVisible: 'Jules L\.|Emma D\.'
+
+# Puis Hugo Moreau : 64 %, dans la liste des membres, sous le podium.
+- scrollUntilVisible:
+    element: "Hugo Moreau, 64\u00a0%"
 - tapOn: "Hugo Moreau, 64\u00a0%"
 - extendedWaitUntil:
     visible:
