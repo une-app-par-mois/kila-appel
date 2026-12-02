@@ -50,6 +50,19 @@ describe('Écrans des créneaux (EX-07)', () => {
     expect(screen.getByText('Poussins · Gymnase')).toBeTruthy();
   });
 
+  it('EX-34 liste des créneaux : groupes dans l’ordre de sortGroups (075)', async () => {
+    // Ordre binaire de SQLite (withGroups) : « Poussins » avant « Écureuils ».
+    await db.execute('INSERT INTO groups (season_id, name) VALUES (?, ?)', [
+      s.seasonId,
+      'Écureuils',
+    ]);
+    await db.execute('INSERT INTO slot_groups (slot_id, group_id) SELECT ?, MAX(id) FROM groups', [
+      s.slotId,
+    ]);
+    await open('/creneaux');
+    expect(await screen.findByText('Écureuils et Poussins · Gymnase')).toBeTruthy();
+  });
+
   it('EX-07 nouveau créneau : erreurs sous les champs, puis enregistré avec la date d’effet du jour', async () => {
     const router = await open('/creneaux');
     await fireEvent.press(await button(t.slots.create));

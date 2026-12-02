@@ -4,6 +4,7 @@
 // Dates et heures locales en texte, jamais d'horodatage : la conversion vient au 028.
 // ABS-04, SEC-12 : seuls des identifiants, des dates, des heures et des noms de groupes entrent ici.
 
+import { sortGroups } from '@/domain/attendance';
 import { isIsoDate } from '@/domain/formats';
 import {
   DAY_MIN,
@@ -102,7 +103,9 @@ export const plannedReminders = ({
   const to = isoFromDay(today + 7);
   return slots
     .flatMap((slot) => {
-      const groupNames = slot.groups.filter((g) => active.has(g.id)).map((g) => g.name);
+      // Ticket 075 : même ordre que l'accueil (EX-34), pas l'ordre binaire du dépôt.
+      const actives = sortGroups(slot.groups.filter((g) => active.has(g.id)));
+      const groupNames = actives.map((g) => g.name);
       if (groupNames.length === 0) return [];
       return slotDates(slot, season, from, to)
         .filter((date) => !done.has(`${slot.id}|${date}`))

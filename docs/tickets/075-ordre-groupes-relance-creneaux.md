@@ -1,6 +1,6 @@
 # 075 — Ordre des groupes de la relance et de la liste des créneaux
 
-Statut : à faire · Jalon : 5 · Zone sensible : à confirmer au lancement (voir « Zone sensible » ; recommandation : oui, légère, pour la relance) · Trivial : non
+Statut : en revue · Jalon : 5 · Zone sensible : à confirmer au lancement (voir « Zone sensible » ; recommandation : oui, légère, pour la relance) · Trivial : non
 
 Dépend de : aucun (073 fait) · Fichiers touchés (estimation de l'intégration du lot J5-4, à recompter à la séance de lancement) : `src/domain/reminders.ts` (l. 105, tri par `sortGroups`), `src/domain/remindersOneOff.test.ts` (81 lignes) ou `src/domain/reminders.test.ts` (252 lignes) (test d'ordre de `groupNames`), `src/app/creneaux/index.tsx` (l. 31, tri par `sortGroups`), `src/appTests/slots.test.tsx` (256 lignes) ou `slotsOneOff.test.tsx` (249 lignes) (test d'ordre du sous-titre), cette fiche — 5 fichiers. **Aucun fichier commun avec le 074** (`RollCallEntry.tsx`, tests de l'accueil, `.maestro/`).
 
@@ -61,12 +61,21 @@ Créé à l'intégration du lot J5-4 (2026-12-02), sur décision du porteur du 2
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Zone sensible | 1. légère (plan validé, `/security-review`, relecture du porteur) ; 2. hors zone ; 3. découper | 1. zone sensible légère, comme le 045 | Le titre de la relance passe par `plannedReminders`, traité en zone sensible depuis le 027 | décidée par le porteur (2026-12-02) |
+| Plan | trier dans `plannedReminders` et `rowTexts` ; trier à la source dans `withGroups` | `sortGroups` avant de joindre, dans `src/domain/reminders.ts` et `src/app/creneaux/index.tsx` ; `slotsRepo.ts` et `withGroups` intacts ; ni permission ni réglage de notification touchés ; aucun nom de membre (ABS-04) | L'ordre de `slot.groups` sert aussi aux sections de l'appel, hors de ce ticket | décidée par le porteur (2026-12-02) |
+| Fichier des tests | `remindersOneOff.test.ts` ou `reminders.test.ts` ; `slots.test.tsx` ou `slotsOneOff.test.tsx` | `remindersOneOff.test.ts` (81 lignes) et `slots.test.tsx` (le créneau du jeu fictif, « Poussins · Gymnase ») | Fichiers les plus courts qui ont déjà le cas | à relire |
 
 ## Questions pour le porteur
 
-- Classement en zone sensible (voir « Zone sensible »).
+- Aucune (zone sensible tranchée au lancement du lot J5-5). Reste : `/security-review` et relecture du porteur avant la fusion.
 
 ## À reporter
 
 - CHANGELOG (Modifié) : « La relance et la liste des créneaux rangent les groupes comme l'accueil (accents compris : « Écureuils et Poussins ») (075). »
 - Architecture : entrée « Nom d'une séance (066a, Q17) », phrase « Seuls le résumé de restauration (`draftGroupName`) et la relance gardent les groupes joints » : ajouter « dans l'ordre de `sortGroups` (relance depuis le 075) ».
+
+## Résultats
+
+- `plannedReminders` trie les groupes actifs par `sortGroups` avant d'en prendre les noms ; `rowTexts` trie `slot.groups` de même. Aucun autre champ de la relance, aucune requête ni écriture nouvelle.
+- Tests (vus en échec avant le code) : `EX-28 groupNames dans l’ordre de sortGroups (075)` (`remindersOneOff.test.ts` : reçu `['Poussins', 'Écureuils']`) ; `EX-34 liste des créneaux : groupes dans l’ordre de sortGroups (075)` (`slots.test.tsx` : « Écureuils et Poussins · Gymnase » introuvable).
+- Non vérifié : l'affichage réel de la notification sur un appareil (aucun appareil utilisé dans ce lot).
