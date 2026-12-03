@@ -142,7 +142,7 @@ describe('Historique (EX-16, EX-17)', () => {
     expect(router.getPathname()).toBe(`/seances/${s.sessionId}`);
   });
 
-  it('EX-17 la séance de « Maintenant », finie et sans appel, est dans l’Historique', async () => {
+  it('EX-17 la séance de la carte de l’accueil, finie et sans appel, est dans l’Historique', async () => {
     jest.setSystemTime(new Date(2026, 11, 2, 19, 30));
     await open();
     expect((await rows())[0]).toBe(missing('Poussins', 'Mer. 02/12'));
