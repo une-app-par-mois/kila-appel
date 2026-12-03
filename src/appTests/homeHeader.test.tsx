@@ -93,6 +93,15 @@ describe('Accueil : en-tête et ordre (ticket 080)', () => {
     expect(router.getPathname()).toBe('/urgence');
   });
 
+  // Ticket 092 (décision du porteur du 2026-12-03, WCAG 2.5.3) : le nom lu commence par le mot
+  // affiché, pour que la commande vocale « Appuyer sur Urgence » trouve le bouton.
+  it('NF-06 092 « Urgence » : le libellé lu commence par le texte affiché', async () => {
+    await open();
+    const button = await urgent();
+    expect(button.props.accessibilityLabel).toBe('Urgence : rechercher le contact d’un membre');
+    expect(button.props.accessibilityLabel.startsWith(h.emergency)).toBe(true);
+  });
+
   it('EX-06 pendant le chargement : « Urgence » déjà dans l’en-tête (la page ne saute pas)', async () => {
     // Lectures qui n'aboutissent jamais : l'accueil reste sur son en-tête de chargement.
     mockDb = { ...db, query: () => new Promise(() => {}) };

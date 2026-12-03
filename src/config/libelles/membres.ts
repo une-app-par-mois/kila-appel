@@ -91,7 +91,7 @@ export const membres = {
   },
   emergency: {
     title: 'Contact d’urgence',
-    entry: 'Contact d’urgence : rechercher un membre',
+    entry: 'Urgence : rechercher le contact d’un membre', // 092 : commence par le mot affiché (WCAG 2.5.3)
     search: 'Rechercher un membre',
     call: 'Appeler',
     callLabel: (contact: string) => `Appeler ${contact}`,
