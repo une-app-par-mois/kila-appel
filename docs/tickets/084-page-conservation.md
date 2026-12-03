@@ -79,3 +79,7 @@ Le porteur veut une page par ligne de Paramètres : « Conservation » ouvre sa 
 - ABS-08 : aucune donnée nouvelle, aucune déclaration à changer.
 
 ## Résultats
+
+- Jest : tests écrits d'abord et vus en échec (suites de la purge : module `@/app/conservation` absent ; `eraseAll.test.tsx` : « Tout effacer… » encore présent sur Sauvegarde, retour vers `/donnees`), puis verts ; `./scripts/test.sh` vert (228 suites, 4 582 tests).
+- Maestro, sur l'émulateur seul (`emulator-5554`, 411x914), avec l'APK de version construit depuis la branche : `sauvegarde-restauration.yaml` réussi (Tout effacer depuis la ligne de Paramètres). Un parcours ponctuel, non versionné (limite de 10 fichiers), réussi aussi : Paramètres › Conservation (« Garder les 3 dernières saisons », « Aucune saison ne dépasse cette durée. »), puis retour ; Sauvegarde sans « Tout effacer… » ni « Garder les… » ; « Tout effacer ? » puis « Garder » ramène à Paramètres. Aucun parcours de `.maestro/` ne passe par la section Conservation ni par le bouton retiré.
+- Pas vérifié : la purge réelle à l'écran sur un appareil (couverte par Jest seulement), le prétest sur l'A55, iOS.
