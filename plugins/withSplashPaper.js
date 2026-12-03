@@ -5,21 +5,26 @@ const { AndroidConfig, withAndroidColors, withAndroidStyles } = require('expo/co
 const jetons = require('../design/jetons.json');
 
 const COLOR = 'splashscreen_background';
-const SPLASH_THEME = { name: 'Theme.App.SplashScreen', parent: 'AppTheme' };
+// Visé par son nom seul : un autre parent ne crée pas de style orphelin (ticket 083).
+const SPLASH_THEME = { name: 'Theme.App.SplashScreen' };
 
 /** Couleur `splashscreen_background` (fond du modèle d'Expo) au Papier. */
 const setPaperColor = (colors) =>
   AndroidConfig.Colors.assignColorValue(colors, { name: COLOR, value: jetons.couleurs.papier });
 
 /** Fond de l'écran de démarrage du système, attribut ignoré avant l'API 31. */
-const setSplashBackground = (styles) =>
-  AndroidConfig.Styles.assignStylesValue(styles, {
+const setSplashBackground = (styles) => {
+  if (!AndroidConfig.Styles.getStyleParent(styles, SPLASH_THEME)) {
+    throw new Error('withSplashPaper : thème Theme.App.SplashScreen absent de styles.xml');
+  }
+  return AndroidConfig.Styles.assignStylesValue(styles, {
     add: true,
     name: 'android:windowSplashScreenBackground',
     value: `@color/${COLOR}`,
     targetApi: '31',
     parent: SPLASH_THEME,
   });
+};
 
 const withSplashPaper = (config) => {
   const withColor = withAndroidColors(config, (modConfig) => {

@@ -5,7 +5,8 @@
 // à côté de withSplashPaper : aucun autre plugin du projet ne règle ces attributs, l'ordre est libre.
 const { AndroidConfig, withAndroidStyles } = require('expo/config-plugins');
 
-const APP_THEME = { name: 'AppTheme', parent: 'Theme.AppCompat.DayNight.NoActionBar' };
+// Visé par son nom seul, comme Expo (SystemBars) : un autre parent ne crée pas de style orphelin.
+const APP_THEME = AndroidConfig.Styles.getAppThemeGroup();
 
 // windowLightNavigationBar n'existe qu'à partir de l'API 27, ignoré avant.
 // enforceNavigationBarContrast à false (API 29) : sinon, en bord à bord, React Native repasse la
@@ -19,8 +20,11 @@ const BAR_ITEMS = [
 ];
 
 /** Pose les attributs des barres sur AppTheme ; une valeur existante est remplacée. */
-const setLightSystemBars = (styles) =>
-  BAR_ITEMS.reduce(
+const setLightSystemBars = (styles) => {
+  if (!AndroidConfig.Styles.getStyleParent(styles, APP_THEME)) {
+    throw new Error('withLightSystemBars : thème AppTheme absent de styles.xml');
+  }
+  return BAR_ITEMS.reduce(
     (current, { name, value, targetApi }) =>
       AndroidConfig.Styles.assignStylesValue(current, {
         add: true,
@@ -31,6 +35,7 @@ const setLightSystemBars = (styles) =>
       }),
     styles,
   );
+};
 
 const withLightSystemBars = (config) =>
   withAndroidStyles(config, (modConfig) => {
