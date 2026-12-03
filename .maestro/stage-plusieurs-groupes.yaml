@@ -92,7 +92,7 @@ tags:
     visible: 'Stage, ${DATES_STAGE} · Benjamins samedi et Poussins mercredi'
     timeout: 5000
 
-# Accueil (retour aux Paramètres, puis l'onglet) : sans séance du jour, la carte « Maintenant »
+# Accueil (retour aux Paramètres, puis l'onglet) : sans séance du jour, la carte de la séance
 # propose la séance passée la plus proche (EX-09), celle du stage à J-1, nommée « Stage ».
 - back
 - tapOn: 'Accueil'

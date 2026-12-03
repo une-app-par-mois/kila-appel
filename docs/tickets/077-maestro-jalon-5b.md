@@ -52,11 +52,47 @@ Parcours de bout en bout de fin de jalon (`docs/CONVENTIONS.md` §5.2), comme le
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Terme qui remplace « carte / pastille Maintenant » dans les commentaires et noms de tests | (a) « carte de la séance » (terme déjà employé par `DuoRow.tsx`, `RollCallEntry.tsx`, `welcome.test.tsx`, `rollCall.test.tsx`) ; (b) « carte du moment » | (a) ; « séance de la carte de l'accueil » dans le test de l'Historique ; « est sur la carte » dans `seance-preparee` | Un mot par notion : le terme existe déjà dans le code ; « Maintenant » ne titre plus que la carte sans séance (081, 081b) | à relire |
+| Fichiers « Maintenant » hors de la liste de la fiche | (a) les laisser et les reporter ; (b) les corriger ici | (a) : seuls les 7 fichiers listés sont corrigés | Liste fermée de la fiche, limite de 10 fichiers ; les autres sont dans « À reporter » | à relire |
 
 ## Questions pour le porteur
+
+Aucune : aucun défaut de l'appli trouvé par la campagne.
 
 ## À reporter
 
 - CHANGELOG : rien, aucun changement visible.
+- Architecture : rien (la frise, l. 129 de `docs/ARCHITECTURE.md`, est corrigée à l'intégration, comme prévu).
+- Commentaires et noms de tests qui parlent encore de la carte ou de la pastille « Maintenant », hors de la liste de la fiche (texte seul, à prendre dans un prochain ticket) : `src/hooks/useMissingRollCalls.ts` (l. 31, 48), `src/hooks/useHistory.ts` (l. 49), `src/ui/TabBar.tsx` (l. 52), `src/ui/SessionStrip.tsx` (l. 28 : « bordure de « Maintenant » (maquette) », nom de la maquette, peut-être à garder), `src/domain/sessionNames.ts` (l. 37), `src/domain/strip.ts` (l. 4), `src/appTests/rollCallMultiGroup.test.tsx` (test l. 271), `src/appTests/rollCallSections.test.tsx` (l. 1 ; tests l. 182, 257).
 
 ## Résultats
+
+### Campagne sur l'émulateur (2026-12-03)
+
+APK de version construit en local depuis `8efbac7` (`groupe/jalon-5b-corrections`, `expo prebuild` puis `assembleRelease`, comme la CI), avec les seules retouches de commentaires et de noms de tests de ce ticket (aucun code exécuté changé) ; SHA-256 `f4ccb9cca96bcf38e6658a4b216f578b4495ecb487d737dceb7aa6857a12e954` ; audit SEC-02 conforme (`scripts/audit-apk.js` : RECEIVE_BOOT_COMPLETED, POST_NOTIFICATIONS et la permission interne du paquet, pas d'INTERNET). Installé par `adb install -r`, sans désinstallation : parcours joués par une copie de `scripts/e2e.sh` sans sa désinstallation (mêmes sauvegardes et CSV fictifs générés au lancement, mêmes dates `-e`). Émulateur seul (`emulator-5554`, API 36), 411x914, densité 160, `font_scale` 1.0, vérifiés avant et après ; jour de l'appareil 2026-12-03, dans les fenêtres des tags `statistiques` et `calendrier`, campagne finie avant 22:30.
+
+- `appel-20-membres` seul d'abord (15:31, charge moyenne 4,64 sur 1 min au départ) : vert, appel de 20 membres en **22,4 s**.
+- **Campagne complète, de 15:36:58 à 15:59:51 : 13/13 verts en 22 min 48 s**, sans relance ni retouche d'un parcours.
+
+| Parcours | Résultat | Durée |
+| --- | --- | --- |
+| appel-20-membres | vert | 5 min 47 s |
+| brouillon-fermeture-forcee | vert | 5 min 53 s |
+| sauvegarde-restauration | vert | 1 min 2 s |
+| alerte-traitee | vert | 56 s |
+| statistiques | vert | 49 s |
+| relance-reglage | vert | 42 s |
+| volume-nf08 | vert | 30 s |
+| import-csv | vert | 1 min 34 s |
+| export-csv | vert | 40 s |
+| rapport-pdf | vert | 40 s |
+| stage-plusieurs-groupes | vert | 1 min 43 s |
+| seance-preparee | vert | 1 min 9 s |
+| seance-annulee | vert | 1 min 22 s |
+
+- NF-01 (garde-fou de l'émulateur, temps de Maestro compris) : 24,7 s dans la campagne, charge moyenne 4,81 au départ (4,45 à la fin) ; 22,4 s seul, charge 4,64. La machine n'était pas tout à fait au repos : l'émulateur et un navigateur tournaient, et une suite de tests d'un autre projet a tourné juste avant (charge à 19,8 à 15:28) ; la campagne a attendu une charge sous 5.
+- NF-08, indicatif : accueil après un lancement à froid 1,69 s ; onglet Stats 2,59 s.
+- Aucun parcours ne demandait de retouche pour un texte ou un écran du jalon 5b : le 086 et le 090 avaient déjà repris `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` et `stage-plusieurs-groupes`. Retouches de ce ticket : commentaires seuls, dans `seance-annulee`, `seance-preparee` et `stage-plusieurs-groupes` (« carte « Maintenant » »), aucune assertion touchée.
+- `./scripts/test.sh` : vert (245 suites, 4780 tests).
+- **À faire** : rejeu sur l'APK de la CI de la PR du jalon 5b vers `main` (SHA-256 identique au journal de la CI, audit SEC-02, campagne complète), après l'ouverture de cette PR.
+- **Non vérifié** : l'A55 (prétest du porteur) ; l'émulateur à 320 dp ; les mises en page (hauteurs, centrage), hors périmètre.
