@@ -41,6 +41,20 @@ describe('Plugin withSplashPaper (ticket 082)', () => {
     );
   });
 
+  it('vise Theme.App.SplashScreen quel que soit son parent, sans style orphelin', () => {
+    const styles = {
+      resources: { style: [{ $: { name: 'Theme.App.SplashScreen', parent: 'Autre' }, item: [] }] },
+    };
+    const result = setSplashBackground(styles).resources.style;
+    expect(result).toHaveLength(1);
+    expect(result[0].item).toHaveLength(1);
+  });
+
+  it('lève une erreur claire si Theme.App.SplashScreen est absent', () => {
+    const styles = { resources: { style: [{ $: { name: 'AppTheme' }, item: [] }] } };
+    expect(() => setSplashBackground(styles)).toThrow(/Theme\.App\.SplashScreen/);
+  });
+
   it('est déclaré dans app.json', () => {
     expect(app.expo.plugins).toContain('./plugins/withSplashPaper.js');
   });
