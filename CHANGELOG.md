@@ -109,6 +109,8 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Créneaux et Nouvel appel : l'heure de début se tape au pavé, le « : » s'ajoute tout seul ; la durée se saisit en minutes, champ « Durée (minutes) » — ticket 090 (PR #231).
+- Statistiques, départ d'un membre, Nouvel appel : les « / » des dates s'ajoutent tout seuls, au pavé numérique — ticket 089 (PR #233).
 - Nouvel appel : on crée une séance ponctuelle (date, début, durée, groupes, lieu, nom), puis on fait son appel ; refusé si un autre appel est en cours (EX-39, EX-14) — ticket 085 (PR #227).
 - Accueil : la carte « Appel enregistré » a un bouton « Voir la séance » ; sans séance à proposer, la carte a un bouton « Nouvel appel » (EX-09) — ticket 081b (PR #228).
 - Frise de l'accueil : la pastille de la séance du moment dit « Plus tard », « En cours » ou « Terminée », comme la carte ; une séance du moment déjà préparée garde « Préparée », encadrée (EX-35) — ticket 081c (PR #229).
@@ -152,6 +154,8 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Retrait d'un membre : en grande taille de texte, « Annuler » et « Retirer du groupe » prennent deux moitiés, puis passent l'un sous l'autre si c'est encore trop étroit, au lieu de couper « Annuler » — ticket 089 (PR #233).
+- Rapport PDF et export CSV : une date illisible reçue de l'onglet s'affiche déjà au format du champ — ticket 089 (PR #233).
 - Android : l'heure, la batterie et les boutons de navigation sont de nouveau visibles sur le fond clair de l'appli, en thème système clair comme sombre — ticket 083 (PR #222).
 - Clavier : le champ en cours de saisie n'est plus caché, et la page défile jusqu'en bas clavier ouvert (NF-05, NF-06) — ticket 087 (PR #220).
 - Accueil : le libellé « Historique » de la barre d'onglets et le nom d'une pastille de la frise (« Benjamins ») ne se coupent plus au milieu d'un mot (NF-06) — ticket 076 (PR #211).

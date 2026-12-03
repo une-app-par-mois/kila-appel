@@ -1,6 +1,6 @@
 # 089 — Saisie des dates : statistiques, départ d'un membre, Nouvel appel
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (mise en forme d'une saisie ; la validation et les périodes ne changent pas) · Trivial : non
+Statut : fusionné dans le groupe (PR #233) · Jalon : 5b · Zone sensible : non (mise en forme d'une saisie ; la validation et les périodes ne changent pas) · Trivial : non
 
 Dépend de : 088 (`maskDate`, option `format`), 085 (formulaire du Nouvel appel) · Fichiers touchés : `src/app/stats/periode.tsx` (87 lignes), `src/app/stats/rapport.tsx` (261 lignes), `src/app/stats/export.tsx` (166 lignes), `src/ui/WithdrawDialog.tsx` (88 lignes), `src/app/appel-libre.tsx` (après le 085), un ou deux tests d'écran si les existants ne couvrent pas la saisie (`src/appTests/stats.test.tsx`, `report.test.tsx`, `attendanceExport.test.tsx`, `enrollments.test.tsx`, `freeRollCall.test.tsx`), cette fiche — 7 à 9 fichiers.
 

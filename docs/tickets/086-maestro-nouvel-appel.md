@@ -1,8 +1,8 @@
 # 086 — Parcours Maestro du Nouvel appel par créneau ponctuel
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
+Statut : fusionné dans le groupe (PR #232) · Jalon : 5b · Zone sensible : non (parcours de test ; une ligne de code de l'appli, `testID` de l'onglet « Nouvel appel », ajoutée au ticket) · Trivial : non
 
-Dépend de : 085 · Fichiers touchés : `.maestro/appel-20-membres.yaml` (mesure NF-01), `.maestro/alerte-traitee.yaml`, `.maestro/brouillon-fermeture-forcee.yaml`, éventuellement `src/__fixtures__/e2eBackup.ts` (281 lignes) ou `scripts/e2e.sh` si un parcours a besoin d'une donnée de départ, cette fiche — 4 à 5 fichiers.
+Dépend de : 085 · Fichiers touchés (plus `src/ui/TabBar.tsx` et `src/appTests/home.test.tsx`, ajoutés au ticket) : `.maestro/appel-20-membres.yaml` (mesure NF-01), `.maestro/alerte-traitee.yaml`, `.maestro/brouillon-fermeture-forcee.yaml`, éventuellement `src/__fixtures__/e2eBackup.ts` (281 lignes) ou `scripts/e2e.sh` si un parcours a besoin d'une donnée de départ, cette fiche — 4 à 5 fichiers.
 
 Créé à la séance de lancement du jalon 5b (2026-12-03), sur décision du porteur du 2026-12-03. Lot prévu : J5b-4, avec le 089 et le 090.
 
