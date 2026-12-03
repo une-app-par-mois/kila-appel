@@ -72,7 +72,8 @@
         }
       ],
       "./plugins/withoutUrlScheme.js",
-      "./plugins/withoutFirebase.js"
+      "./plugins/withoutFirebase.js",
+      "./plugins/withSplashPaper.js"
     ]
   }
 }
