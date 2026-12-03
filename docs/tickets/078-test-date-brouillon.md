@@ -1,8 +1,8 @@
 # 078 — Test des 51 groupes dépendant du jour
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (un test ; aucun code de l'appli) · Trivial : oui
+Statut : fusionné dans le groupe (PR #215) · Jalon : 5b · Zone sensible : non (un test ; aucun code de l'appli) · Trivial : oui
 
-Dépend de : rien · Fichiers touchés : `src/appTests/slots.test.tsx`, cette fiche, le README des tickets, `ETAT.md`, `docs/DECISIONS.md`
+Dépend de : rien · Fichiers touchés : `src/appTests/slots.test.tsx`, cette fiche, le README des tickets, `ETAT.md`, `docs/DECISIONS.md`, `docs/IDEES.md` ; avec, dans la même PR, l'insertion du jalon 5b (`docs/PLAN.md`, fiche 077)
 
 Créé le 2026-12-03 (décision du porteur : premier ticket du jalon 5b, avant tout le reste).
 
@@ -26,7 +26,7 @@ Ce refus est le comportement voulu. Le défaut est dans le test, qui dépendait 
 
 - [x] Le test passe le 2026-12-03, alors qu'il échouait avant la correction.
 - [x] Le refus EX-14 du dépôt reste couvert par ses propres tests (058a, 067), qui n'ont pas été modifiés.
-- [ ] `./scripts/test.sh` est vert, puis la CI de la PR du jalon.
+- [x] `./scripts/test.sh` est vert (4577 tests) ; la CI tournera sur la PR du jalon.
 
 ## Hors périmètre
 
@@ -45,7 +45,7 @@ Aucune.
 ## À reporter
 
 - CHANGELOG : rien, aucun changement visible.
-- **Idée** : un passage des tests sous une date décalée, par exemple dans un mois, repérerait les autres tests qui dépendent du jour. Ce serait à proposer au porteur comme ticket, puisqu'il modifierait un contrôle.
+- **Idée** : un passage des tests sous une date décalée, par exemple dans un mois, repérerait les autres tests qui dépendent du jour. Ce serait à proposer au porteur comme ticket, puisqu'il modifierait un contrôle. Elle est notée dans `docs/IDEES.md`. Prochaine échéance connue : la saison du jeu fictif finit le 2027-07-31 ; au-delà, l'horaire qui repart d'aujourd'hui sort de la saison, et ce test pourrait de nouveau échouer.
 
 ## Résultats
 
