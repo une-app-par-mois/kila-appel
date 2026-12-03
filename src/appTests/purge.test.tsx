@@ -170,9 +170,12 @@ describe('EX-24 page Conservation : conservation et purge', () => {
     },
   );
 
-  it('SEC-11 confirmation ouverte : « Purger » désactivé sous le verrou (export lancé)', async () => {
+  // Décision du porteur du 2026-12-03 (ticket 084) : sous le verrou, seul « Purger » est grisé ;
+  // « Garder » et le retour restent actifs.
+  it('SEC-11 confirmation ouverte sous le verrou : « Purger » grisé, « Garder » ferme sans rien effacer', async () => {
     await oldSeason(db, s);
     await settingsRepo(db).setRetentionSeasons(2);
+    const before = await counts(db);
     await open();
     await fireEvent.press(await screen.findByRole('button', { name: 'Purger 2023-2024…' }));
     await screen.findByRole('header', { name: 'Purger 2023-2024 ?' });
@@ -181,6 +184,13 @@ describe('EX-24 page Conservation : conservation et purge', () => {
       fileLock.acquire('export');
     });
     await waitFor(() => expect(button('Purger')).toBeDisabled());
+    expect(button('Garder')).not.toBeDisabled();
+    expect(screen.getAllByRole('button', { name: labels.common.back }).length).toBeGreaterThan(1);
+    await fireEvent.press(button('Garder'));
+    await waitFor(() =>
+      expect(screen.queryByRole('header', { name: 'Purger 2023-2024 ?' })).toBeNull(),
+    );
+    expect(await counts(db)).toEqual(before);
   });
 
   it('SEC-11 pendant une purge, export et restauration de Sauvegarde désactivés', async () => {

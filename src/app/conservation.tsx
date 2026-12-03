@@ -114,8 +114,10 @@ const RetentionCard = ({ locked }: { locked: boolean }) => {
         confirmLabel={p.confirm}
         onConfirm={() => void confirm()}
         onCancel={() => setPending(null)}
-        // Verrou commun : « Purger » grisé aussi pendant un export, une restauration ou un effacement.
-        busy={purging || locked}
+        busy={purging}
+        // Verrou commun : seul « Purger » est grisé pendant un export, une restauration ou un
+        // effacement ; « Garder » et le retour restent actifs (décision du porteur du 2026-12-03).
+        confirmDisabled={locked}
       />
     </Card>
   );
