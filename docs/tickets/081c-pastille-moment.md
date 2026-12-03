@@ -1,6 +1,6 @@
 # 081c — Frise : libellé de la pastille du moment
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (affichage de la frise) · Trivial : non
+Statut : fusionné dans le groupe (PR #229) · Jalon : 5b · Zone sensible : non (affichage de la frise) · Trivial : non
 
 Dépend de : 081 (fusionné, PR #225 : `sessionMoment`) · Fichiers touchés (estimation du découpage du 081) : `src/domain/strip.ts` (197 lignes), `src/domain/strip.test.ts`, `src/ui/SessionStrip.tsx`, `src/config/libelles/accueil.ts`, `src/appTests/homeStrip.test.tsx`, cette fiche — 6 fichiers.
 
