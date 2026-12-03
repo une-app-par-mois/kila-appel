@@ -34,7 +34,7 @@ export const donnees = {
     exportFailed: 'La sauvegarde n’a pas pu être exportée. Réessayez.',
   },
   restore: {
-    /** Section de l'écran Sauvegarde (maquette « Sauvegarde et données »). */
+    /** Section de l'écran Sauvegarde (maquette « Sauvegarde et restauration »). */
     section: 'Restaurer',
     introBefore: 'Remplace ',
     introStrong: 'toutes',

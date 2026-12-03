@@ -170,6 +170,19 @@ describe('EX-24 page Conservation : conservation et purge', () => {
     },
   );
 
+  it('SEC-11 confirmation ouverte : « Purger » désactivé sous le verrou (export lancé)', async () => {
+    await oldSeason(db, s);
+    await settingsRepo(db).setRetentionSeasons(2);
+    await open();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Purger 2023-2024…' }));
+    await screen.findByRole('header', { name: 'Purger 2023-2024 ?' });
+    expect(button('Purger')).not.toBeDisabled();
+    await act(async () => {
+      fileLock.acquire('export');
+    });
+    await waitFor(() => expect(button('Purger')).toBeDisabled());
+  });
+
   it('SEC-11 pendant une purge, export et restauration de Sauvegarde désactivés', async () => {
     await open('/donnees');
     expect(

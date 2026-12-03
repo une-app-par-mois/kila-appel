@@ -117,12 +117,12 @@ describe('EX-23 écran Tout effacer', () => {
     dir.remove();
   });
 
-  it('ticket 084 Sauvegarde : plus de « Tout effacer… » ni de Conservation, avertissement entier', async () => {
+  it('SEC-09 ABS-06 ticket 084 Sauvegarde : plus de « Tout effacer… » ni de Conservation, avertissement entier', async () => {
     await renderRouter(routes, { initialUrl: '/donnees' });
     const exportButton = await screen.findByRole('button', { name: labels.backup.export });
     expect(exportButton).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /effacer/i })).toBeNull();
-    expect(screen.queryByText(/effacer/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /effac/i })).toBeNull();
+    expect(screen.queryByText(/effac/i)).toBeNull();
     expect(screen.queryByText('Conservation')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Garder/ })).toBeNull();
     // SEC-09, ABS-06 : avertissement identique, avant le bouton d'export.
@@ -140,7 +140,7 @@ describe('EX-23 écran Tout effacer', () => {
     expect(await screen.findByRole('header', { name: 'Tout effacer ?' })).toBeTruthy();
   });
 
-  it('avertissement de la maquette au caractère près, « définitivement » en gras', async () => {
+  it('EX-23 avertissement de la maquette au caractère près, « définitivement » en gras', async () => {
     await openFromSettings();
     expect(
       screen.getByText(
@@ -254,7 +254,7 @@ describe('EX-23 écran Tout effacer', () => {
     },
   );
 
-  it('« Tout effacer ? » ouvert seul : le retour mène à Paramètres (ticket 084)', async () => {
+  it('EX-23 « Tout effacer ? » ouvert seul : le retour mène à Paramètres (ticket 084)', async () => {
     const router = await renderRouter(routes, { initialUrl: '/tout-effacer' });
     await fireEvent.press(await screen.findByRole('button', { name: labels.common.back }));
     await waitFor(() => expect(router.getPathname()).toBe('/parametres'));

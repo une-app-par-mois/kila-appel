@@ -114,7 +114,8 @@ const RetentionCard = ({ locked }: { locked: boolean }) => {
         confirmLabel={p.confirm}
         onConfirm={() => void confirm()}
         onCancel={() => setPending(null)}
-        busy={purging}
+        // Verrou commun : « Purger » grisé aussi pendant un export, une restauration ou un effacement.
+        busy={purging || locked}
       />
     </Card>
   );
