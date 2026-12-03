@@ -76,8 +76,29 @@ Les décisions du porteur du 2026-12-03 changent quatre écrans dessinés : la m
 | Nouvel appel par créneau ponctuel d'une seule date, EX-39 réécrite | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
 | Conservation à part, « Tout effacer… » retiré de Sauvegarde | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
 | Durée en minutes, « Durée (minutes) », « 90 » | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
+| Où va le titre de la carte qui suit le moment | (a) titre de section au-dessus de la carte, à la place de « Maintenant » ; (b) titre dans la carte, au-dessus du nom | (a) | Même forme que « Séances » et les autres sections, et la carte garde nom puis horaire comme aujourd'hui | à relire |
+| Format de « Terminée » un autre jour | (a) « Terminée · Lundi 24 nov. » ; (b) « Terminée le lundi 24 nov. » ; (c) « Terminée · Lun. 24/11 » | (a) | Même date que la ligne d'un appel manquant (« Lundi 24 nov. ») et le séparateur « · » des sous-titres | à relire |
+| Carte « Appel enregistré » | (a) un bouton secondaire pleine largeur « Voir la séance », sans ligne « Appel enregistré » dans la carte ; (b) bouton principal ; (c) garder la ligne en plus du titre | (a) | L'appel est fait : rien n'appelle une action forte ; la ligne répéterait le titre | à relire |
+| Titre « À venir » (un autre jour) | (a) dessiné, noté jamais affiché tant qu'EX-09 ne propose pas de jour futur ; (b) non dessiné | (a) | Recommandation de la fiche ; EX-09 n'est pas changée | à relire |
+| Séance déjà préparée, avant le début | (a) « Préparer », qui rouvre la préparation ; (b) autre libellé (« Modifier la préparation ») | (a) | Recommandation de la fiche : libellé de la décision du porteur, un seul cas à apprendre | à relire |
+| Libellé de la pastille du moment dans la frise | (a) « En cours » dans l'exemple, même logique que le titre de la carte ; (b) « Maintenant » gardé | (a), dessiné pour être vu ; la décision appartient au 081 | Décision du porteur : « selon la même logique » | à relire |
+| Nouvel appel : préremplissage et bouton | (a) début à l'heure actuelle, durée vide (texte indicatif « 90 »), aucun groupe choisi d'avance, lieu vide, nom avec le texte indicatif des créneaux, bouton « Faire l'appel » ; (b) durée préremplie | (a) | Recommandation de la fiche (NF-01) ; mêmes champs et textes que le formulaire des créneaux ; « Faire l'appel » est le libellé connu | à relire |
+| Texte du Nouvel appel | (a) « Un appel fait maintenant, pour une séance sans créneau. Elle est ajoutée comme créneau ponctuel à cette date. » ; (b) autre formulation | (a) | Dit que c'est un appel fait maintenant (décision) et ce qui sera créé | à relire |
+| Avertissement si un groupe choisi a déjà un appel enregistré ce jour-là | (a) garder l'avertissement du 2026-11-27, adapté à plusieurs groupes (« Un appel de Benjamins lundi et Poussins mercredi est déjà enregistré le 26/11/2026. En faire un autre ? », « Annuler » / « Faire un autre appel ») ; (b) le retirer | (a), écrit aussi dans EX-39 | Ajuste une décision du porteur du 2026-11-27 ; facile à défaire (texte de maquette et phrase du PRD) | en attente du porteur |
+| Retours après le déplacement de Conservation | (a) après une purge, retour à Conservation ; « Garder » et retour de « Tout effacer ? » vers Paramètres ; (b) retours inchangés vers Sauvegarde | (a) | Sauvegarde n'est plus l'écran d'où l'on vient | à relire |
+| Accueil (lot 1) et Accueil complet | (a) Accueil : en-tête, carte, appels manquants, bandeau, sans frise comme avant ; Accueil complet : tout l'ordre décidé, appels manquants et bandeau ajoutés pour le montrer ; (b) un seul écran | (a) | Montre l'ordre entier sans retirer d'écran déjà validé | à relire |
+| Bouton « Urgence » : dessin | (a) fond blanc, cadre 1,5 et texte Marge, 15 pt semi-gras, rayon des boutons, 44 de haut ; (b) fond transparent | (a) | Même dessin que les boutons secondaires, seule la couleur change ; aucune couleur nouvelle | à relire |
+| Exemples de durée | (a) nouveau créneau : « 90 » en texte indicatif ; modification : « 90 » ; ponctuel : « 180 » | (a) | Montre le texte indicatif et le préremplissage en minutes | à relire |
+| Repérage des écrans à revalider | (a) mention « (jalon 5b) » dans le menu, et un écran catalogue « Accueil : états de la carte de la séance » ; (b) rien | (a) | Le porteur retrouve d'un coup les écrans à revalider ; les variantes demandées tiennent dans un écran | à relire |
+| `scripts/maquettes.mjs` au-delà de 300 lignes (770, puis 815) | (a) ne pas le découper dans ce ticket ; (b) le découper | (a) | Déjà au-delà avant ce ticket, hors Biome ; un découpage dépasse le périmètre (idée à reprendre sur un ticket) | à relire |
 
 ## Questions pour le porteur
+
+1. **Carte sans séance (« Aucune séance à proposer. »)** : la décision dit « toujours au moins un bouton ». Options :
+   - (a) **recommandé** : titre « Maintenant » gardé, texte seul, sans bouton (la règle vise une carte de séance ; « Nouvel appel » est déjà dans les onglets) ;
+   - (b) un bouton « Nouvel appel » qui ouvre le formulaire.
+
+   Dessinée en (a) dans « Accueil : états de la carte de la séance ».
 
 ## À reporter
 
@@ -85,3 +106,9 @@ Les décisions du porteur du 2026-12-03 changent quatre écrans dessinés : la m
 - Architecture : rien.
 
 ## Résultats
+
+- `node scripts/maquettes.mjs` : 65 écrans (41 au lot 1), sans erreur ; `design/maquettes/index.html` commité tel que produit.
+- Écrans changés : Accueil, Accueil complet, Accueil avec un appel interrompu, nouvel écran « Accueil : états de la carte de la séance », Nouvel appel (appel sans créneau), Paramètres, Sauvegarde, nouvel écran Conservation, Tout effacer, Purge (retour), Créneau récurrent, Modification d'un créneau, Créneau ponctuel.
+- Captures lues à 390 px de large (Chromium sans interface), hors dépôt.
+- PRD : EX-09 précisée, EX-39 réécrite, ligne du 2026-12-03 au journal ; aucune autre exigence modifiée.
+- Validation du porteur : à venir.
