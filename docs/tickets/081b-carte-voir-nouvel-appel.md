@@ -50,9 +50,25 @@ Depuis le 081, la carte de la séance a un titre selon le moment (`sessionMoment
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Où porter l'identifiant de la séance enregistrée | (a) à côté de `session` dans ce que rend `useProposedSession` (`recordedId`, comme `moment` et `today`), `ProposedSession` inchangé ; (b) champ de `ProposedSession` | (a) | Le ticket permet les deux ; (b) changeait le `toEqual` de `useRollCall.test.tsx` (299 lignes) et `newRollCallRoute` n'en a pas besoin | à relire |
+| Quand lire l'identifiant | (a) seulement si la séance est enregistrée (lue par `reminderSessions`), par `recordedSessionId` (`src/data/sessionLookup.ts`) ; (b) à chaque lecture, `recorded` déduit de l'identifiant ; (c) ajouter `id` à `reminderSessions` | (a) | Une requête de plus seulement quand l'appel est fait ; (c) toucherait le chemin des relances, exclu par le ticket. `useRollCall.test.tsx` simule le nouveau module (une ligne, 300 lignes) | à relire |
+| Route du « Nouvel appel » de la carte sans séance | (a) `/appel-libre` en dur : sur cette carte il n'y a ni brouillon (la carte « Appel en cours » la remplacerait) ni séance, cas où `newRollCallRoute` rend `/appel-libre` ; (b) appeler `useNewRollCallRoute` dans la carte | (a) | (b) relit le brouillon et la séance une seconde fois pour la même réponse ; même écran que l'onglet, conforme à la maquette (`appel-libre`) | à relire |
+| Libellé du bouton de la carte sans séance | (a) `labels.tabs.newRollCall` (« Nouvel appel », le texte de l'onglet) ; (b) nouveau libellé dans `accueil.ts` | (a) | Même écran, même mot ; un seul libellé ajouté à `accueil.ts` (`viewSession`) pour limiter le conflit avec le 081c | à relire |
+| Tests qui cherchaient le bouton « Nouvel appel » sur l'accueil sans séance | (a) `rollCall.test.tsx` vise l'onglet dans la barre (`within` de `labels.tabs.label`), le bouton de la carte est testé dans `home.test.tsx` par `now-actions` ; (b) libellé du lecteur d'écran différent pour la carte | (a) | Les tests restent univoques sans changer le texte de la maquette ; aucun contrôle retiré | à relire |
+| Séance enregistrée dont l'identifiant n'est pas retrouvé (effacée entre les deux lectures) | (a) pas de bouton jusqu'à la relecture suivante ; (b) message d'échec | (a) | Fenêtre de quelques millisecondes, la suppression relance la lecture (`notifyDataChanged`) | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
+- CHANGELOG (Modifié) : « Accueil : la carte « Appel enregistré » a un bouton « Voir la séance » qui ouvre son détail ; sans séance à proposer, la carte a un bouton « Nouvel appel » (081b). »
+- Architecture : `recordedSessionId` (`src/data/sessionLookup.ts`) : identifiant de la séance enregistrée d'un créneau à une date, lu par `useProposedSession` (`recordedId`) seulement quand l'appel est fait, hors du chemin des relances ; « Voir la séance » de la carte de l'accueil (`RollCallEntry`) ouvre `/seances/[id]`.
+- Commentaires « carte Maintenant » restants (limite de 10 fichiers ; `annuler.tsx`, `rollCall.test.tsx` et `RollCallEntry.tsx` corrigés ici) : `src/appTests/history.test.tsx` (l. 145, nom du test), `src/__fixtures__/e2eBackup.ts` (l. 184, 236), `src/data/stripRepo.ts` (l. 2), `.maestro/seance-annulee.yaml` (l. 3, 22, 129), `.maestro/seance-preparee.yaml` (l. 90), `.maestro/stage-plusieurs-groupes.yaml` (l. 93). Assertions inchangées : commentaires seuls.
+
 ## Résultats
+
+- Jest (vus en échec d'abord) : `src/data/sessionLookup.test.ts` (enregistrée, préparée, annulée, non planifiée, sans séance, créneau inconnu, entrée invalide sans requête ; rouge : module absent) ; `home.test.tsx` : « Voir la séance » ouvre `/seances/<id>` de la séance enregistrée, « Nouvel appel » de la carte sans séance ouvre `/appel-libre` (rouges : bouton absent, `now-actions` introuvable) ; `rollCall.test.tsx` vise l'onglet dans la barre ; `useRollCall.test.tsx` simule le nouveau module. `./scripts/test.sh` vert (4680 tests).
+- APK de version construit, `scripts/audit-apk.js` : conforme (SEC-02).
+- Émulateur (`emulator-5554`, 411x914, densité 160, texte 1.0, `adb install -r`, jeu fictif du calendrier, jeudi 3 déc.) : carte « Appel enregistré » avec « Voir la séance » pleine largeur, secondaire ; l'appui ouvre le détail de Poussins du 03/12 ; après les deux annulations, « Maintenant », « Aucune séance à proposer. » et « Nouvel appel » pleine largeur, secondaire, qui ouvre l'écran Nouvel appel (appel sans créneau). Conformes à la maquette « États de la carte ».
+- Maestro (copie sans désinstallation) : `seance-preparee`, `seance-annulee`, `stage-plusieurs-groupes`, `alerte-traitee` : 4/4 réussis.
+- Non vérifié : 320 dp et grande taille de texte sur l'émulateur (bouton seul, pleine largeur, libellés courts : rangée inchangée, seuil du 074 non concerné) ; iOS ; lecteur d'écran (deux boutons « Nouvel appel » sur l'accueil sans séance : la carte et l'onglet).
