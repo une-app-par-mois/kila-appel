@@ -5,17 +5,18 @@
 // prend le verrou commun, vide la base ouverte, les copies du cache puis les relances (ticket
 // 028c) ; ensuite Bienvenue, qui
 // recrée la saison comme à une installation neuve. Pendant l'effacement, l'écran ne peut pas être
-// quitté (bouton, geste ou retour du système), comme l'écran Restauration.
+// quitté (bouton, geste ou retour du système), comme l'écran Restauration. « Garder » et « Tout
+// effacer » : un tiers et deux tiers, deux moitiés, puis l'un sous l'autre (`DuoRow`, ticket 091a).
 import { usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { clearCacheCopies } from '@/hooks/cacheCopies';
 import { useFileLock } from '@/hooks/fileLock';
 import { clearAllReminders, type EraseAllDeps, useEraseAll } from '@/hooks/useErase';
-import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 
@@ -85,16 +86,18 @@ export default function EraseAll() {
         capitals
         editable={!busy}
       />
-      <View style={styles.actions}>
-        <Button label={t.cancel} variant="secondary" flex={1} onPress={back} disabled={busy} />
-        <Button
-          label={t.confirm}
-          variant="destructive"
-          flex={2}
-          onPress={() => void confirm()}
-          disabled={busy || locked || !matches(typed)}
-        />
-      </View>
+      <DuoRow
+        testID="erase-all-actions"
+        fixed={SCREEN_SIDES}
+        marginTop={theme.spacing * 2}
+        secondary={{ label: t.cancel, onPress: back, disabled: busy }}
+        primary={{
+          label: t.confirm,
+          variant: 'destructive',
+          onPress: () => void confirm(),
+          disabled: busy || locked || !matches(typed),
+        }}
+      />
       {failed && <Text style={styles.error}>{t.failed}</Text>}
     </Screen>
   );
@@ -109,7 +112,6 @@ const styles = StyleSheet.create({
     color: theme.colors.texteSecondaire,
     marginTop: theme.spacing * 2,
   },
-  actions: { flexDirection: 'row', gap: theme.spacing * 2.5, marginTop: theme.spacing * 2 },
   error: {
     fontFamily: theme.fonts.text,
     fontSize: 15,
