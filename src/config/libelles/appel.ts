@@ -100,7 +100,7 @@ export const appel = {
     help: 'Un appel fait maintenant, hors des créneaux prévus. Un créneau ponctuel est créé à cette date.',
     date: 'Date',
     /** EX-36 : le jour même, un début après maintenant empêcherait d'enregistrer l'appel. */
-    startInFuture: 'Le début doit être passé : l’appel s’enregistre à partir de l’heure de début.',
+    startInFuture: 'Le début ne peut pas être après maintenant.',
     submit: 'Faire l’appel',
     noSeason: 'Aucune saison active : créez-en une dans Saisons.',
     noGroup: 'Aucun groupe dans la saison active.',

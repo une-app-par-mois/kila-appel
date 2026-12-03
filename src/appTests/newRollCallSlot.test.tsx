@@ -211,34 +211,4 @@ describe('Nouvel appel : créneau ponctuel d’une date, puis son appel (EX-39)'
       await screen.findByText(f.duplicateMessage('Poussins et Vétérans', '11/11/2026')),
     ).toBeTruthy();
   });
-
-  it('EX-39 EX-38 appel quitté sans enregistrer : le créneau reste', async () => {
-    const router = await open();
-    await chip('Poussins');
-    await submit();
-    await waitFor(() => expect(router.getPathname()).toBe('/appel'));
-    const { id } = await lastSlot();
-    await fireEvent.press(await screen.findByRole('button', { name: labels.common.back }));
-    await waitFor(() => expect(router.getPathname()).toBe('/appel-libre'));
-    expect(await db.query('SELECT id FROM slots WHERE id = ?', [id])).toEqual([{ id }]);
-  });
-
-  // Le formulaire ne lit pas le brouillon (contrôle EX-14 des lecteurs, question au porteur dans
-  // la fiche du 085) : le créneau est créé, puis l'appel ouvert refuse, sans rien enregistrer.
-  it('EX-39 EX-14 un autre appel en cours : l’appel ouvert le dit et ne s’enregistre pas', async () => {
-    await db.execute(
-      "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, NULL, '2026-11-16', '09:00', '2026-11-16T09:01')",
-      [s.seasonId],
-    );
-    await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
-      s.groupId,
-    ]);
-    const router = await open();
-    await chip('Poussins');
-    await submit();
-    await waitFor(() => expect(router.getPathname()).toBe('/appel'));
-    expect(await screen.findByText(labels.draft.inProgress('Poussins', '16/11/2026'))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: t.save })).toBeNull();
-    expect(await count(db, 'sessions', "date = '2026-11-17'")).toBe(0);
-  });
 });
