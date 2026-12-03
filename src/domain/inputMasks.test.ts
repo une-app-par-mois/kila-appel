@@ -1,6 +1,6 @@
-// Masques de saisie (ticket 088, décision du porteur du 2026-12-03, NF-06) : « / » des dates et
+// Masques de saisie (ticket 088, décision du porteur du 2026-12-03) : « / » des dates et
 // « : » des heures ajoutés à l'arrivée du chiffre suivant. Données fictives (SEC-13).
-import { DATE_MASK_LENGTH, maskDate, maskTime, TIME_MASK_LENGTH } from '@/domain/inputMasks';
+import { maskDate, maskTime } from '@/domain/inputMasks';
 
 /** Frappe chiffre par chiffre : chaque nouvelle valeur part du texte affiché juste avant. */
 const typeEach = (mask: (previous: string, next: string) => string, keys: string) => {
@@ -13,7 +13,7 @@ const typeEach = (mask: (previous: string, next: string) => string, keys: string
 };
 
 describe('maskDate (088)', () => {
-  it('NF-06 frappe chiffre par chiffre : le « / » n’arrive qu’avec le chiffre suivant', () => {
+  it('088 frappe chiffre par chiffre : le « / » n’arrive qu’avec le chiffre suivant', () => {
     expect(typeEach(maskDate, '27122026')).toEqual([
       '2',
       '27',
@@ -41,7 +41,6 @@ describe('maskDate (088)', () => {
   it('longueur maximale : 8 chiffres, le reste est ignoré', () => {
     expect(maskDate('', '271220261234')).toBe('27/12/2026');
     expect(maskDate('27/12/2026', '27/12/20267')).toBe('27/12/2026');
-    expect(DATE_MASK_LENGTH).toBe(10);
   });
 
   it('effacer le dernier chiffre retire aussi le « / » devenu final', () => {
@@ -96,7 +95,13 @@ describe('maskTime (088, pour le 090)', () => {
 
   it('longueur maximale : 4 chiffres', () => {
     expect(maskTime('', '183045')).toBe('18:30');
-    expect(TIME_MASK_LENGTH).toBe(5);
+  });
+
+  it('088 le 0 ajouté ne revient pas : seulement quand le champ était vide', () => {
+    expect(maskTime('09:30', '9:30')).toBe('93:0');
+    expect(maskTime('09', '0')).toBe('0');
+    expect(maskTime('0', '')).toBe('');
+    expect(maskTime('03:0', '03:09')).toBe('03:09');
   });
 
   it('effacer : dernier chiffre, puis « : » avec le chiffre qui le précède', () => {

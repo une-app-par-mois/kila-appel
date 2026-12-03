@@ -1,5 +1,5 @@
 // Puce de filtre, champ de choix et champ facultatif (ticket 007b, décisions du porteur) ;
-// champs de date et d'heure : masque, pavé numérique, longueur bornée (ticket 088, NF-06).
+// champs de date et d'heure : masque, pavé numérique, longueur bornée par le masque seul (ticket 088).
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { labels } from '@/config/libelles';
@@ -129,7 +129,7 @@ const typeKeys = async (label: string, keys: string) => {
 };
 
 describe('TextField format="date" (088)', () => {
-  it('NF-06 « 27122026 » tapé chiffre par chiffre affiche « 27/12/2026 »', async () => {
+  it('088 « 27122026 » tapé chiffre par chiffre affiche « 27/12/2026 »', async () => {
     await render(<Controlled format="date" />);
     await typeKeys('Champ', '271');
     expect(screen.getByLabelText('Champ').props.value).toBe('27/1');
@@ -137,11 +137,19 @@ describe('TextField format="date" (088)', () => {
     expect(screen.getByLabelText('Champ').props.value).toBe('27/12/2026');
   });
 
-  it('pavé numérique et 10 caractères au plus', async () => {
+  it('088 pavé numérique, sans maxLength natif (il couperait un collage avant le masque)', async () => {
     await render(<Controlled format="date" />);
     const field = screen.getByLabelText('Champ');
     expect(field.props.keyboardType).toBe('number-pad');
-    expect(field.props.maxLength).toBe(10);
+    expect(field.props.maxLength).toBeUndefined();
+  });
+
+  it('088 collage « Le 27/12/2026 » : « 27/12/2026 »', async () => {
+    await render(<Controlled format="date" />);
+    await fireEvent.changeText(screen.getByLabelText('Champ'), 'Le 27/12/2026');
+    const field = screen.getByLabelText('Champ');
+    expect(field.props.value).toBe('27/12/2026');
+    expect(field.props.maxLength).toBeUndefined();
   });
 
   it('effacer après un « / » efface le « / » et le chiffre qui le précède', async () => {
@@ -160,13 +168,13 @@ describe('TextField format="date" (088)', () => {
 });
 
 describe('TextField format="time" (088, pour le 090)', () => {
-  it('« 930 » affiche « 09:30 », pavé numérique, 5 caractères au plus', async () => {
+  it('088 « 930 » affiche « 09:30 », pavé numérique, sans maxLength natif', async () => {
     await render(<Controlled format="time" />);
     await typeKeys('Champ', '930');
     const field = screen.getByLabelText('Champ');
     expect(field.props.value).toBe('09:30');
     expect(field.props.keyboardType).toBe('number-pad');
-    expect(field.props.maxLength).toBe(5);
+    expect(field.props.maxLength).toBeUndefined();
   });
 });
 
@@ -182,13 +190,13 @@ describe('TextField sans format', () => {
 });
 
 describe('DateChips : champ de date (088)', () => {
-  it('masque de date, pavé numérique, 10 caractères au plus', async () => {
+  it('088 masque de date, pavé numérique, sans maxLength natif', async () => {
     await render(<Chips />);
     await fireEvent.press(screen.getByRole('button', { name: labels.slotForm.addDateOpen }));
     await typeKeys(labels.slotForm.dateField, '27122026');
     const field = screen.getByLabelText(labels.slotForm.dateField);
     expect(field.props.value).toBe('27/12/2026');
     expect(field.props.keyboardType).toBe('number-pad');
-    expect(field.props.maxLength).toBe(10);
+    expect(field.props.maxLength).toBeUndefined();
   });
 });

@@ -2,13 +2,13 @@
 // erreur sous le champ, bordure Marge, annoncée au lecteur d'écran (NF-06, CONV-15).
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { theme } from '@/config/theme';
-import { DATE_MASK_LENGTH, maskDate, maskTime, TIME_MASK_LENGTH } from '@/domain/inputMasks';
+import { maskDate, maskTime } from '@/domain/inputMasks';
 
-/** Masque, longueur et clavier d'un champ de date ou d'heure (ticket 088, NF-06). */
-const FORMATS = {
-  date: { mask: maskDate, maxLength: DATE_MASK_LENGTH },
-  time: { mask: maskTime, maxLength: TIME_MASK_LENGTH },
-} as const;
+/**
+ * Masque d'un champ de date ou d'heure (ticket 088), qui borne seul la longueur : un `maxLength`
+ * natif couperait un collage avant le masque.
+ */
+const FORMATS = { date: maskDate, time: maskTime } as const;
 
 type Props = {
   label: string;
@@ -60,12 +60,9 @@ export const TextField = ({
     <TextInput
       accessibilityLabel={label}
       value={value}
-      onChangeText={
-        format ? (text) => onChangeText(FORMATS[format].mask(value, text)) : onChangeText
-      }
+      onChangeText={format ? (text) => onChangeText(FORMATS[format](value, text)) : onChangeText}
       onBlur={onBlur}
       keyboardType={format ? 'number-pad' : phone ? 'phone-pad' : 'default'}
-      maxLength={format && FORMATS[format].maxLength}
       autoFocus={autoFocus}
       multiline={multiline}
       editable={editable}
