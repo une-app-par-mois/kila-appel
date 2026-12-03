@@ -52,7 +52,7 @@ describe('Frise de l’accueil (ticket 060)', () => {
   it('F-12 EX-35 NF-06 pastilles : date, groupe et état écrits, un libellé complet au lecteur', async () => {
     await open();
     expect(await button(pill(21, 'octobre', st.missing))).toBeTruthy();
-    expect(screen.getByRole('button', { name: pill(18, 'novembre', st.now) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: pill(18, 'novembre', st.live) })).toBeTruthy();
     expect(screen.getByRole('button', { name: pill(25, 'novembre', st.done) })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /^Mercredi .*, 17:30, Poussins, / })).toHaveLength(
       6,
@@ -62,7 +62,7 @@ describe('Frise de l’accueil (ticket 060)', () => {
     expect(screen.getByText('Mer. 25', hidden)).toBeTruthy();
     expect(screen.queryByText('Mer. 25')).toBeNull();
     expect(screen.queryByText(st.missing)).toBeNull();
-    const now = screen.getByRole('button', { name: pill(18, 'novembre', st.now) });
+    const now = screen.getByRole('button', { name: pill(18, 'novembre', st.live) });
     expect(StyleSheet.flatten(now.props.style).minHeight).toBeGreaterThanOrEqual(
       theme.minTouchTarget,
     );
@@ -95,8 +95,8 @@ describe('Frise de l’accueil (ticket 060)', () => {
     expect((await tap(pill(25, 'novembre', st.done))).path).toBe(`/seances/${s.sessionId}`);
   });
 
-  it('EX-35 EX-09 Maintenant ouvre l’appel', async () => {
-    expect(await tap(pill(18, 'novembre', st.now))).toEqual(call('2026-11-18'));
+  it('EX-35 EX-09 En cours ouvre l’appel', async () => {
+    expect(await tap(pill(18, 'novembre', st.live))).toEqual(call('2026-11-18'));
   });
 
   it('EX-35 EX-17 Appel manquant ouvre son appel', async () => {
@@ -126,7 +126,7 @@ describe('Frise de l’accueil (ticket 060)', () => {
 
   it('EX-09 EX-17 la frise, la carte de la séance et les appels manquants disent la même chose', async () => {
     await open();
-    expect(await button(pill(18, 'novembre', st.now))).toBeTruthy();
+    expect(await button(pill(18, 'novembre', st.live))).toBeTruthy();
     expect(screen.getByText(labels.home.moments.live)).toBeTruthy();
     expect(screen.getByText(labels.home.session('17:30', '19:00', 'Gymnase', 2))).toBeTruthy();
     const rows = await screen.findAllByTestId('missing-call');
@@ -150,6 +150,39 @@ describe('Frise de l’accueil (ticket 060)', () => {
     }
   });
 
+  it('EX-35 EX-09 (081c) Plus tard : la pastille dit le moment de la carte', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 12, 0));
+    await open();
+    expect(await button(pill(18, 'novembre', st.later))).toBeTruthy();
+    expect(screen.getByText(labels.home.moments.later)).toBeTruthy();
+  });
+
+  it('EX-35 EX-36 (081c) préparée et proposée avant son début : « Préparée », bordure du moment', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 12, 0));
+    await add('2026-11-18', 'prepared');
+    await open();
+    const now = await button(pill(18, 'novembre', st.preparedNow));
+    expect(st.preparedNow).toBe(st.prepared);
+    expect(screen.getByText(labels.home.moments.later)).toBeTruthy();
+    expect(StyleSheet.flatten(now.props.style).borderWidth).toBe(2);
+  });
+
+  it('EX-36 (081c) préparée qui n’est pas la séance du moment : bordure fine, comme avant', async () => {
+    jest.setSystemTime(new Date(2026, 10, 11, 18, 0));
+    await add('2026-11-18', 'prepared');
+    await open();
+    const later = await button(pill(18, 'novembre', st.prepared));
+    expect(StyleSheet.flatten(later.props.style).borderWidth).toBe(1);
+  });
+
+  it('EX-35 EX-09 (081c) Terminée : la pastille dit le moment de la carte, plus « Maintenant »', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 20, 0));
+    await open();
+    expect(await button(pill(18, 'novembre', st.ended))).toBeTruthy();
+    expect(screen.getByText(labels.home.moments.ended)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /, Maintenant$/ })).toBeNull();
+  });
+
   it('EX-09 NF-06 Q17 (066a) créneau nommé : son nom sur la pastille et dans son libellé', async () => {
     await db.execute("UPDATE slots SET name = 'Stage de Noël' WHERE id = ?", [s.slotId]);
     await add('2026-11-04', 'cancelled');
@@ -159,7 +192,7 @@ describe('Frise de l’accueil (ticket 060)', () => {
     for (const [day, state] of [
       [4, st.cancelled],
       [11, st.missing],
-      [18, st.now],
+      [18, st.live],
       [25, st.done],
     ] as const) {
       expect(await button(named(day, state))).toBeTruthy();
@@ -216,5 +249,13 @@ describe('Frise : textes (ticket 060)', () => {
     expect(st.unscheduled).toBe(labels.history.closedStates.unscheduled);
     expect(labels.strip.day('Mer.', 26)).toBe('Mer. 26');
     expect(labels.strip.day('Lun.', 1)).toBe('Lun. 01');
+  });
+
+  it('EX-35 EX-09 (081c) pastille du moment : « En cours », « Plus tard », « Terminée »', () => {
+    // « Plus tard » est volontairement plus court que le titre de la carte, « Plus tard
+    // aujourd’hui » : la pastille montre déjà le jour.
+    expect([st.live, st.later, st.ended]).toEqual(['En cours', 'Plus tard', 'Terminée']);
+    expect(st.live).toBe(labels.home.moments.live);
+    expect(st.ended).toBe(labels.home.moments.ended);
   });
 });

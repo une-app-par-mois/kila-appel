@@ -25,6 +25,7 @@ Parcours de bout en bout de fin de jalon (`docs/CONVENTIONS.md` §5.2), comme le
 - Les parcours touchés par les corrections du jalon sont retouchés : un texte, un écran ou un ordre attendu qui change.
 - Un parcours est ajouté seulement si une correction crée un chemin que la campagne ne couvre pas, et que ce chemin peut être automatisé.
 - Les 13 parcours des jalons 1 à 5 restent verts.
+- Repris à l'intégration du lot J5b-3 (décision automatique) : commentaires et noms de tests qui parlent encore de la carte ou de la pastille « Maintenant » : `src/app/seances/annuler.tsx` (l. 3, 83), `src/appTests/homeNarrow.test.tsx` (l. 5 ; tests l. 86 à 106), `src/appTests/history.test.tsx` (l. 145), `src/data/stripRepo.ts` (l. 2), `.maestro/seance-annulee.yaml` (l. 3, 22, 129), `.maestro/seance-preparee.yaml` (l. 90), `.maestro/stage-plusieurs-groupes.yaml` (l. 93) ; `docs/ARCHITECTURE.md` (frise, l. 129) est corrigé à l'intégration.
 
 ## Critères d'acceptation
 

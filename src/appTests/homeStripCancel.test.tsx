@@ -96,13 +96,13 @@ describe('Frise : annuler une séance à venir (ticket 062b)', () => {
     expect(target.props.accessibilityActions).toEqual([cancelAction]);
   });
 
-  it('EX-38 NF-06 ni appui long ni action sur Maintenant, Fait, Appel manquant, Annulée, Non planifiée', async () => {
+  it('EX-38 NF-06 ni appui long ni action sur En cours, Fait, Appel manquant, Annulée, Non planifiée', async () => {
     jest.setSystemTime(new Date(2026, 10, 18, 18, 0));
     await add('2026-11-04', 'cancelled');
     await add('2026-10-28', 'unscheduled');
-    const { router } = await open(pill(18, 'novembre', st.now));
+    const { router } = await open(pill(18, 'novembre', st.live));
     for (const name of [
-      pill(18, 'novembre', st.now),
+      pill(18, 'novembre', st.live),
       pill(25, 'novembre', st.done),
       pill(11, 'novembre', st.missing),
       pill(4, 'novembre', st.cancelled),
@@ -113,6 +113,16 @@ describe('Frise : annuler une séance à venir (ticket 062b)', () => {
       expect(other.props.onAccessibilityAction).toBeUndefined();
       expect(other.props.onLongPress).toBeUndefined();
     }
+    expect(router.getPathname()).toBe('/');
+  });
+
+  it('EX-38 EX-36 (081c) ni appui long ni action sur « Préparée » quand c’est la séance du moment', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 12, 0));
+    await add('2026-11-18', 'prepared');
+    const { router, target } = await open(pill(18, 'novembre', st.preparedNow));
+    expect(target.props.accessibilityActions).toBeUndefined();
+    expect(target.props.onAccessibilityAction).toBeUndefined();
+    expect(target.props.onLongPress).toBeUndefined();
     expect(router.getPathname()).toBe('/');
   });
 

@@ -3,11 +3,14 @@
 appId: com.jitavision.kila
 ---
 - runFlow: sous-parcours/groupe-20-membres.yaml
-- tapOn: 'Nouvel appel'
-- extendedWaitUntil:
-    visible: 'Groupe E2E'
-    timeout: 5000
+- runFlow: sous-parcours/nouvel-appel.yaml
 - tapOn: 'Groupe E2E'
+- assertVisible:
+    text: 'Groupe E2E'
+    checked: true
+- tapOn:
+    text: 'Faire l’appel'
+    enabled: true
 - extendedWaitUntil:
     visible: 'Membre 01, Présent'
     timeout: 5000

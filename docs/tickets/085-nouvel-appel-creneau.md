@@ -1,6 +1,6 @@
 # 085 — Nouvel appel : créer un créneau ponctuel d'une seule date, puis faire son appel
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (écriture par le dépôt des créneaux existant, `slotsRepo.create`, déjà validé ; aucune migration, aucune donnée nouvelle) · Trivial : non
+Statut : fusionné dans le groupe (PR #227) · Jalon : 5b · Zone sensible : non (écriture par le dépôt des créneaux existant, `slotsRepo.create`, déjà validé ; aucune migration, aucune donnée nouvelle) · Trivial : non
 
 Dépend de : 079 (maquette et EX-39 validées) · Fichiers touchés : `src/app/appel-libre.tsx` (110 lignes), `src/ui/SlotForm.tsx` (268 lignes) si ses champs sont réutilisés, `src/config/libelles/appel.ts` (110 lignes, `freeRollCall`), `src/hooks/useSlots.ts` (95 lignes, `create`, lecture seule) si besoin, `src/appTests/freeRollCall.test.tsx` (156 lignes), un nouveau test d'écran si `freeRollCall.test.tsx` dépasse 300 lignes, cette fiche — 5 à 7 fichiers. **Pas** `src/hooks/useRollCall.ts` (modifié par le 081 dans le même lot).
 

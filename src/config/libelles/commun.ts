@@ -65,7 +65,7 @@ export const commun = {
     END_BEFORE_START: 'La fin doit tomber le jour du début ou après.',
     WEEKDAY_INVALID: 'Choisissez un jour.',
     TIME_INVALID: 'Heure à écrire sous la forme HH:MM.',
-    DURATION_INVALID: 'Durée de 1 min à 24 h, sous la forme « 1 h 30 » ou en minutes.',
+    DURATION_INVALID: 'Durée en minutes, de 1 à 1440.',
     GROUP_REQUIRED: 'Choisissez un groupe.',
     GROUP_DUPLICATE: 'Ce groupe est choisi deux fois.',
     // ROLL_CALL_GROUPS_MAX (domain/validation.ts), comparé par slotRules.test.ts.

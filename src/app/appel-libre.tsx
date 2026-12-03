@@ -13,7 +13,6 @@ import { joinFr } from '@/config/libelles/outils';
 import { theme } from '@/config/theme';
 import { parseDisplayDate, toDisplayDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import type { SlotInput } from '@/domain/slotRules';
-import { normalizeTime } from '@/domain/slots';
 import { useGroups } from '@/hooks/useGroups';
 import { useDraftInProgress, useRollCall } from '@/hooks/useRollCall';
 import { useSeasons } from '@/hooks/useSeasons';
@@ -163,7 +162,7 @@ export default function FreeRollCallScreen() {
     const filled = { ...values, dates: iso === null ? [] : [iso] };
     const found = slotErrors(filled, FIELDS);
     // EX-36 : le jour même, l'appel d'un début à venir ne s'enregistrerait pas.
-    if (!found.startTime && iso === today && normalizeTime(values.start) > toLocalTime(now))
+    if (!found.startTime && iso === today && values.start > toLocalTime(now))
       found.startTime = t.startInFuture;
     setDateError(problem);
     setErrors(found);
