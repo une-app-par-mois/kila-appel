@@ -1,6 +1,6 @@
 # 077 — Campagne Maestro du jalon 5b
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
+Statut : fusionné dans le groupe (PR #238 ; rejeu sur l'APK de la CI à faire) · Jalon : 5b · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
 
 Dépend de : tous les tickets du jalon 5b, 079 à 090 (séance de lancement du 2026-12-03) · Fichiers touchés : les parcours de `.maestro/` dont un ticket du jalon change un texte ou un écran attendu (après le 086 et le 090, qui reprennent déjà `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` et `stage-plusieurs-groupes`), cette fiche.
 

@@ -2,7 +2,7 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-03 (intégration du 091 : 091a, 091b)
+Dernière mise à jour : 2026-12-03 (séance de clôture du jalon 5b)
 
 ## En cours
 
@@ -10,13 +10,13 @@ Dernière mise à jour : 2026-12-03 (intégration du 091 : 091a, 091b)
 
 **Séance de clôture faite** : les 7 questions de la file répondues (`docs/QUESTIONS.md` vide) ; `CLAUDE.md` autorise la section « Résultats » des fiches ; bilan dans `docs/DECISIONS.md` (174 lignes pendant le jalon, **1 annulée** : 076, « Nouvel appel » inchangé ; 3 annulées depuis le début du projet).
 
-**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **16 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe** : 079 (#217), 082 (#218), 084 (#219, zone sensible relue), 087 (#220, zone sensible relue), 083 (#222), 080 (#223), 088 (#224), 081 (#225), 085 (#227), 081b (#228), 081c (#229), 090 (#231), 086 (#232), 089 (#233). 091a (#235), 091b (#236). **En cours** : 077 (campagne Maestro, seul agent, avec les commentaires « Maintenant » restants). Prochaine fiche : **091**.
+**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **16 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe** : 079 (#217), 082 (#218), 084 (#219, zone sensible relue), 087 (#220, zone sensible relue), 083 (#222), 080 (#223), 088 (#224), 081 (#225), 085 (#227), 081b (#228), 081c (#229), 090 (#231), 086 (#232), 089 (#233). 091a (#235), 091b (#236). 077 (#238, 13/13 verts, NF-01 24,7 s). **Séance de clôture faite** (8 réponses, 1 décision annulée : libellé « Urgence »). **Reste** : 092 (libellé lu « Urgence »), puis PR du jalon 5b vers `main` (accord du porteur) et rejeu de la campagne sur l'APK de la CI. Prochaine fiche : **091**.
 
 **Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, **à découper après le jalon 5b**.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Jalon 5b** : 077 ; séance de clôture (`docs/QUESTIONS.md` : 9 questions) et PR du jalon 5b vers `main`. **NF-01 sur l'émulateur** : 23 s seul, 30,6 s machine chargée (seuil 30 s) : lancer la mesure du 077 sans autre agent. **Parcours Maestro `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` cassés par le 085** (un groupe se coche au lieu d'ouvrir l'appel) : repris au 086.
+1. **Jalon 5b** : 092 ; PR du jalon 5b vers `main` (CI verte, accord du porteur) ; rejeu Maestro sur l'APK de la CI. **NF-01 sur l'émulateur** : 23 s seul, 30,6 s machine chargée (seuil 30 s) : lancer la mesure du 077 sans autre agent. **Parcours Maestro `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` cassés par le 085** (un groupe se coche au lieu d'ouvrir l'appel) : repris au 086.
    Ensuite, **séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2).
 2. **Actions du porteur**, non bloquantes :
    - **coup d'œil à la maquette du podium** (`design/maquettes/index.html`, écran Statistiques : « + N », marche vide, mention des ex æquo, section absente) ; D6 du 070 gardé sous cette réserve ;
