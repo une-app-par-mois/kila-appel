@@ -58,3 +58,8 @@ La frise marque `now` la séance proposée ou en cours (`src/domain/strip.ts` : 
 - ARCHITECTURE (domaine, `strip.ts`) : « `StripState` : l’état `now` devient `live`, `later` ou `ended`, calculé par `sessionMoment` (081c). »
 
 ## Résultats
+
+- Jest : 15 tests vus en échec avant le code (domaine, écran, annulation, textes), puis verts ; `./scripts/test.sh` vert (4 677 tests). Nouveaux : bornes 17:29 / 17:30 / 18:59 / 19:00 (Plus tard, En cours, En cours, Terminée) ; écran « Plus tard » et « Terminée » avec le titre de la carte ; libellés égaux à ceux de la carte.
+- Émulateur (`emulator-5554`, APK de version, `adb install -r`) : jeu « calendrier », pastille « En cours » (Poussins), puis, la séance annulée, « Plus tard » (Benjamins), à 411x914 et à 320 dp de large ; aucun libellé coupé (largeur des pastilles fixe, 92 dp).
+- Maestro : aucun parcours ne lisait la pastille « Maintenant » (les mentions de `.maestro/` visent la carte) ; `seance-annulee` et `seance-preparee` rejoués : 2/2 réussis.
+- Non vérifié : « Terminée » à l’émulateur (aucun jeu fictif ne la donne sans attendre la fin d’une séance) ; grande taille de texte à l’émulateur (consigne : taille 1,0 ; la pastille s’élargit avec le texte) ; lecteur d’écran réel (libellé vérifié en Jest seulement) ; iOS.
