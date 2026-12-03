@@ -11,7 +11,12 @@ import { type RollCall, sessionsRepo } from '@/data/sessionsRepo';
 import { type Slot, slotsRepo } from '@/data/slotsRepo';
 import { byName } from '@/data/statsSql';
 import { toIsoDate, toLocalTime } from '@/domain/formats';
-import { type LocalNow, proposedSession } from '@/domain/occurrences';
+import {
+  type LocalNow,
+  proposedSession,
+  type SessionMoment,
+  sessionMoment,
+} from '@/domain/occurrences';
 import { slotSessionName } from '@/domain/sessionNames';
 import type { AttendanceStatus } from '@/domain/validation';
 import { notifyDataChanged } from '@/hooks/dataChanged';
@@ -39,6 +44,9 @@ export type ProposedSession = {
   startTime: string;
   recorded: boolean;
 };
+
+/** Séance lue, et son moment (EX-09, ticket 081) calculé avec l'heure qui l'a lue (`today` : son jour). */
+type Proposal = { session: ProposedSession; moment: SessionMoment; today: string };
 
 /** Membre de la liste de l'appel et groupes appelés auxquels il est inscrit à la date. */
 export type RosterMember = {
@@ -101,7 +109,7 @@ export const useProposedSession = (now: LocalNow) => {
   const load = useMemo(
     () =>
       db
-        ? async (): Promise<ProposedSession | null> => {
+        ? async (): Promise<Proposal | null> => {
             const season = await seasonsRepo(db).getActive();
             if (!season) return null;
             // Un créneau sans groupe actif n'est pas proposé : l'enregistrement le refuserait.
@@ -124,14 +132,22 @@ export const useProposedSession = (now: LocalNow) => {
             );
             const { date: day, startTime } = found;
             const name = slotSessionName(slot.name, groups);
-            return { slot, name, group, groups, date: day, startTime, recorded };
+            const session = { slot, name, group, groups, date: day, startTime, recorded };
+            const moment = sessionMoment(found, slot.durationMin, { date, time }, recorded);
+            return { session, moment, today: date };
           }
         : null,
     [db, date, time],
   );
   // L'heure change chaque minute : l'accueil garde la séance affichée pendant la relecture.
   const { value, loaded, loadFailed } = useLoaded(load, 'PROPOSED_SESSION_FAILED', {}, true);
-  return { session: value ?? null, loaded, loadFailed };
+  return {
+    session: value?.session ?? null,
+    moment: value?.moment ?? null,
+    today: value?.today ?? null,
+    loaded,
+    loadFailed,
+  };
 };
 
 /** EX-15 : enregistrer un appel ; état d'une séance de créneau, lu à l'ouverture (RM-05). */

@@ -140,7 +140,8 @@ describe('Bienvenue (ticket 012b, P1)', () => {
     await seed(db);
     await db.execute('DELETE FROM roll_call_drafts');
     await open();
-    expect(await screen.findByText(labels.home.now)).toBeTruthy();
+    // La carte de la séance du 25/11, enregistrée dans le jeu (ticket 081 : titre selon le moment).
+    expect(await screen.findByText(labels.home.moments.recorded)).toBeTruthy();
     expect(screen.queryByRole('header', { name: w.title })).toBeNull();
   });
 });

@@ -124,10 +124,10 @@ describe('Frise de l’accueil (ticket 060)', () => {
     expect((await tap(pill(28, 'octobre', st.unscheduled))).path).toBe(`/seances/${unscheduled}`);
   });
 
-  it('EX-09 EX-17 la frise, la carte « Maintenant » et les appels manquants disent la même chose', async () => {
+  it('EX-09 EX-17 la frise, la carte de la séance et les appels manquants disent la même chose', async () => {
     await open();
     expect(await button(pill(18, 'novembre', st.now))).toBeTruthy();
-    expect(screen.getByText(labels.home.now)).toBeTruthy();
+    expect(screen.getByText(labels.home.moments.live)).toBeTruthy();
     expect(screen.getByText(labels.home.session('17:30', '19:00', 'Gymnase', 2))).toBeTruthy();
     const rows = await screen.findAllByTestId('missing-call');
     for (const [day, date] of [
