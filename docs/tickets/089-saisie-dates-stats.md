@@ -70,3 +70,10 @@ Mêmes défauts que le 088 (clavier complet, « / » à taper). Champs vérifié
 - Prétest sur l'A55 : boîte « Date de départ » en grande taille de texte (rangée empilée) et saisie au clavier Samsung.
 
 ## Résultats
+
+- Jest, vus en échec d'abord (11 cas sur 15 avant le code : « 010 » au lieu de « 01/0 », clavier `default`, rangée absente) : `src/appTests/dateFieldsStats.test.tsx` (période, rapport, export, Nouvel appel : frappe chiffre par chiffre, pavé, dates reçues telles quelles) et `src/ui/WithdrawDialog.test.tsx` (date, même date enregistrée, rangée à 1,0, 1,3 et 2,0). Tests SEC-09, 046 et EX-04 existants verts sans changement.
+- `./scripts/test.sh` vert (243 suites, 4722 tests).
+- APK de version construit en local, audit du binaire conforme (SEC-02), installé par `adb install -r` sur l'émulateur (411x914, densité 160).
+- Période des statistiques : « 271 » donne « 27/1 », « 27122026 » donne « 27/12/2026 », pavé numérique ouvert (capture lue).
+- Non vérifié à l'écriture de cette ligne : départ d'un membre, Nouvel appel et `WithdrawDialog` à `font_scale` 2,0 sur l'émulateur (parcours relancé, voir le compte rendu de l'agent) ; clavier Samsung (A55) ; iOS.
+
