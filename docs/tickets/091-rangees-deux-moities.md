@@ -1,6 +1,6 @@
 # 091 — Rangées un tiers / deux tiers : deux moitiés en grande taille de texte
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (mise en page de boutons ; aucune donnée, aucune règle) · Trivial : non
+Statut : fusionné dans le groupe (091a : PR #235 ; 091b : PR #236) · Jalon : 5b · Zone sensible : non (mise en page de boutons ; aucune donnée, aucune règle) · Trivial : non
 
 Dépend de : 089 (fusionné, PR #233 : règle appliquée à `WithdrawDialog`) · Fichiers touchés (estimation) : un composant commun de rangée (par exemple `src/ui/DuoRow.tsx`, logique sortie de `src/ui/WithdrawDialog.tsx`) et son test, `src/ui/WithdrawDialog.tsx`, `src/ui/ConfirmDialog.tsx`, `src/ui/RestoreSummary.tsx`, `src/app/tout-effacer.tsx`, `src/app/seances/[id].tsx`, `src/app/groupes/[id]/index.tsx`, `src/app/groupes/[id]/inscrire.tsx`, `src/app/membres/index.tsx`, `src/app/(tabs)/stats.tsx`, cette fiche — **plus de 10 : à découper au lancement** (par exemple 091a : composant, `WithdrawDialog`, `ConfirmDialog`, `RestoreSummary`, `tout-effacer` ; 091b : les écrans).
 

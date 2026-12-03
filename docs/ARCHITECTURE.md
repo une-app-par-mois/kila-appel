@@ -309,6 +309,8 @@ Liste fermée de ce qu'un journal peut contenir : code d'erreur, nom de l'opéra
 - 2026-12-03 (ticket 090) : `TextField` reçoit l'option `digits` (pavé numérique sans masque) ; `parseDuration` ne lit plus que des minutes (1 à 4 chiffres, espaces autour ignorés) ; `normalizeTime` supprimé (le masque `maskTime` donne « HH:MM »).
 - 2026-12-03 (ticket 086) : sous-parcours Maestro `.maestro/sous-parcours/nouvel-appel.yaml` (onglet visé par `testID` `tab-new-roll-call`, boutons touchés seulement actifs), utilisé par `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee`.
 - 2026-12-03 (ticket 089) : `useStackedRow` sert aussi à `WithdrawDialog`, appelé deux fois (tiers, puis moitiés : décision du porteur « deux moitiés »), marges latérales de la zone sûre comptées ; le 091 en fera un composant commun pour les rangées un tiers / deux tiers.
+- 2026-12-03 (ticket 091a) : `src/ui/DuoRow.tsx`, rangée un tiers / deux tiers commune : `useStackedRow` sur les tiers puis sur les moitiés (empilée seulement si ni l'un ni l'autre ne tient), écart et marges latérales de la zone sûre comptés (contexte lu sans erreur s'il manque : écran de récupération) ; mots mesurés par `src/ui/textWidth.ts` (avances des glyphes d'IBM Plex Sans SemiBold, coupure aux espaces seulement).
+- 2026-12-03 (ticket 091b) : `DuoRow` utilisé par `seances/[id]`, `groupes/[id]/index`, `groupes/[id]/inscrire` (champ `measure` : forme la plus longue du libellé), `membres/index` (`CARD_SIDES` exporté par `Card`) et `(tabs)/stats` ; marges de la zone sûre retirées avant le plafond de largeur ; contrôle statique : aucune part de 2 hors de `DuoRow` et `RollCallEntry` (`src/appTests/duoRowScreens.test.tsx`).
 
 ## Questions ouvertes
 
