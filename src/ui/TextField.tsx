@@ -36,6 +36,8 @@ type Props = {
   capitals?: boolean;
   /** Date (« JJ/MM/AAAA ») ou heure (« HH:MM ») : séparateurs ajoutés, pavé numérique (088). */
   format?: keyof typeof FORMATS;
+  /** Nombre sans mise en forme (durée en minutes, ticket 090) : pavé numérique. */
+  digits?: boolean;
 };
 
 export const TextField = ({
@@ -54,6 +56,7 @@ export const TextField = ({
   editable = true,
   capitals = false,
   format,
+  digits = false,
 }: Props) => (
   <View style={styles.field}>
     {!labelHidden && <FieldLabel label={label} hint={hint} />}
@@ -62,7 +65,7 @@ export const TextField = ({
       value={value}
       onChangeText={format ? (text) => onChangeText(FORMATS[format](value, text)) : onChangeText}
       onBlur={onBlur}
-      keyboardType={format ? 'number-pad' : phone ? 'phone-pad' : 'default'}
+      keyboardType={format || digits ? 'number-pad' : phone ? 'phone-pad' : 'default'}
       autoFocus={autoFocus}
       multiline={multiline}
       editable={editable}

@@ -46,12 +46,13 @@ tags:
 - tapOn: 'Date à ajouter'
 - hideKeyboard
 
-# Début, durée, les deux groupes, lieu, nom.
+# Début (« : » ajouté seul, ticket 090), durée en minutes, les deux groupes, lieu, nom.
 - tapOn: 'Début'
-- inputText: '10:00'
+- inputText: '1000'
+- assertVisible: '10:00'
 - hideKeyboard
-- tapOn: 'Durée'
-- inputText: '1 h 30'
+- tapOn: 'Durée \(minutes\)'
+- inputText: '90'
 - hideKeyboard
 - scrollUntilVisible:
     element: 'Benjamins samedi'
@@ -77,7 +78,8 @@ tags:
     index: 1
 - inputText: 'Stage'
 - hideKeyboard
-- assertVisible: '1 h 30'
+# Durée en minutes (ticket 090) : vérifiée par la fin « 10:00 – 11:30 » sur l'accueil, plus bas
+# (le champ vide montrerait aussi « 90 », son texte indicatif).
 - assertVisible: 'Gymnase'
 - assertVisible: 'Stage'
 - scrollUntilVisible:

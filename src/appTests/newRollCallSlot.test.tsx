@@ -158,6 +158,19 @@ describe('Nouvel appel : créneau ponctuel d’une date, puis son appel (EX-39)'
     expect(await slotCount()).toBe(before);
   });
 
+  it('EX-39 EX-07 ticket 090 : « Durée (minutes) » au pavé, début tapé « 1830 » → « 18:30 »', async () => {
+    await open();
+    const duration = await field('Durée (minutes)');
+    expect(duration.props).toMatchObject({ keyboardType: 'number-pad', value: '90' });
+    expect((await field(sf.start)).props.keyboardType).toBe('number-pad');
+    await type(sf.start, '');
+    await type(sf.start, '1830');
+    expect((await field(sf.start)).props.value).toBe('18:30');
+    await type(sf.duration, '1 h 30');
+    await submit();
+    expect(await screen.findByText('Durée en minutes, de 1 à 1440.')).toBeTruthy();
+  });
+
   it('EX-39 NF-06 chaque erreur sous son champ : aucun groupe, durée vide', async () => {
     await open();
     const before = await slotCount();

@@ -58,7 +58,7 @@ describe('Séances effacées d’un créneau modifié ou supprimé (EX-07, ABS-0
   const nonRecorded = () => count(db, 'sessions', "state <> 'recorded'");
   const openForm = async () => {
     const router = await open(`/creneaux/${s.slotId}`);
-    await waitFor(() => expect(screen.getByLabelText(f.duration).props.value).toBe('1 h 30'));
+    await waitFor(() => expect(screen.getByLabelText(f.duration).props.value).toBe('90'));
     return router;
   };
 
@@ -181,6 +181,19 @@ describe('Séances effacées d’un créneau modifié ou supprimé (EX-07, ABS-0
     await waitFor(() => expect(router.getPathname()).toBe('/creneaux'));
     expect(screen.queryByText(t.slotUpdate.title)).toBeNull();
     expect(await count(db, 'sessions', "id = ? AND start_time = '18:00'", [kept])).toBe(1);
+  });
+
+  it('EX-07 ticket 090 : durée préremplie « 90 », enregistrée sans changement, rien de réécrit', async () => {
+    const kept = await addSession(nextWednesday(1), 'prepared');
+    const slotRow =
+      'SELECT weekday, start_time, duration_min, place, name, schedule_from FROM slots';
+    const before = await db.query(slotRow);
+    const router = await openForm();
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+    await waitFor(() => expect(router.getPathname()).toBe('/creneaux'));
+    expect(await db.query(slotRow)).toEqual(before);
+    expect(await count(db, 'sessions', "id = ? AND start_time = '17:30'", [kept])).toBe(1);
+    expect(await count(db, 'attendances', 'session_id = ?', [kept])).toBe(1);
   });
 
   it('EX-14 appel en cours que la modification empêcherait : refus expliqué, rien d’écrit', async () => {
