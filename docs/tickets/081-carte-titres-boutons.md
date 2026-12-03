@@ -93,3 +93,7 @@ Le porteur veut un titre qui dit le moment, et toujours au moins un bouton sur u
 - Parcours Maestro : les commentaires de `seance-annulee.yaml` (l. 3, 22), `seance-preparee.yaml` (l. 90) et `stage-plusieurs-groupes.yaml` (l. 93) parlent encore de la carte « Maintenant » ; leurs assertions ne lisent pas le titre (inchangées). À reprendre au 081b, qui touche la carte.
 
 ## Résultats
+
+- Jest : `src/domain/sessionMoment.test.ts` (7 tests, bornes et minuit, vus en échec : `sessionMoment is not a function`) ; `home.test.tsx` : titres et boutons aux bornes (17:29, 17:30, 18:59, 19:00, lendemain), « Appel enregistré » sans ligne en double (vus en échec : 10 tests rouges avant le code) ; `cancelSession`, `welcome`, `homeHeader`, `homeStrip` : titre lu selon le moment. `./scripts/test.sh` vert (4635 tests).
+- Émulateur : **non vérifié**. L'APK de version n'a pas pu être construit : disque de la machine plein (« Aucun espace disponible sur le périphérique », `mergeReleaseNativeLibs`) ; captures et parcours Maestro à rejouer à l'intégration (flux de captures prêt dans le dossier de travail de l'agent).
+
