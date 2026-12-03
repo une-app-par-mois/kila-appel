@@ -55,7 +55,7 @@ describe('Frise de l’accueil : lecture (ticket 060)', () => {
       '2026-10-28 missing Poussins',
       '2026-11-04 missing Poussins',
       '2026-11-11 missing Poussins',
-      '2026-11-18 now Poussins',
+      '2026-11-18 live Poussins',
       '2026-11-25 done Poussins',
     ]);
     expect(strip.items.at(-1)).toMatchObject({ sessionId: s.sessionId, slotId: s.slotId });

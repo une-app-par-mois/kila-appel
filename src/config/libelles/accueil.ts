@@ -96,12 +96,19 @@ export const accueil = {
     title: 'Séances',
     /** « Mer. 26 », « Lun. 01 » (décision du porteur du 2026-12-01 ; chiffres de la maquette). */
     day: (weekday: string, day: number) => `${weekday} ${String(day).padStart(2, '0')}`,
-    /** NF-06 : état toujours écrit ; Annulée et Non planifiée comme l'historique. */
+    /**
+     * NF-06 : état toujours écrit ; Annulée et Non planifiée comme l'historique. La séance du moment
+     * dit son moment comme la carte (081c) ; « Plus tard », court, tient dans la pastille (076).
+     */
     states: {
       done: 'Fait',
       missing: 'Appel manquant',
-      now: 'Maintenant',
+      live: 'En cours',
+      later: 'Plus tard',
+      ended: 'Terminée',
       prepared: 'Préparée',
+      /** Préparée et séance du moment : même mot (décision du porteur du 2026-12-03, 081c). */
+      preparedNow: 'Préparée',
       upcoming: 'À venir',
       cancelled: 'Annulée',
       unscheduled: 'Non planifiée',

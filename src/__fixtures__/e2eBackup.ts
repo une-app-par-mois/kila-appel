@@ -181,7 +181,7 @@ export const writeImportBackup = (path: string, today: string) =>
 /**
  * Calendrier du jalon 4 (ticket 061, EX-33, EX-36) : le stage « Stage » des deux groupes à J-1
  * (appel manquant), J+2 et J+3 (À venir) ; le créneau de Poussins du jour de la semaine, 00:00
- * pour 1439 min (« Maintenant » toute la journée), préparé (Sam Fictif excusé) ; celui de Benjamins
+ * pour 1439 min (« En cours » toute la journée), préparé (Sam Fictif excusé) ; celui de Benjamins
  * à 23:59 pour 1 min (séance suivante). Aucune séance enregistrée.
  */
 const CALENDAR_BACKUP: SmallBackup = {
@@ -233,7 +233,7 @@ export const writeCalendarBackup = async (path: string, today: string) => {
     );
     const next = { ...slot, startTime: '23:59', durationMin: 1, groupIds: [benjamins.id] };
     await slots.create(season.id, next, today);
-    // Préparée la veille (EX-36 : avant l'heure de début), le jour venu elle est « Maintenant ».
+    // Préparée la veille (EX-36 : avant l'heure de début), le jour venu elle est « En cours ».
     const eve = { date: previousDay(today), time: '12:00' };
     const sam = poussins.members[1];
     if (sam === undefined) throw new Error('Membre fictif absent');

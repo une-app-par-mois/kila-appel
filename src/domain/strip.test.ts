@@ -82,7 +82,7 @@ describe('F-12 EX-35 frise : période', () => {
 });
 
 describe('F-12 EX-35 frise : états', () => {
-  it('EX-35 EX-17 EX-09 appels manquants, Maintenant, Fait, Annulée, Non planifiée, À venir', () => {
+  it('EX-35 EX-17 EX-09 appels manquants, En cours, Fait, Annulée, Non planifiée, À venir', () => {
     const list = items(
       [POUSSINS],
       [
@@ -96,14 +96,14 @@ describe('F-12 EX-35 frise : états', () => {
       '2026-10-28 17:30 cancelled',
       '2026-11-04 17:30 unscheduled',
       '2026-11-11 17:30 done',
-      '2026-11-18 17:30 now',
+      '2026-11-18 17:30 live',
       '2026-11-25 17:30 upcoming',
     ]);
     expect(list[3]).toMatchObject({ sessionId: 3, slotId: 1, key: 's3' });
     expect(list[0]).toMatchObject({ sessionId: null, slotId: 1, label: 'Poussins' });
   });
 
-  it('EX-36 Préparée avant l’heure seulement, puis Maintenant', () => {
+  it('EX-36 Préparée avant l’heure seulement, puis En cours', () => {
     const late = slot({ id: 2, startTime: '19:00', label: 'Adultes' });
     const prepared = [
       session({ id: 4, slotId: 2, date: '2026-11-18', startTime: '19:00', state: 'prepared' }),
@@ -111,7 +111,7 @@ describe('F-12 EX-35 frise : états', () => {
     ];
     const before = items([POUSSINS, late], prepared);
     expect(brief(before).slice(-4)).toEqual([
-      '2026-11-18 17:30 now',
+      '2026-11-18 17:30 live',
       '2026-11-18 19:00 prepared',
       '2026-11-25 17:30 prepared',
       '2026-11-25 19:00 upcoming',
@@ -122,31 +122,42 @@ describe('F-12 EX-35 frise : états', () => {
     const after = items([POUSSINS, late], prepared, { date: '2026-11-18', time: '19:10' });
     expect(brief(after).slice(-4, -2)).toEqual([
       '2026-11-18 17:30 missing',
-      '2026-11-18 19:00 now',
+      '2026-11-18 19:00 live',
     ]);
   });
 
-  it('EX-36 seule séance du jour, préparée, vue à 12:00 : Préparée (pas Maintenant)', () => {
+  it('EX-36 (081c) seule séance du jour, préparée, vue à 12:00 : Préparée du moment (pas Plus tard)', () => {
     const evening = slot({ id: 2, startTime: '19:00', label: 'Adultes' });
     const prepared = [
       session({ id: 4, slotId: 2, date: '2026-11-18', startTime: '19:00', state: 'prepared' }),
     ];
     const list = items([evening], prepared, { date: '2026-11-18', time: '12:00' });
-    expect(list.find((i) => i.date === '2026-11-18')).toMatchObject({ state: 'prepared' });
-    // Sans préparation, la même séance proposée est « Maintenant » (carte de l'accueil).
+    // Décision du porteur du 2026-12-03 : le mot « Préparée », mais séance du moment (la carte).
+    expect(list.find((i) => i.date === '2026-11-18')).toMatchObject({ state: 'preparedNow' });
+    // Sans préparation, la même séance proposée est « Plus tard » (carte de l'accueil, 081c).
     const plain = items([evening], [], { date: '2026-11-18', time: '12:00' });
-    expect(plain.find((i) => i.date === '2026-11-18')?.state).toBe('now');
+    expect(plain.find((i) => i.date === '2026-11-18')?.state).toBe('later');
   });
 
-  it('EX-09 séance finie proposée sous « Maintenant » : pas Appel manquant', () => {
+  it('EX-09 séance finie proposée sur la carte : Terminée, pas Appel manquant', () => {
     const list = items([POUSSINS], [], { date: '2026-11-18', time: '20:00' });
-    expect(brief(list).slice(-2)).toEqual(['2026-11-18 17:30 now', '2026-11-25 17:30 upcoming']);
+    expect(brief(list).slice(-2)).toEqual(['2026-11-18 17:30 ended', '2026-11-25 17:30 upcoming']);
   });
 
-  it('EX-09 séance en cours non proposée : Maintenant aussi', () => {
+  it('EX-09 séance en cours non proposée : En cours aussi', () => {
     const early = slot({ id: 2, startTime: '17:00', durationMin: 120, label: 'Adultes' });
     const list = items([POUSSINS, early]).filter((i) => i.date === NOW.date);
-    expect(brief(list)).toEqual(['2026-11-18 17:00 now', '2026-11-18 17:30 now']);
+    expect(brief(list)).toEqual(['2026-11-18 17:00 live', '2026-11-18 17:30 live']);
+  });
+
+  it('EX-35 EX-09 (081c) séance proposée : Plus tard, En cours, Terminée (sessionMoment), bornes', () => {
+    const at = (time: string) =>
+      items([POUSSINS], [], { date: '2026-11-18', time }).find((i) => i.date === '2026-11-18')
+        ?.state;
+    expect(at('17:29')).toBe('later');
+    expect(at('17:30')).toBe('live');
+    expect(at('18:59')).toBe('live');
+    expect(at('19:00')).toBe('ended');
   });
 
   it('EX-36 préparée d’une séance passée : Appel manquant (elle reste due)', () => {
@@ -198,7 +209,7 @@ describe('F-12 EX-35 frise : états', () => {
     const list = items([sunday], [], { date: '2026-10-25', time: '03:00' });
     expect(list.find((i) => i.date === '2026-10-25')).toMatchObject({
       startTime: '02:30',
-      state: 'now',
+      state: 'live',
     });
   });
 });
