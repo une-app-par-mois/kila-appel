@@ -60,13 +60,28 @@ La charte (`design/CHARTE.md` §2, l. 21) : « Icône d'application : le symbole
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Icône générée une fois avec ImageMagick depuis `design/logo.svg`, sur fond Papier ; PNG commités (1024, adaptative, monochrome) ; `app.json` ; écran de démarrage inchangé | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
+| Rendu du SVG : le rendu « SVG » d'ImageMagick du poste (sans `rsvg-convert` ni Inkscape) ne dessine ni couleurs ni traits (fond blanc, quelques filets gris) | Transcrire le logo en MVG dans un script ImageMagick ; installer librsvg ou Inkscape ; passer par Firefox | Transcription 1:1 en MVG (`scripts/icones.sh`, viewBox 64, mêmes coordonnées, couleurs et épaisseurs) | Reste dans ImageMagick, aucun outil installé ; rendu vérifié à l'œil et par le test (couleurs de la marge et de la coche) | à relire |
+| Taille du symbole dans l'icône 1024 | 784 px (12,25 px/unité) ; plus petit | 784 px, centré : marge d'au moins 150 px (12,3 unités) sur chaque bord | Plus grande taille qui respecte l'espace de protection de 12 unités | à relire |
+| Zone sûre de l'avant-plan adaptatif | Cercle de 66 % du côté (fiche) ; cercle de 66 dp sur 108 dp, soit 61 % (zone sûre d'Android) | 61 %, plus strict, testé (aucun pixel couvert hors du cercle) ; symbole de 440 px (6,875 px/unité), coins du cahier à 256 px du centre, protection de 12 unités comprise sous le rayon visible de 341 px | « 66 % » de la fiche vient sans doute des 66 dp d'Android ; 61 % satisfait les deux lectures | à relire |
+| Variante monochrome | Silhouette pleine ; traits seuls | Traits seuls en Encre, cahier sans fond, quadrillage à 40 % d'opacité | Une silhouette pleine ferait disparaître la coche (Android n'en lit que l'alpha) ; l'opacité réduite garde la hiérarchie du logo | en attente du porteur |
+| Script de génération versionné | Commande notée seulement ; script `scripts/icones.sh` | Script, lancé une fois, PNG commités | Commande longue (transcription MVG) : un script la rend relisible et rejouable | à relire |
+| Type `node:zlib` pour le test | `@types/node` ; déclaration locale dans `src/node.d.ts` | Déclaration locale (`inflateSync`) | Suit la décision du porteur du 2026-11-26 (types Node locaux) | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG (Ajouté) : « Icône de l'appli : le cahier Ki&La sur fond Papier, icône adaptative et à thème sur Android (082). »
-- Architecture : ligne des ressources embarquées (icônes).
+- Architecture : ligne des ressources embarquées (icônes). Proposition : « `assets/images/` : icône 1024 et calques de l'icône adaptative Android (avant-plan, monochrome), générés une fois par `scripts/icones.sh` (ImageMagick, transcription MVG de `design/logo.svg`) et commités (082). »
+- À noter pour un ticket à part (hors périmètre ici) : l'écran de démarrage du système montre le symbole sur fond blanc, pas sur Papier.
 - Licences : rien (ressource du projet).
 
 ## Résultats
+
+- **Génération** (2026-12-03, ImageMagick 7.1.2-18) : `PATH=/usr/bin:$PATH ./scripts/icones.sh`. Le script contient les trois commandes `magick -size 1024x1024 xc:<fond> -draw "<symbole en MVG>"` ; fond `#FBFAF6`, sortie `-alpha off PNG24:` pour l'icône ; fond `xc:none`, sortie `PNG32:` pour les deux calques adaptatifs. Échelle 12,25 et décalage 120 pour l'icône ; échelle 6,875 et décalage 292 pour les calques adaptatifs.
+- **Fichiers** : `assets/images/icon.png` (1024 × 1024, RVB sans alpha, `%A` = Undefined), `adaptive-icon.png` et `adaptive-icon-monochrome.png` (1024 × 1024, RVBA).
+- **Mesures** : sur l'icône, le symbole occupe 675 × 723 px ; il reste au moins 150 px (12,3 unités) jusqu'au bord. Sur l'avant-plan, la zone couverte va de x = 323 à 701 et de y = 309 à 715 (379 × 407 px). Aucun pixel couvert hors du cercle de 61 % (rayon 312,9 px) : c'est le calcul du test `src/config/appIcon.test.ts`, et le même vaut pour la monochrome.
+- **Contrôle à l'œil** des trois PNG : symbole net, coche aux bouts arrondis, marge rouge présente, ni ombre ni dégradé ; monochrome tout en Encre.
+- **APK de version** (`expo prebuild --platform android --no-install --clean`, puis `gradlew assembleRelease`, `TMPDIR` local) : `node scripts/audit-apk.js` donne « conforme (SEC-02) ». Permissions inchangées : `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` ; pas d'INTERNET. Le prebuild produit `mipmap-anydpi-v26/ic_launcher.xml` avec ses trois couches : fond, avant-plan et monochrome.
+- **Émulateur** (`emulator-5554`, API 36, 411x914, installation par `adb install -r`) : dans le tiroir du lanceur Pixel, l'icône Ki&La montre le cahier dans un masque rond, sur fond clair. Le lanceur ne propose que la forme ronde. Les icônes à thème n'ont pas été activées.
+- **Écran de démarrage** (non modifié) : sur Android 12 et plus, c'est l'écran de démarrage du système qui s'affiche. Il montre désormais le symbole Ki&La au centre, sur fond **blanc** `#FFFFFF` (`splashscreen_background` d'Expo), et non le logo d'Expo. La ressource `splashscreen_logo.png`, la grille grise par défaut d'Expo, reste générée par le prebuild, mais elle n'apparaît pas sur la capture d'API 36. Sur Android 11 et moins, elle s'afficherait peut-être : ce n'est pas vérifié.
