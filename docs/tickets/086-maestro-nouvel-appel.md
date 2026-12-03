@@ -55,11 +55,26 @@ Après le 085, l'écran demande un début, une durée et des groupes, puis crée
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Parcours Maestro qui passent par le Nouvel appel repris dans un ticket à part | — | Ticket 086, après le 085 | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
+| Point de départ du chronomètre NF-01 | formulaire affiché, juste avant l'appui sur le groupe ; appui sur l'onglet ; liste des groupes (n'existe plus) | Formulaire affiché, juste avant l'appui sur le groupe ; « Faire l'appel » est compté en plus | Même point qu'avant le 085 (fiche 016 : le groupe choisi, la date du jour) ; la mesure garde tous les appuis de l'appel, plus celui qui crée le créneau ; seuil inchangé (30 s) | à relire |
+| Heure de début près de minuit, et saisie du 090 | taper une heure calculée ; limiter à une fenêtre horaire (tag) ; garder le début et la durée préremplis | Début (heure actuelle) et durée (90) préremplis gardés, aucune saisie | Le début prérempli n'est jamais futur, à toute heure ; rien ne dépend du nouvel analyseur du 090 ; le parcours reste lancé à toute heure | à relire |
+| Viser l'onglet « Nouvel appel » sans ambiguïté avec le bouton de la carte du 081b | `childOf` de la barre « Navigation » ; `rightOf`/`leftOf` ; identifiant sur l'onglet | Identifiant `tab-new-roll-call` sur l'onglet (`src/ui/TabBar.tsx`, test dans `home.test.tsx`), un sous-parcours `sous-parcours/nouvel-appel.yaml` commun aux trois | `childOf` essayé : la barre est aplatie par Android (aucun enfant dans la hiérarchie) ; les filtres de position couvriraient le bouton pleine largeur de la carte ; un identifiant ne change ni l'écran ni le lecteur d'écran | à relire |
+| Vérifier que le groupe est coché avant « Faire l'appel » | sans ; `checked: true` | `checked: true` dans `alerte-traitee` et `brouillon-fermeture-forcee`, pas dans la mesure NF-01 | Assertion de plus sans fausser NF-01 ; dans NF-01, l'appel qui s'ouvre sur le bon groupe le prouve déjà | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG : rien, aucun changement visible.
+- Architecture : rien (un identifiant de test sur l'onglet « Nouvel appel », `tab-new-roll-call`).
+- 090 : aucun des trois parcours ne tape d'heure ni de durée (valeurs préremplies gardées) ; rien à reprendre.
+- 081b : les parcours visent l'onglet par `id: 'tab-new-roll-call'`, pas par son texte ; un autre parcours qui touche « Nouvel appel » par son texte sur un accueil sans séance deviendra ambigu après le 081b (aucun dans la campagne actuelle, vérifié par `grep`).
 
 ## Résultats
+
+Émulateur seul (`emulator-5554`, 411x914, densité 160, `font_scale` 1.0), APK de version de la branche, installé par `adb install -r` (sans désinstallation), le 2026-12-03 :
+
+- Avant (parcours d'origine) : 3/3 en échec, tous à l'ouverture de l'appel : `appel-20-membres` et `brouillon-fermeture-forcee` (« Membre 01, Présent » absent), `alerte-traitee` (« Rémi Exemple, Présent » absent) : toucher le groupe le coche.
+- Premier essai (`childOf: 'Navigation'`) : 3/3 en échec, onglet introuvable (barre aplatie dans la hiérarchie Android).
+- Après (identifiant de l'onglet) : 3/3 verts, `appel-20-membres` (6 min 10 s), `alerte-traitee` (51 s), `brouillon-fermeture-forcee` (5 min 40 s).
+- NF-01 sur l'émulateur : 22,9 s, du formulaire affiché à « Appel enregistré » (seuil 30 s, garde-fou ; NF-01 se mesure sur le téléphone).
+- `./scripts/test.sh` vert (4 696 tests). Campagne complète non relancée (077).

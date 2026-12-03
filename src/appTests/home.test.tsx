@@ -221,6 +221,11 @@ describe('Onglets et accueil (ticket 012)', () => {
     const places = bar.children.filter((c) => typeof c !== 'string');
     expect(places).toHaveLength(5);
     expect(within(places[2] as never).getByText(tab.newRollCall)).toBeTruthy();
+    // Identifiant visé par les parcours Maestro (ticket 086) : la carte de l'accueil sans séance a
+    // aussi un bouton « Nouvel appel » (ticket 081b).
+    expect(within(bar).getByTestId('tab-new-roll-call').props.accessibilityLabel).toBe(
+      tab.newRollCall,
+    );
     await fireEvent.press(screen.getByRole('button', { name: tab.stats }));
     expect(router.getPathname()).toBe('/stats');
     await fireEvent.press(screen.getByRole('button', { name: tab.history }));
