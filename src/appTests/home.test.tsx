@@ -23,6 +23,7 @@ const routes = {
   appel: RollCall,
   'appel-libre': FreeRollCall,
   urgence: Emergency,
+  'seances/[id]': () => null,
 };
 const open = (initialUrl = '/') => renderRouter(routes, { initialUrl });
 const h = labels.home;
@@ -58,13 +59,30 @@ describe('Onglets et accueil (ticket 012)', () => {
     });
   });
 
-  it('EX-09 séance du moment déjà enregistrée : titre « Appel enregistré », sans ligne en double', async () => {
+  it('EX-09 EX-18 séance du moment enregistrée : « Appel enregistré », « Voir la séance » l’ouvre', async () => {
     jest.setSystemTime(new Date(2026, 10, 25, 18, 0));
-    await open();
+    const [recorded] = await db.query<{ id: number }>(
+      "SELECT id FROM sessions WHERE slot_id = ? AND date = '2026-11-25'",
+      [s.slotId],
+    );
+    const router = await open();
     expect(await screen.findAllByText(h.moments.recorded)).toHaveLength(1);
     expect(screen.queryByText(h.now)).toBeNull();
     expect(screen.queryByRole('button', { name: h.start })).toBeNull();
     expect(screen.queryByRole('button', { name: h.cancel })).toBeNull();
+    // Ticket 081b : toujours au moins un bouton ; il ouvre le détail de cette séance-là.
+    await fireEvent.press(await button(h.viewSession));
+    expect(router.getPathname()).toBe(`/seances/${recorded?.id}`);
+  });
+
+  it('EX-09 EX-39 sans séance à proposer : « Nouvel appel » dans la carte, comme l’onglet', async () => {
+    await db.execute("UPDATE slots SET schedule_from = '2026-12-01'");
+    const router = await open();
+    expect(await screen.findByText(labels.rollCall.noSession)).toBeTruthy();
+    expect(screen.getByText(h.now)).toBeTruthy();
+    const card = within(screen.getByTestId('now-actions'));
+    await fireEvent.press(card.getByRole('button', { name: tab.newRollCall }));
+    expect(router.getPathname()).toBe('/appel-libre');
   });
 
   // Ticket 081 : titre selon le moment, aux bornes (fin = début + durée), et les boutons.

@@ -109,6 +109,9 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Nouvel appel : on crée une séance ponctuelle (date, début, durée, groupes, lieu, nom), puis on fait son appel ; refusé si un autre appel est en cours (EX-39, EX-14) — ticket 085 (PR #227).
+- Accueil : la carte « Appel enregistré » a un bouton « Voir la séance » ; sans séance à proposer, la carte a un bouton « Nouvel appel » (EX-09) — ticket 081b (PR #228).
+- Frise de l'accueil : la pastille de la séance du moment dit « Plus tard », « En cours » ou « Terminée », comme la carte ; une séance du moment déjà préparée garde « Préparée », encadrée (EX-35) — ticket 081c (PR #229).
 - Accueil : bouton « Urgence » en haut à droite, carte de l'appel en premier, titre « Séances » au-dessus de la frise (EX-06, EX-09) — ticket 080 (PR #223).
 - Accueil : la carte de la séance dit où l'on en est (Plus tard aujourd'hui, En cours, Terminée, avec sa date un autre jour, Appel enregistré) ; avant le début, « Préparer » remplace « Faire l'appel » (EX-09) — ticket 081 (PR #225).
 - Saisie des dates : les « / » s'ajoutent tout seuls et le pavé numérique s'ouvre (naissance, saisons, inscription, dates d'un créneau ponctuel) — ticket 088 (PR #224).
