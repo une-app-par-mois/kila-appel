@@ -65,13 +65,23 @@ Le porteur veut une page par ligne de Paramètres : « Conservation » ouvre sa 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Conservation à part (`/conservation`, même contenu), « Tout effacer… » retiré de Sauvegarde ; SEC-09 / ABS-06 et verrou commun identiques ; plan de zone sensible validé ; `/security-review` puis relecture du porteur | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
+| Retour de « Tout effacer ? » ouvert sans écran précédent (lien direct, reprise) | Sauvegarde (`/donnees`, comme avant) ; Paramètres | Paramètres | La maquette validée mène « Garder » et le retour à Paramètres, seule entrée restante ; `router.back()` y ramène déjà dans le cas normal | à relire |
+| Retour de la page Conservation sans écran précédent | Paramètres ; Sauvegarde | Paramètres | Maquette « conservation » (retour vers Paramètres), comme Sauvegarde | à relire |
+| Verrou commun sur la page Conservation : tâches vérifiées | export et effacement seulement (test d'avant) ; les quatre tâches du verrou | Les quatre (export, restauration, nettoyage, effacement), plus un test qui garde la preuve de l'inverse sur Sauvegarde (export et restauration désactivés pendant une purge) | Même force de preuve qu'avant, au moins, maintenant que les boutons sont sur deux pages | à relire |
+| Test « Sauvegarde : section Tout effacer » et test « Tout effacer… désactivé sous le verrou » | Les supprimer ; les remplacer | Remplacés : `/donnees` n'affiche plus rien qui contienne « effacer » ni la conservation, avertissement SEC-09 entier, « en clair » en gras, et avant l'export ; « Tout effacer ? » ouvert seul revient à Paramètres. Les autres tests de l'effacement partent de la ligne de Paramètres | Le bouton n'existe plus ; le verrou de l'écran lui-même reste testé (quatre tâches) | à relire |
+| Fichiers touchés au-delà des 10 prévus (corrections de revue) | Rester à 10 ; ajouter les 2 fichiers | `src/hooks/useErase.ts` et `src/config/libelles/donnees.ts` ajoutés : dépassement de 2 fichiers, commentaires seuls ; puis `src/ui/ConfirmDialog.tsx` (13e fichier, prop `confirmDisabled` pour la décision du porteur du 2026-12-03 : seul Purger grisé sous le verrou) | Commentaires d'en-tête qui citaient encore l'écran Sauvegarde ou l'ancien nom de la maquette ; demandé par l'IA principale | à relire |
+| « Purger » de la confirmation sous le verrou commun (revue) | `busy={purging \|\| locked}` (tout grisé) ; seul « Purger » grisé | Seul « Purger » est grisé pendant un export, une restauration ou un effacement (`confirmDisabled={locked}`, prop ajoutée à `ConfirmDialog`, sans effet sur les autres boîtes) ; « Garder » et le retour restent actifs ; pendant une purge en cours, tout reste grisé | Relecture du porteur ; test SEC-11 vu en échec d'abord | décidée par le porteur le 2026-12-03 : seul Purger est grisé |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG (Modifié) : « Paramètres : Conservation a sa propre page ; Tout effacer ne s'ouvre plus que depuis Paramètres (084). »
-- Architecture : écran `/conservation`.
+- Architecture : écran `/conservation` (`src/app/conservation.tsx`, page Conservation et purge, verrou commun) ; `/donnees` ne porte plus que l'export et la restauration.
 - ABS-08 : aucune donnée nouvelle, aucune déclaration à changer.
 
 ## Résultats
+
+- Jest : tests écrits d'abord et vus en échec (suites de la purge : module `@/app/conservation` absent ; `eraseAll.test.tsx` : « Tout effacer… » encore présent sur Sauvegarde, retour vers `/donnees`), puis verts ; `./scripts/test.sh` vert (228 suites, 4 582 tests).
+- Maestro, sur l'émulateur seul (`emulator-5554`, 411x914), avec l'APK de version construit depuis la branche : `sauvegarde-restauration.yaml` réussi (Tout effacer depuis la ligne de Paramètres). Un parcours ponctuel, non versionné (limite de 10 fichiers), réussi aussi : Paramètres › Conservation (« Garder les 3 dernières saisons », « Aucune saison ne dépasse cette durée. »), puis retour ; Sauvegarde sans « Tout effacer… » ni « Garder les… » ; « Tout effacer ? » puis « Garder » ramène à Paramètres. Aucun parcours de `.maestro/` ne passe par la section Conservation ni par le bouton retiré.
+- Pas vérifié : la purge réelle à l'écran sur un appareil (couverte par Jest seulement), le prétest sur l'A55, iOS.

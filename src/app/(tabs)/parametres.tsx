@@ -1,6 +1,8 @@
 // Paramètres (maquette Paramètres, onglet, ticket 012) : seules les lignes qui mènent à un écran
 // existant (décision du porteur du 2026-11-26). Réglages : relance (ticket 029, état effectif,
-// EX-29 : la permission y est lue, jamais demandée) et alertes d'assiduité (ticket 022) ; conservation : ticket 015b ; Tout effacer (ticket 015f) ouvre directement l'écran Tout effacer.
+// EX-29 : la permission y est lue, jamais demandée) et alertes d'assiduité (ticket 022) ;
+// Conservation (tickets 015b et 084) ouvre sa page ; Tout effacer (ticket 015f) ouvre directement
+// l'écran Tout effacer, sa seule entrée depuis le jalon 5b (ticket 084).
 import { useRouter } from 'expo-router';
 import { labels } from '@/config/libelles';
 import { toIsoDate } from '@/domain/formats';
@@ -123,7 +125,7 @@ export default function Settings() {
         <ListRow
           title={labels.retention.section}
           subtitle={retention === null ? undefined : labels.retention.settingsRow(retention)}
-          onPress={() => router.push('/donnees')}
+          onPress={() => router.push('/conservation')}
         />
         <ListRow title={labels.eraseAll.section} onPress={() => router.push('/tout-effacer')} />
       </Card>

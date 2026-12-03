@@ -1,6 +1,7 @@
 // Tout effacer (maquette « Tout effacer », ticket 015f, EX-23, SEC-10, SEC-11, ABS-05 ; zone
-// sensible). Double confirmation (réponse du porteur du 2026-11-27) : le bouton « Tout effacer… »
-// qui ouvre cet écran, puis le mot EFFACER et le bouton rouge, sans boîte en plus. L'effacement
+// sensible). Double confirmation (réponse du porteur du 2026-11-27) : la ligne « Tout effacer » de
+// Paramètres qui ouvre cet écran (seule entrée depuis le ticket 084), puis le mot EFFACER et le
+// bouton rouge, sans boîte en plus. « Garder » et le retour ramènent à Paramètres. L'effacement
 // prend le verrou commun, vide la base ouverte, les copies du cache puis les relances (ticket
 // 028c) ; ensuite Bienvenue, qui
 // recrée la saison comme à une installation neuve. Pendant l'effacement, l'écran ne peut pas être
@@ -46,7 +47,7 @@ export default function EraseAll() {
   // Retour du système et geste bloqués pendant l'effacement.
   usePreventRemove(erasing);
   const busy = erasing || done;
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/donnees'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/parametres'));
 
   // Bienvenue sans retour possible vers cet écran, une fois le blocage du retour levé.
   useEffect(() => {

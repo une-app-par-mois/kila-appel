@@ -28,6 +28,11 @@ type Props = {
    * ignoré, comme l'écran Restauration ; la confirmation ne se ferme pas avant la fin.
    */
   busy?: boolean;
+  /**
+   * Action seule désactivée, « Garder » et le retour restant actifs (verrou commun pendant un
+   * export, une restauration ou un effacement : décision du porteur du 2026-12-03, ticket 084).
+   */
+  confirmDisabled?: boolean;
 };
 
 export const ConfirmDialog = ({
@@ -41,6 +46,7 @@ export const ConfirmDialog = ({
   onCancel,
   harmless = false,
   busy = false,
+  confirmDisabled = false,
 }: Props) => {
   const confirmed = useRef(false);
   useEffect(() => {
@@ -76,7 +82,7 @@ export const ConfirmDialog = ({
               variant={harmless ? 'primary' : 'destructive'}
               flex={2}
               onPress={confirmOnce}
-              disabled={busy}
+              disabled={busy || confirmDisabled}
             />
           </View>
         </Screen>
