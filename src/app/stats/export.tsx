@@ -128,6 +128,7 @@ export default function AttendanceExportScreen() {
               placeholder={t.placeholder}
               error={errorOf(field)}
               mono
+              format="date"
             />
           </View>
         ))}

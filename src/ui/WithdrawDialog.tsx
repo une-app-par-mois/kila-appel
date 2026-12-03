@@ -1,12 +1,14 @@
 // Retrait d'un membre d'un groupe (maquette, EX-04) : écran entier sur Papier, date « à partir du »
 // modifiable (premier jour sans lui), ce qui est gardé, « Annuler » sur un tiers et l'action sur
-// deux tiers. L'action ne part qu'une fois à la fois ; l'erreur reste sous le champ.
+// deux tiers. L'action ne part qu'une fois à la fois ; l'erreur reste sous le champ. Date au pavé
+// numérique, « / » ajoutés (089) ; boutons l'un sous l'autre quand « Annuler » ne tient plus (089).
 import { useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { parseDisplayDate, toDisplayDate } from '@/domain/formats';
+import { useStackedRow } from '@/hooks/useStackedRow';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { errorMessage } from '@/ui/errorMessage';
@@ -14,6 +16,18 @@ import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 
 const t = labels.withdrawal;
+// Rangée qui s'empile (ticket 074, useStackedRow), hors de la carte : retraits de l'écran et écart.
+// Boutons : marges intérieures (24) et bordure du secondaire (3). Mots : avance des glyphes de Plex
+// Sans 600 plus 3 dp (« Annuler » 55,2 en 15 pt ; « Retirer » 54,7 et « groupe » 55,2 en 17 pt).
+// À 411 dp, empilée au-delà de la taille de texte 1,64 (vu coupé en « Annule / r » à 2,0, 087).
+const ROW_GAP = theme.spacing * 2.5;
+const ROW = {
+  fixed: theme.materials.retraitContenu + theme.materials.retraitDroit + ROW_GAP,
+  parts: [
+    { flex: 1, chrome: theme.spacing * 6 + 3, word: 58 },
+    { flex: 2, chrome: theme.spacing * 6, word: 58 },
+  ],
+};
 
 type Props = {
   visible: boolean;
@@ -30,6 +44,7 @@ export const WithdrawDialog = ({ visible, title, initialDate, onConfirm, onCance
   const [error, setError] = useState<string | undefined>();
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
+  const stacked = useStackedRow(ROW.fixed, ROW.parts);
   useEffect(() => {
     if (!visible) return;
     setDate(toDisplayDate(initialDate));
@@ -63,6 +78,7 @@ export const WithdrawDialog = ({ visible, title, initialDate, onConfirm, onCance
             <TextField
               label={t.date}
               mono
+              format="date"
               value={date}
               onChangeText={(value) => {
                 setDate(value);
@@ -72,9 +88,19 @@ export const WithdrawDialog = ({ visible, title, initialDate, onConfirm, onCance
             />
             <Text style={styles.note}>{t.kept}</Text>
           </Card>
-          <View style={styles.actions}>
-            <Button label={t.cancel} variant="secondary" flex={1} onPress={onCancel} />
-            <Button label={t.confirm} flex={2} disabled={busy} onPress={() => void confirm()} />
+          <View testID="withdraw-actions" style={[styles.actions, stacked && styles.stacked]}>
+            <Button
+              label={t.cancel}
+              variant="secondary"
+              flex={stacked ? undefined : 1}
+              onPress={onCancel}
+            />
+            <Button
+              label={t.confirm}
+              flex={stacked ? undefined : 2}
+              disabled={busy}
+              onPress={() => void confirm()}
+            />
           </View>
         </Screen>
       </SafeAreaProvider>
@@ -84,5 +110,6 @@ export const WithdrawDialog = ({ visible, title, initialDate, onConfirm, onCance
 
 const styles = StyleSheet.create({
   note: { fontFamily: theme.fonts.text, fontSize: 14, color: theme.colors.texteSecondaire },
-  actions: { flexDirection: 'row', gap: theme.spacing * 2.5, marginTop: theme.spacing * 3 },
+  actions: { flexDirection: 'row', gap: ROW_GAP, marginTop: theme.spacing * 3 },
+  stacked: { flexDirection: 'column' },
 });

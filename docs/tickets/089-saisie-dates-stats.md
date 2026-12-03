@@ -56,11 +56,17 @@ Mêmes défauts que le 088 (clavier complet, « / » à taper). Champs vérifié
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Dates des statistiques avec le même masque que le 088 | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
+| « Annuler » de `WithdrawDialog` coupé à la taille de texte 2,0 | (a) rangée empilée (« Annuler » puis « Retirer du groupe », pleine largeur) quand le plus long mot d'un bouton ne tient plus dans sa part, par `useStackedRow` comme l'accueil (074) ; (b) libellé réduit (`adjustsFontSizeToFit`, comme les onglets du 076) ; (c) deux moitiés | (a) : côte à côte, un tiers et deux tiers comme la maquette, tant que « Annuler » tient ; à 411 dp, empilée au-delà de la taille de texte 1,64 | Même règle et même ordre que les rangées de l'accueil (décisions du porteur du 2026-12-02 au 074) ; aucun texte réduit ; la fiche du 074 citait déjà `WithdrawDialog` parmi les rangées à qui `useStackedRow` peut servir. Rendu de la maquette inchangé en taille de texte normale | à relire |
+| Mesures de la rangée de `WithdrawDialog` | — | Marges fixes : retraits de l'écran (64) et écart (10), la rangée est hors de la carte ; boutons : marges intérieures (24), bordure du secondaire (3) ; mots : « Annuler » 55,2 en 15 pt, « Retirer » 54,7 et « groupe » 55,2 en 17 pt (avance des glyphes de Plex Sans 600, même méthode que le 074), plus 3 dp | Mêmes constantes que `RollCallEntry` ; vérifié sur l'émulateur (Résultats) | à relire |
+| Tests d'écran | (a) un nouveau fichier `src/appTests/dateFieldsStats.test.tsx` (période, rapport, export, Nouvel appel) et un test du composant `src/ui/WithdrawDialog.test.tsx` (date et rangée) ; (b) un cas dans chacun des cinq tests d'écran cités | (a) | 8 fichiers au lieu de 10 à 11 ; chaque champ a son cas, qui échoue sans son `format="date"` (vu avant le code) ; les tests SEC-09 et 046 existants ne changent pas | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG (Modifié) : « Statistiques, départ d'un membre, Nouvel appel : les « / » des dates s'ajoutent tout seuls (089). »
+- CHANGELOG (Corrigé) : « Retrait d'un membre : en grande taille de texte, « Annuler » et « Retirer du groupe » passent l'un sous l'autre au lieu de couper « Annuler » (089). »
+- Architecture : `useStackedRow` sert aussi à `WithdrawDialog` (ligne du 074 à compléter).
+- Prétest sur l'A55 : boîte « Date de départ » en grande taille de texte (rangée empilée) et saisie au clavier Samsung.
 
 ## Résultats
