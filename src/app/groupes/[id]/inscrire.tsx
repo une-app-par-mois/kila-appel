@@ -3,7 +3,7 @@
 // crée un membre déjà inscrit à ce groupe, puis revient ici (décision du porteur du 2026-11-26).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { DataError } from '@/data/errors';
@@ -17,8 +17,8 @@ import {
 import { useGroup } from '@/hooks/useGroups';
 import { useEnrollments } from '@/hooks/useMembers';
 import { useSeasons } from '@/hooks/useSeasons';
-import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
 import { errorMessage } from '@/ui/errorMessage';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
@@ -129,26 +129,27 @@ export default function Enroll() {
             }}
             error={dateError}
           />
-          <View style={styles.actions}>
-            <Button
-              label={t.newMember}
-              variant="secondary"
-              flex={1}
-              onPress={() => {
+          <DuoRow
+            testID="enroll-actions"
+            fixed={SCREEN_SIDES}
+            secondary={{
+              label: t.newMember,
+              onPress: () => {
                 // Le nouveau membre n'a pas de champ de date : elle est vérifiée ici.
                 if (startDate === null) setDateError(labels.errors.DATE_INVALID);
                 else if (startInSeason(startDate, active) !== startDate)
                   setDateError(labels.errors.DATE_OUTSIDE_SEASON);
                 else router.push(`/membres/nouveau?groupe=${id}&debut=${startDate}&retour=1`);
-              }}
-            />
-            <Button
-              label={t.submit(count)}
-              flex={2}
-              disabled={busy || count === 0}
-              onPress={() => void save()}
-            />
-          </View>
+              },
+            }}
+            primary={{
+              label: t.submit(count),
+              // Mesuré au pluriel : la rangée garde sa forme pendant toute la sélection (091b).
+              measure: t.submit(2),
+              disabled: busy || count === 0,
+              onPress: () => void save(),
+            }}
+          />
         </>
       )}
     </Screen>
@@ -166,5 +167,4 @@ const styles = StyleSheet.create({
   name: { fontFamily: theme.fonts.text, fontSize: 16, color: theme.colors.texte },
   checked: { fontFamily: theme.fonts.textSemi, color: theme.colors.encre },
   text: { fontFamily: theme.fonts.text, fontSize: 16, color: theme.colors.texte },
-  actions: { flexDirection: 'row', gap: theme.spacing * 2.5, marginTop: theme.spacing * 3 },
 });

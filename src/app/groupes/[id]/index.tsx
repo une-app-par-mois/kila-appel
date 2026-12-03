@@ -12,6 +12,7 @@ import { useEnrollments } from '@/hooks/useMembers';
 import { useSeasons } from '@/hooks/useSeasons';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
 import { errorMessage } from '@/ui/errorMessage';
 import { ListRow } from '@/ui/ListRow';
 import { Screen, Section } from '@/ui/Screen';
@@ -51,6 +52,15 @@ export default function GroupDetail() {
       pending.current = false;
       setBusy(false);
     });
+  };
+
+  // « Archiver », ou « Désarchiver » pour un groupe archivé (seul sur sa rangée).
+  const toggle = {
+    variant: 'secondary' as const,
+    disabled: busy,
+    ...(group?.archivedAt === null
+      ? { label: t.archive, onPress: () => run(() => archive(today)) }
+      : { label: t.unarchive, onPress: () => run(unarchive) }),
   };
 
   const error =
@@ -117,32 +127,22 @@ export default function GroupDetail() {
               </Card>
             </>
           )}
-          <View style={styles.actions}>
-            {group.archivedAt === null ? (
-              <Button
-                label={t.archive}
-                variant="secondary"
-                flex={1}
-                disabled={busy}
-                onPress={() => run(() => archive(today))}
-              />
-            ) : (
-              <Button
-                label={t.unarchive}
-                variant="secondary"
-                flex={1}
-                disabled={busy}
-                onPress={() => run(unarchive)}
-              />
-            )}
-            {group.archivedAt === null && season?.isActive && (
-              <Button
-                label={t.addMembers}
-                flex={2}
-                onPress={() => router.push(`/groupes/${id}/inscrire`)}
-              />
-            )}
-          </View>
+          {/* Maquette : « Archiver » au tiers, « Ajouter des membres » aux deux tiers (091b). */}
+          {group.archivedAt === null && season?.isActive ? (
+            <DuoRow
+              testID="group-actions"
+              fixed={SCREEN_SIDES}
+              secondary={toggle}
+              primary={{
+                label: t.addMembers,
+                onPress: () => router.push(`/groupes/${id}/inscrire`),
+              }}
+            />
+          ) : (
+            <View style={styles.actions}>
+              <Button {...toggle} flex={1} />
+            </View>
+          )}
         </>
       )}
     </Screen>

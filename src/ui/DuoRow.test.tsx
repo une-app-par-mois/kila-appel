@@ -7,10 +7,11 @@
 // Puis un cas en taille de texte 2,0 par boîte qui l'adopte. Données fictives (SEC-13).
 import { render, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { labels } from '@/config/libelles';
 import { Button } from '@/ui/Button';
+import { CARD_SIDES, Card } from '@/ui/Card';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { DUO_TEXT, DuoRow, type DuoVariant, SCREEN_SIDES } from '@/ui/DuoRow';
 import { RestoreActions } from '@/ui/RestoreSummary';
@@ -136,6 +137,45 @@ describe('091a DuoRow : un tiers et deux tiers, deux moitiés, empilée (NF-05, 
     mockInsets = { top: 0, bottom: 0, left: 30, right: 30 };
     await row();
     expect(layout('duo')).toEqual(STACKED);
+  });
+
+  it('091b NF-06 tablette : marges de la zone sûre retirées de la fenêtre avant la colonne de 640 dp', async () => {
+    // 1000 dp, 30 dp de chaque côté : il reste 940 dp, la colonne de 640 dp tient en entier.
+    // « Annuler » (58,2) a 171,7 dp dans son tiers : il tient jusqu'au texte 2,95.
+    mockWindow = { ...mockWindow, width: 1000, fontScale: 2.8 };
+    mockInsets = { top: 0, bottom: 0, left: 30, right: 30 };
+    await row();
+    expect(layout('duo')).toEqual(THIRDS);
+  });
+
+  it('091b NF-06 bouton principal mesuré sur sa forme la plus longue (`measure`)', async () => {
+    mockWindow = { ...mockWindow, fontScale: 2 };
+    const measured = (measure?: string) =>
+      render(
+        <DuoRow
+          testID="duo"
+          fixed={SCREEN_SIDES}
+          secondary={{ label: 'Nouveau membre', onPress: jest.fn() }}
+          primary={{ label: 'Inscrire 1 membre', measure, onPress: jest.fn() }}
+        />,
+      );
+    await measured();
+    expect(layout('duo').flex).toEqual([1, 1]);
+    await screen.unmount();
+    await measured('Inscrire 2 membres');
+    expect(layout('duo').flex).toEqual([undefined, undefined]);
+  });
+});
+
+describe('091b marges de la carte', () => {
+  it('091b NF-06 CARD_SIDES : marge intérieure et bordure de Card, des deux côtés', async () => {
+    await render(
+      <Card testID="card">
+        <Text>Exemple fictif</Text>
+      </Card>,
+    );
+    const style = StyleSheet.flatten(screen.getByTestId('card').props.style);
+    expect(CARD_SIDES).toBe(2 * (style.padding + style.borderWidth));
   });
 });
 
