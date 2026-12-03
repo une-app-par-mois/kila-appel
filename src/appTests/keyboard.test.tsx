@@ -1,6 +1,6 @@
 // Clavier (ticket 087) : le champ en cours de saisie n'est jamais caché, et la page défile jusqu'en
 // bas clavier ouvert (NF-05, NF-06). Le layout racine monte `KeyboardProvider` ; `Screen` défile
-// avec `KeyboardAwareScrollView` (appui gardé du premier coup, glissement qui ferme le clavier,
+// avec `KeyboardAwareScrollView` (appui gardé du premier coup, défilement clavier ouvert,
 // 16 pt au-dessus du clavier). Le défilement réel se vérifie sur l'émulateur : Jest n'a pas de
 // clavier.
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -43,12 +43,12 @@ jest.mock('@/data/expoFiles', () => ({
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 
 describe('Clavier (ticket 087)', () => {
-  it('Screen défile avec KeyboardAwareScrollView : handled, on-drag, 16 pt de marge', async () => {
+  it('Screen défile avec KeyboardAwareScrollView : handled, défilement clavier ouvert, 16 pt de marge', async () => {
     await render(<Screen title="Nouveau membre" />);
     const scroll = screen.getByTestId('screen-scroll');
     expect(scroll.props.keyboardAware).toBe(true);
     expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
-    expect(scroll.props.keyboardDismissMode).toBe('on-drag');
+    expect(scroll.props.keyboardDismissMode).toBe('none');
     expect(scroll.props.bottomOffset).toBe(16);
   });
 

@@ -1,8 +1,8 @@
 // Gabarit d'écran (charte §5, maquettes) : fond Papier à petits carreaux et marge rouge,
 // en-tête (retour « ‹ » et titre), contenu qui défile à droite de la marge, zones sûres.
 // Clavier (087, NF-05, NF-06) : le champ touché passe au-dessus du clavier avec 16 pt de marge, la
-// page défile jusqu'en bas clavier ouvert ; un bouton agit dès le premier appui, et un glissement
-// ferme le clavier.
+// page défile jusqu'en bas clavier ouvert, au doigt (demande du porteur : le glissement ne ferme
+// pas le clavier ; sur Android, la touche retour le ferme) ; un bouton agit dès le premier appui.
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
@@ -65,7 +65,7 @@ export const Screen = ({ title, subtitle, onBack, error, children }: Props) => (
       testID="screen-scroll"
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
+      keyboardDismissMode="none"
       bottomOffset={KEYBOARD_OFFSET}
     >
       <View style={styles.header}>
