@@ -251,9 +251,10 @@ describe('Export CSV des présences : cas limites (ticket 037)', () => {
     expect(log).not.toHaveBeenCalled();
   });
 
-  it('EX-31 date illisible dans l’adresse : affichée telle quelle, erreur sous le champ', async () => {
+  it('EX-31 date illisible dans l’adresse : passée par le masque (089, RM-04), erreur sous le champ', async () => {
     await open('/stats/export?du=abc&au=2026-11-01');
-    expect((await field(t.from)).props.value).toBe('abc');
+    // Aucun chiffre : le masque du champ ne garde rien.
+    expect((await field(t.from)).props.value).toBe('');
     expect(await screen.findByText(labels.errors.DATE_INVALID)).toBeTruthy();
     expect(log).not.toHaveBeenCalled();
   });

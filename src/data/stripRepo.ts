@@ -1,5 +1,5 @@
 // Frise de l'accueil (F-12, EX-35, ticket 060) : lecture seule. Créneaux de la saison active qui ont
-// un groupe actif (mêmes filtres que la carte « Maintenant » et les appels manquants), et séances de
+// un groupe actif (mêmes filtres que la carte de la séance et les appels manquants), et séances de
 // la saison dans la période de la frise, appels sans créneau compris (EX-39), avec leur identifiant
 // et leur nom (`sessionName`, Q17, ticket 066a). NF-08 : seules les séances des 35 jours sont lues.
 // Requêtes paramétrées (SEC-05). Les états sont calculés par le domaine (`stripItems`).

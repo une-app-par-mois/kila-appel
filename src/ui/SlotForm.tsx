@@ -1,12 +1,14 @@
 // Formulaire d'un créneau (maquettes Créneau récurrent, Modification d'un créneau, Créneau
 // ponctuel ; EX-07, EX-33, EX-34, ticket 050) : bascule du type à la création seulement (Q6),
 // jour ou dates, début, durée, groupes (plusieurs), lieu et nom facultatifs. Les valeurs vivent
-// dans l'écran, qui enregistre ; chaque erreur s'affiche sous son champ (NF-06).
+// dans l'écran, qui enregistre ; chaque erreur s'affiche sous son champ (NF-06). Nouvel appel
+// (ticket 085, EX-39) : un champ de date unique remplace le jour ou les dates (`dateField`).
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { type SlotInput, validateSlot } from '@/domain/slotRules';
-import { normalizeTime, parseDuration } from '@/domain/slots';
+import { parseDuration } from '@/domain/slots';
 import { InputError } from '@/domain/validation';
 import { DateChips, type SeasonBounds, withNewDate } from '@/ui/DateChips';
 import { FilterChip } from '@/ui/FilterChip';
@@ -56,7 +58,7 @@ export type GroupChoice = { id: number; name: string; archived: boolean };
 /** D2, D3 : seul le champ du type affiché est envoyé ; un ponctuel part `{ weekday: null, dates }`. */
 export const slotInput = (v: SlotFormValues): SlotInput => {
   const common = {
-    startTime: normalizeTime(v.start),
+    startTime: v.start,
     durationMin: parseDuration(v.duration) ?? Number.NaN,
     place: v.place,
     name: v.name,
@@ -112,9 +114,19 @@ type Props = {
   groups: GroupChoice[];
   /** D7 : saison de référence des dates ajoutées. */
   season: SeasonBounds | null;
+  /** Ticket 085 : champ affiché à la place du jour ou des dates (date unique du Nouvel appel). */
+  dateField?: ReactNode;
 };
 
-export const SlotForm = ({ values, errors, onChange, kindSwitch, groups, season }: Props) => {
+export const SlotForm = ({
+  values,
+  errors,
+  onChange,
+  kindSwitch,
+  groups,
+  season,
+  dateField,
+}: Props) => {
   const setKind = (oneOff: boolean) =>
     onChange({ oneOff }, { weekday: undefined, dates: undefined });
   const addDate = () => {
@@ -159,39 +171,41 @@ export const SlotForm = ({ values, errors, onChange, kindSwitch, groups, season 
           })}
         </View>
       )}
-      {values.oneOff ? (
-        <DateChips
-          dates={values.dates}
-          text={values.dateText}
-          error={errors.dates}
-          onChangeText={(dateText) => onChange({ dateText }, { dates: undefined })}
-          onAdd={addDate}
-          onRemove={(date) =>
-            onChange({ dates: values.dates.filter((d) => d !== date) }, { dates: undefined })
-          }
-        />
-      ) : (
-        <View style={styles.field}>
-          <FieldLabel label={t.weekday} />
-          <View style={styles.chips}>
-            {labels.weekdaysShort.map((short, i) => (
-              <FilterChip
-                key={short}
-                label={short}
-                accessibilityLabel={labels.weekdays[i]}
-                selected={values.weekday === i + 1}
-                onPress={() => onChange({ weekday: i + 1 }, { weekday: undefined })}
-              />
-            ))}
+      {dateField ??
+        (values.oneOff ? (
+          <DateChips
+            dates={values.dates}
+            text={values.dateText}
+            error={errors.dates}
+            onChangeText={(dateText) => onChange({ dateText }, { dates: undefined })}
+            onAdd={addDate}
+            onRemove={(date) =>
+              onChange({ dates: values.dates.filter((d) => d !== date) }, { dates: undefined })
+            }
+          />
+        ) : (
+          <View style={styles.field}>
+            <FieldLabel label={t.weekday} />
+            <View style={styles.chips}>
+              {labels.weekdaysShort.map((short, i) => (
+                <FilterChip
+                  key={short}
+                  label={short}
+                  accessibilityLabel={labels.weekdays[i]}
+                  selected={values.weekday === i + 1}
+                  onPress={() => onChange({ weekday: i + 1 }, { weekday: undefined })}
+                />
+              ))}
+            </View>
+            {errors.weekday !== undefined && <FieldError error={errors.weekday} />}
           </View>
-          {errors.weekday !== undefined && <FieldError error={errors.weekday} />}
-        </View>
-      )}
+        ))}
       <View style={styles.pair}>
         <View style={styles.half}>
           <TextField
             label={t.start}
             mono
+            format="time"
             placeholder={t.timePlaceholder}
             {...text('start', 'startTime')}
           />
@@ -200,6 +214,7 @@ export const SlotForm = ({ values, errors, onChange, kindSwitch, groups, season 
           <TextField
             label={t.duration}
             mono
+            digits
             placeholder={t.durationPlaceholder}
             {...text('duration', 'durationMin')}
           />

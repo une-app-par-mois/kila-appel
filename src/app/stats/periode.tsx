@@ -62,6 +62,7 @@ export default function PeriodScreen() {
             placeholder={t.placeholder}
             error={errors.from}
             mono
+            format="date"
           />
         </View>
         <View style={styles.date}>
@@ -72,6 +73,7 @@ export default function PeriodScreen() {
             placeholder={t.placeholder}
             error={errors.to}
             mono
+            format="date"
           />
         </View>
       </View>

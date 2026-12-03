@@ -1,5 +1,5 @@
 // Textes de la conservation et de la purge des anciennes saisons (ticket 015b, EX-24, SEC-11,
-// ABS-05) : maquettes « Sauvegarde et données », « Purge des anciennes saisons » et Paramètres.
+// ABS-05) : maquettes « Conservation », « Purge des anciennes saisons » et Paramètres (ticket 084).
 import { joinFr, plural } from './outils';
 
 /** Ce que la purge effacera, tel que `purgeImpact` le compte. */
@@ -93,12 +93,10 @@ export const effacement = {
     confirm: 'Purger',
     failed: 'La purge n’a pas abouti. Rien n’a été effacé.',
   },
-  /** Tout effacer (ticket 015f, EX-23) : maquettes « Tout effacer », Sauvegarde et Paramètres. */
+  /** Tout effacer (ticket 015f, EX-23) : maquettes « Tout effacer » et Paramètres (ticket 084). */
   eraseAll: {
-    /** Ligne de Paramètres, section de Sauvegarde. */
+    /** Ligne de Paramètres, seule entrée de l'écran (ticket 084). */
     section: 'Tout effacer',
-    intro: 'Efface toutes les données de cet appareil. Double confirmation.',
-    open: 'Tout effacer…',
     title: 'Tout effacer ?',
     /** Texte de la maquette, tel quel (réponse du porteur du 2026-11-27) ; « définitivement » en gras. */
     warningBefore: 'Toutes les données de cet appareil seront effacées ',

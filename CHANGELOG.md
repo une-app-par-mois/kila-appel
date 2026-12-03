@@ -6,6 +6,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Icône de l'appli : le cahier Ki&La sur fond Papier, icône adaptative et à thème sur Android, écran de démarrage d'Android 12+ sur fond Papier — ticket 082 (PR #218).
 - Tests : campagne Maestro du jalon 5 (podium des statistiques, noms de séance du 066 dans les parcours du calendrier) — ticket 071 (PR #206).
 - Statistiques d'un groupe : podium des membres par taux de présence sur la période, ex æquo sur la même marche, 3 noms au plus puis « + N » ; lu d'un bloc par le lecteur d'écran (F-14, EX-37) — ticket 070 (PR #193).
 - Statistiques : classement du podium d'un groupe par taux de présence, ex æquo au même rang, calcul seul (écran au 070) (F-14, EX-37) — ticket 069 (PR #189).
@@ -108,6 +109,16 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Accueil : le bouton « Urgence » est lu « Urgence : rechercher le contact d’un membre », pour la commande vocale — ticket 092 (PR #240).
+- Créneaux et Nouvel appel : l'heure de début se tape au pavé, le « : » s'ajoute tout seul ; la durée se saisit en minutes, champ « Durée (minutes) » — ticket 090 (PR #231).
+- Statistiques, départ d'un membre, Nouvel appel : les « / » des dates s'ajoutent tout seuls, au pavé numérique — ticket 089 (PR #233).
+- Nouvel appel : on crée une séance ponctuelle (date, début, durée, groupes, lieu, nom), puis on fait son appel ; refusé si un autre appel est en cours (EX-39, EX-14) — ticket 085 (PR #227).
+- Accueil : la carte « Appel enregistré » a un bouton « Voir la séance » ; sans séance à proposer, la carte a un bouton « Nouvel appel » (EX-09) — ticket 081b (PR #228).
+- Frise de l'accueil : la pastille de la séance du moment dit « Plus tard », « En cours » ou « Terminée », comme la carte ; une séance du moment déjà préparée garde « Préparée », encadrée (EX-35) — ticket 081c (PR #229).
+- Accueil : bouton « Urgence » en haut à droite, carte de l'appel en premier, titre « Séances » au-dessus de la frise (EX-06, EX-09) — ticket 080 (PR #223).
+- Accueil : la carte de la séance dit où l'on en est (Plus tard aujourd'hui, En cours, Terminée, avec sa date un autre jour, Appel enregistré) ; avant le début, « Préparer » remplace « Faire l'appel » (EX-09) — ticket 081 (PR #225).
+- Saisie des dates : les « / » s'ajoutent tout seuls et le pavé numérique s'ouvre (naissance, saisons, inscription, dates d'un créneau ponctuel) — ticket 088 (PR #224).
+- Paramètres : Conservation a sa propre page ; Tout effacer ne s'ouvre plus que depuis Paramètres ; dans « Purger ? », seul « Purger » est grisé pendant un export ou une restauration (EX-23, EX-24, SEC-11) — ticket 084 (PR #219).
 - Relance et liste des créneaux : les groupes sont rangés comme l'accueil (accents compris : « Écureuils et Poussins ») (EX-28, EX-34) — ticket 075 (PR #208).
 - Restauration : le résumé range les groupes de l'appel en cours comme la carte « Appel en cours » (accents compris : « Écureuils et Poussins ») (EX-14) — ticket 073 (PR #205).
 - Séances : « Que s'est-il passé ? » et « Rétablir la séance » disent « Cet appel ne peut plus être enregistré, seulement abandonné depuis l’accueil. » quand l'appel en cours de la même séance ne peut plus être repris (EX-14, Q16) — ticket 066d (PR #203).
@@ -144,6 +155,12 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Détail d'une séance, fiche d'un groupe, inscription, membres et statistiques : en grande taille de texte, les deux boutons du bas prennent deux moitiés, puis passent l'un sous l'autre, au lieu de couper un mot — ticket 091b (PR #236).
+- Boîtes de confirmation, retrait d'un membre, restauration et Tout effacer : en grande taille de texte, les deux boutons prennent deux moitiés, puis passent l'un sous l'autre, au lieu de couper un mot — ticket 091a (PR #235).
+- Retrait d'un membre : en grande taille de texte, « Annuler » et « Retirer du groupe » prennent deux moitiés, puis passent l'un sous l'autre si c'est encore trop étroit, au lieu de couper « Annuler » — ticket 089 (PR #233).
+- Rapport PDF et export CSV : une date illisible reçue de l'onglet s'affiche déjà au format du champ — ticket 089 (PR #233).
+- Android : l'heure, la batterie et les boutons de navigation sont de nouveau visibles sur le fond clair de l'appli, en thème système clair comme sombre — ticket 083 (PR #222).
+- Clavier : le champ en cours de saisie n'est plus caché, et la page défile jusqu'en bas clavier ouvert (NF-05, NF-06) — ticket 087 (PR #220).
 - Accueil : le libellé « Historique » de la barre d'onglets et le nom d'une pastille de la frise (« Benjamins ») ne se coupent plus au milieu d'un mot (NF-06) — ticket 076 (PR #211).
 - Accueil : sur un écran étroit ou en grande taille de texte, « Annuler » et « Faire l'appel », comme « Abandonner » et « Reprendre l'appel », passent l'un sous l'autre au lieu de couper leur mot ; « Abandonner » et « Reprendre l'appel » se partagent la rangée en deux moitiés (NF-05, NF-06) — ticket 074 (PR #209).
 - Statistiques : après minuit ou une modification de la saison active, des dates retapées égales à l'ancienne saison restent des dates libres ; l'export CSV et le rapport PDF couvrent exactement la période affichée, et leur bouton attend la fin d'une relecture (EX-31, EX-32) ; date en double dans l'adresse du rapport testée (SEC-06) — ticket 046 (PR #128).

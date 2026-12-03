@@ -10,8 +10,8 @@ import { toIsoDate } from '@/domain/formats';
 import { useGroups } from '@/hooks/useGroups';
 import { useMembers } from '@/hooks/useMembers';
 import { useSeasons } from '@/hooks/useSeasons';
-import { Button } from '@/ui/Button';
-import { Card } from '@/ui/Card';
+import { CARD_SIDES, Card } from '@/ui/Card';
+import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
 import { FilterChip } from '@/ui/FilterChip';
 import { ListRow } from '@/ui/ListRow';
 import { NoMatch } from '@/ui/NoMatch';
@@ -53,17 +53,16 @@ export default function Members() {
     ...(groups ?? []).map((g) => ({ value: g.id as number | null, label: g.name })),
   ];
   const groupLabel = groupChoices.find((c) => c.value === groupId)?.label ?? t.allGroups;
-  // Maquette : « Importer (CSV) » sur un tiers, « Nouveau membre » sur deux tiers (ticket 035).
-  const actions = (
-    <View style={styles.actions}>
-      <Button
-        label={labels.memberImport.open}
-        variant="secondary"
-        flex={1}
-        onPress={() => router.push('/import')}
-      />
-      <Button label={t.create} flex={2} onPress={() => router.push('/membres/nouveau')} />
-    </View>
+  // Maquette : « Importer (CSV) » sur un tiers, « Nouveau membre » sur deux tiers (ticket 035) ;
+  // moitiés puis l'un sous l'autre en grande taille de texte (091b). Sans membre, la rangée est
+  // dans la carte : sa marge intérieure et sa bordure comptent.
+  const actions = (inCard: boolean) => (
+    <DuoRow
+      testID="members-actions"
+      fixed={inCard ? SCREEN_SIDES + CARD_SIDES : SCREEN_SIDES}
+      secondary={{ label: labels.memberImport.open, onPress: () => router.push('/import') }}
+      primary={{ label: t.create, onPress: () => router.push('/membres/nouveau') }}
+    />
   );
 
   return (
@@ -127,17 +126,16 @@ export default function Members() {
                   ? t.emptyAllArchived
                   : t.empty}
           </Text>
-          {empty && actions}
+          {empty && actions(true)}
         </Card>
       )}
-      {!archived && !empty && actions}
+      {!archived && !empty && actions(false)}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing * 2 },
-  actions: { flexDirection: 'row', gap: theme.spacing * 2.5, marginTop: theme.spacing * 3 },
   text: {
     fontFamily: theme.fonts.text,
     fontSize: 16,

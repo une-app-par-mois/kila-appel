@@ -4,8 +4,9 @@
 // Non planifiée → la séance (détail, ou « Rétablir la séance », 057) ; les autres → l'appel, qui
 // s'ouvre en préparation avant l'heure (055) ou reprend l'appel en cours (EX-14). Sans
 // créneau : la carte de la maquette ; sans saison active ou sans séance dans la période : rien.
+// Titre « Séances » au-dessus, seulement quand la frise affiche quelque chose (ticket 080).
 // Appui long (ou action du lecteur d'écran) sur À venir et Préparée → « Que s'est-il passé ? »
-// (EX-38, ticket 062b) ; Maintenant a déjà « Annuler » sur sa carte.
+// (EX-38, ticket 062b) ; la séance du moment a déjà « Annuler » sur sa carte.
 import { useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -16,6 +17,7 @@ import { type IsoDate, weekdayOfDate } from '@/domain/occurrences';
 import { centerTarget, type StripItem, type StripState, stripOffset } from '@/domain/strip';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { Section } from '@/ui/Screen';
 
 const l = labels.strip;
 /** Largeur de la maquette, à la taille de texte normale ; elle grandit avec le texte. */
@@ -23,11 +25,16 @@ const PILL_WIDTH = 92;
 const GAP = theme.spacing * 2;
 const { colors } = theme;
 
+/** Séance du moment (Plus tard, En cours, Terminée, Préparée, 081c) : bordure de « Maintenant » (maquette). */
+const CURRENT = { border: { borderWidth: 2, borderColor: colors.encre }, state: colors.encre };
 /** Couleurs de la maquette ; Annulée et Non planifiée en Texte secondaire (charte, EX-38). */
 const LOOKS: Record<StripState, { border?: object; state: string }> = {
   missing: { border: { borderWidth: 1.5, borderColor: colors.marge }, state: colors.marge },
   done: { state: colors.encre },
-  now: { border: { borderWidth: 2, borderColor: colors.encre }, state: colors.encre },
+  live: CURRENT,
+  later: CURRENT,
+  ended: CURRENT,
+  preparedNow: CURRENT,
   prepared: { state: colors.texteSecondaire },
   upcoming: { state: colors.texteSecondaire },
   cancelled: { state: theme.sessionStates.cancelled.texte },
@@ -78,10 +85,13 @@ export const SessionStrip = ({ strip, today }: Props) => {
   const { items } = strip;
   if (strip.empty)
     return (
-      <Card>
-        <Text style={styles.empty}>{l.empty}</Text>
-        <Button label={labels.slots.create} onPress={() => router.push('/creneaux/nouveau')} />
-      </Card>
+      <>
+        <Section title={l.title} />
+        <Card>
+          <Text style={styles.empty}>{l.empty}</Text>
+          <Button label={labels.slots.create} onPress={() => router.push('/creneaux/nouveau')} />
+        </Card>
+      </>
     );
   if (items.length === 0) return null;
 
@@ -100,53 +110,56 @@ export const SessionStrip = ({ strip, today }: Props) => {
       : undefined;
 
   return (
-    <ScrollView
-      ref={scroll}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      onLayout={(e) => setViewport(e.nativeEvent.layout.width)}
-      onContentSizeChange={(w) => setContent(w)}
-      contentContainerStyle={styles.row}
-    >
-      {items.map((item) => {
-        const look = LOOKS[item.state];
-        const onCancel = cancel(item);
-        return (
-          <Pressable
-            key={item.key}
-            accessibilityRole="button"
-            accessibilityLabel={pillLabel(item)}
-            onPress={() => open(item)}
-            onLongPress={onCancel}
-            delayLongPress={LONG_PRESS_MS}
-            accessibilityActions={onCancel && CANCEL_ACTIONS}
-            onAccessibilityAction={
-              onCancel && ((e) => e.nativeEvent.actionName === 'cancel' && onCancel())
-            }
-            style={({ pressed }) => [
-              styles.pill,
-              { width },
-              look.border,
-              pressed && styles.pressed,
-            ]}
-          >
-            {/* Lu une fois, par le libellé du bouton (NF-06). */}
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text style={styles.day}>
-                {l.day(
-                  labels.weekdaysAbbr[weekdayOfDate(item.date) - 1] ?? '',
-                  Number(item.date.slice(8)),
-                )}
-              </Text>
-              <Text style={styles.group} numberOfLines={2}>
-                {item.label ?? labels.history.removedGroup}
-              </Text>
-              <Text style={[styles.state, { color: look.state }]}>{l.states[item.state]}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <>
+      <Section title={l.title} />
+      <ScrollView
+        ref={scroll}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        onLayout={(e) => setViewport(e.nativeEvent.layout.width)}
+        onContentSizeChange={(w) => setContent(w)}
+        contentContainerStyle={styles.row}
+      >
+        {items.map((item) => {
+          const look = LOOKS[item.state];
+          const onCancel = cancel(item);
+          return (
+            <Pressable
+              key={item.key}
+              accessibilityRole="button"
+              accessibilityLabel={pillLabel(item)}
+              onPress={() => open(item)}
+              onLongPress={onCancel}
+              delayLongPress={LONG_PRESS_MS}
+              accessibilityActions={onCancel && CANCEL_ACTIONS}
+              onAccessibilityAction={
+                onCancel && ((e) => e.nativeEvent.actionName === 'cancel' && onCancel())
+              }
+              style={({ pressed }) => [
+                styles.pill,
+                { width },
+                look.border,
+                pressed && styles.pressed,
+              ]}
+            >
+              {/* Lu une fois, par le libellé du bouton (NF-06). */}
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Text style={styles.day}>
+                  {l.day(
+                    labels.weekdaysAbbr[weekdayOfDate(item.date) - 1] ?? '',
+                    Number(item.date.slice(8)),
+                  )}
+                </Text>
+                <Text style={styles.group} numberOfLines={2}>
+                  {item.label ?? labels.history.removedGroup}
+                </Text>
+                <Text style={[styles.state, { color: look.state }]}>{l.states[item.state]}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </>
   );
 };
 

@@ -1,7 +1,12 @@
 // Gabarit d'écran (charte §5, maquettes) : fond Papier à petits carreaux et marge rouge,
-// en-tête (retour « ‹ » et titre), contenu qui défile à droite de la marge, zones sûres.
+// en-tête (retour « ‹ », titre, et à sa droite une action facultative, ticket 080), contenu qui
+// défile à droite de la marge, zones sûres.
+// Clavier (087, NF-05, NF-06) : le champ touché passe au-dessus du clavier avec 16 pt de marge, la
+// page défile jusqu'en bas clavier ouvert, au doigt (demande du porteur : le glissement ne ferme
+// pas le clavier ; sur Android, la touche retour le ferme) ; un bouton agit dès le premier appui.
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { labels } from '@/config/libelles';
@@ -11,6 +16,8 @@ import { Icon } from '@/ui/Icon';
 const { colors, materials } = theme;
 // Opacité de la grille dans la maquette (.fond { opacity: .6 }).
 const GRID_OPACITY = 0.6;
+// Marge entre le champ en cours de saisie et le haut du clavier : 16 pt.
+const KEYBOARD_OFFSET = theme.spacing * 4;
 
 /** Petits carreaux et marge rouge : fond des écrans seulement, jamais dans une carte. */
 const Paper = () => (
@@ -45,6 +52,11 @@ type Props = {
   title: string;
   /** Sous l'en-tête (saison, liens). */
   subtitle?: ReactNode;
+  /**
+   * À droite du titre, sur sa ligne (accueil : « Urgence », ticket 080) ; le titre prend la place
+   * qui reste et passe à la ligne entre ses mots.
+   */
+  headerAction?: ReactNode;
   /** Sans `onBack`, pas de bouton retour (écran racine). */
   onBack?: () => void;
   /** Erreur de chargement, à la place du contenu attendu (CONV-15). */
@@ -52,11 +64,17 @@ type Props = {
   children?: ReactNode;
 };
 
-export const Screen = ({ title, subtitle, onBack, error, children }: Props) => (
+export const Screen = ({ title, subtitle, headerAction, onBack, error, children }: Props) => (
   <SafeAreaView style={styles.screen}>
     <Paper />
-    <ScrollView testID="screen-scroll" contentContainerStyle={styles.content}>
-      <View style={styles.header}>
+    <KeyboardAwareScrollView
+      testID="screen-scroll"
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="none"
+      bottomOffset={KEYBOARD_OFFSET}
+    >
+      <View testID="screen-header" style={styles.header}>
         {onBack && (
           <Pressable
             accessibilityRole="button"
@@ -70,11 +88,12 @@ export const Screen = ({ title, subtitle, onBack, error, children }: Props) => (
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
+        {headerAction}
       </View>
       {subtitle}
       {error !== undefined && <Text style={styles.error}>{error}</Text>}
       {children}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   </SafeAreaView>
 );
 

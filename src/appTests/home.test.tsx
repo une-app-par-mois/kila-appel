@@ -23,6 +23,7 @@ const routes = {
   appel: RollCall,
   'appel-libre': FreeRollCall,
   urgence: Emergency,
+  'seances/[id]': () => null,
 };
 const open = (initialUrl = '/') => renderRouter(routes, { initialUrl });
 const h = labels.home;
@@ -48,7 +49,7 @@ describe('Onglets et accueil (ticket 012)', () => {
   it('EX-09 accueil : date du jour, séance du moment, « Faire l’appel » l’ouvre', async () => {
     const router = await open();
     expect(await screen.findByRole('header', { name: 'Mercredi 18 nov.' })).toBeTruthy();
-    expect(screen.getByText(h.now)).toBeTruthy();
+    expect(screen.getByText(h.moments.live)).toBeTruthy();
     expect(await screen.findByText(h.session('17:30', '19:00', 'Gymnase', 2))).toBeTruthy();
     await fireEvent.press(await button(h.start));
     expect(router.getPathname()).toBe('/appel');
@@ -58,13 +59,56 @@ describe('Onglets et accueil (ticket 012)', () => {
     });
   });
 
-  it('EX-09 séance du moment déjà enregistrée : « Appel enregistré », sans bouton', async () => {
+  it('EX-09 EX-18 séance du moment enregistrée : « Appel enregistré », « Voir la séance » l’ouvre', async () => {
     jest.setSystemTime(new Date(2026, 10, 25, 18, 0));
-    await open();
-    expect(await screen.findByText(h.recorded)).toBeTruthy();
+    const [recorded] = await db.query<{ id: number }>(
+      "SELECT id FROM sessions WHERE slot_id = ? AND date = '2026-11-25'",
+      [s.slotId],
+    );
+    const router = await open();
+    expect(await screen.findAllByText(h.moments.recorded)).toHaveLength(1);
+    expect(screen.queryByText(h.now)).toBeNull();
     expect(screen.queryByRole('button', { name: h.start })).toBeNull();
     expect(screen.queryByRole('button', { name: h.cancel })).toBeNull();
+    // Ticket 081b : toujours au moins un bouton ; il ouvre le détail de cette séance-là.
+    await fireEvent.press(await button(h.viewSession));
+    expect(router.getPathname()).toBe(`/seances/${recorded?.id}`);
   });
+
+  it('EX-09 EX-39 sans séance à proposer : « Nouvel appel » dans la carte, comme l’onglet', async () => {
+    await db.execute("UPDATE slots SET schedule_from = '2026-12-01'");
+    const router = await open();
+    expect(await screen.findByText(labels.rollCall.noSession)).toBeTruthy();
+    expect(screen.getByText(h.now)).toBeTruthy();
+    const card = within(screen.getByTestId('now-actions'));
+    await fireEvent.press(card.getByRole('button', { name: tab.newRollCall }));
+    expect(router.getPathname()).toBe('/appel-libre');
+  });
+
+  // Ticket 081 : titre selon le moment, aux bornes (fin = début + durée), et les boutons.
+  it.each([
+    ['18/11 17:29', h.moments.later, h.prepare, 18, 17, 29],
+    ['18/11 17:30', h.moments.live, h.start, 18, 17, 30],
+    ['18/11 18:59', h.moments.live, h.start, 18, 18, 59],
+    ['18/11 19:00', h.moments.ended, h.start, 18, 19, 0],
+    ['19/11 10:00', h.endedOn('Mercredi 18 nov.'), h.start, 19, 10, 0],
+  ])(
+    'EX-09 EX-36 EX-38 carte le %s : « %s », « Annuler » et « %s »',
+    async (_, title, action, day, hh, mm) => {
+      jest.setSystemTime(new Date(2026, 10, day, hh, mm));
+      const router = await open();
+      expect(await screen.findByText(title)).toBeTruthy();
+      expect(screen.queryByText(h.now)).toBeNull();
+      // « Annuler » ouvre « Que s'est-il passé ? » (cancelSession.test.tsx).
+      expect(await button(h.cancel)).toBeTruthy();
+      await fireEvent.press(await button(action));
+      expect(router.getPathname()).toBe('/appel');
+      expect(router.getSearchParams()).toMatchObject({
+        creneau: String(s.slotId),
+        date: '2026-11-18',
+      });
+    },
+  );
 
   it('EX-38 Q5 appel manquant : « Annuler » sur la ligne, nommant la séance', async () => {
     await open();
@@ -125,7 +169,7 @@ describe('Onglets et accueil (ticket 012)', () => {
     });
   });
 
-  it('EX-09 EX-17 séance du moment finie sans appel : sous « Maintenant », pas en double dans les manquants', async () => {
+  it('EX-09 EX-17 séance du moment finie sans appel : sous « Terminée », pas en double dans les manquants', async () => {
     jest.setSystemTime(new Date(2026, 10, 18, 19, 30));
     await open();
     expect(await screen.findByText(h.start)).toBeTruthy();
@@ -135,7 +179,7 @@ describe('Onglets et accueil (ticket 012)', () => {
     expect(screen.getByText(h.more(6))).toBeTruthy();
   });
 
-  it('EX-09 EX-17 Q17 créneau commun nommé : son nom sur « Maintenant » et les appels manquants', async () => {
+  it('EX-09 EX-17 Q17 créneau commun nommé : son nom sur la carte de la séance et les appels manquants', async () => {
     const elders = (
       await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Aînés')", [s.seasonId])
     ).lastInsertRowId;
@@ -148,7 +192,7 @@ describe('Onglets et accueil (ticket 012)', () => {
     expect(
       await button(h.cancelRow('Stage de Noël', 'Mercredi', 11, 'nov.', '17:30')),
     ).toBeTruthy();
-    // La carte « Maintenant » et les cinq appels manquants affichés.
+    // La carte de la séance et les cinq appels manquants affichés.
     expect(screen.getAllByText('Stage de Noël')).toHaveLength(6);
     expect(screen.queryByText('Aînés et Poussins')).toBeNull();
   });
@@ -171,7 +215,7 @@ describe('Onglets et accueil (ticket 012)', () => {
   it('EX-17 sans appel manquant : pas de section', async () => {
     await db.execute("UPDATE slots SET schedule_from = '2026-11-18'");
     await open();
-    expect(await screen.findByText(h.now)).toBeTruthy();
+    expect(await screen.findByText(h.moments.live)).toBeTruthy();
     expect(screen.queryByText(h.missing)).toBeNull();
   });
 
@@ -195,6 +239,11 @@ describe('Onglets et accueil (ticket 012)', () => {
     const places = bar.children.filter((c) => typeof c !== 'string');
     expect(places).toHaveLength(5);
     expect(within(places[2] as never).getByText(tab.newRollCall)).toBeTruthy();
+    // Identifiant visé par les parcours Maestro (ticket 086) : la carte de l'accueil sans séance a
+    // aussi un bouton « Nouvel appel » (ticket 081b).
+    expect(within(bar).getByTestId('tab-new-roll-call').props.accessibilityLabel).toBe(
+      tab.newRollCall,
+    );
     await fireEvent.press(screen.getByRole('button', { name: tab.stats }));
     expect(router.getPathname()).toBe('/stats');
     await fireEvent.press(screen.getByRole('button', { name: tab.history }));
@@ -202,7 +251,7 @@ describe('Onglets et accueil (ticket 012)', () => {
     await fireEvent.press(screen.getByRole('button', { name: tab.settings }));
     expect(router.getPathname()).toBe('/parametres');
     expect(await screen.findByText(labels.settings.organisation)).toBeTruthy();
-    expect(screen.queryByText(labels.emergency.entry)).toBeNull();
+    expect(screen.queryByRole('button', { name: labels.emergency.entry })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: tab.home }));
     expect(router.getPathname()).toBe('/');
   });
@@ -221,12 +270,12 @@ describe('Onglets et accueil (ticket 012)', () => {
   it('EX-39 « Nouvel appel » sans séance à faire : l’appel sans créneau', async () => {
     jest.setSystemTime(new Date(2026, 10, 25, 18, 0));
     const router = await open();
-    await screen.findByText(h.recorded);
+    await screen.findByText(h.moments.recorded);
     await fireEvent.press(await button(tab.newRollCall));
     expect(router.getPathname()).toBe('/appel-libre');
   });
 
-  it('EX-14 « Nouvel appel » reprend l’appel en cours ; la carte remplace « Maintenant »', async () => {
+  it('EX-14 « Nouvel appel » reprend l’appel en cours ; la carte remplace celle de la séance', async () => {
     await db.execute(
       "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, NULL, '2026-11-17', '18:00', '2026-11-17T18:01')",
       [s.seasonId],

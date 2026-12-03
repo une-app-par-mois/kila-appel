@@ -2,7 +2,7 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-02 (clôture du jalon 5)
+Dernière mise à jour : 2026-12-03 (séance de clôture du jalon 5b)
 
 ## En cours
 
@@ -10,15 +10,30 @@ Dernière mise à jour : 2026-12-02 (clôture du jalon 5)
 
 **Séance de clôture faite** : les 7 questions de la file répondues (`docs/QUESTIONS.md` vide) ; `CLAUDE.md` autorise la section « Résultats » des fiches ; bilan dans `docs/DECISIONS.md` (174 lignes pendant le jalon, **1 annulée** : 076, « Nouvel appel » inchangé ; 3 annulées depuis le début du projet).
 
-**Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, partie de `main` à `57db7bc`, **à découper**. La prochaine fiche commence au **077**.
+**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **16 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe** : 079 (#217), 082 (#218), 084 (#219, zone sensible relue), 087 (#220, zone sensible relue), 083 (#222), 080 (#223), 088 (#224), 081 (#225), 085 (#227), 081b (#228), 081c (#229), 090 (#231), 086 (#232), 089 (#233). 091a (#235), 091b (#236). 077 (#238, 13/13 verts, NF-01 24,7 s ; rejeu sur l’APK de la CI 13/13, NF-01 22,7 s). **Séance de clôture faite** (8 réponses, 1 décision annulée : libellé « Urgence »). 092 (#240). **Reste** : PR du jalon 5b vers `main` (CI verte, accord du porteur). Prochaine fiche : **091**.
+
+**Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, **à découper après le jalon 5b**.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2) ; pré-analyse des fiches, questions en QCM.
+1. **Jalon 5b** : PR du jalon 5b vers `main` (CI verte, accord du porteur) ; rejeu Maestro sur l'APK de la CI. **NF-01 sur l'émulateur** : 23 s seul, 30,6 s machine chargée (seuil 30 s) : lancer la mesure du 077 sans autre agent. **Parcours Maestro `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` cassés par le 085** (un groupe se coche au lieu d'ouvrir l'appel) : repris au 086.
+   Ensuite, **séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2).
 2. **Actions du porteur**, non bloquantes :
    - **coup d'œil à la maquette du podium** (`design/maquettes/index.html`, écran Statistiques : « + N », marche vide, mention des ex æquo, section absente) ; D6 du 070 gardé sous cette réserve ;
-   - puis **prétest sur l'A55** (désinstaller Ki&La avant d'installer un APK), listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5.
+   - puis **prétest sur l'A55** : installer chaque APK **par mise à jour** (`adb install -r`), **jamais de désinstallation** (elle effacerait les vraies données) ; listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5.
 3. Ensuite : vérifications iPhone avant le jalon 7 ; PR méthode n° 1 sur `une-app-par-mois/methode-vibe-coding` à relire par le porteur.
+
+## À vérifier sur l'A55 (jalon 5b)
+
+- **Icône** (082) : écran d'accueil, tiroir, icônes à thème activées (variante monochrome) ; écran de démarrage sur fond Papier.
+- **Clavier** (087) : clavier Samsung, grande taille de texte ; champ au-dessus du clavier, défilement au doigt clavier ouvert, fermeture par un appui sur une zone vide ou la touche retour ; boîte « Date de départ ».
+- **Nouvel appel** (085) : créer un créneau ponctuel, faire l'appel, retour au formulaire ; TalkBack sur l'accueil sans séance (deux « Nouvel appel »).
+- **Commande vocale** (092) : « Appuyer sur Urgence » avec TalkBack ou Voice Access.
+- **Accueil** (080, 081, 081b, 081c) : bouton « Urgence », carte en premier, titres selon le moment, « Préparer » ; grande taille de texte (un mot de la date peut se couper au-delà d'environ 1,7, choix du porteur) ; TalkBack.
+- **Barres système** (083) : thème clair et sombre, navigation à trois boutons ; sous les boîtes (`ConfirmDialog`, `Select`, `WithdrawDialog`).
+- **Grand texte** (089, 091) : boîtes de confirmation (« Supprimer définitivement »), Tout effacer, détail d'une séance, statistiques : deux moitiés puis empilées, aucun mot coupé.
+- **Saisie** (088, 089, 090) : heure « 1830 » → « 18:30 », durée en minutes, dates des statistiques et du départ ; boîte « Date de départ » en grande taille de texte (deux moitiés) ; clavier Samsung, effacer au milieu d'une date complète, curseur, collage d'une date entourée de texte.
+- **Conservation** (084) : page à part, purge, « Garder » actif pendant un export ; Sauvegarde sans « Tout effacer… ».
 
 ## À vérifier sur l'A55 (jalon 5)
 
@@ -46,7 +61,7 @@ Dernière mise à jour : 2026-12-02 (clôture du jalon 5)
   - relance d'un créneau ponctuel reçue à l'heure sans nom ; aucune relance pour une séance annulée ;
   - limite de paramètres SQL (054b2) : 2 051 paramètres pour 2 000 statuts ; `json_each` et `hasClosed` sur expo-sqlite ;
   - écran du créneau (050), séance commune, sections à 50 groupes, choix du groupe à l'ajout d'un membre (052d), restauration d'une sauvegarde du jalon 4, migration 3 sous Hermes.
-- APK de prétest installé sur l'A55 le 2026-12-01 (APK local de 2c5b2ae) : antérieur au jalon 5, à remplacer par un APK du jalon 5 (celui de la CI de la PR #213, par exemple). Déjà validé le 2026-11-27 (APK `1a23be4`) : Bienvenue, appel, Stats, brouillon, export et restauration par Drive, Tout effacer puis restauration.
+- APK sur l'A55 : le 2026-12-03, l'APK de la CI du jalon 5 (SHA-256 `f413c285…8480`) installé **par mise à jour**, même certificat que l'APK précédent (APK local de 2c5b2ae du 2026-12-01). Déjà validé le 2026-11-27 (APK `1a23be4`) : Bienvenue, appel, Stats, brouillon, export et restauration par Drive, Tout effacer puis restauration.
 
 ## Questions ouvertes
 
@@ -54,6 +69,8 @@ Aucune : `docs/QUESTIONS.md` est vide.
 
 ## Points d'attention
 
+- **Disque du poste** : plein le 2026-12-03 (2 Go libres) ; `android/` et `node_modules/` des worktrees fusionnés supprimés (39 Go libres) ; chaque agent supprime son `android/` à la fin. `.claude/worktrees/build-recette` (5,8 Go, APK du 2026-11-27) gardé, à trier par le porteur.
+- **Verrou de l'émulateur** entre agents : `flock -o …/scratchpad/emulateur2.lock` ; ne jamais lancer l'émulateur dans un bloc `flock` (il hérite du verrou et le garde) ; le relancer hors de tout verrou.
 - **Émulateur : taille de référence 411x914** (densité 160, `font_scale` 1.0), décision du porteur du 2026-12-02 ; **ne jamais le régler en 411x822** (le sous-parcours `restaurer` y touche « Nouvel appel » au lieu de « Sauvegarde et restauration »). Un ticket qui le change pour une mesure le remet à 411x914 après.
 - **Campagne Maestro** : tag `calendrier` non joué du 29/08 au 01/09 ni après 22:30 (heure de l'appareil) ; `export-csv` et `rapport-pdf` seulement du 2026-11-25 au 2027-07-31 ; environ 23 min ; si l'émulateur se ferme (« device offline »), le relancer avec `-gpu swiftshader_indirect`.
 - **Tests NF-08** instables sur le poste sous la charge de plusieurs agents : garder les seuils et relancer ; la CI fait foi (décision du porteur du 2026-12-02).
@@ -71,6 +88,7 @@ Aucune : `docs/QUESTIONS.md` est vide.
 - `npm audit` : 0 vulnérabilité depuis `cross-spawn` 7.1.2 (#184) ; `@expo/devtools` dans le bundle (seulement si `__DEV__`), INTERNET absente du binaire.
 - **Lancer Claude Code depuis `kila-appel/`** (interdictions de `.claude/settings.json`). Aucun numéro de série d'appareil dans le dépôt.
 - Calendrier : publication Android fin janvier 2027, environ 7 semaines d'avance à la fin du jalon 5 ; heures du porteur jamais mesurées (jalons 2 à 5).
+- **Jalon 6** : CGU, mentions légales et confidentialité (EX-40, EX-41, nouvelle EX-43 : éditeur Jita Vision, contact, aucun hébergeur de données ; note du 2026-12-03 dans `docs/PLAN.md`). **Si Jita Vision est une entreprise individuelle, l'adresse publiée de l'éditeur pourrait être celle du domicile du porteur** : à trancher au découpage du jalon 6.
 - iOS : aucun appareil Apple ni Mac (jalon 7). DSA : déclarer Jita Vision commerçant avant le 1er février 2027. Firebase Messaging inactif dans le binaire (CONFORMITE §3). Questions ouvertes : migration 1 sur le téléphone (ADR-008), signature iOS sans EAS, tranche 16-17 et politique Familles.
 - `main` protégée ; hooks Git activés ; Dependabot vise `main`. Branche locale `essai/lot-2-apk` gardée.
 

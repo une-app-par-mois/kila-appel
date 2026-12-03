@@ -87,7 +87,7 @@ tags:
     element: 'Noa Essai, Excusé'
 - back
 
-# Le jour venu (EX-36) : la séance du jour, préparée la veille dans le jeu, est « Maintenant » ;
+# Le jour venu (EX-36) : la séance du jour, préparée la veille dans le jeu, est sur la carte ;
 # son appel part de la préparation (Sam Fictif excusé, les autres présents).
 - scrollUntilVisible:
     element: 'Faire l’appel'

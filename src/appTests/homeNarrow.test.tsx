@@ -2,7 +2,7 @@
 // le plus long mot d'un bouton ne tient plus dans sa part (place libre de la colonne, sans les marges
 // fixes, contre le mot grandi par la taille de texte), « Annuler » et « Faire l'appel », ou
 // « Abandonner » et « Reprendre l'appel », passent l'un sous l'autre en pleine largeur. Sinon,
-// côte à côte : un tiers et deux tiers comme la maquette pour « Maintenant », deux moitiés pour
+// côte à côte : un tiers et deux tiers comme la maquette pour la séance, deux moitiés pour
 // « Appel en cours » (décision du porteur du 2026-12-02). Jest ne calcule pas la mise en page : on
 // simule `useWindowDimensions` et on lit la direction de la rangée et les parts des boutons.
 // Les parts un tiers, deux tiers (EX-38) étaient testées dans home.test.tsx avec la fenêtre par
@@ -83,27 +83,27 @@ describe('Accueil sur un écran étroit (ticket 074)', () => {
       ? expectStacked('now-actions', h.cancel, h.start)
       : expectSideBySide('now-actions', h.cancel, h.start, [1, 2]);
 
-  it('NF-06 carte « Maintenant » à 320 dp, texte normal : boutons empilés, « Annuler » d’abord', async () => {
+  it('NF-06 carte de la séance à 320 dp, texte normal : boutons empilés, « Annuler » d’abord', async () => {
     await at(320, 1);
     await now(true);
   });
 
-  it('EX-38 NF-05 carte « Maintenant » à 411 dp, texte normal : un tiers et deux tiers (maquette)', async () => {
+  it('EX-38 NF-05 carte de la séance à 411 dp, texte normal : un tiers et deux tiers (maquette)', async () => {
     await at(411, 1);
     await now(false);
   });
 
-  it('NF-05 carte « Maintenant » à 390 dp, texte normal : côte à côte (largeur de la maquette)', async () => {
+  it('NF-05 carte de la séance à 390 dp, texte normal : côte à côte (largeur de la maquette)', async () => {
     await at(390, 1);
     await now(false);
   });
 
-  it('NF-06 carte « Maintenant » à 390 dp, texte à 1,1 : « Annuler » tient encore dans son tiers', async () => {
+  it('NF-06 carte de la séance à 390 dp, texte à 1,1 : « Annuler » tient encore dans son tiers', async () => {
     await at(390, 1.1);
     await now(false);
   });
 
-  it('NF-06 carte « Maintenant » à 411 dp, texte agrandi deux fois : boutons empilés', async () => {
+  it('NF-06 carte de la séance à 411 dp, texte agrandi deux fois : boutons empilés', async () => {
     await at(411, 2);
     await now(true);
   });

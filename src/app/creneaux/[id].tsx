@@ -78,7 +78,7 @@ export default function SlotScreen() {
       weekday: slot.weekday,
       dates: slot.weekday === null ? slot.dates : [],
       start: slot.startTime,
-      duration: labels.duration(slot.durationMin),
+      duration: String(slot.durationMin),
       groupIds: slot.groups.map((g) => g.id),
       place: slot.place ?? '',
       name: slot.name ?? '',

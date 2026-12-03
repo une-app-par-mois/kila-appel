@@ -1,5 +1,5 @@
 // « Que s'est-il passé ? » (ticket 056, EX-38, Q5) : annuler une séance ou la marquer non
-// planifiée, depuis la carte « Maintenant » ou un appel manquant. Vraie base node:sqlite et jeu
+// planifiée, depuis la carte de la séance ou un appel manquant. Vraie base node:sqlite et jeu
 // fictif : créneau du mercredi 17:30 au Gymnase, groupe Poussins, séance du 25/11 enregistrée.
 // Horloge figée au mercredi 18/11/2026 18:00, pendant la séance.
 import { router as appRouter } from 'expo-router';
@@ -84,7 +84,9 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     await waitFor(() => expect(router.getPathname()).toBe('/'));
     expect(await stateOf('2026-11-18')).toBe('cancelled');
     expect(await screen.findByText(h.session('19:30', '20:30', 'Salle', 2))).toBeTruthy();
-    await fireEvent.press(await button(h.start));
+    // Elle commence plus tard (ticket 081) : « Préparer » ouvre son appel en préparation (EX-36).
+    expect(screen.getByText(h.moments.later)).toBeTruthy();
+    await fireEvent.press(await button(h.prepare));
     expect(router.getSearchParams()).toMatchObject({ creneau: String(later), date: '2026-11-18' });
   });
 

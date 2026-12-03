@@ -25,12 +25,25 @@ const ecrans = [];
 const ecran = (id, lot, titre, exigences, onglet, corps) => ecrans.push({ id, lot, titre, exigences, onglet, corps });
 // Écrans validés au lot 1 et modifiés au lot 2 : à revalider.
 const MODIFIES = ['parametres', 'creneaux', 'accueil'];
+// Écrans changés par les décisions du porteur du 2026-12-03 (ticket 079) : à revalider.
+const JALON_5B = ['accueil', 'accueil-complet', 'accueil-carte', 'accueil-brouillon', 'appel-libre', 'parametres', 'donnees', 'conservation', 'tout-effacer', 'purge', 'creneau', 'creneau-modif', 'creneau-ponctuel'];
 
 const go = (id, txt, cls = 'btn-p') => `<button class="${cls}" data-go="${id}">${txt}</button>`;
 const section = (t) => `<h3 class="section">${t}</h3>`;
 const carte = (html, cls = '') => `<div class="carte ${cls}">${html}</div>`;
 const ligne = (g, d, extra = '') => `<div class="ligne" ${extra}><div><div class="l-titre">${g}</div>${d ? `<div class="l-sous">${d}</div>` : ''}</div><span class="chev">›</span></div>`;
 const titre = (t, retour) => `<div class="entete">${retour ? `<button class="retour" data-go="${retour}">‹</button>` : ''}<h1>${t}</h1></div>`;
+// En-tête de l'accueil (décision du porteur du 2026-12-03) : date à gauche, « Urgence » à droite.
+const enteteAccueil = () => `<div class="entete accueil"><h1>Mercredi 26 nov.</h1><button class="btn-urgence" data-go="urgence" aria-label="Urgence : rechercher le contact d'un membre">Urgence</button></div>`;
+// Carte d'appel de l'accueil (EX-09, décision du porteur du 2026-12-03) : titre selon le moment,
+// heure et nom dans la carte, toujours au moins un bouton.
+const BOUTONS_CARTE = {
+  avant: () => `<div class="duo">${go('annuler', 'Annuler', 'btn-s tiers')}${go('preparation', 'Préparer', 'btn-p deuxtiers')}</div>`,
+  apres: () => `<div class="duo">${go('annuler', 'Annuler', 'btn-s tiers')}${go('appel', "Faire l'appel", 'btn-p deuxtiers')}</div>`,
+  enregistree: () => go('seance', 'Voir la séance', 'btn-s'),
+};
+const carteSeance = (moment, nom, horaire, boutons) => `${section(moment)}${carte(`<div class="l-titre gros">${nom}</div><div class="l-sous">${horaire}</div>${BOUTONS_CARTE[boutons]()}`)}`;
+const HORAIRE = '14:00 – 15:30 · Gymnase Jean-Moulin · 22 membres';
 const pastille = (k) => `<span class="pastille s-${k}">${ico[k]} ${st[k].libelle}</span>`;
 const ico = { present: '✓', absent: '✕', late: '◷', excused: '≈', preparedPresent: '○' };
 
@@ -49,21 +62,16 @@ ${go('groupe-nouveau', 'Créer un groupe')}
 
 // 02 — Accueil
 ecran('accueil', 1, 'Accueil', 'EX-09, EX-17, EX-21, EX-06', 'accueil', `
-${titre('Mercredi 26 nov.')}
-<div class="recherche" data-go="urgence">🔍 Contact d'urgence : rechercher un membre</div>
-${section('Maintenant')}
-${carte(`
-<div class="l-titre gros">Poussins mercredi</div>
-<div class="l-sous">14:00 – 15:30 · Gymnase Jean-Moulin · 22 membres</div>
-<div class="duo">${go('annuler', 'Annuler', 'btn-s tiers')}${go('appel', "Faire l'appel", 'btn-p deuxtiers')}</div>
-`)}
+${enteteAccueil()}
+${carteSeance('En cours', 'Poussins mercredi', HORAIRE, 'apres')}
 ${section('Appels manquants')}
 ${carte(`
 <div class="rang"><div data-go="appel"><div class="l-titre"><span class="rouge">●</span> Benjamins lundi</div><div class="l-sous">Lundi 24 nov. · 18:00</div></div><button class="btn-mini" data-go="annuler">Annuler</button></div>
 `)}
 ${carte(`<div class="l-titre">Pas de sauvegarde depuis 34 jours</div><div class="l-sous">Vos données ne vivent que sur cet appareil.</div>${go('donnees', 'Sauvegarder maintenant', 'btn-s')}`, 'bandeau')}
-<p class="note">Version finale avec frise et alertes : <a class="lien" data-go="accueil-complet">Accueil complet</a> (lot 2). Ticket 012 (décisions du 2026-11-27) : sans « Annuler » (jalon 2) ni bandeau de sauvegarde (ticket 014) ; appels manquants : 5 au plus, puis « et N autres » ; séance déjà faite : « Appel enregistré », sans bouton ; onglets Accueil, Nouvel appel, Paramètres jusqu'au ticket 013.</p>
-<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q5, ticket 056) : « Annuler » sur la carte « Maintenant » et sur la ligne d'un appel manquant, tant qu'aucun appel n'est enregistré, même pour une séance passée ; un appui sur le reste de la ligne ouvre l'appel.</p>`);
+<p class="note">Version finale avec frise et alertes : <a class="lien" data-go="accueil-complet">Accueil complet</a> (lot 2). Ticket 012 (décisions du 2026-11-27) : sans « Annuler » (jalon 2) ni bandeau de sauvegarde (ticket 014) ; appels manquants : 5 au plus, puis « et N autres » ; onglets Accueil, Nouvel appel, Paramètres jusqu'au ticket 013. La règle « séance déjà faite : Appel enregistré, sans bouton » est remplacée par les décisions du 2026-12-03 ci-dessous.</p>
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q5, ticket 056) : « Annuler » sur la carte de la séance et sur la ligne d'un appel manquant, tant qu'aucun appel n'est enregistré, même pour une séance passée ; un appui sur le reste de la ligne ouvre l'appel.</p>
+<p class="note">Jalon 5b (décisions du porteur du 2026-12-03, tickets 079 et 080) : en-tête sur une ligne, la date à gauche et le bouton « Urgence » à droite (44 dp de haut, sans icône, cadre et texte en couleur Marge, lu « Urgence : rechercher le contact d'un membre », décision du porteur du 2026-12-03, ticket 092), à la place de la ligne de recherche ; sur un écran étroit, la date passe à la ligne entre ses mots. Ordre : carte de la séance (ou « Appel en cours »), frise « Séances », appels manquants, alertes, bandeau de sauvegarde. Titre de la carte selon le moment, heure et nom dans la carte, un appui sur la carte ne fait rien : voir <a class="lien" data-go="accueil-carte">États de la carte</a>.</p>`);
 
 // 03 — Recherche contact d'urgence
 ecran('urgence', 1, "Recherche d'un contact d'urgence", 'EX-06, EX-05', 'accueil', `
@@ -92,12 +100,16 @@ ${titre('Poussins mercredi', 'accueil')}
 // 05 — Appel sans créneau (EX-39)
 ecran('appel-libre', 1, 'Appel sans créneau', 'EX-39', 'appel', `
 ${titre('Nouvel appel')}
-<p class="aide">Aucun créneau en cours. Choisissez le groupe et la date.</p>
-${section('Groupe')}
-${carte(`${ligne('Poussins mercredi', '22 membres', 'data-go="appel"')}${ligne('Benjamins lundi', '18 membres', 'data-go="appel"')}${ligne('Adultes jeudi', '25 membres', 'data-go="appel"')}`)}
-${section('Date')}
-<div class="champ mono">26/11/2026</div>
-<p class="note">S'affiche quand on touche « Nouvel appel » sans séance à faire : aucune proposée, ou la proposée déjà enregistrée. Groupes listés par leur nom, sans le nombre de membres au lot 1. Date jamais future, dans la saison active ; l'heure de la séance est celle de l'ouverture de l'appel. Appel du groupe déjà enregistré ce jour-là : « Un appel de Poussins est déjà enregistré le 16/11/2026. En faire un autre ? » (Annuler / Faire un autre appel) (décisions du 2026-11-27).</p>`);
+<p class="aide">Un appel fait maintenant, hors des créneaux prévus. Un créneau ponctuel est créé à cette date.</p>
+<label>Date</label><div class="champ mono">26/11/2026</div>
+<div class="deux"><div><label>Début</label><div class="champ mono">16:10</div></div><div><label>Durée (minutes)</label><div class="champ mono">90</div></div></div>
+<label>Groupes</label><div class="filtres"><span class="filtre on">Poussins mercredi</span><span class="filtre">Benjamins lundi</span><span class="filtre">Adultes jeudi</span></div>
+<label>Lieu <span class="facultatif">facultatif</span></label><div class="champ"></div>
+<label>Nom <span class="facultatif">facultatif</span></label><div class="champ vide">Par exemple « Technique »</div>
+${go('appel', "Faire l'appel")}
+<p class="note">S'affiche quand on touche « Nouvel appel » sans séance à faire : aucune proposée, ou la proposée déjà enregistrée (inchangé).</p>
+<p class="note">Jalon 5b (décisions du porteur du 2026-12-03, tickets 079 et 085, EX-39) : formulaire d'un créneau ponctuel d'une seule date (début, durée, un ou plusieurs groupes, lieu et nom facultatifs), qui crée le créneau puis ouvre son appel ; date préremplie à aujourd'hui, modifiable vers le passé, jamais future, toujours dans la saison active ; le jour même, un début après maintenant est refusé (EX-36) ; durée en minutes comme les créneaux ; si l'appel est abandonné, le créneau reste et sa séance peut être annulée (EX-38). Remplace le choix d'un groupe et d'une date des décisions du 2026-11-27.</p>
+<p class="note">Décisions à relire (ticket 079) : début prérempli à l'heure actuelle (16:10 ici) ; durée préremplie à 90 minutes, modifiable (changée après contradiction : chemin rapide, NF-01, et un « 90 » grisé passerait pour une valeur saisie) ; aucun groupe choisi d'avance, montré ici après le choix ; bouton « Faire l'appel ». Décision du porteur du 2026-12-03 : si un des groupes choisis a déjà un appel enregistré ce jour-là, l'avertissement du 2026-11-27 est gardé, adapté à plusieurs groupes : « Un appel de Poussins mercredi est déjà enregistré le 26/11/2026. En faire un autre ? » (avec deux groupes ou plus : « Un appel de Benjamins lundi et Poussins mercredi est déjà enregistré… »), boutons « Annuler » et « Faire un autre appel ».</p>`);
 
 // 06 — Ajout d'un membre pendant l'appel (EX-12)
 ecran('ajout', 1, "Ajout d'un membre pendant l'appel", 'EX-12, EX-03', 'appel', `
@@ -142,9 +154,10 @@ ${carte(`${ligne('Saisons', 'Active : 2026-2027', 'data-go="saisons"')}${ligne('
 ${section('Réglages')}
 ${carte(`${ligne('Relance', 'Activée · 30 min', 'data-go="relance"')}${ligne("Alertes d'assiduité", 'Après 3 absences', 'data-go="assiduite"')}`)}
 ${section('Données')}
-${carte(`${ligne('Sauvegarde et restauration', 'Dernière : il y a 34 jours', 'data-go="donnees"')}${ligne('Conservation', '3 saisons', 'data-go="donnees"')}${ligne('Tout effacer', '', 'data-go="tout-effacer"')}`)}
+${carte(`${ligne('Sauvegarde et restauration', 'Dernière : il y a 34 jours', 'data-go="donnees"')}${ligne('Conservation', '3 saisons', 'data-go="conservation"')}${ligne('Tout effacer', '', 'data-go="tout-effacer"')}`)}
 ${section('À propos')}
-${carte(`${ligne('Confidentialité', '', 'data-go="confidentialite"')}${ligne("Conditions d'utilisation", '', 'data-go="confidentialite"')}${ligne('Licences', '', 'data-go="licences"')}`)}`);
+${carte(`${ligne('Confidentialité', '', 'data-go="confidentialite"')}${ligne("Conditions d'utilisation", '', 'data-go="confidentialite"')}${ligne('Licences', '', 'data-go="licences"')}`)}
+<p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 084) : « Conservation » ouvre la page <a class="lien" data-go="conservation">Conservation</a> ; « Tout effacer » reste l'entrée de « Tout effacer ? » (double confirmation, EX-23).</p>`);
 
 // 10 — Saisons (EX-01)
 ecran('saisons', 1, 'Saisons', 'EX-01', 'parametres', `
@@ -221,27 +234,31 @@ ecran('creneau', 1, 'Créneau récurrent', 'EX-07', 'parametres', `
 ${titre('Nouveau créneau', 'creneaux')}
 <div class="bascule"><span class="on">Chaque semaine</span><span data-go="creneau-ponctuel">À des dates précises</span></div>
 <label>Jour</label><div class="jours">${['L', 'M', 'Me', 'J', 'V', 'S', 'D'].map((d) => `<span class="jour ${d === 'Me' ? 'on' : ''}">${d}</span>`).join('')}</div>
-<div class="deux"><div><label>Début</label><div class="champ mono">14:00</div></div><div><label>Durée</label><div class="champ mono">1 h 30</div></div></div>
+<div class="deux"><div><label>Début</label><div class="champ mono">14:00</div></div><div><label>Durée (minutes)</label><div class="champ mono vide">90</div></div></div>
 <label>Groupes</label><div class="filtres"><span class="filtre on">Poussins mercredi</span><span class="filtre">Benjamins lundi</span><span class="filtre">Adultes jeudi</span></div>
 <label>Lieu <span class="facultatif">facultatif</span></label><div class="champ">Gymnase Jean-Moulin</div>
 <label>Nom <span class="facultatif">facultatif</span></label><div class="champ vide">Par exemple « Technique »</div>
 ${go('creneaux', 'Enregistrer le créneau')}
-<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q6, tickets 049 et 050) : bascule en tête du formulaire, « Chaque semaine » par défaut ; un groupe au moins, plusieurs possibles (pastilles).</p>`);
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q6, tickets 049 et 050) : bascule en tête du formulaire, « Chaque semaine » par défaut ; un groupe au moins, plusieurs possibles (pastilles).</p>
+<p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 090) : durée saisie en minutes, champ « Durée (minutes) », texte indicatif « 90 », pavé numérique, de 1 à 1440 ; les listes gardent « 1 h 30 ».</p>`);
 
-// 15 — Données : sauvegarde, restauration, conservation, tout effacer
-ecran('donnees', 1, 'Sauvegarde et données', 'EX-19, EX-20, EX-23, EX-24, ABS-06', 'parametres', `
+// 15 — Sauvegarde et restauration (Conservation à part, décision du porteur du 2026-12-03)
+ecran('donnees', 1, 'Sauvegarde et restauration', 'EX-19, EX-20, ABS-06', 'parametres', `
 ${titre('Sauvegarde', 'parametres')}
 ${carte(`<div class="l-titre">Ce fichier n'est pas protégé</div><p>Il contient les noms, dates de naissance et contacts d'urgence de vos membres, et toutes leurs présences, <b>en clair</b>. Toute personne qui l'obtient peut les lire. Gardez-le en lieu sûr : sa garde vous revient.</p>`, 'bandeau')}
 ${go('donnees', 'Exporter une sauvegarde')}
 <p class="l-sous">Dernière sauvegarde : il y a 34 jours.</p>
 ${section('Restaurer')}
 ${carte(`<p>Remplace <b>toutes</b> les données de l'appareil par celles du fichier. Le fichier est vérifié avant tout changement.</p>${go('restauration', 'Choisir un fichier…', 'btn-s')}`)}
-${section('Conservation')}
+<p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 084) : la section « Conservation » devient la page <a class="lien" data-go="conservation">Conservation</a>, et la section « Tout effacer » est retirée ; avertissement (SEC-09, ABS-06) inchangé.</p>`);
+
+// 15b — Conservation (EX-24), page à part depuis le jalon 5b
+ecran('conservation', 1, 'Conservation', 'EX-24, ABS-05', 'parametres', `
+${titre('Conservation', 'parametres')}
 ${carte(`<div class="rang"><span>Garder les</span><span class="champ mini mono">3 ▾</span><span>dernières saisons</span></div><p class="l-sous">1 saison dépasse cette durée : 2023-2024.</p>${go('purge', 'Purger 2023-2024…', 'btn-s')}`)}
 <p class="note">Réponses du porteur du 2026-11-27 (ticket 015b) : conservation de 1 à 3 saisons, 3 par défaut ; seules les saisons commencées comptent parmi les gardées, une saison à venir est toujours gardée en plus.</p>
 <p class="note">Décisions automatiques, à relire (ticket 015b) : changer la durée ne purge rien ; la saison active n'est jamais purgée et, si elle est ancienne, elle est gardée en plus des N plus récentes ; aucune saison au-delà : « Aucune saison ne dépasse cette durée. » ; plusieurs : « 2 saisons dépassent cette durée : 2022-2023, 2023-2024. » et « Purger 2 saisons… » ; pendant une purge, l'export, la restauration et le choix de la durée sont désactivés, et inversement. Réponse du porteur du 2026-11-27 (ticket 020) : pour 1, « Garder la [1 ▾] dernière saison », lue « Garder la dernière saison » ; inchangée pour 2 et 3.</p>
-${section('Tout effacer')}
-${carte(`<p class="l-sous">Efface toutes les données de cet appareil. Double confirmation.</p>${go('tout-effacer', 'Tout effacer…', 'btn-s danger')}`)}`);
+<p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 084) : page à part, même contenu que l'ancienne section de Sauvegarde, sans autre titre de section. Décision à relire (ticket 079) : après la purge, retour à cette page (et non plus à Sauvegarde) ; pendant une purge, le choix de la durée reste désactivé, et l'export ou la restauration de Sauvegarde aussi, comme avant.</p>`);
 
 // 16 — Base illisible (EX-22)
 ecran('illisible', 1, 'Base illisible au démarrage', 'EX-22', null, `
@@ -260,9 +277,10 @@ ${go('bienvenue', 'Repartir de zéro', 'btn-s')}
 const confirmer = (t, retour, corps, oui, ouiVers, non = 'Garder') => `${titre(t, retour)}${carte(corps, 'bandeau')}<div class="duo">${go(retour, non, 'btn-s tiers')}${go(ouiVers, oui, 'btn-p deuxtiers fond-marge')}</div>`;
 
 ecran('accueil-brouillon', 1, 'Accueil avec un appel interrompu', 'EX-14', 'accueil', `
-${titre('Mercredi 26 nov.')}
+${enteteAccueil()}
 ${carte(`<div class="l-titre">Appel en cours</div><div class="l-sous">Poussins mercredi · commencé à 14:03 · 3 absents notés</div><div class="duo">${go('abandon-brouillon', 'Abandonner', 'btn-s tiers')}${go('appel', "Reprendre l'appel", 'btn-p deuxtiers')}</div>`, 'bandeau')}
-<p class="note">S'affiche à la réouverture si un brouillon d'appel existe (fermeture forcée, redémarrage). L'appel s'ouvre aussi directement sur le brouillon depuis « Nouvel appel » (« Appel en cours : Poussins mercredi »). Le brouillon naît au premier changement ; tant qu'il existe, un autre appel affiche « Un appel est en cours : … Reprenez-le ou abandonnez-le depuis l'accueil. » avec « Reprendre l'appel » (décisions du 2026-11-27).</p>`);
+<p class="note">S'affiche à la réouverture si un brouillon d'appel existe (fermeture forcée, redémarrage). L'appel s'ouvre aussi directement sur le brouillon depuis « Nouvel appel » (« Appel en cours : Poussins mercredi »). Le brouillon naît au premier changement ; tant qu'il existe, un autre appel affiche « Un appel est en cours : … Reprenez-le ou abandonnez-le depuis l'accueil. » avec « Reprendre l'appel » (décisions du 2026-11-27).</p>
+<p class="note">Jalon 5b (décisions du porteur du 2026-12-03, ticket 080) : même en-tête que l'accueil (date et « Urgence ») ; la carte « Appel en cours » est la première section, à la place de la carte de la séance, avant la frise.</p>`);
 
 ecran('abandon-brouillon', 1, "Abandon d'un brouillon d'appel", 'EX-14', 'accueil', confirmer("Abandonner l'appel en cours ?", 'accueil-brouillon',
   `<p>Les statuts déjà notés pour <b>Poussins mercredi</b> seront perdus. Aucune séance ne sera enregistrée.</p>`, 'Abandonner', 'accueil', 'Revenir'));
@@ -322,14 +340,15 @@ ${go('membre', 'Supprimer ce contact', 'btn-s danger')}`);
 ecran('creneau-modif', 1, "Modification d'un créneau", 'EX-07', 'parametres', `
 ${titre('Mercredi 14:00', 'creneaux')}
 <label>Jour</label><div class="jours">${['L', 'M', 'Me', 'J', 'V', 'S', 'D'].map((d) => `<span class="jour ${d === 'Me' ? 'on' : ''}">${d}</span>`).join('')}</div>
-<div class="deux"><div><label>Début</label><div class="champ mono">14:00</div></div><div><label>Durée</label><div class="champ mono">1 h 30</div></div></div>
+<div class="deux"><div><label>Début</label><div class="champ mono">14:00</div></div><div><label>Durée (minutes)</label><div class="champ mono">90</div></div></div>
 <label>Groupes</label><div class="filtres"><span class="filtre on">Poussins mercredi</span><span class="filtre">Benjamins lundi</span><span class="filtre">Adultes jeudi</span></div>
 <label>Lieu <span class="facultatif">facultatif</span></label><div class="champ">Gymnase Jean-Moulin</div>
 <label>Nom <span class="facultatif">facultatif</span></label><div class="champ vide">Par exemple « Technique »</div>
 ${go('creneaux', 'Enregistrer')}
 ${go('suppression-creneau', 'Supprimer le créneau', 'btn-s danger')}
 <p class="note">Modifier ou supprimer un créneau ne touche à aucune séance déjà enregistrée (EX-07). Lieu et nom modifiables (décision du 2026-11-27).</p>
-<p class="note">Jalon 4 (décision du porteur du 2026-11-30) : type fixé à la création, pas de bascule en modification (Q6) ; si la modification efface des séances préparées, annulées ou non planifiées qui ne tombent plus sur le créneau, une confirmation le dit avant (Q4, ticket 058a) : « Enregistrer les modifications ? », « 2 séances préparées, annulées ou non planifiées de ce créneau seront effacées. », « Les séances déjà enregistrées sont conservées. », boutons « Garder » et « Enregistrer » (textes du porteur du 2026-11-30) ; une modification qui empêcherait d'enregistrer l'appel en cours est refusée.</p>`);
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30) : type fixé à la création, pas de bascule en modification (Q6) ; si la modification efface des séances préparées, annulées ou non planifiées qui ne tombent plus sur le créneau, une confirmation le dit avant (Q4, ticket 058a) : « Enregistrer les modifications ? », « 2 séances préparées, annulées ou non planifiées de ce créneau seront effacées. », « Les séances déjà enregistrées sont conservées. », boutons « Garder » et « Enregistrer » (textes du porteur du 2026-11-30) ; une modification qui empêcherait d'enregistrer l'appel en cours est refusée.</p>
+<p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 090) : durée saisie en minutes, champ « Durée (minutes) », préremplie en minutes à la modification, pavé numérique, de 1 à 1440 ; les listes gardent « 1 h 30 ».</p>`);
 
 ecran('suppression-creneau', 1, "Suppression d'un créneau", 'EX-07', 'parametres', confirmer('Supprimer ce créneau ?', 'creneau-modif',
   `<p>Le créneau sera supprimé. L'appel interrompu sur ce créneau sera effacé.</p><p>2 séances préparées, annulées ou non planifiées de ce créneau seront effacées.</p><p class="l-sous">Les séances déjà enregistrées sont conservées.</p>`, 'Supprimer', 'creneaux') + `
@@ -350,19 +369,20 @@ ${section('Pendant la vérification')}
 <p class="note">Décisions du porteur du 2026-11-27 (tickets 014b et 014e) : « Choisir un fichier… » de l'écran Sauvegarde ouvre cet écran, qui lance le sélecteur ; sélecteur annulé = retour à Sauvegarde. La confirmation nomme l'appel en cours remplacé, s'il y en a un. Pendant la vérification : « Vérification du fichier… ». Messages d'un refus, chacun suivi de « Rien n'a été modifié. Choisissez un autre fichier. » et du bouton « Choisir un fichier… » : « Ce fichier n'est pas une sauvegarde Ki&La » ; « Cette sauvegarde est abîmée ou a été modifiée » ; « Cette sauvegarde vient d'une version plus récente de l'appli : mettez l'appli à jour » ; « La restauration n'a pas abouti ». Après une réussite : l'accueil, sans message.</p>
 <p class="note">Décisions automatiques, à relire (ticket 014e) : sans date dans le fichier, le titre est « Sauvegarde » ; appel en cours dont le groupe a été supprimé : « L'appel en cours sera aussi remplacé. » ; un échec du sélecteur s'affiche comme « La restauration n'a pas abouti » ; pendant la restauration, l'écran ne peut pas être quitté (retour caché, boutons désactivés, retour du système bloqué).</p>`);
 
-ecran('purge', 1, 'Purge des anciennes saisons', 'EX-24, ABS-05', 'parametres', `${confirmer('Purger 2023-2024 ?', 'donnees',
-  `<p>Seront effacés <b>définitivement</b> : la saison 2023-2024, ses 3 groupes, 2 créneaux, 31 séances et 412 présences.</p><p class="l-sous">12 membres qui ne figurent plus dans aucune saison conservée seront aussi effacés.</p>`, 'Purger', 'donnees')}
+ecran('purge', 1, 'Purge des anciennes saisons', 'EX-24, ABS-05', 'parametres', `${confirmer('Purger 2023-2024 ?', 'conservation',
+  `<p>Seront effacés <b>définitivement</b> : la saison 2023-2024, ses 3 groupes, 2 créneaux, 31 séances et 412 présences.</p><p class="l-sous">12 membres qui ne figurent plus dans aucune saison conservée seront aussi effacés.</p>`, 'Purger', 'conservation')}
 <p class="note">Réponse du porteur du 2026-11-27 (ticket 015b) : confirmation chiffrée, « Seront effacés définitivement : la saison 2023-2024, ses 3 groupes, 2 créneaux, 31 séances et 412 présences. », puis « 12 membres qui ne figurent plus dans aucune saison conservée seront aussi effacés. » ; « L'appel en cours sera aussi effacé. » s'il appartient à une saison purgée, sans le nom du groupe (contrôle EX-14 non élargi).</p>
-<p class="note">Décisions automatiques, à relire (ticket 015b) : comptes nuls omis ; plusieurs saisons : « Purger 2 saisons ? », « les saisons 2022-2023 et 2023-2024, leurs … » ; aucun membre : « Aucun membre ne sera effacé. » ; après la purge, retour à Sauvegarde ; en cas d'échec : « La purge n'a pas abouti. Rien n'a été effacé. » ; purge refusée, sans rien effacer, si la liste a changé depuis la confirmation (jour ou base) ; pendant la purge, « Garder », « Purger » et le retour sont sans effet. Réponse du porteur du 2026-11-27 (ticket 020) : possessif accordé à chaque compte de 1, sans chiffre (« son groupe, son créneau, sa séance et ses 3 présences ») ; plusieurs saisons : « leur » au compte de 1, « leurs » devant une suite au pluriel (« leurs 5 groupes et leur présence »).</p>`);
+<p class="note">Décisions automatiques, à relire (ticket 015b) : comptes nuls omis ; plusieurs saisons : « Purger 2 saisons ? », « les saisons 2022-2023 et 2023-2024, leurs … » ; aucun membre : « Aucun membre ne sera effacé. » ; après la purge, retour à Sauvegarde (remplacé au jalon 5b : retour à Conservation) ; en cas d'échec : « La purge n'a pas abouti. Rien n'a été effacé. » ; purge refusée, sans rien effacer, si la liste a changé depuis la confirmation (jour ou base) ; pendant la purge, « Garder », « Purger » et le retour sont sans effet. Réponse du porteur du 2026-11-27 (ticket 020) : possessif accordé à chaque compte de 1, sans chiffre (« son groupe, son créneau, sa séance et ses 3 présences ») ; plusieurs saisons : « leur » au compte de 1, « leurs » devant une suite au pluriel (« leurs 5 groupes et leur présence »).</p>`);
 
 ecran('tout-effacer', 1, 'Tout effacer (double confirmation)', 'EX-23, ABS-05', 'parametres', `
-${titre('Tout effacer ?', 'donnees')}
+${titre('Tout effacer ?', 'parametres')}
 ${carte(`<p>Toutes les données de cet appareil seront effacées <b>définitivement</b> : membres, contacts d'urgence, groupes, créneaux, séances, présences et réglages.</p><p class="l-sous">Sans sauvegarde, elles ne pourront pas être retrouvées.</p>`, 'bandeau')}
 <label>Pour confirmer, tapez EFFACER</label><div class="champ mono vide">EFFACER</div>
-<div class="duo">${go('donnees', 'Garder', 'btn-s tiers')}${go('bienvenue', 'Tout effacer', 'btn-p deuxtiers fond-marge')}</div>
+<div class="duo">${go('parametres', 'Garder', 'btn-s tiers')}${go('bienvenue', 'Tout effacer', 'btn-p deuxtiers fond-marge')}</div>
 <p class="note">Double confirmation : le bouton, puis le mot à taper.</p>
-<p class="note">Réponses du porteur du 2026-11-27 (ticket 015f) : avertissement tel quel ; « EFFACER » accepté sans tenir compte des majuscules ni des espaces autour, clavier en majuscules sans correction automatique ; première confirmation = « Tout effacer… » de Sauvegarde, seconde = le mot puis le bouton rouge, sans boîte en plus ; tout est effacé sur la base ouverte, puis les copies du cache sont vidées ; ensuite Bienvenue, qui recrée la saison comme à une installation neuve (conservation revenue à 3 saisons) ; pendant l'effacement, boutons désactivés et retour bloqué ; en cas d'échec : « L'effacement n'a pas abouti. Rien n'a été effacé. »</p>
-<p class="note">Décisions automatiques, à relire (ticket 015f) : la ligne « Tout effacer » de Paramètres ouvre directement cet écran ; « Tout effacer » reste désactivé tant que le mot ne correspond pas, et pendant un export, une restauration ou une purge ; Entrée au clavier n'efface rien ; « Garder » et le retour ramènent à l'écran précédent ; un échec du vidage des copies est écrit au journal sans empêcher Bienvenue ; le champ montre « EFFACER » en gris tant qu'il est vide, comme la maquette.</p>`);
+<p class="note">Réponses du porteur du 2026-11-27 (ticket 015f) : avertissement tel quel ; « EFFACER » accepté sans tenir compte des majuscules ni des espaces autour, clavier en majuscules sans correction automatique ; première confirmation = « Tout effacer… » de Sauvegarde (bouton retiré au jalon 5b, voir la note ci-dessous), seconde = le mot puis le bouton rouge, sans boîte en plus ; tout est effacé sur la base ouverte, puis les copies du cache sont vidées ; ensuite Bienvenue, qui recrée la saison comme à une installation neuve (conservation revenue à 3 saisons) ; pendant l'effacement, boutons désactivés et retour bloqué ; en cas d'échec : « L'effacement n'a pas abouti. Rien n'a été effacé. »</p>
+<p class="note">Décisions automatiques, à relire (ticket 015f) : la ligne « Tout effacer » de Paramètres ouvre directement cet écran ; « Tout effacer » reste désactivé tant que le mot ne correspond pas, et pendant un export, une restauration ou une purge ; Entrée au clavier n'efface rien ; « Garder » et le retour ramènent à l'écran précédent ; un échec du vidage des copies est écrit au journal sans empêcher Bienvenue ; le champ montre « EFFACER » en gris tant qu'il est vide, comme la maquette.</p>
+<p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 084) : le bouton « Tout effacer… » de Sauvegarde est retiré ; cet écran s'ouvre depuis la ligne « Tout effacer » de Paramètres, comme avant, et garde sa confirmation (le mot à taper, puis le bouton rouge, EX-23) ; « Garder » et le retour ramènent à Paramètres.</p>`);
 
 ecran('confidentialite', 1, 'Page légale (confidentialité, conditions)', 'EX-40, EX-41', 'parametres', `
 ${titre('Confidentialité', 'parametres')}
@@ -396,21 +416,45 @@ const barre = (p, r, e, a) => `<div class="barre"><i class="s-present" style="wi
 const taux = (t) => `<span class="mono taux">${t}</span>`;
 const frise = () => {
   const jours = [['Mer. 19', 'fait', 'Poussins'], ['Jeu. 20', 'fait', 'Adultes'], ['Lun. 24', 'manquant', 'Benjamins'], ['Mer. 26', 'maintenant', 'Poussins'], ['Jeu. 27', 'preparee', 'Adultes'], ['Lun. 01', 'avenir', 'Benjamins'], ['Mer. 03', 'annulee', 'Poussins']];
-  const lib = { manquant: 'Appel manquant', fait: 'Fait', maintenant: 'Maintenant', preparee: 'Préparée', avenir: 'À venir', annulee: 'Annulée' };
+  const lib = { manquant: 'Appel manquant', fait: 'Fait', maintenant: 'En cours', preparee: 'Préparée', avenir: 'À venir', annulee: 'Annulée' };
   return `<div class="frise">${jours.map(([d, k, g]) => `<div class="pastel f-${k}" data-go="${k === 'manquant' || k === 'maintenant' ? 'appel' : k === 'avenir' || k === 'preparee' ? 'preparation' : k === 'fait' ? 'seance' : 'seance-annulee'}"><div class="mono">${d}</div><div class="l-titre">${g}</div><div class="etat">${lib[k]}</div></div>`).join('')}</div>`;
 };
 
 // F-12, F-04 — Accueil complet
 ecran('accueil-complet', 2, 'Accueil complet (frise et alertes)', 'EX-35, EX-25, EX-09, EX-17', 'accueil', `
-${titre('Mercredi 26 nov.')}
-<div class="recherche" data-go="urgence">🔍 Contact d'urgence : rechercher un membre</div>
+${enteteAccueil()}
+${carteSeance('En cours', 'Poussins mercredi', HORAIRE, 'apres')}
+${section('Séances')}
 ${frise()}
 <p class="note">Frise : 28 jours en arrière, 7 en avant, défilement horizontal ; centrée sur aujourd'hui.</p>
 <p class="note">Jalon 4 (décisions du porteur du 2026-12-01, tickets 062 et 062b) : pastilles dans l'ordre des dates ; un appui long sur une pastille « À venir » ou « Préparée » ouvre <a class="lien" data-go="annuler">Que s'est-il passé ?</a> pour cette séance, avec une action nommée « Annuler la séance » pour le lecteur d'écran (NF-06).</p>
-${section('Maintenant')}
-${carte(`<div class="l-titre gros">Poussins mercredi</div><div class="l-sous">14:00 – 15:30 · Gymnase Jean-Moulin · 22 membres</div><div class="duo">${go('annuler', 'Annuler', 'btn-s tiers')}${go('appel', "Faire l'appel", 'btn-p deuxtiers')}</div>`)}
+<p class="note">Jalon 5b (décisions du porteur du 2026-12-03, tickets 079 à 081) : carte de la séance en première section, puis la frise sous le titre « Séances », affiché seulement quand la frise affiche quelque chose, puis appels manquants, alertes et bandeau de sauvegarde ; en-tête et carte comme l'<a class="lien" data-go="accueil">Accueil</a>, variantes dans <a class="lien" data-go="accueil-carte">États de la carte</a>. Libellé de la pastille du moment selon la même logique que le titre de la carte (« En cours » ici) : décision automatique du ticket 081, dessinée ici pour être vue, à relire.</p>
+${section('Appels manquants')}
+${carte(`<div class="rang"><div data-go="appel"><div class="l-titre"><span class="rouge">●</span> Benjamins lundi</div><div class="l-sous">Lundi 24 nov. · 18:00</div></div><button class="btn-mini" data-go="annuler">Annuler</button></div>`)}
 ${section("Alertes d'assiduité")}
-${carte(`<div class="rang" data-go="alerte"><div><div class="l-titre">Hugo Moreau</div><div class="l-sous">Poussins mercredi</div></div><span class="rouge mono">4 absences</span></div><div class="rang" data-go="alerte"><div><div class="l-titre">Rose André</div><div class="l-sous">Benjamins lundi</div></div><span class="rouge mono">3 absences</span></div>`)}`);
+${carte(`<div class="rang" data-go="alerte"><div><div class="l-titre">Hugo Moreau</div><div class="l-sous">Poussins mercredi</div></div><span class="rouge mono">4 absences</span></div><div class="rang" data-go="alerte"><div><div class="l-titre">Rose André</div><div class="l-sous">Benjamins lundi</div></div><span class="rouge mono">3 absences</span></div>`)}
+${carte(`<div class="l-titre">Pas de sauvegarde depuis 34 jours</div><div class="l-sous">Vos données ne vivent que sur cet appareil.</div>${go('donnees', 'Sauvegarder maintenant', 'btn-s')}`, 'bandeau')}`);
+
+// EX-09 — États de la carte de la séance (décisions du porteur du 2026-12-03)
+const HORAIRE_LUNDI = '18:00 – 19:30 · Dojo municipal · 18 membres';
+ecran('accueil-carte', 2, 'Accueil : états de la carte de la séance', 'EX-09, EX-36, EX-38', 'accueil', `
+${titre('États de la carte')}
+<p class="note">Catalogue : la carte de la séance de l'accueil selon le moment (décisions du porteur du 2026-12-03, tickets 079 et 081). Un appui sur la carte ne fait rien ; il y a toujours au moins un bouton.</p>
+<p class="note">Avant le début, le jour même (il est 13:30). « Préparer » ouvre la préparation (EX-36), et la rouvre si la séance est déjà préparée (décision à relire).</p>
+${carteSeance("Plus tard aujourd'hui", 'Poussins mercredi', HORAIRE, 'avant')}
+<p class="note">Pendant la séance (il est 14:10).</p>
+${carteSeance('En cours', 'Poussins mercredi', HORAIRE, 'apres')}
+<p class="note">Après la fin, sans appel, le jour même (il est 16:00).</p>
+${carteSeance('Terminée', 'Poussins mercredi', HORAIRE, 'apres')}
+<p class="note">Après la fin, sans appel, un autre jour : le titre porte sa date (format à relire).</p>
+${carteSeance('Terminée · Lundi 24 nov.', 'Benjamins lundi', HORAIRE_LUNDI, 'apres')}
+<p class="note">Appel enregistré : « Voir la séance » ouvre le <a class="lien" data-go="seance">détail de l'historique</a> ; bouton secondaire, et plus de ligne « Appel enregistré » dans la carte puisque c'est son titre (décisions à relire).</p>
+${carteSeance('Appel enregistré', 'Poussins mercredi', HORAIRE, 'enregistree')}
+<p class="note">Un autre jour, avant le début : dessiné pour être complet, mais jamais affiché aujourd'hui, car l'appli ne propose jamais une séance d'un jour à venir (EX-09) ; ne s'affiche que si EX-09 change (décision à relire).</p>
+${carteSeance('À venir', 'Adultes jeudi', '20:00 – 21:30 · Dojo municipal · 25 membres', 'avant')}
+<p class="note">Aucune séance à proposer : titre « Maintenant » gardé, texte gardé, bouton secondaire « Nouvel appel » qui ouvre le <a class="lien" data-go="appel-libre">Nouvel appel</a> (décision du porteur du 2026-12-03).</p>
+${section('Maintenant')}${carte(`<p class="l-sous">Aucune séance à proposer.</p>${go('appel-libre', 'Nouvel appel', 'btn-s')}`)}
+<p class="note">Appel en cours : la carte <a class="lien" data-go="accueil-brouillon">Appel en cours</a> prend la place de la carte de la séance, en première section.</p>`);
 
 // F-04 — Traiter une alerte
 ecran('alerte', 2, "Alerte d'assiduité", 'EX-25, EX-26', 'accueil', `
@@ -567,13 +611,14 @@ ecran('creneau-ponctuel', 2, 'Créneau ponctuel (plusieurs groupes)', 'EX-33, EX
 ${titre('Nouveau créneau', 'creneaux')}
 <div class="bascule"><span data-go="creneau">Chaque semaine</span><span class="on">À des dates précises</span></div>
 <label>Dates</label><div class="filtres"><span class="filtre on mono">27/12</span><span class="filtre on mono">28/12</span><span class="filtre on mono">29/12</span><span class="filtre">+ date</span></div>
-<div class="deux"><div><label>Début</label><div class="champ mono">10:00</div></div><div><label>Durée</label><div class="champ mono">3 h</div></div></div>
+<div class="deux"><div><label>Début</label><div class="champ mono">10:00</div></div><div><label>Durée (minutes)</label><div class="champ mono">180</div></div></div>
 <label>Groupes</label><div class="filtres"><span class="filtre on">Poussins mercredi</span><span class="filtre on">Benjamins lundi</span><span class="filtre">Adultes jeudi</span></div>
 <label>Lieu <span class="facultatif">facultatif</span></label><div class="champ">Gymnase Jean-Moulin</div>
 <label>Nom <span class="facultatif">facultatif</span></label><div class="champ">Stage de Noël</div>
 ${go('creneaux', 'Enregistrer le créneau')}
 <p class="note">Récurrent ou ponctuel : un seul formulaire ; plusieurs groupes possibles dans les deux cas. Un ponctuel réclame un appel pour chacune de ses dates passées (EX-33).</p>
-<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q6, ticket 050) : Lieu dans les deux types ; type fixé à la création. Dates saisies en JJ/MM/AAAA puis ajoutées en pastilles (« + date »), un appui retire une date ; dates dans la saison, passées acceptées ; au plus 60 (Q14, en attente du porteur).</p>`);
+<p class="note">Jalon 4 (décision du porteur du 2026-11-30, Q6, ticket 050) : Lieu dans les deux types ; type fixé à la création. Dates saisies en JJ/MM/AAAA puis ajoutées en pastilles (« + date »), un appui retire une date ; dates dans la saison, passées acceptées ; au plus 60 (Q14, en attente du porteur).</p>
+<p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 090) : durée saisie en minutes, champ « Durée (minutes) », texte indicatif « 90 », pavé numérique, de 1 à 1440 ; les listes gardent « 1 h 30 ».</p>`);
 
 ecran('appel-multi', 2, 'Appel de plusieurs groupes', 'EX-34', 'appel', `
 ${titre('Stage de Noël', 'accueil-complet')}
@@ -617,7 +662,7 @@ ${go('accueil-complet', 'La séance a été annulée', 'btn-s choix')}
 ${go('accueil-complet', 'Aucune séance prévue ce jour-là', 'btn-s choix')}
 <p class="l-sous">Vacances, salle fermée…</p>
 ${go('accueil-complet', 'Garder la séance')}
-<p class="note">Annulée et non planifiée : pas de relance, rien dans les statistiques, distinguées dans l'historique. Possible tant qu'aucun appel n'est enregistré, même pour une séance passée, depuis la carte « Maintenant » et depuis un appel manquant (décision du porteur du 2026-11-30, Q5) ; aucun motif (Q7). Après une annulation, la carte « Maintenant » montre la séance suivante (Q11, en attente du porteur). Jour abrégé « Mer. » comme les autres écrans (décision du porteur du 2026-12-01, ticket 056).</p>
+<p class="note">Annulée et non planifiée : pas de relance, rien dans les statistiques, distinguées dans l'historique. Possible tant qu'aucun appel n'est enregistré, même pour une séance passée, depuis la carte de la séance et depuis un appel manquant (décision du porteur du 2026-11-30, Q5) ; aucun motif (Q7). Après une annulation, la carte de la séance montre la séance suivante (Q11, en attente du porteur). Jour abrégé « Mer. » comme les autres écrans (décision du porteur du 2026-12-01, ticket 056).</p>
 <p class="note">Séance d'un jour à venir (au plus 7 jours avant, décisions du porteur du 2026-12-01) : ouvert aussi depuis « Annuler la séance » de la <a class="lien" data-go="preparation">préparation</a> (ticket 062) et par un appui long sur une pastille « À venir » ou « Préparée » de la <a class="lien" data-go="accueil-complet">frise</a> (ticket 062b). Ensuite, la pastille passe à « Annulée » ou « Non planifiée » et se rétablit depuis la frise.</p>`);
 
 ecran('seance-annulee', 2, "Séance annulée : rétablir", 'EX-38', 'historique', `
@@ -678,7 +723,7 @@ nav.menu a.on{background:var(--encre);color:#fff}nav.menu a .v{float:right}nav.m
 .duo{display:flex;gap:10px}.duo .tiers{flex:1}.duo .deuxtiers{flex:2}.duo button{margin:12px 0 0}
 .badge{background:var(--encre);color:#fff;border-radius:10px;padding:3px 10px;font-size:13px;font-weight:600}
 .lien{color:var(--encre);font-weight:600;text-decoration:underline;cursor:pointer}.rouge{color:var(--marge);font-weight:600}.gris{color:var(--texte2);font-weight:600}
-.recherche{background:#fff;border:1.5px solid var(--quad);border-radius:${j.rayons.champ}px;padding:12px;color:var(--texte2);cursor:pointer;margin:8px 0;min-height:${j.zoneAppuiMin}px}
+.entete.accueil{justify-content:space-between;align-items:flex-start}.btn-urgence{flex:none;font:inherit;font-weight:600;font-size:15px;height:${j.zoneAppuiMin}px;padding:0 14px;background:#fff;border:1.5px solid var(--marge);color:var(--marge);border-radius:${j.rayons.bouton}px;cursor:pointer}
 label{display:block;font-size:14px;color:var(--texte2);margin:12px 0 4px}.facultatif{font-style:italic}
 .champ{display:block;width:100%;background:#fff;border:1.5px solid var(--quad);border-radius:${j.rayons.champ}px;padding:11px 12px;font:inherit;font-size:16px;min-height:${j.zoneAppuiMin}px;margin:6px 0}
 .champ.vide{color:var(--texte2)}.champ.actif{border-color:var(--encre)}.champ.multi{min-height:70px;color:var(--texte2)}.champ.mini{width:auto;display:inline-block;margin:0 6px}
@@ -728,14 +773,14 @@ ${ecrans.map((e) => `<section class="ecran" id="e-${e.id}" hidden><div class="co
 <div class="verdicts" id="verdicts"><button data-v="ok">✓ Validé</button><button data-v="revoir">À revoir</button><button data-v="refuse">Refusé</button></div>
 <label for="r-com">Commentaire</label><textarea id="r-com" placeholder="Ce qui ne va pas, ce qui manque…"></textarea></aside>
 <script>
-const MODIFIES=${JSON.stringify(MODIFIES)};
+const MODIFIES=${JSON.stringify(MODIFIES)}, JALON_5B=${JSON.stringify(JALON_5B)};
 const ECRANS=${ecransJson}, MEMBRES=${membresJson}, ST=${statutsJson};
 const ONGLET=${JSON.stringify(Object.fromEntries(ecrans.map((e) => [e.id, e.onglet])))};
 const CLE='kila-maquettes-notes-v1';
 const notes=JSON.parse(localStorage.getItem(CLE)||'{}');
 const sauver=()=>localStorage.setItem(CLE,JSON.stringify(notes));
 let courant='accueil';
-function menu(){document.getElementById('menu').innerHTML=[1,2].map(l=>'<div class="lot">Lot '+l+'</div>'+ECRANS.filter(e=>e.lot===l).map(e=>{const v=(notes[e.id]||{}).verdict;return '<a data-go="'+e.id+'" class="'+(e.id===courant?'on':'')+'">'+e.titre+(MODIFIES.includes(e.id)?' <i>(modifié lot 2)</i>':'')+'<span class="v">'+(v==='ok'?'✓':v==='revoir'?'!':v==='refuse'?'✕':'')+'</span></a>'}).join('')).join('')}
+function menu(){document.getElementById('menu').innerHTML=[1,2].map(l=>'<div class="lot">Lot '+l+'</div>'+ECRANS.filter(e=>e.lot===l).map(e=>{const v=(notes[e.id]||{}).verdict;return '<a data-go="'+e.id+'" class="'+(e.id===courant?'on':'')+'">'+e.titre+(JALON_5B.includes(e.id)?' <i>(jalon 5b)</i>':MODIFIES.includes(e.id)?' <i>(modifié lot 2)</i>':'')+'<span class="v">'+(v==='ok'?'✓':v==='revoir'?'!':v==='refuse'?'✕':'')+'</span></a>'}).join('')).join('')}
 function aller(id){if(!document.getElementById('e-'+id))return;courant=id;document.querySelectorAll('.ecran').forEach(s=>s.hidden=s.id!=='e-'+id);
 document.querySelectorAll('.onglet').forEach(o=>o.classList.toggle('on',o.dataset.tab===ONGLET[id]));document.getElementById('onglets').style.display=ONGLET[id]?'flex':'none';
 const e=ECRANS.find(x=>x.id===id);document.getElementById('r-titre').textContent=e.titre;document.getElementById('r-ex').textContent='Couvre : '+e.exigences+' · lot '+e.lot;
