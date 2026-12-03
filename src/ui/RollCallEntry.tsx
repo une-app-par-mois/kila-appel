@@ -1,13 +1,14 @@
 // Entrée de l'appel sur l'accueil (maquettes Accueil, Accueil avec un appel interrompu, Abandon) :
 // - un brouillon (EX-14) : carte « Appel en cours », Abandonner (confirmé) ou Reprendre l'appel ;
-//   elle remplace « Maintenant » ; nommée par son créneau, sinon ses groupes (Q17, 066c) ;
+//   elle remplace la carte de la séance ; nommée par son créneau, sinon ses groupes (Q17, 066c) ;
 // - sinon la séance proposée (EX-09, nommée du créneau, sinon de tous ses groupes, Q17, tickets 052c
 //   et 066b), sous un titre qui dit son moment (ticket 081, `sessionMoment`) : « Plus tard
 //   aujourd'hui », « En cours », « Terminée » (avec sa date un autre jour), « Appel enregistré » ;
 //   « Annuler » (un tiers, EX-38, ticket 056 : même préparée) et « Préparer » avant le début (EX-36)
-//   ou « Faire l'appel » ensuite (deux tiers) ; un appui sur la carte ne fait rien ;
-// - sans séance : « Maintenant » et « Aucune séance à proposer. ». L'appel sans créneau s'ouvre par
-//   l'onglet « Nouvel appel » (ticket 012).
+//   ou « Faire l'appel » ensuite (deux tiers) ; enregistrée, « Voir la séance » (ticket 081b) ;
+//   un appui sur la carte ne fait rien, mais elle a toujours au moins un bouton ;
+// - sans séance : « Maintenant », « Aucune séance à proposer. » et « Nouvel appel » (ticket 081b),
+//   qui ouvre l'appel sans créneau comme l'onglet du même nom (EX-39).
 // Écran étroit ou grand texte (ticket 074, NF-06) : les deux boutons passent l'un sous l'autre,
 // pleine largeur, dans le même ordre.
 import { useRouter } from 'expo-router';
@@ -163,6 +164,20 @@ export const RollCallEntry = ({ now, onError }: Props) => {
                 )}
               </Text>
             )}
+            {call.recorded && proposed.recordedId !== null && (
+              <View testID="now-actions" style={styles.single}>
+                <Button
+                  label={h.viewSession}
+                  variant="secondary"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/seances/[id]',
+                      params: { id: proposed.recordedId },
+                    })
+                  }
+                />
+              </View>
+            )}
             {!call.recorded && (
               <View testID="now-actions" style={[styles.actions, stackNow && styles.stacked]}>
                 <Button
@@ -190,7 +205,17 @@ export const RollCallEntry = ({ now, onError }: Props) => {
             )}
           </>
         ) : (
-          <Text style={styles.summary}>{labels.rollCall.noSession}</Text>
+          <>
+            <Text style={styles.summary}>{labels.rollCall.noSession}</Text>
+            {/* Sans brouillon ni séance, l'onglet mène aussi à l'appel sans créneau (`newRollCallRoute`). */}
+            <View testID="now-actions" style={styles.single}>
+              <Button
+                label={labels.tabs.newRollCall}
+                variant="secondary"
+                onPress={() => router.push('/appel-libre')}
+              />
+            </View>
+          </>
         )}
       </Card>
     </>
@@ -208,4 +233,5 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: 'row', gap: theme.spacing * 2, marginTop: theme.spacing * 3 },
   stacked: { flexDirection: 'column' },
+  single: { marginTop: theme.spacing * 3 },
 });

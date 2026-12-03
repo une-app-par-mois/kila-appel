@@ -7,6 +7,7 @@ import { enrollmentsRepo } from '@/data/enrollmentsRepo';
 import { DataError } from '@/data/errors';
 import { groupsRepo } from '@/data/groupsRepo';
 import { seasonsRepo } from '@/data/seasonsRepo';
+import { recordedSessionId } from '@/data/sessionLookup';
 import { type RollCall, sessionsRepo } from '@/data/sessionsRepo';
 import { type Slot, slotsRepo } from '@/data/slotsRepo';
 import { byName } from '@/data/statsSql';
@@ -45,8 +46,16 @@ export type ProposedSession = {
   recorded: boolean;
 };
 
-/** Séance lue, et son moment (EX-09, ticket 081) calculé avec l'heure qui l'a lue (`today` : son jour). */
-type Proposal = { session: ProposedSession; moment: SessionMoment; today: string };
+/**
+ * Séance lue, et son moment (EX-09, ticket 081) calculé avec l'heure qui l'a lue (`today` : son jour) ;
+ * `recordedId` : identifiant de la séance enregistrée, pour « Voir la séance » (ticket 081b).
+ */
+type Proposal = {
+  session: ProposedSession;
+  moment: SessionMoment;
+  today: string;
+  recordedId: number | null;
+};
 
 /** Membre de la liste de l'appel et groupes appelés auxquels il est inscrit à la date. */
 export type RosterMember = {
@@ -134,7 +143,9 @@ export const useProposedSession = (now: LocalNow) => {
             const name = slotSessionName(slot.name, groups);
             const session = { slot, name, group, groups, date: day, startTime, recorded };
             const moment = sessionMoment(found, slot.durationMin, { date, time }, recorded);
-            return { session, moment, today: date };
+            // Ticket 081b : lue seulement pour une séance enregistrée, hors du chemin des relances.
+            const recordedId = recorded ? await recordedSessionId(db, slot.id, day) : null;
+            return { session, moment, today: date, recordedId };
           }
         : null,
     [db, date, time],
@@ -145,6 +156,7 @@ export const useProposedSession = (now: LocalNow) => {
     session: value?.session ?? null,
     moment: value?.moment ?? null,
     today: value?.today ?? null,
+    recordedId: value?.recordedId ?? null,
     loaded,
     loadFailed,
   };

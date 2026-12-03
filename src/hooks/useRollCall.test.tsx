@@ -3,6 +3,7 @@ import { loadMissingRollCalls, useProposedSession, useRoster } from '@/hooks/use
 
 // La base et les dépôts sont simulés : les dépôts sont testés sur node:sqlite.
 const mockDb = { fake: true };
+jest.mock('@/data/sessionLookup', () => ({ recordedSessionId: async () => 7 }));
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
