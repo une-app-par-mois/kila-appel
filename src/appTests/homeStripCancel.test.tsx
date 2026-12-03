@@ -116,6 +116,16 @@ describe('Frise : annuler une séance à venir (ticket 062b)', () => {
     expect(router.getPathname()).toBe('/');
   });
 
+  it('EX-38 EX-36 (081c) ni appui long ni action sur « Préparée » quand c’est la séance du moment', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 12, 0));
+    await add('2026-11-18', 'prepared');
+    const { router, target } = await open(pill(18, 'novembre', st.preparedNow));
+    expect(target.props.accessibilityActions).toBeUndefined();
+    expect(target.props.onAccessibilityAction).toBeUndefined();
+    expect(target.props.onLongPress).toBeUndefined();
+    expect(router.getPathname()).toBe('/');
+  });
+
   it('EX-35 EX-36 un appui lent (0,7 s) ouvre encore la préparation, pas l’annulation', async () => {
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { router, target } = await open(pill(18, 'novembre', st.upcoming));

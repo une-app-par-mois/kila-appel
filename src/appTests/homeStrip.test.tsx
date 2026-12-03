@@ -157,6 +157,24 @@ describe('Frise de l’accueil (ticket 060)', () => {
     expect(screen.getByText(labels.home.moments.later)).toBeTruthy();
   });
 
+  it('EX-35 EX-36 (081c) préparée et proposée avant son début : « Préparée », bordure du moment', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 12, 0));
+    await add('2026-11-18', 'prepared');
+    await open();
+    const now = await button(pill(18, 'novembre', st.preparedNow));
+    expect(st.preparedNow).toBe(st.prepared);
+    expect(screen.getByText(labels.home.moments.later)).toBeTruthy();
+    expect(StyleSheet.flatten(now.props.style).borderWidth).toBe(2);
+  });
+
+  it('EX-36 (081c) préparée qui n’est pas la séance du moment : bordure fine, comme avant', async () => {
+    jest.setSystemTime(new Date(2026, 10, 11, 18, 0));
+    await add('2026-11-18', 'prepared');
+    await open();
+    const later = await button(pill(18, 'novembre', st.prepared));
+    expect(StyleSheet.flatten(later.props.style).borderWidth).toBe(1);
+  });
+
   it('EX-35 EX-09 (081c) Terminée : la pastille dit le moment de la carte, plus « Maintenant »', async () => {
     jest.setSystemTime(new Date(2026, 10, 18, 20, 0));
     await open();
@@ -234,6 +252,8 @@ describe('Frise : textes (ticket 060)', () => {
   });
 
   it('EX-35 EX-09 (081c) pastille du moment : « En cours », « Plus tard », « Terminée »', () => {
+    // « Plus tard » est volontairement plus court que le titre de la carte, « Plus tard
+    // aujourd’hui » : la pastille montre déjà le jour.
     expect([st.live, st.later, st.ended]).toEqual(['En cours', 'Plus tard', 'Terminée']);
     expect(st.live).toBe(labels.home.moments.live);
     expect(st.ended).toBe(labels.home.moments.ended);

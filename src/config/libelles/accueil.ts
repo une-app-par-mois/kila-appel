@@ -105,6 +105,8 @@ export const accueil = {
       later: 'Plus tard',
       ended: 'Terminée',
       prepared: 'Préparée',
+      /** Préparée et séance du moment : même mot (décision du porteur du 2026-12-03, 081c). */
+      preparedNow: 'Préparée',
       upcoming: 'À venir',
       cancelled: 'Annulée',
       unscheduled: 'Non planifiée',

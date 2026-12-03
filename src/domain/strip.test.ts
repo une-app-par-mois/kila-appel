@@ -126,13 +126,14 @@ describe('F-12 EX-35 frise : états', () => {
     ]);
   });
 
-  it('EX-36 seule séance du jour, préparée, vue à 12:00 : Préparée (pas Plus tard)', () => {
+  it('EX-36 (081c) seule séance du jour, préparée, vue à 12:00 : Préparée du moment (pas Plus tard)', () => {
     const evening = slot({ id: 2, startTime: '19:00', label: 'Adultes' });
     const prepared = [
       session({ id: 4, slotId: 2, date: '2026-11-18', startTime: '19:00', state: 'prepared' }),
     ];
     const list = items([evening], prepared, { date: '2026-11-18', time: '12:00' });
-    expect(list.find((i) => i.date === '2026-11-18')).toMatchObject({ state: 'prepared' });
+    // Décision du porteur du 2026-12-03 : le mot « Préparée », mais séance du moment (la carte).
+    expect(list.find((i) => i.date === '2026-11-18')).toMatchObject({ state: 'preparedNow' });
     // Sans préparation, la même séance proposée est « Plus tard » (carte de l'accueil, 081c).
     const plain = items([evening], [], { date: '2026-11-18', time: '12:00' });
     expect(plain.find((i) => i.date === '2026-11-18')?.state).toBe('later');

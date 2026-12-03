@@ -25,7 +25,7 @@ const PILL_WIDTH = 92;
 const GAP = theme.spacing * 2;
 const { colors } = theme;
 
-/** Séance du moment (Plus tard, En cours, Terminée, 081c) : bordure de « Maintenant » (maquette). */
+/** Séance du moment (Plus tard, En cours, Terminée, Préparée, 081c) : bordure de « Maintenant » (maquette). */
 const CURRENT = { border: { borderWidth: 2, borderColor: colors.encre }, state: colors.encre };
 /** Couleurs de la maquette ; Annulée et Non planifiée en Texte secondaire (charte, EX-38). */
 const LOOKS: Record<StripState, { border?: object; state: string }> = {
@@ -34,6 +34,7 @@ const LOOKS: Record<StripState, { border?: object; state: string }> = {
   live: CURRENT,
   later: CURRENT,
   ended: CURRENT,
+  preparedNow: CURRENT,
   prepared: { state: colors.texteSecondaire },
   upcoming: { state: colors.texteSecondaire },
   cancelled: { state: theme.sessionStates.cancelled.texte },
