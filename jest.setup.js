@@ -14,3 +14,9 @@ jest.mock('react-native-gesture-handler', () => ({
 jest.mock('expo-notifications', () =>
   require('./src/__fixtures__/expoModules').fakeNotifications(),
 );
+
+// Clavier (ticket 087) : simulation publiée par react-native-keyboard-controller (Jest n'a ni
+// clavier ni module natif) ; `KeyboardAwareScrollView` y devient un `ScrollView`.
+jest.mock('react-native-keyboard-controller', () =>
+  require('react-native-keyboard-controller/jest'),
+);
