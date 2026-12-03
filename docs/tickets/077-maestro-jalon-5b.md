@@ -1,6 +1,6 @@
 # 077 — Campagne Maestro du jalon 5b
 
-Statut : fusionné dans le groupe (PR #238 ; rejeu sur l'APK de la CI à faire) · Jalon : 5b · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
+Statut : fait (PR #238 ; rejeu sur l’APK de la CI : 13/13, SHA-256 identique) · Jalon : 5b · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
 
 Dépend de : tous les tickets du jalon 5b, 079 à 090 (séance de lancement du 2026-12-03) · Fichiers touchés : les parcours de `.maestro/` dont un ticket du jalon change un texte ou un écran attendu (après le 086 et le 090, qui reprennent déjà `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` et `stage-plusieurs-groupes`), cette fiche.
 
@@ -29,9 +29,9 @@ Parcours de bout en bout de fin de jalon (`docs/CONVENTIONS.md` §5.2), comme le
 
 ## Critères d'acceptation
 
-- [ ] La campagne complète est verte sur l'émulateur seul (`ANDROID_SERIAL=emulator-5554`), réglé à sa taille de référence 411x914, avec une densité de 160 et un `font_scale` de 1.0.
-- [ ] Elle est rejouée sur l'APK de la CI de la PR du jalon. Le SHA-256 doit être identique à celui du journal de la CI, et l'audit SEC-02 conforme.
-- [ ] Aucune sauvegarde ni aucun jeu de données nouveau, sauf si `scripts/e2e/sauvegarde-fictive.test.ts` l'accepte (SEC-10).
+- [x] La campagne complète est verte sur l'émulateur seul (`ANDROID_SERIAL=emulator-5554`), réglé à sa taille de référence 411x914, avec une densité de 160 et un `font_scale` de 1.0.
+- [x] Elle est rejouée sur l'APK de la CI de la PR du jalon. Le SHA-256 doit être identique à celui du journal de la CI, et l'audit SEC-02 conforme.
+- [x] Aucune sauvegarde ni aucun jeu de données nouveau, sauf si `scripts/e2e/sauvegarde-fictive.test.ts` l'accepte (SEC-10).
 
 ## Tests attendus
 
@@ -94,5 +94,35 @@ APK de version construit en local depuis `8efbac7` (`groupe/jalon-5b-corrections
 - NF-08, indicatif : accueil après un lancement à froid 1,69 s ; onglet Stats 2,59 s.
 - Aucun parcours ne demandait de retouche pour un texte ou un écran du jalon 5b : le 086 et le 090 avaient déjà repris `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` et `stage-plusieurs-groupes`. Retouches de ce ticket : commentaires seuls, dans `seance-annulee`, `seance-preparee` et `stage-plusieurs-groupes` (« carte « Maintenant » »), aucune assertion touchée.
 - `./scripts/test.sh` : vert (245 suites, 4780 tests).
-- **À faire** : rejeu sur l'APK de la CI de la PR du jalon 5b vers `main` (SHA-256 identique au journal de la CI, audit SEC-02, campagne complète), après l'ouverture de cette PR.
+- Rejeu sur l'APK de la CI de la PR du jalon 5b vers `main` : fait, voir plus bas.
 - **Non vérifié** : l'A55 (prétest du porteur) ; l'émulateur à 320 dp ; les mises en page (hauteurs, centrage), hors périmètre.
+
+### Rejeu sur l'APK de la CI (2026-12-03)
+
+APK de la CI de la PR #242 (`groupe/jalon-5b-corrections` vers `main`, `b6f1d7d`, CI toute verte) : artefact `kila-apk-test` du travail « Android (APK de version, clé de test) et audit », run 47136381836, téléchargé par `gh run download`.
+
+- SHA-256 de l'APK téléchargé : `922f5ba30eb08122697ed4081c2e895366a6ac6113f366715a83ed824805cb8b`, **identique** à celui de l'étape « Empreinte SHA-256 » du journal de la CI.
+- Audit SEC-02 du binaire (`node scripts/audit-apk.js`) : **conforme**. Permissions (`aapt2 dump permissions`) : RECEIVE_BOOT_COMPLETED, POST_NOTIFICATIONS et la permission interne du paquet (`com.jitavision.kila.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) ; pas d'INTERNET.
+- Installé par `adb install -r` sur l'APK local de la première campagne, sans refus de signature et sans désinstallation (`firstInstallTime` inchangé). Parcours joués par la même copie de `scripts/e2e.sh` sans sa désinstallation (sauvegardes et CSV fictifs générés au lancement, mêmes dates `-e`). Émulateur seul (`emulator-5554`, API 36), 411x914, densité 160, `font_scale` 1.0, vérifiés avant et après ; jour de l'appareil 2026-12-03.
+- **Campagne complète, de 16:46:23 à 17:09:22 : 13/13 verts en 22 min 53 s**, sans relance ni retouche d'un parcours.
+
+| Parcours | Résultat | Durée |
+| --- | --- | --- |
+| appel-20-membres | vert | 5 min 51 s |
+| brouillon-fermeture-forcee | vert | 5 min 51 s |
+| sauvegarde-restauration | vert | 1 min 2 s |
+| alerte-traitee | vert | 56 s |
+| statistiques | vert | 47 s |
+| relance-reglage | vert | 39 s |
+| volume-nf08 | vert | 30 s |
+| import-csv | vert | 1 min 43 s |
+| export-csv | vert | 42 s |
+| rapport-pdf | vert | 42 s |
+| stage-plusieurs-groupes | vert | 1 min 43 s |
+| seance-preparee | vert | 1 min 6 s |
+| seance-annulee | vert | 1 min 21 s |
+
+- NF-01 (garde-fou de l'émulateur, temps de Maestro compris) : appel de 20 membres en **22,7 s** (chronomètre de 16:51:55 à 16:52:17). Charge moyenne au départ de `appel-20-membres` : 1,64 sur 1 min (1,62 sur 5 min) ; 4,73 à la fin de la campagne. Seul agent sur l'émulateur ; la suite Jest de ce rejeu a tourné de 16:46:30 environ à 16:47:20, pendant le début du parcours, mais finie plus de 4 min avant la fenêtre chronométrée.
+- NF-08, indicatif : accueil après un lancement à froid 1,78 s ; onglet Stats 3,32 s (2,59 s à la première campagne).
+- `./scripts/test.sh` : vert (245 suites, 4781 tests).
+- **Non vérifié** : l'A55 (prétest du porteur) ; la charge pendant la fenêtre chronométrée elle-même (seule celle du départ du parcours est relevée).
