@@ -1,6 +1,6 @@
 # 083 — Barres système lisibles sur fond clair
 
-Statut : en attente du porteur · Jalon : 5b · Zone sensible : non (thème Android ; aucune permission, aucune dépendance) · Trivial : non
+Statut : en cours · Jalon : 5b · Zone sensible : non (thème Android ; aucune permission, aucune dépendance) · Trivial : non
 
 Dépend de : aucun ; après le 082 (`app.json` commun) · Fichiers touchés : `plugins/withLightSystemBars.js` (nouveau), `plugins/withLightSystemBars.test.js` (nouveau), `app.json`, cette fiche — 4 fichiers.
 
@@ -54,10 +54,11 @@ Aucun code ne règle aujourd'hui l'apparence des barres (vérifié : ni `StatusB
 | Barres système : plugin local `withLightSystemBars.js` (`windowLightStatusBar`, `windowLightNavigationBar`), testé comme les autres, sans dépendance | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
 | Thème visé et version minimale des attributs | `AppTheme` · autre nom | `AppTheme` (nom lu dans le `styles.xml` préconstruit) ; `windowLightNavigationBar` marqué `tools:targetApi="27"`, `windowLightStatusBar` sans marque (API 23, sous la version minimale) | Seul thème de l'appli, parent de `Theme.App.SplashScreen` ; même forme que `withSplashPaper` | à relire |
 | Position du plugin dans `app.json` | en dernier · en premier | en dernier, après `withSplashPaper` (justifié en tête du plugin) | Aucun autre plugin ni mod d'Expo ne règle ces attributs (`expo-status-bar` n'est pas déclaré) : l'ordre est libre | à relire |
+| Q1 : barre de navigation en thème système sombre | 1. `enforceNavigationBarContrast=false` · 2. voile gris · 3. dépendance ou code natif | 1 | Pas de dépendance ; le thème garde le dernier mot face à React Native | décidée par le porteur le 2026-12-03 |
 
 ## Questions pour le porteur
 
-**Q1 — Barre de navigation en thème système sombre (ticket en attente, risque prévu par la fiche).**
+**Q1 — Barre de navigation en thème système sombre.** Décidée par le porteur le 2026-12-03 : option 1.
 
 Constat sur l'émulateur (API 36, APK de version) : en thème système **clair**, les deux barres ont des icônes sombres sur Papier (`mLastAppearance=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS`). En thème système **sombre**, la barre d'état reste sombre et lisible. La barre de navigation, elle, repasse en icônes claires (`mLastAppearance=LIGHT_STATUS_BARS`) : React Native, en bord à bord (`WindowUtil.enableEdgeToEdge`), règle à l'exécution `isAppearanceLightNavigationBars = !isDarkMode` dès que `android:enforceNavigationBarContrast` vaut `true` (valeur par défaut). Avec les trois boutons (cas de l'A55), le système pose alors un voile gris sous des boutons blancs : on les voit, mais ce n'est pas le fond Papier demandé. En navigation gestuelle, la poignée s'adapte toute seule et reste sombre.
 
@@ -66,7 +67,7 @@ Options :
 2. Garder le ticket tel quel : barre de navigation lisible sur voile gris en thème sombre.
 3. Une autre voie (`expo-status-bar`, `expo-navigation-bar`, code natif) : dépendance ou écart, que je ne recommande pas.
 
-L'APK commité (la branche) est celui des deux attributs seuls ; l'option 1 tient en une ligne si elle est retenue.
+Appliquée : `enforceNavigationBarContrast=false` (`tools:targetApi="29"`) dans `withLightSystemBars.js`, avec son test.
 
 ## À reporter
 
@@ -79,4 +80,5 @@ L'APK commité (la branche) est celui des deux attributs seuls ; l'option 1 tien
 - Préconstruction locale : `styles.xml` porte `android:windowLightStatusBar` et `android:windowLightNavigationBar` (`tools:targetApi="27"`) à `true` sur `AppTheme`, une fois chacun.
 - APK de version : `node scripts/audit-apk.js` conforme (SEC-02), permissions inchangées. Aucune dépendance ajoutée (ABS-07).
 - Émulateur (API 36, 411x914, densité 160) : en thème clair, les deux barres sont lisibles à l'accueil, dans Paramètres et dans Groupes, en navigation gestuelle comme à trois boutons. En thème sombre : barre d'état lisible ; barre de navigation, voir Q1.
+- Option 1 (Q1) : test « empêche React Native de repasser la barre de navigation en clair » vu en échec, puis vert (6 tests). Nouvel APK de version : audit conforme. Émulateur, trois boutons : thème sombre à l'accueil et dans Paramètres, puis thème clair. Icônes sombres sur Papier, sans voile, dans les deux cas (`mLastAppearance=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS`). Navigation gestuelle en thème clair : lisible.
 - Non vérifié : l'A55 (prétest du porteur).

@@ -8,19 +8,24 @@ const { AndroidConfig, withAndroidStyles } = require('expo/config-plugins');
 const APP_THEME = { name: 'AppTheme', parent: 'Theme.AppCompat.DayNight.NoActionBar' };
 
 // windowLightNavigationBar n'existe qu'à partir de l'API 27, ignoré avant.
-const LIGHT_BARS = [
-  { name: 'android:windowLightStatusBar' },
-  { name: 'android:windowLightNavigationBar', targetApi: '27' },
+// enforceNavigationBarContrast à false (API 29) : sinon, en bord à bord, React Native repasse la
+// barre de navigation en icônes claires quand le système est en thème sombre
+// (WindowUtil.enableEdgeToEdge), sur un voile gris. L'appli n'a qu'un thème clair : le thème garde
+// le dernier mot. Décision du porteur du 2026-12-03 (option 1 de la fiche 083).
+const BAR_ITEMS = [
+  { name: 'android:windowLightStatusBar', value: 'true' },
+  { name: 'android:windowLightNavigationBar', value: 'true', targetApi: '27' },
+  { name: 'android:enforceNavigationBarContrast', value: 'false', targetApi: '29' },
 ];
 
-/** Pose les deux attributs à `true` sur AppTheme ; une valeur existante est remplacée. */
+/** Pose les attributs des barres sur AppTheme ; une valeur existante est remplacée. */
 const setLightSystemBars = (styles) =>
-  LIGHT_BARS.reduce(
-    (current, { name, targetApi }) =>
+  BAR_ITEMS.reduce(
+    (current, { name, value, targetApi }) =>
       AndroidConfig.Styles.assignStylesValue(current, {
         add: true,
         name,
-        value: 'true',
+        value,
         targetApi,
         parent: APP_THEME,
       }),

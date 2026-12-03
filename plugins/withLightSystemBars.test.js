@@ -26,6 +26,14 @@ describe('Plugin withLightSystemBars (ticket 083)', () => {
     });
   });
 
+  it('empêche React Native de repasser la barre de navigation en clair (thème système sombre)', () => {
+    const items = itemsOf(setLightSystemBars(appTheme([])));
+    expect(items).toContainEqual({
+      $: { name: 'android:enforceNavigationBarContrast', 'tools:targetApi': '29' },
+      _: 'false',
+    });
+  });
+
   it('remplace une valeur existante sans doublon', () => {
     const before = appTheme([{ $: { name: 'android:windowLightStatusBar' }, _: 'false' }]);
     const items = itemsOf(setLightSystemBars(before));
@@ -37,7 +45,7 @@ describe('Plugin withLightSystemBars (ticket 083)', () => {
     const once = setLightSystemBars(appTheme([]));
     const twice = setLightSystemBars(setLightSystemBars(appTheme([])));
     expect(twice).toEqual(once);
-    expect(itemsOf(twice)).toHaveLength(2);
+    expect(itemsOf(twice)).toHaveLength(3);
   });
 
   it('ne touche pas au thème de l’écran de démarrage', () => {
