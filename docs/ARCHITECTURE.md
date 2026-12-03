@@ -306,6 +306,9 @@ Liste fermée de ce qu'un journal peut contenir : code d'erreur, nom de l'opéra
 - 2026-12-03 (ticket 085) : `/appel-libre` crée un créneau ponctuel d'une date (`SlotForm` réutilisé avec `dateField`, `slotsRepo.create`), puis ouvre `/appel?creneau=&date=` ; il entre dans `READERS_ALLOWED` (existence du brouillon seule, décision du porteur) ; `slot_id` nul ne vient plus que des appels sans créneau d'avant la mise à jour.
 - 2026-12-03 (ticket 081b) : `recordedSessionId` (`src/data/sessionLookup.ts`) : identifiant de la séance enregistrée d'un créneau à une date, lu par `useProposedSession` (`recordedId`) seulement quand l'appel est fait, hors du chemin des relances ; un échec ne fait pas tomber la proposition ; `newRollCallRoute` exportée.
 - 2026-12-03 (ticket 081c) : `StripState` : l'état `now` devient `live`, `later`, `ended` (table `MOMENT_STATE` depuis `sessionMoment`) et `preparedNow` (séance du moment préparée avant son début, décision du porteur) ; tous encadrés, sans appui long.
+- 2026-12-03 (ticket 090) : `TextField` reçoit l'option `digits` (pavé numérique sans masque) ; `parseDuration` ne lit plus que des minutes (1 à 4 chiffres, espaces autour ignorés) ; `normalizeTime` supprimé (le masque `maskTime` donne « HH:MM »).
+- 2026-12-03 (ticket 086) : sous-parcours Maestro `.maestro/sous-parcours/nouvel-appel.yaml` (onglet visé par `testID` `tab-new-roll-call`, boutons touchés seulement actifs), utilisé par `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee`.
+- 2026-12-03 (ticket 089) : `useStackedRow` sert aussi à `WithdrawDialog`, appelé deux fois (tiers, puis moitiés : décision du porteur « deux moitiés »), marges latérales de la zone sûre comptées ; le 091 en fera un composant commun pour les rangées un tiers / deux tiers.
 
 ## Questions ouvertes
 

@@ -2,7 +2,7 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-03 (intégration du lot J5b-3 : 085, 081b, 081c)
+Dernière mise à jour : 2026-12-03 (intégration du lot J5b-4 : 090, 086, 089 ; fiche 091)
 
 ## En cours
 
@@ -10,13 +10,13 @@ Dernière mise à jour : 2026-12-03 (intégration du lot J5b-3 : 085, 081b, 081c
 
 **Séance de clôture faite** : les 7 questions de la file répondues (`docs/QUESTIONS.md` vide) ; `CLAUDE.md` autorise la section « Résultats » des fiches ; bilan dans `docs/DECISIONS.md` (174 lignes pendant le jalon, **1 annulée** : 076, « Nouvel appel » inchangé ; 3 annulées depuis le début du projet).
 
-**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **16 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe** : 079 (#217), 082 (#218), 084 (#219, zone sensible relue), 087 (#220, zone sensible relue), 083 (#222), 080 (#223), 088 (#224), 081 (#225), 085 (#227), 081b (#228), 081c (#229). **En cours** : 090, 086, 089. **Reste** : 077 (campagne Maestro, avec les commentaires « Maintenant » restants). Prochaine fiche : **091**.
+**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **16 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe** : 079 (#217), 082 (#218), 084 (#219, zone sensible relue), 087 (#220, zone sensible relue), 083 (#222), 080 (#223), 088 (#224), 081 (#225), 085 (#227), 081b (#228), 081c (#229), 090 (#231), 086 (#232), 089 (#233). **Restent** : 091 (deux moitiés pour les rangées un tiers / deux tiers, à découper) et 077 (campagne Maestro, avec les commentaires « Maintenant » restants), en parallèle. Prochaine fiche : **091**.
 
 **Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, **à découper après le jalon 5b**.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Jalon 5b** : fusionner 090, 086, 089 ; le 077 en dernier ; séance de clôture (`docs/QUESTIONS.md` : 6 questions) et PR du jalon 5b vers `main`. **Parcours Maestro `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` cassés par le 085** (un groupe se coche au lieu d'ouvrir l'appel) : repris au 086.
+1. **Jalon 5b** : 091 et 077 ; séance de clôture (`docs/QUESTIONS.md` : 8 questions) et PR du jalon 5b vers `main`. **NF-01 sur l'émulateur** : 23 s seul, 30,6 s machine chargée (seuil 30 s) : lancer la mesure du 077 sans autre agent. **Parcours Maestro `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` cassés par le 085** (un groupe se coche au lieu d'ouvrir l'appel) : repris au 086.
    Ensuite, **séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2).
 2. **Actions du porteur**, non bloquantes :
    - **coup d'œil à la maquette du podium** (`design/maquettes/index.html`, écran Statistiques : « + N », marche vide, mention des ex æquo, section absente) ; D6 du 070 gardé sous cette réserve ;
@@ -30,7 +30,7 @@ Dernière mise à jour : 2026-12-03 (intégration du lot J5b-3 : 085, 081b, 081c
 - **Nouvel appel** (085) : créer un créneau ponctuel, faire l'appel, retour au formulaire ; TalkBack sur l'accueil sans séance (deux « Nouvel appel »).
 - **Accueil** (080, 081, 081b, 081c) : bouton « Urgence », carte en premier, titres selon le moment, « Préparer » ; grande taille de texte (un mot de la date peut se couper au-delà d'environ 1,7, choix du porteur) ; TalkBack.
 - **Barres système** (083) : thème clair et sombre, navigation à trois boutons ; sous les boîtes (`ConfirmDialog`, `Select`, `WithdrawDialog`).
-- **Saisie des dates** (088) : clavier Samsung, effacer au milieu d'une date complète, curseur, collage d'une date entourée de texte.
+- **Saisie** (088, 089, 090) : heure « 1830 » → « 18:30 », durée en minutes, dates des statistiques et du départ ; boîte « Date de départ » en grande taille de texte (deux moitiés) ; clavier Samsung, effacer au milieu d'une date complète, curseur, collage d'une date entourée de texte.
 - **Conservation** (084) : page à part, purge, « Garder » actif pendant un export ; Sauvegarde sans « Tout effacer… ».
 
 ## À vérifier sur l'A55 (jalon 5)

@@ -1,8 +1,8 @@
 # 090 — Créneau : heure avec « : » automatique, durée en minutes
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (saisie d'un créneau ; la règle de validation `validateSlot` ne change pas : durée de 1 à 1440 minutes) · Trivial : non
+Statut : fusionné dans le groupe (PR #231) · Jalon : 5b · Zone sensible : non (saisie d'un créneau ; la règle de validation `validateSlot` ne change pas : durée de 1 à 1440 minutes) · Trivial : non
 
-Dépend de : 088 (`maskTime`, option `format`), 079 (maquette du champ Durée validée) ; après le 085 (`SlotForm.tsx` commun) · Fichiers touchés : `src/ui/SlotForm.tsx` (268 lignes), `src/domain/slots.ts` (27 lignes, `parseDuration`, `normalizeTime`), `src/domain/slots.test.ts`, `src/app/creneaux/[id].tsx` (**300 lignes**, préremplissage en minutes), `src/config/libelles/creneaux.ts` (« Durée (minutes) », « 90 »), `src/config/libelles/commun.ts` (`DURATION_INVALID`), `src/appTests/slots.test.tsx` et/ou `src/appTests/slotsOneOff.test.tsx`, `.maestro/stage-plusieurs-groupes.yaml`, cette fiche — 9 à 10 fichiers.
+Dépend de : 088 (`maskTime`, option `format`), 079 (maquette du champ Durée validée) ; après le 085 (`SlotForm.tsx` commun) · Fichiers touchés (14 au final, sans découpage : décision du ticket, contradicteur d'accord) : `src/ui/SlotForm.tsx` (268 lignes), `src/domain/slots.ts` (27 lignes, `parseDuration`, `normalizeTime`), `src/domain/slots.test.ts`, `src/app/creneaux/[id].tsx` (**300 lignes**, préremplissage en minutes), `src/config/libelles/creneaux.ts` (« Durée (minutes) », « 90 »), `src/config/libelles/commun.ts` (`DURATION_INVALID`), `src/appTests/slots.test.tsx` et/ou `src/appTests/slotsOneOff.test.tsx`, `.maestro/stage-plusieurs-groupes.yaml`, cette fiche — 9 à 10 fichiers.
 
 Créé à la séance de lancement du jalon 5b (2026-12-03), sur décision du porteur du 2026-12-03. Lot prévu : J5b-4, avec le 086 et le 089.
 
