@@ -41,7 +41,9 @@ const DEFAULT_DURATION = '90';
 
 /** Saisie envoyée : créneau et date de l'appel, comparés pour rouvrir le même créneau. */
 type Sent = { input: SlotInput; date: string; key: string };
-type Duplicate = Sent & { names: string };
+type Duplicate = { names: string; date: string };
+/** Créneau créé par l'écran : sa saisie comparée, la date et la fin de sa séance. */
+type Created = { id: number; key: string; date: string; end: Date };
 
 /** Date et heure du moment, pour préremplir (une lecture de l'horloge, CONV-11). */
 const fresh = () => {
@@ -49,21 +51,46 @@ const fresh = () => {
   return { date: toDisplayDate(toIsoDate(now)), start: toLocalTime(now) };
 };
 
+/** Fin de la séance (début + durée), à l'heure locale. */
+const sessionEnd = (iso: string, input: SlotInput): Date => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const [h, min] = input.startTime.split(':').map(Number);
+  return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1, h ?? 0, (min ?? 0) + input.durationMin);
+};
+
+/**
+ * Saisie comparée pour rouvrir le créneau créé : groupes triés, lieu et nom sans les espaces
+ * autour ; un début laissé à l'heure proposée (remise à l'heure au retour) ne compte pas.
+ */
+const comparedKey = (input: SlotInput, iso: string, startEdited: boolean): string =>
+  JSON.stringify([
+    startEdited ? input.startTime : null,
+    input.durationMin,
+    [...input.groupIds].sort((a, b) => a - b),
+    (input.place ?? '').trim(),
+    (input.name ?? '').trim(),
+    iso,
+  ]);
+
 export default function FreeRollCallScreen() {
   const router = useRouter();
   const { seasons, loadFailed } = useSeasons();
   const season = seasons?.find((s) => s.isActive) ?? null;
   const { groups, loadFailed: groupsFailed } = useGroups(season?.id ?? null);
-  const { create } = useSlots(season?.id ?? null);
-  const { isGroupRecorded } = useRollCall();
-  const { inProgress } = useDraftInProgress();
+  const { slots, create } = useSlots(season?.id ?? null);
+  const { isGroupRecorded, sessionState } = useRollCall();
+  const { inProgress, loaded: draftLoaded, loadFailed: draftFailed } = useDraftInProgress();
+  // Tant que le brouillon n'est pas lu (ni en échec), le bouton reste inactif (EX-14).
+  const draftRead = draftLoaded || draftFailed;
+  // Une seule lecture de l'horloge pour préremplir (CONV-11).
+  const [initial] = useState(fresh);
   const [values, setValues] = useState<SlotFormValues>(() => ({
     ...EMPTY_SLOT_FORM,
     oneOff: true,
-    start: fresh().start,
+    start: initial.start,
     duration: DEFAULT_DURATION,
   }));
-  const [date, setDate] = useState(() => fresh().date);
+  const [date, setDate] = useState(initial.date);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [dateError, setDateError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | undefined>();
@@ -75,7 +102,7 @@ export default function FreeRollCallScreen() {
   // Date et début saisis à la main : gardés au retour sur l'écran.
   const edited = useRef({ date: false, start: false });
   // Créneau que l'écran vient de créer : rouvert si on revalide la même saisie (revue du 085).
-  const created = useRef<{ id: number; key: string } | null>(null);
+  const created = useRef<Created | null>(null);
 
   const hold = () => {
     saving.current = true;
@@ -111,7 +138,7 @@ export default function FreeRollCallScreen() {
   const createAndOpen = async ({ input, date: iso, key }: Sent) => {
     try {
       const id = await create(input, toIsoDate(new Date()));
-      created.current = { id, key };
+      created.current = { id, key, date: iso, end: sessionEnd(iso, input) };
       openCall(id, iso);
     } catch (e) {
       setFormError(errorMessage(e));
@@ -142,34 +169,61 @@ export default function FreeRollCallScreen() {
     setErrors(found);
     if (iso === null || problem !== undefined || Object.keys(found).length > 0) return null;
     const input = slotInput(filled);
-    // Un début laissé à l'heure proposée (remise à l'heure au retour) ne compte pas : revalider
-    // sans rien changer rouvre le créneau créé.
-    const compared = { ...input, startTime: edited.current.start ? input.startTime : null };
-    return { input, date: iso, key: JSON.stringify([compared, iso]) };
+    return { input, date: iso, key: comparedKey(input, iso, edited.current.start) };
+  };
+
+  /** Brouillon illisible ou autre appel en cours (EX-14) : refusé, message en tête de l'écran. */
+  const blocked = (): boolean => {
+    const problem = draftFailed
+      ? labels.common.loadFailed
+      : inProgress
+        ? labels.errors.DRAFT_IN_PROGRESS
+        : undefined;
+    if (problem !== undefined) setFormError(problem);
+    return problem !== undefined;
+  };
+
+  /**
+   * Seconde revue du 085 : le créneau créé se rouvre s'il existe encore, sans appel enregistré ni
+   * annulation, pas fini, et sans autre appel en cours (son propre brouillon est repris).
+   */
+  const reopenable = async (c: Created): Promise<boolean> => {
+    if (!slots?.some((slot) => slot.id === c.id) || c.end <= new Date()) return false;
+    if (inProgress && (inProgress.slotId !== c.id || inProgress.date !== c.date)) return false;
+    const state = await sessionState(c.id, c.date);
+    return state === null || state === 'prepared';
   };
 
   const submit = async () => {
-    if (saving.current) return;
+    if (saving.current || !draftRead) return;
     hold();
     const sent = validate();
     if (sent === null) return release();
-    if (created.current?.key === sent.key) return openCall(created.current.id, sent.date);
-    if (inProgress) {
-      setFormError(labels.errors.DRAFT_IN_PROGRESS);
-      return release();
-    }
     try {
+      const c = created.current;
+      if (c?.key === sent.key && (await reopenable(c))) return openCall(c.id, c.date);
+      created.current = null;
+      if (blocked()) return release();
       const recorded: string[] = [];
       for (const g of groups ?? [])
         if (values.groupIds.includes(g.id) && (await isGroupRecorded(g.id, sent.date)))
           recorded.push(g.name);
       if (recorded.length === 0) return await createAndOpen(sent);
-      setDuplicate({ ...sent, names: joinFr(recorded) });
+      setDuplicate({ names: joinFr(recorded), date: sent.date });
       release();
     } catch (e) {
       setFormError(errorMessage(e));
       release();
     }
+  };
+
+  /** « Faire un autre appel » : saisie et appel en cours revérifiés avant de créer. */
+  const confirmDuplicate = async () => {
+    if (saving.current) return;
+    hold();
+    const sent = validate();
+    if (sent === null || blocked()) return release();
+    await createAndOpen(sent);
   };
 
   const ready = season !== null && groups !== null && groups.length > 0;
@@ -212,7 +266,7 @@ export default function FreeRollCallScreen() {
               />
             }
           />
-          <Button label={t.submit} disabled={busy} onPress={() => void submit()} />
+          <Button label={t.submit} disabled={busy || !draftRead} onPress={() => void submit()} />
         </>
       )}
       {duplicate && (
@@ -226,9 +280,7 @@ export default function FreeRollCallScreen() {
           onCancel={() => setDuplicate(null)}
           onConfirm={() => {
             setDuplicate(null);
-            if (saving.current) return;
-            hold();
-            void createAndOpen(duplicate);
+            void confirmDuplicate();
           }}
         />
       )}
