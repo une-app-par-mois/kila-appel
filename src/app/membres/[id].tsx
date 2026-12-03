@@ -217,6 +217,7 @@ export default function MemberSheet() {
             hint={t.optionalFeminine}
             placeholder={t.datePlaceholder}
             mono
+            format="date"
             value={values.birthDate}
             onChangeText={edit('birthDate')}
             onBlur={() => saveField('birthDate')}

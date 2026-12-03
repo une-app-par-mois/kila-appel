@@ -125,9 +125,10 @@ describe('Créneau ponctuel depuis l’écran (EX-33, ticket 050)', () => {
   it('EX-33 NF-06 erreurs sous les dates : format, doublon, hors saison nommée, aucune date', async () => {
     await open('/creneaux/nouveau');
     await press(f.kindOneOff);
-    await addDate('2026-12-27');
+    // Date incomplète (088 : un collage « 2026-12-27 » serait remis en « 20/26/1227 »).
+    await addDate('27/12/26');
     expect(await screen.findByText(t.errors.DATE_INVALID)).toBeTruthy();
-    expect(screen.getByLabelText(f.dateField).props.value).toBe('2026-12-27');
+    expect(screen.getByLabelText(f.dateField).props.value).toBe('27/12/26');
     await addDate('27/12/2026');
     await addDate('27/12/2026');
     expect(await screen.findByText(t.errors.DATE_DUPLICATE)).toBeTruthy();
@@ -157,7 +158,7 @@ describe('Créneau ponctuel depuis l’écran (EX-33, ticket 050)', () => {
     await press(f.kindOneOff);
     for (const date of ['28/12/2026', '27/12/2026', '29/12/2026']) await addDate(date);
     await fireEvent.changeText(screen.getByLabelText(f.start), '10:00');
-    await fireEvent.changeText(screen.getByLabelText(f.duration), '3 h');
+    await fireEvent.changeText(screen.getByLabelText(f.duration), '180');
     await tick('Poussins');
     await tick('Benjamins');
     expect(screen.getByRole('checkbox', { name: 'Benjamins' }).props.accessibilityState).toEqual({
@@ -206,7 +207,7 @@ describe('Créneau ponctuel depuis l’écran (EX-33, ticket 050)', () => {
     const router = await open('/creneaux/nouveau');
     await press(f.kindOneOff);
     await fireEvent.changeText(screen.getByLabelText(f.start), '10:00');
-    await fireEvent.changeText(screen.getByLabelText(f.duration), '2 h');
+    await fireEvent.changeText(screen.getByLabelText(f.duration), '120');
     await tick('Poussins');
     await addDate('27/12/2026');
     await fireEvent.changeText(screen.getByLabelText(f.dateField), '31/02/2027');

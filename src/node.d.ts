@@ -47,6 +47,11 @@ declare module 'node:fs' {
   export function closeSync(fd: number): void;
 }
 
+// node:zlib : lecture des PNG de l'icône (ticket 082).
+declare module 'node:zlib' {
+  export function inflateSync(data: Uint8Array): Uint8Array;
+}
+
 declare module 'node:os' {
   export function tmpdir(): string;
 }

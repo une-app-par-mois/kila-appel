@@ -4,6 +4,11 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { theme } from '@/config/theme';
 
+const PADDING = theme.spacing * 3.5;
+const BORDER = 1;
+/** Marge intérieure et bordure de la carte, à gauche et à droite (rangées posées dans une carte). */
+export const CARD_SIDES = 2 * (PADDING + BORDER);
+
 type Props = { children: ReactNode; warning?: boolean; testID?: string };
 
 export const Card = ({ children, warning = false, testID }: Props) => (
@@ -15,10 +20,10 @@ export const Card = ({ children, warning = false, testID }: Props) => (
 const styles = StyleSheet.create({
   card: {
     backgroundColor: theme.colors.blanc,
-    borderWidth: 1,
+    borderWidth: BORDER,
     borderColor: theme.colors.quadrillage,
     borderRadius: theme.radii.carte,
-    padding: theme.spacing * 3.5,
+    padding: PADDING,
     marginVertical: theme.spacing * 2.5,
     // Ombre de papier : 0 2 pt 0, Encre à 6 %, sans flou.
     shadowColor: theme.colors.encre,

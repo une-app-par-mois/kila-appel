@@ -1,13 +1,14 @@
 // Confirmation d'une action destructive (EX-01, EX-02, ABS-05), comme la maquette : écran entier,
 // titre en en-tête, ce qui sera effacé dans une carte bordée de Marge, ce qui est gardé en dessous,
-// « Garder » sur un tiers et l'action destructive en Marge sur deux tiers. L'action ne part
-// qu'une fois par ouverture (double appui).
+// « Garder » sur un tiers et l'action destructive en Marge sur deux tiers ; deux moitiés, puis l'un
+// sous l'autre, en grande taille de texte (`DuoRow`, ticket 091a, NF-06). L'action ne part qu'une
+// fois par ouverture (double appui).
 import { type ReactNode, useEffect, useRef } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { theme } from '@/config/theme';
-import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
 import { Screen } from '@/ui/Screen';
 
 type Props = {
@@ -28,6 +29,11 @@ type Props = {
    * ignoré, comme l'écran Restauration ; la confirmation ne se ferme pas avant la fin.
    */
   busy?: boolean;
+  /**
+   * Action seule désactivée, « Garder » et le retour restant actifs (verrou commun pendant un
+   * export, une restauration ou un effacement : décision du porteur du 2026-12-03, ticket 084).
+   */
+  confirmDisabled?: boolean;
 };
 
 export const ConfirmDialog = ({
@@ -41,6 +47,7 @@ export const ConfirmDialog = ({
   onCancel,
   harmless = false,
   busy = false,
+  confirmDisabled = false,
 }: Props) => {
   const confirmed = useRef(false);
   useEffect(() => {
@@ -63,22 +70,17 @@ export const ConfirmDialog = ({
             <Text style={styles.message}>{message}</Text>
             {note !== undefined && <Text style={styles.note}>{note}</Text>}
           </Card>
-          <View style={styles.actions}>
-            <Button
-              label={cancelLabel}
-              variant="secondary"
-              flex={1}
-              onPress={cancel}
-              disabled={busy}
-            />
-            <Button
-              label={confirmLabel}
-              variant={harmless ? 'primary' : 'destructive'}
-              flex={2}
-              onPress={confirmOnce}
-              disabled={busy}
-            />
-          </View>
+          <DuoRow
+            testID="confirm-actions"
+            fixed={SCREEN_SIDES}
+            secondary={{ label: cancelLabel, onPress: cancel, disabled: busy }}
+            primary={{
+              label: confirmLabel,
+              variant: harmless ? 'primary' : 'destructive',
+              onPress: confirmOnce,
+              disabled: busy || confirmDisabled,
+            }}
+          />
         </Screen>
       </SafeAreaProvider>
     </Modal>
@@ -93,5 +95,4 @@ const styles = StyleSheet.create({
     color: theme.colors.texteSecondaire,
     marginTop: theme.spacing * 2,
   },
-  actions: { flexDirection: 'row', gap: theme.spacing * 2.5, marginTop: theme.spacing * 3 },
 });

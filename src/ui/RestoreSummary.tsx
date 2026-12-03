@@ -1,14 +1,15 @@
 // Éléments de la restauration communs à l'écran Restauration (ticket 014e) et à l'écran de
 // récupération (ticket 014f) : carte de résumé de la confirmation (maquette « Restaurer ? »),
-// boutons « Annuler » et « Remplacer mes données », carte d'un refus ou d'un échec.
-import { StyleSheet, Text, View } from 'react-native';
+// boutons « Annuler » et « Remplacer mes données » (`DuoRow`, ticket 091a), carte d'un refus ou
+// d'un échec.
+import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import type { RejectReason } from '@/data/backupCheck';
 import { toDisplayDate } from '@/domain/formats';
 import type { Notice } from '@/hooks/restoreFlow';
-import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
 
 const t = labels.restore;
 
@@ -53,12 +54,17 @@ export const RestoreSummary = ({ summary, draft, erase }: Notice & { erase?: str
 
 type ActionsProps = { busy: boolean; onCancel: () => void; onConfirm: () => void };
 
-/** « Annuler » et « Remplacer mes données », désactivés pendant la restauration. */
+/**
+ * « Annuler » et « Remplacer mes données », désactivés pendant la restauration. Rangée hors de la
+ * carte, dans `Screen` (Restauration, récupération).
+ */
 export const RestoreActions = ({ busy, onCancel, onConfirm }: ActionsProps) => (
-  <View style={styles.actions}>
-    <Button label={t.cancel} variant="secondary" flex={1} onPress={onCancel} disabled={busy} />
-    <Button label={t.confirm} variant="destructive" flex={2} onPress={onConfirm} disabled={busy} />
-  </View>
+  <DuoRow
+    testID="restore-actions"
+    fixed={SCREEN_SIDES}
+    secondary={{ label: t.cancel, onPress: onCancel, disabled: busy }}
+    primary={{ label: t.confirm, variant: 'destructive', onPress: onConfirm, disabled: busy }}
+  />
 );
 
 /** Refus ou échec : son message, puis « Rien n'a été modifié. Choisissez un autre fichier. » */
@@ -93,5 +99,4 @@ const styles = StyleSheet.create({
     color: theme.colors.texteSecondaire,
     marginTop: theme.spacing,
   },
-  actions: { flexDirection: 'row', gap: theme.spacing * 2.5, marginTop: theme.spacing * 3 },
 });

@@ -1,19 +1,21 @@
-# Appel de 20 membres chronométré (ticket 016, NF-01, EX-39) : appel sans créneau, à la date du
-# jour, dans la saison créée par Bienvenue. Durée mesurée de l'ouverture de l'appel jusqu'à
-# « Appel enregistré », affichée, en échec au-delà de 30 s. Sur l'émulateur, c'est un garde-fou :
-# Maestro est bien plus lent qu'un doigt ; la mesure de NF-01 se fait sur le téléphone.
+# Appel de 20 membres chronométré (ticket 016, NF-01, EX-39) : Nouvel appel par un créneau
+# ponctuel du jour (ticket 085), dans la saison créée par Bienvenue. Durée mesurée de l'ouverture
+# du formulaire jusqu'à « Appel enregistré », affichée, en échec au-delà de 30 s. Sur l'émulateur,
+# c'est un garde-fou : Maestro est bien plus lent qu'un doigt ; NF-01 se mesure sur le téléphone.
 appId: com.jitavision.kila
 ---
 - runFlow: sous-parcours/groupe-20-membres.yaml
-- tapOn: 'Nouvel appel'
-- extendedWaitUntil:
-    visible: 'Groupe E2E'
-    timeout: 5000
-# Ouverture de l'appel : le chronomètre part juste avant l'appui sur le groupe. La durée comprend
-# le temps propre de Maestro (environ 2,2 s par appui et jusqu'à 5 s par défilement sur
-# l'émulateur local) : l'appel ne compte que les appuis d'un appel ordinaire.
+- runFlow: sous-parcours/nouvel-appel.yaml
+# Ouverture de l'appel (ticket 086) : le chronomètre part le formulaire affiché, juste avant
+# l'appui sur le groupe, comme avant le 085 depuis la liste des groupes ; il compte en plus
+# « Faire l'appel ». La durée comprend le temps propre de Maestro (environ 2,2 s par appui et
+# jusqu'à 5 s par défilement sur l'émulateur local) : l'appel ne compte que les appuis d'un appel
+# ordinaire.
 - evalScript: ${output.start = Date.now()}
 - tapOn: 'Groupe E2E'
+- tapOn:
+    text: 'Faire l’appel'
+    enabled: true
 - extendedWaitUntil:
     visible: 'Membre 01, Présent'
     timeout: 5000

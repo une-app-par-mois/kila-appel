@@ -1,5 +1,5 @@
-// Conservation et purge des anciennes saisons pour l'écran Sauvegarde (ticket 015b, EX-24, SEC-11,
-// ABS-05 ; zone sensible). La conservation est un réglage (1 à 3 saisons, 3 par défaut) : la
+// Conservation et purge des anciennes saisons pour la page Conservation (tickets 015b et 084,
+// EX-24, SEC-11, ABS-05 ; zone sensible). La conservation est un réglage (1 à 3 saisons, 3 par défaut) : la
 // changer ne purge rien. Les candidates sont calculées au jour de l'horloge partagée ; la purge
 // prend le verrou commun (aucun export ni aucune restauration pendant, ni l'inverse) et revérifie
 // la liste au jour où elle part. Tout effacer (ticket 015f, EX-23, SEC-10) : même verrou, puis

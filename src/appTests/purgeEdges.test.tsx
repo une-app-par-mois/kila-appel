@@ -1,10 +1,10 @@
-// Écran Sauvegarde, purge : cas limites (ticket 015b, revue de code). Pendant la purge, la
+// Page Conservation, purge : cas limites (tickets 015b et 084, revue de code). Pendant la purge, la
 // confirmation ne se ferme pas ; à minuit, elle reste affichée ; la lecture de l'impact en échec
 // est journalisée. Vraie base node:sqlite, jeu fictif, horloge figée.
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { oldSeason } from '@/__fixtures__/purgeSeed';
 import { seed } from '@/__fixtures__/seed';
-import Backup from '@/app/donnees';
+import Retention from '@/app/conservation';
 import { RootStack, tabRoutes } from '@/appTests/tabRoutes';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
@@ -18,7 +18,7 @@ jest.mock('@/data/log', () => ({ log: jest.fn() }));
 jest.mock('@/data/expoFiles', () => ({ expoBackupDeps: { files: { clear: async () => {} } } }));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 
-const routes = { _layout: RootStack, ...tabRoutes, donnees: Backup };
+const routes = { _layout: RootStack, ...tabRoutes, conservation: Retention };
 const button = (name: string) => screen.getByRole('button', { name });
 const TITLE = 'Purger 2023-2024 ?';
 
@@ -50,7 +50,7 @@ describe('EX-24 purge : cas limites de l’écran', () => {
   });
 
   const openConfirmation = async () => {
-    await renderRouter(routes, { initialUrl: '/donnees' });
+    await renderRouter(routes, { initialUrl: '/conservation' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Purger 2023-2024…' }));
     await screen.findByRole('header', { name: TITLE });
   };
@@ -102,7 +102,7 @@ describe('EX-24 purge : cas limites de l’écran', () => {
   });
 
   it('lecture de l’impact en échec : PURGE_IMPACT_FAILED et message', async () => {
-    await renderRouter(routes, { initialUrl: '/donnees' });
+    await renderRouter(routes, { initialUrl: '/conservation' });
     const purgeButton = await screen.findByRole('button', { name: 'Purger 2023-2024…' });
     jest.spyOn(db, 'transaction').mockRejectedValueOnce(new Error('lecture'));
     await fireEvent.press(purgeButton);

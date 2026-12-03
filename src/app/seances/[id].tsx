@@ -5,7 +5,7 @@
 // Séance annulée ou non planifiée : « Rétablir la séance » (ClosedSession, ticket 057).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import type { ClosedSessionView } from '@/data/sessionsRepo';
@@ -16,10 +16,10 @@ import type { AttendanceStatus } from '@/domain/validation';
 import { useSessionDetail } from '@/hooks/useHistory';
 import { useLocalNow } from '@/hooks/useLocalNow';
 import { AttendanceCounter, StatusPill } from '@/ui/Attendance';
-import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ClosedSession } from '@/ui/ClosedSession';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
 import { errorMessage } from '@/ui/errorMessage';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
@@ -156,16 +156,17 @@ export default function SessionDetailScreen() {
             }}
             error={commentError}
           />
-          <View style={styles.actions}>
-            <Button
-              label={t.delete}
-              variant="destructiveSecondary"
-              flex={1}
-              disabled={busy}
-              onPress={() => setConfirming(true)}
-            />
-            <Button label={t.save} flex={2} disabled={busy || !dirty} onPress={() => void save()} />
-          </View>
+          <DuoRow
+            testID="session-actions"
+            fixed={SCREEN_SIDES}
+            secondary={{
+              label: t.delete,
+              variant: 'destructiveSecondary',
+              disabled: busy,
+              onPress: () => setConfirming(true),
+            }}
+            primary={{ label: t.save, disabled: busy || !dirty, onPress: () => void save() }}
+          />
           <ConfirmDialog
             visible={confirming}
             title={t.deleteTitle}
@@ -199,5 +200,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   name: { flex: 1, fontFamily: theme.fonts.text, fontSize: 16, color: theme.colors.texte },
   help: { fontFamily: theme.fonts.text, fontSize: 14, color: theme.colors.texteSecondaire },
-  actions: { flexDirection: 'row', gap: theme.spacing * 2.5, marginTop: theme.spacing * 3 },
 });

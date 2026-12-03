@@ -69,7 +69,7 @@ Séance de découpage du jalon 5 (2026-12-02) : Q7 à Q10 (écarts de maquette) 
 | D3 (codage) — Place du « + N » (Q7) | Sur sa propre ligne sous les noms ; à la suite des noms | Sur sa propre ligne | Avec les noms limités à 2 lignes, « + N » à la suite serait coupé par les points de suspension | à relire |
 | D4 (codage) — Rayon 8 et hauteurs 120, 96, 80 | Constantes de la maquette dans `Podium.tsx` ; nouveaux jetons | Constantes, commentées par la classe de la maquette | La fiche exclut de toucher `theme.ts` ; aucun jeton existant ne vaut 8 | à relire |
 | D5 (codage) — Erreur du calcul du podium | Section absente, journal `PODIUM_FAILED` avec l'identifiant du groupe ; message d'erreur à l'écran | Section absente, journal sans nom ni texte d'erreur (ABS-04) | « Par membre » reste utilisable ; aucun texte nouveau | à relire |
-| D6 — Cas Q7 à Q10 dans la maquette | Ne pas les dessiner (décrits ici) ; les dessiner et régénérer la page | Non dessinés ; `scripts/maquettes.mjs` et `design/maquettes/index.html` inchangés | La fiche ne les prévoit que « si » ; réponses du porteur écrites ci-dessus | en attente du porteur |
+| D6 — Cas Q7 à Q10 dans la maquette | Ne pas les dessiner (décrits ici) ; les dessiner et régénérer la page | Non dessinés ; `scripts/maquettes.mjs` et `design/maquettes/index.html` inchangés | La fiche ne les prévoit que « si » ; réponses du porteur écrites ci-dessus | décidée par le porteur le 2026-12-02 : dessins gardés, après un coup d'œil du porteur à la page |
 
 ## Questions pour le porteur
 

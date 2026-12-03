@@ -18,6 +18,7 @@ import { useStats } from '@/hooks/useStats';
 import { AttendanceBar, AttendanceLegend, barLabel } from '@/ui/AttendanceBar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
 import { FilterChip } from '@/ui/FilterChip';
 import { Screen, Section } from '@/ui/Screen';
 import { choiceParams, periodParams } from '@/ui/statsPeriodParams';
@@ -186,21 +187,20 @@ export default function StatsScreen() {
             )}
           </Card>
           <AttendanceLegend />
-          {/* Rangée de la maquette : « Exporter (CSV) » un tiers, « Rapport PDF » deux tiers. */}
-          <View style={styles.exports}>
-            <Button
-              label={labels.attendanceExport.open}
-              variant="secondary"
-              flex={1}
-              onPress={() => openExport('/stats/export')}
-            />
-            <Button
-              label={labels.reportScreen.open}
-              variant="secondary"
-              flex={2}
-              onPress={() => openExport('/stats/rapport')}
-            />
-          </View>
+          {/* Rangée de la maquette : « Exporter (CSV) » un tiers, « Rapport PDF » deux tiers (091b). */}
+          <DuoRow
+            testID="stats-exports"
+            fixed={SCREEN_SIDES}
+            secondary={{
+              label: labels.attendanceExport.open,
+              onPress: () => openExport('/stats/export'),
+            }}
+            primary={{
+              label: labels.reportScreen.open,
+              variant: 'secondary',
+              onPress: () => openExport('/stats/rapport'),
+            }}
+          />
         </>
       )}
     </Screen>
@@ -219,7 +219,6 @@ const styles = StyleSheet.create({
   // Côte à côte, l'une sous l'autre quand le texte est agrandi.
   figure: { flexGrow: 1, flexBasis: 140 },
   number: { fontFamily: theme.fonts.digits, fontSize: 26, color: theme.colors.encre },
-  exports: { flexDirection: 'row', gap: theme.spacing * 2, marginTop: theme.spacing * 3 },
   group: { paddingVertical: theme.spacing * 2.5, minHeight: theme.minTouchTarget },
   pressed: { opacity: 0.6 },
   row: {

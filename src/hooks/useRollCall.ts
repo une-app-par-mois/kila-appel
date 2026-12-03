@@ -6,12 +6,19 @@ import { type DraftTarget, draftsRepo, type RollCallDraft } from '@/data/draftsR
 import { enrollmentsRepo } from '@/data/enrollmentsRepo';
 import { DataError } from '@/data/errors';
 import { groupsRepo } from '@/data/groupsRepo';
+import { log } from '@/data/log';
 import { seasonsRepo } from '@/data/seasonsRepo';
+import { recordedSessionId } from '@/data/sessionLookup';
 import { type RollCall, sessionsRepo } from '@/data/sessionsRepo';
 import { type Slot, slotsRepo } from '@/data/slotsRepo';
 import { byName } from '@/data/statsSql';
 import { toIsoDate, toLocalTime } from '@/domain/formats';
-import { type LocalNow, proposedSession } from '@/domain/occurrences';
+import {
+  type LocalNow,
+  proposedSession,
+  type SessionMoment,
+  sessionMoment,
+} from '@/domain/occurrences';
 import { slotSessionName } from '@/domain/sessionNames';
 import type { AttendanceStatus } from '@/domain/validation';
 import { notifyDataChanged } from '@/hooks/dataChanged';
@@ -38,6 +45,17 @@ export type ProposedSession = {
   date: string;
   startTime: string;
   recorded: boolean;
+};
+
+/**
+ * Séance lue, et son moment (EX-09, ticket 081) calculé avec l'heure qui l'a lue (`today` : son jour) ;
+ * `recordedId` : identifiant de la séance enregistrée, pour « Voir la séance » (ticket 081b).
+ */
+type Proposal = {
+  session: ProposedSession;
+  moment: SessionMoment;
+  today: string;
+  recordedId: number | null;
 };
 
 /** Membre de la liste de l'appel et groupes appelés auxquels il est inscrit à la date. */
@@ -101,7 +119,7 @@ export const useProposedSession = (now: LocalNow) => {
   const load = useMemo(
     () =>
       db
-        ? async (): Promise<ProposedSession | null> => {
+        ? async (): Promise<Proposal | null> => {
             const season = await seasonsRepo(db).getActive();
             if (!season) return null;
             // Un créneau sans groupe actif n'est pas proposé : l'enregistrement le refuserait.
@@ -124,14 +142,31 @@ export const useProposedSession = (now: LocalNow) => {
             );
             const { date: day, startTime } = found;
             const name = slotSessionName(slot.name, groups);
-            return { slot, name, group, groups, date: day, startTime, recorded };
+            const session = { slot, name, group, groups, date: day, startTime, recorded };
+            const moment = sessionMoment(found, slot.durationMin, { date, time }, recorded);
+            // Ticket 081b : lue seulement pour une séance enregistrée, hors du chemin des relances ;
+            // un échec garde la séance (bouton désactivé), journalisé sans nom (ABS-04).
+            const recordedId = recorded
+              ? await recordedSessionId(db, slot.id, day).catch(() => {
+                  log('RECORDED_SESSION_LOOKUP_FAILED', { slotId: slot.id });
+                  return null;
+                })
+              : null;
+            return { session, moment, today: date, recordedId };
           }
         : null,
     [db, date, time],
   );
   // L'heure change chaque minute : l'accueil garde la séance affichée pendant la relecture.
   const { value, loaded, loadFailed } = useLoaded(load, 'PROPOSED_SESSION_FAILED', {}, true);
-  return { session: value ?? null, loaded, loadFailed };
+  return {
+    session: value?.session ?? null,
+    moment: value?.moment ?? null,
+    today: value?.today ?? null,
+    recordedId: value?.recordedId ?? null,
+    loaded,
+    loadFailed,
+  };
 };
 
 /** EX-15 : enregistrer un appel ; état d'une séance de créneau, lu à l'ouverture (RM-05). */
@@ -237,7 +272,7 @@ export const useDraftInProgress = () => {
  * « Nouvel appel » (onglet central, 2026-11-27) : appel en cours (EX-14), sinon séance proposée
  * (EX-09), sinon appel sans créneau (EX-39) ; un appel en cours non repris mène à l'accueil.
  */
-const newRollCallRoute = (draft: RollCallDraft | null, session: ProposedSession | null) => {
+export const newRollCallRoute = (draft: RollCallDraft | null, session: ProposedSession | null) => {
   if (draft) return draft.resumable ? draftRoute(draft) : ('/' as const);
   if (session && !session.recorded)
     return {

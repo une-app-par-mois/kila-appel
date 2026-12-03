@@ -38,12 +38,24 @@ appId: com.jitavision.kila
 - assertNotVisible: 'Rémi Exemple, Minimes jeudi, .*'
 - assertNotVisible: 'Marquer comme traitée'
 
-# EX-26 : une absence de plus (appel du jour, sans créneau) et l'alerte revient, à 4 absences.
-- tapOn: 'Nouvel appel'
-- extendedWaitUntil:
-    visible: 'Minimes jeudi'
-    timeout: 5000
+# EX-26 : une absence de plus (Nouvel appel du jour, créneau ponctuel, ticket 085) et l'alerte
+# revient, à 4 absences.
+- runFlow: sous-parcours/nouvel-appel.yaml
 - tapOn: 'Minimes jeudi'
+- assertVisible:
+    text: 'Minimes jeudi'
+    checked: true
+- tapOn:
+    text: 'Faire l’appel'
+    enabled: true
+# Les séances de la sauvegarde sont ramenées au début de la saison (`startInSeason`) : le jour où
+# elle commence, elles tombent le jour même, « Appel déjà fait ce jour-là » s'ouvre (décision du
+# 2026-11-27), et l'appel est fait quand même.
+- runFlow:
+    when:
+      visible: 'Appel déjà fait ce jour-là'
+    commands:
+      - tapOn: 'Faire un autre appel'
 - extendedWaitUntil:
     visible: 'Rémi Exemple, Présent'
     timeout: 5000
