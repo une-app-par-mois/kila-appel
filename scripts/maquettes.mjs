@@ -109,7 +109,7 @@ ${titre('Nouvel appel')}
 ${go('appel', "Faire l'appel")}
 <p class="note">S'affiche quand on touche « Nouvel appel » sans séance à faire : aucune proposée, ou la proposée déjà enregistrée (inchangé).</p>
 <p class="note">Jalon 5b (décisions du porteur du 2026-12-03, tickets 079 et 085, EX-39) : formulaire d'un créneau ponctuel d'une seule date (début, durée, un ou plusieurs groupes, lieu et nom facultatifs), qui crée le créneau puis ouvre son appel ; date préremplie à aujourd'hui, modifiable vers le passé, jamais future, toujours dans la saison active ; le jour même, un début après maintenant est refusé (EX-36) ; durée en minutes comme les créneaux ; si l'appel est abandonné, le créneau reste et sa séance peut être annulée (EX-38). Remplace le choix d'un groupe et d'une date des décisions du 2026-11-27.</p>
-<p class="note">Décisions à relire (ticket 079) : début prérempli à l'heure actuelle (16:10 ici), durée vide à saisir (texte indicatif « 90 ») ; aucun groupe choisi d'avance, montré ici après le choix ; bouton « Faire l'appel ». En attente du porteur : si un des groupes choisis a déjà un appel enregistré ce jour-là, l'avertissement du 2026-11-27 est gardé, adapté à plusieurs groupes : « Un appel de Poussins mercredi est déjà enregistré le 26/11/2026. En faire un autre ? » (avec deux groupes ou plus : « Un appel de Benjamins lundi et Poussins mercredi est déjà enregistré… »), boutons « Annuler » et « Faire un autre appel ».</p>`);
+<p class="note">Décisions à relire (ticket 079) : début prérempli à l'heure actuelle (16:10 ici), durée vide à saisir (texte indicatif « 90 ») ; aucun groupe choisi d'avance, montré ici après le choix ; bouton « Faire l'appel ». Décision du porteur du 2026-12-03 : si un des groupes choisis a déjà un appel enregistré ce jour-là, l'avertissement du 2026-11-27 est gardé, adapté à plusieurs groupes : « Un appel de Poussins mercredi est déjà enregistré le 26/11/2026. En faire un autre ? » (avec deux groupes ou plus : « Un appel de Benjamins lundi et Poussins mercredi est déjà enregistré… »), boutons « Annuler » et « Faire un autre appel ».</p>`);
 
 // 06 — Ajout d'un membre pendant l'appel (EX-12)
 ecran('ajout', 1, "Ajout d'un membre pendant l'appel", 'EX-12, EX-03', 'appel', `
@@ -452,8 +452,8 @@ ${carteSeance('Terminée · Lundi 24 nov.', 'Benjamins lundi', HORAIRE_LUNDI, 'a
 ${carteSeance('Appel enregistré', 'Poussins mercredi', HORAIRE, 'enregistree')}
 <p class="note">Un autre jour, avant le début : dessiné pour être complet, mais jamais affiché aujourd'hui, car l'appli ne propose jamais une séance d'un jour à venir (EX-09) ; ne s'affiche que si EX-09 change (décision à relire).</p>
 ${carteSeance('À venir', 'Adultes jeudi', '20:00 – 21:30 · Dojo municipal · 25 membres', 'avant')}
-<p class="note">Aucune séance à proposer : titre « Maintenant » gardé, texte seul, sans bouton (question au porteur : la règle « toujours au moins un bouton » vise une carte de séance).</p>
-${section('Maintenant')}${carte('<p class="l-sous">Aucune séance à proposer.</p>')}
+<p class="note">Aucune séance à proposer : titre « Maintenant » gardé, texte gardé, bouton secondaire « Nouvel appel » qui ouvre le <a class="lien" data-go="appel-libre">Nouvel appel</a> (décision du porteur du 2026-12-03).</p>
+${section('Maintenant')}${carte(`<p class="l-sous">Aucune séance à proposer.</p>${go('appel-libre', 'Nouvel appel', 'btn-s')}`)}
 <p class="note">Appel en cours : la carte <a class="lien" data-go="accueil-brouillon">Appel en cours</a> prend la place de la carte de la séance, en première section.</p>`);
 
 // F-04 — Traiter une alerte
