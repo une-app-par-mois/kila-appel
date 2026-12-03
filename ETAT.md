@@ -10,7 +10,7 @@ Dernière mise à jour : 2026-12-03 (jalon 5b inséré)
 
 **Séance de clôture faite** : les 7 questions de la file répondues (`docs/QUESTIONS.md` vide) ; `CLAUDE.md` autorise la section « Résultats » des fiches ; bilan dans `docs/DECISIONS.md` (174 lignes pendant le jalon, **1 annulée** : 076, « Nouvel appel » inchangé ; 3 annulées depuis le début du projet).
 
-**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`, partie de `groupe/jalon-6-publication-android` (`main` et la clôture du jalon 5). Un seul ticket pour l'instant : **077**, campagne Maestro de fin de jalon. Les tickets de correction seront ajoutés par le porteur ; la prochaine fiche est la **078**.
+**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`, partie de `groupe/jalon-6-publication-android` (`main` et la clôture du jalon 5). Tickets : **078** (test des 51 groupes qui dépendait du jour, corrigé d'abord : il bloquait tout push depuis le 2026-12-03) et **077** (campagne Maestro de fin de jalon, en dernier). Les tickets de correction seront ajoutés par le porteur ; la prochaine fiche est la **079**.
 
 **Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, **à découper après le jalon 5b**.
 
