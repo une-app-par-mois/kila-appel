@@ -2,7 +2,7 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-03 (jalon 5b inséré)
+Dernière mise à jour : 2026-12-03 (séance de lancement du jalon 5b, fiches 079 à 090)
 
 ## En cours
 
@@ -10,17 +10,18 @@ Dernière mise à jour : 2026-12-03 (jalon 5b inséré)
 
 **Séance de clôture faite** : les 7 questions de la file répondues (`docs/QUESTIONS.md` vide) ; `CLAUDE.md` autorise la section « Résultats » des fiches ; bilan dans `docs/DECISIONS.md` (174 lignes pendant le jalon, **1 annulée** : 076, « Nouvel appel » inchangé ; 3 annulées depuis le début du projet).
 
-**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`, partie de `groupe/jalon-6-publication-android` (`main` et la clôture du jalon 5). Tickets : **078** (test des 51 groupes qui dépendait du jour, corrigé d'abord : il bloquait tout push depuis le 2026-12-03) et **077** (campagne Maestro de fin de jalon, en dernier). Les tickets de correction seront ajoutés par le porteur ; la prochaine fiche est la **079**.
+**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`, partie de `groupe/jalon-6-publication-android` (`main` et la clôture du jalon 5). **14 tickets** : 078 fait (PR #215) ; **079 à 090** créés à la séance de lancement du 2026-12-03 (décisions du porteur dans `docs/DECISIONS.md`) ; 077 (campagne Maestro) en dernier. Lots : **J5b-1 : 079, 082, 087** (prochain) ; J5b-2 : 080, 083, 084, après la validation de la maquette du 079 ; J5b-3 : 081, 085, 088 ; J5b-4 : 086, 089, 090 ; puis 077. Zone sensible : 084 (plan validé) et 087 (dépendance `react-native-keyboard-controller` 1.22.7 acceptée), `/security-review` et relecture du porteur avant leur fusion. Prochaine fiche : **091**.
 
 **Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, **à découper après le jalon 5b**.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Jalon 5b** : le porteur ajoute ses tickets de correction (défauts du prétest sur l'A55, retours) ; pré-analyse et séance de lancement par lots ; le 077 en dernier, puis la PR du jalon 5b vers `main`.
+1. **Jalon 5b** : lot **J5b-1** (079, 082, 087) ; puis **le porteur valide la maquette et le PRD du 079** (avant les 080, 081, 084, 085 et 090) ; lots J5b-2 à J5b-4 ; le 077 en dernier, puis la PR du jalon 5b vers `main`.
    Ensuite, **séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2).
 2. **Actions du porteur**, non bloquantes :
    - **coup d'œil à la maquette du podium** (`design/maquettes/index.html`, écran Statistiques : « + N », marche vide, mention des ex æquo, section absente) ; D6 du 070 gardé sous cette réserve ;
-   - puis **prétest sur l'A55** (désinstaller Ki&La avant d'installer un APK), listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5.
+   - **valider la maquette du 079** (`design/maquettes/index.html`), dès la fin du lot J5b-1 ;
+   - puis **prétest sur l'A55** : installer chaque APK **par mise à jour** (`adb install -r`), **jamais de désinstallation** (elle effacerait les vraies données) ; listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5.
 3. Ensuite : vérifications iPhone avant le jalon 7 ; PR méthode n° 1 sur `une-app-par-mois/methode-vibe-coding` à relire par le porteur.
 
 ## À vérifier sur l'A55 (jalon 5)
@@ -49,7 +50,7 @@ Dernière mise à jour : 2026-12-03 (jalon 5b inséré)
   - relance d'un créneau ponctuel reçue à l'heure sans nom ; aucune relance pour une séance annulée ;
   - limite de paramètres SQL (054b2) : 2 051 paramètres pour 2 000 statuts ; `json_each` et `hasClosed` sur expo-sqlite ;
   - écran du créneau (050), séance commune, sections à 50 groupes, choix du groupe à l'ajout d'un membre (052d), restauration d'une sauvegarde du jalon 4, migration 3 sous Hermes.
-- APK de prétest installé sur l'A55 le 2026-12-01 (APK local de 2c5b2ae) : antérieur au jalon 5, à remplacer par un APK du jalon 5 (celui de la CI de la PR #213, par exemple). Déjà validé le 2026-11-27 (APK `1a23be4`) : Bienvenue, appel, Stats, brouillon, export et restauration par Drive, Tout effacer puis restauration.
+- APK sur l'A55 : le 2026-12-03, l'APK de la CI du jalon 5 (SHA-256 `f413c285…8480`) installé **par mise à jour**, même certificat que l'APK précédent (APK local de 2c5b2ae du 2026-12-01). Déjà validé le 2026-11-27 (APK `1a23be4`) : Bienvenue, appel, Stats, brouillon, export et restauration par Drive, Tout effacer puis restauration.
 
 ## Questions ouvertes
 
@@ -74,6 +75,7 @@ Aucune : `docs/QUESTIONS.md` est vide.
 - `npm audit` : 0 vulnérabilité depuis `cross-spawn` 7.1.2 (#184) ; `@expo/devtools` dans le bundle (seulement si `__DEV__`), INTERNET absente du binaire.
 - **Lancer Claude Code depuis `kila-appel/`** (interdictions de `.claude/settings.json`). Aucun numéro de série d'appareil dans le dépôt.
 - Calendrier : publication Android fin janvier 2027, environ 7 semaines d'avance à la fin du jalon 5 ; heures du porteur jamais mesurées (jalons 2 à 5).
+- **Jalon 6** : CGU, mentions légales et confidentialité (EX-40, EX-41, nouvelle EX-43 : éditeur Jita Vision, contact, aucun hébergeur de données ; note du 2026-12-03 dans `docs/PLAN.md`). **Si Jita Vision est une entreprise individuelle, l'adresse publiée de l'éditeur pourrait être celle du domicile du porteur** : à trancher au découpage du jalon 6.
 - iOS : aucun appareil Apple ni Mac (jalon 7). DSA : déclarer Jita Vision commerçant avant le 1er février 2027. Firebase Messaging inactif dans le binaire (CONFORMITE §3). Questions ouvertes : migration 1 sur le téléphone (ADR-008), signature iOS sans EAS, tranche 16-17 et politique Familles.
 - `main` protégée ; hooks Git activés ; Dependabot vise `main`. Branche locale `essai/lot-2-apk` gardée.
 

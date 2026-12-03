@@ -18,7 +18,7 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 3 | Entrer et sortir les données (F-07, F-08, F-09) | Voir `docs/PLAN.md` §2 | `groupe/jalon-3-entrer-sortir-donnees` | fait (PR #136), 27 tickets (031 à 046, avec 032b, 039b, 040a, 040b, 043b à 043d, 044b à 044e, 044h) ; contrôle bloquant du porteur fait (PDF ouvert sur l'ordinateur, 2026-11-29) ; CSV ouvert sur l'ordinateur, orientation du PDF et reste du prétest sur l'A55 à faire, non bloquant |
 | 4 | Calendrier complet (F-10, F-11, F-12, F-13) | Voir `docs/PLAN.md` §2 | `groupe/jalon-4-calendrier-complet` | fait (PR #182), 31 tickets (048 à 062b, avec 049b, 052a, 052b1, 052b2, 052c, 052c2, 052d, 054a, 054b, 054b2 à 054b5, 054c, 055b, 057b, 058a, 058b ; 052, 052b, 054 et 058 découpés) ; campagne Maestro sur l'APK de la CI 13/13 (2026-12-02) ; prétest sur l'A55 à faire, non bloquant (décision du porteur du 2026-12-01), ses défauts deviennent des tickets du jalon 5 |
 | 5 | Confort (F-14 seul : F-12 avancé au jalon 4, décision du porteur du 2026-11-30) | Voir `docs/PLAN.md` §2 | `groupe/jalon-5-confort` | fait (PR #213, 2026-12-02), 18 tickets (065, 066a à 066e, 067 à 072, 072b, 072c, 073 à 076 ; 066 découpé ; lots J5-1 à J5-6, PR #187 à #211 dans le groupe ; 067, 069, 066d et 075 relus par le porteur) ; CI 9/9 verte sur `02aa85f` ; campagne Maestro sur l'APK de la CI 13/13 à 411x914 (2026-12-02) ; prétest sur l'A55 à faire, non bloquant |
-| 5b | Corrections avant publication (décision du porteur du 2026-12-03) | Voir `docs/PLAN.md` §2 | `groupe/jalon-5b-corrections` | en cours : 078 fait (PR #215), 077 (campagne Maestro de fin de jalon, en dernier) ; tickets de correction à ajouter |
+| 5b | Corrections avant publication (décision du porteur du 2026-12-03) | Voir `docs/PLAN.md` §2 | `groupe/jalon-5b-corrections` | en cours, 14 tickets : 078 fait (PR #215) ; 079 à 090 créés à la séance de lancement du 2026-12-03 (lots J5b-1 : 079, 082, 087 ; J5b-2 : 080, 083, 084, après la validation de la maquette du 079 ; J5b-3 : 081, 085, 088 ; J5b-4 : 086, 089, 090) ; 077 (campagne Maestro de fin de jalon) en dernier |
 | 6 | Publication Android (EX-40 à EX-42) | Voir `docs/PLAN.md` §2 | `groupe/jalon-6-publication-android` | à découper après le jalon 5b (branche partie de `main` à `57db7bc`, 2026-12-02) |
 | 7 | Détaillé au début du jalon précédent | `docs/PLAN.md` §2 | — | à faire |
 
@@ -167,5 +167,17 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 074 | [Bouton « Annuler » coupé sur la carte « Maintenant » (320 dp)](074-bouton-annuler-coupe.md) | 5 | NF-05, NF-06 | non | fait |
 | 075 | [Ordre des groupes de la relance et de la liste des créneaux](075-ordre-groupes-relance-creneaux.md) | 5 | F-06, EX-28, EX-07 | oui, légère (relance) | fait |
 | 076 | [Textes coupés : onglet « Historique » à 320 dp, nom d'une pastille de la frise](076-textes-coupes.md) | 5 | NF-05, NF-06, F-12 | non | fait |
-| 077 | [Campagne Maestro du jalon 5b](077-maestro-jalon-5b.md) | 5b | — | non | à faire |
+| 077 | [Campagne Maestro du jalon 5b](077-maestro-jalon-5b.md) (dépend des 079 à 090) | 5b | — | non | à faire |
 | 078 | [Test des 51 groupes dépendant du jour](078-test-date-brouillon.md) | 5b | — | non | fait (PR #215) |
+| 079 | [Maquettes et PRD du jalon 5b : accueil, Conservation, Nouvel appel, Durée](079-maquettes-jalon-5b.md) (validés par le porteur avant les 080, 081, 084, 085 et 090) | 5b | EX-09, EX-39, EX-06, EX-24 | non (document validé, relu par le porteur) | à faire |
+| 080 | [Accueil : bouton « Urgence », carte d'appel en premier, titre « Séances »](080-accueil-entete-ordre.md) (dépend du 079) | 5b | EX-06, EX-09, EX-35, NF-06 | non | à faire |
+| 081 | [Carte de séance : titre selon le moment, boutons Préparer, Faire l'appel, Voir la séance](081-carte-titres-boutons.md) (dépend du 079 et du 080) | 5b | EX-09, EX-35, EX-36, EX-38 | non | à faire |
+| 082 | [Icône de l'appli](082-icone-appli.md) | 5b | — | non | à faire |
+| 083 | [Barres système lisibles sur fond clair](083-barres-systeme.md) | 5b | NF-06 | non | à faire |
+| 084 | [Page Conservation à part, « Tout effacer… » retiré de Sauvegarde](084-page-conservation.md) (dépend du 079) | 5b | EX-23, EX-24, SEC-09, SEC-11, ABS-05 | **oui** (plan validé par le porteur) | à faire |
+| 085 | [Nouvel appel : créneau ponctuel d'une seule date, puis son appel](085-nouvel-appel-creneau.md) (dépend du 079) | 5b | EX-39, EX-33, EX-36, EX-38 | non | à faire |
+| 086 | [Parcours Maestro du Nouvel appel par créneau ponctuel](086-maestro-nouvel-appel.md) (dépend du 085) | 5b | EX-39, NF-01 | non | à faire |
+| 087 | [Clavier : champ jamais masqué, page qui défile jusqu'en bas](087-clavier.md) (dépendance `react-native-keyboard-controller` acceptée par le porteur) | 5b | NF-05, NF-06, ABS-01, SEC-02 | **oui** (dépendance) | à faire |
+| 088 | [Saisie des dates : « / » automatiques, pavé numérique (formulaires)](088-saisie-dates.md) | 5b | NF-06 | non | à faire |
+| 089 | [Saisie des dates : statistiques, départ d'un membre, Nouvel appel](089-saisie-dates-stats.md) (dépend du 088 et du 085) | 5b | NF-06, EX-31, EX-32 | non | à faire |
+| 090 | [Créneau : heure avec « : » automatique, durée en minutes](090-heure-duree-creneau.md) (dépend du 088 et du 079) | 5b | EX-07, EX-33, NF-06 | non | à faire |
