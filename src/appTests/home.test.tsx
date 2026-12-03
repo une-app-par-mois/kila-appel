@@ -151,7 +151,7 @@ describe('Onglets et accueil (ticket 012)', () => {
     });
   });
 
-  it('EX-09 EX-17 séance du moment finie sans appel : sous « Maintenant », pas en double dans les manquants', async () => {
+  it('EX-09 EX-17 séance du moment finie sans appel : sous « Terminée », pas en double dans les manquants', async () => {
     jest.setSystemTime(new Date(2026, 10, 18, 19, 30));
     await open();
     expect(await screen.findByText(h.start)).toBeTruthy();
@@ -161,7 +161,7 @@ describe('Onglets et accueil (ticket 012)', () => {
     expect(screen.getByText(h.more(6))).toBeTruthy();
   });
 
-  it('EX-09 EX-17 Q17 créneau commun nommé : son nom sur « Maintenant » et les appels manquants', async () => {
+  it('EX-09 EX-17 Q17 créneau commun nommé : son nom sur la carte de la séance et les appels manquants', async () => {
     const elders = (
       await db.execute("INSERT INTO groups (season_id, name) VALUES (?, 'Aînés')", [s.seasonId])
     ).lastInsertRowId;
@@ -174,7 +174,7 @@ describe('Onglets et accueil (ticket 012)', () => {
     expect(
       await button(h.cancelRow('Stage de Noël', 'Mercredi', 11, 'nov.', '17:30')),
     ).toBeTruthy();
-    // La carte « Maintenant » et les cinq appels manquants affichés.
+    // La carte de la séance et les cinq appels manquants affichés.
     expect(screen.getAllByText('Stage de Noël')).toHaveLength(6);
     expect(screen.queryByText('Aînés et Poussins')).toBeNull();
   });
@@ -252,7 +252,7 @@ describe('Onglets et accueil (ticket 012)', () => {
     expect(router.getPathname()).toBe('/appel-libre');
   });
 
-  it('EX-14 « Nouvel appel » reprend l’appel en cours ; la carte remplace « Maintenant »', async () => {
+  it('EX-14 « Nouvel appel » reprend l’appel en cours ; la carte remplace celle de la séance', async () => {
     await db.execute(
       "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, NULL, '2026-11-17', '18:00', '2026-11-17T18:01')",
       [s.seasonId],

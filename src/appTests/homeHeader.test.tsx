@@ -4,7 +4,8 @@
 // la frise sous « Séances » (EX-35), les appels manquants, les alertes et le bandeau de sauvegarde.
 // Jeu fictif : Poussins le mercredi 17:30 (90 min) ; horloge au mercredi 18/11/2026 18:00.
 import { Stack } from 'expo-router';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { type Seeded, seed } from '@/__fixtures__/seed';
 import { tabRoutes } from '@/appTests/tabRoutes';
@@ -13,6 +14,8 @@ import { theme } from '@/config/theme';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
+import type { LocalNow } from '@/domain/occurrences';
+import { RollCallEntry } from '@/ui/RollCallEntry';
 import { SessionStrip } from '@/ui/SessionStrip';
 
 let mockDb: Db | null = null;
@@ -33,6 +36,22 @@ const h = labels.home;
 const TITLE = 'Mercredi 18 nov.';
 const open = () => renderRouter(routes, { initialUrl: '/' });
 const urgent = () => screen.findByRole('button', { name: labels.emergency.entry });
+
+// Carte seule, à une heure que le test change (ticket 081, revue : heure invalide au rendu).
+let setEntryNow: (now: LocalNow) => void = () => {};
+const entryErrors: (string | undefined)[] = [];
+const Entry = () => {
+  const [now, set] = useState<LocalNow>({ date: '2026-11-18', time: '18:00' });
+  setEntryNow = set;
+  return (
+    <RollCallEntry
+      now={now}
+      onError={(m) => {
+        entryErrors.push(m);
+      }}
+    />
+  );
+};
 
 /** Positions des textes dans le rendu, dans l'ordre de lecture ; -1 si absent. */
 const positions = (texts: string[]) => {
@@ -174,6 +193,33 @@ describe('Accueil : en-tête et ordre (ticket 080)', () => {
       expect(screen.getByText(h.emergency).props.numberOfLines).toBe(1);
     },
   );
+
+  // Ticket 081 (revue) : le moment de la carte vient du hook, avec l'heure qui a lu la séance.
+  it('EX-09 pendant la relecture d’une nouvelle minute : le titre de la séance lue, puis le nouveau', async () => {
+    jest.setSystemTime(new Date(2026, 10, 18, 18, 59, 50));
+    await open();
+    expect(await screen.findByText(h.moments.live)).toBeTruthy();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // Même base (les lectures en cours restent montées), lectures retenues jusqu'à `release`.
+    const query = db.query.bind(db);
+    db.query = (...a: Parameters<Db['query']>) => gate.then(() => query(...a)) as never;
+    await act(async () => jest.advanceTimersByTime(15_000));
+    expect(screen.getByText(h.moments.live)).toBeTruthy();
+    expect(screen.queryByText(h.moments.ended)).toBeNull();
+    await act(async () => release());
+    expect(await screen.findByText(h.moments.ended)).toBeTruthy();
+  });
+
+  it('EX-09 RM-04 heure invalide : le message d’échec de lecture, sans planter', async () => {
+    entryErrors.length = 0;
+    await renderRouter({ _layout: routes._layout, index: Entry }, { initialUrl: '/' });
+    expect(await screen.findByText(h.moments.live)).toBeTruthy();
+    await act(async () => setEntryNow({ date: '2026-11-18', time: '25:00' }));
+    await waitFor(() => expect(entryErrors.at(-1)).toBe(labels.common.loadFailed));
+  });
 });
 
 describe('Frise : titre « Séances » (ticket 080, EX-35)', () => {

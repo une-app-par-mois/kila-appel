@@ -15,13 +15,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
-import {
-  type IsoDate,
-  type LocalNow,
-  type SessionMoment,
-  sessionMoment,
-  weekdayOfDate,
-} from '@/domain/occurrences';
+import type { IsoDate, LocalNow, SessionMoment } from '@/domain/occurrences';
 import { endTime } from '@/domain/slots';
 import { useGroups } from '@/hooks/useGroups';
 import { draftRoute, useDraft, useProposedSession, useRoster } from '@/hooks/useRollCall';
@@ -31,6 +25,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { errorMessage } from '@/ui/errorMessage';
+import { dayParts } from '@/ui/MissingCalls';
 import { Section } from '@/ui/Screen';
 
 const d = labels.draft;
@@ -67,23 +62,17 @@ const DRAFT_ROW = {
 type Props = { now: LocalNow; onError: (message: string | undefined) => void };
 
 /** EX-09 (ticket 081) : titre de la carte ; « Terminée · Lundi 24 nov. » un autre jour. */
-const momentTitle = (moment: SessionMoment, date: IsoDate, today: IsoDate) => {
-  if (moment !== 'ended' || date === today) return h.moments[moment];
-  const [, month, day] = date.split('-').map(Number);
-  return h.endedOn(
-    h.title(
-      labels.weekdays[weekdayOfDate(date) - 1] ?? '',
-      day ?? 0,
-      h.months[(month ?? 1) - 1] ?? '',
-    ),
-  );
-};
+const momentTitle = (moment: SessionMoment, date: IsoDate, today: IsoDate | null) =>
+  moment !== 'ended' || date === today ? h.moments[moment] : h.endedOn(h.title(...dayParts(date)));
 
 export const RollCallEntry = ({ now, onError }: Props) => {
   const router = useRouter();
   const proposed = useProposedSession(now);
   const { draft, loaded: draftLoaded, loadFailed: draftFailed, discard } = useDraft();
   const call = proposed.session;
+  // Moment calculé par le hook avec l'heure qui a lu la séance (ticket 081) : jamais d'heure
+  // invalide au rendu, et un titre qui suit la séance affichée pendant la relecture.
+  const { moment } = proposed;
   const { roster } = useRoster(
     call ? call.groups.map((g) => g.id) : null,
     call?.date ?? '',
@@ -157,12 +146,9 @@ export const RollCallEntry = ({ now, onError }: Props) => {
 
   // Rien avant de savoir s'il y a un appel en cours : « Faire l'appel » mènerait à un appel bloqué.
   if (!proposed.loaded || !draftLoaded) return null;
-  const moment = call && sessionMoment(call, call.slot.durationMin, now, call.recorded);
-  // Avant le début, ce jour ou un autre (maquette « À venir ») : « Préparer » (EX-36).
-  const before = moment === 'later' || moment === 'upcoming';
   return (
     <>
-      <Section title={call && moment ? momentTitle(moment, call.date, now.date) : h.now} />
+      <Section title={call && moment ? momentTitle(moment, call.date, proposed.today) : h.now} />
       <Card>
         {call ? (
           <>
@@ -191,7 +177,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
                   }
                 />
                 <Button
-                  label={before ? h.prepare : h.start}
+                  label={moment === 'later' ? h.prepare : h.start}
                   flex={stackNow ? undefined : 2}
                   onPress={() =>
                     router.push({

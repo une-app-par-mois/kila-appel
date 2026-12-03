@@ -126,11 +126,13 @@ export const nowMinutes = (now: LocalNow) => dayNumber(now.date) * DAY_MIN + min
 const key = (slotId: number | null, date: IsoDate) => `${slotId}|${date}`;
 
 /** Moment d'une séance (EX-09, ticket 081) : titre de la carte de l'accueil. */
-export type SessionMoment = 'recorded' | 'live' | 'later' | 'upcoming' | 'ended';
+export type SessionMoment = 'recorded' | 'live' | 'later' | 'ended';
 
 /**
  * EX-09 : enregistrée (RM-05) d'abord ; sinon en cours du début inclus à la fin exclue (début +
- * durée, minuit passé compris), plus tard le jour même, à venir un autre jour, ou terminée.
+ * durée, minuit passé compris), plus tard (avant le début), ou terminée. Pas de moment « À venir »
+ * (un autre jour) : `proposedSession` ne propose jamais une date future ; il reviendra si EX-09
+ * change (maquette « États de la carte »).
  */
 export const sessionMoment = (
   session: { date: IsoDate; startTime: Time },
@@ -142,7 +144,7 @@ export const sessionMoment = (
   if (recorded) return 'recorded';
   const start = dayNumber(session.date) * DAY_MIN + minutes(session.startTime);
   const t = nowMinutes(now);
-  if (t < start) return session.date === now.date ? 'later' : 'upcoming';
+  if (t < start) return 'later';
   return t < start + durationMin ? 'live' : 'ended';
 };
 /** Séances de créneau dans un des états donnés, par clé créneau|date. */

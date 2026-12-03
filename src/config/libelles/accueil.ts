@@ -59,7 +59,6 @@ export const accueil = {
     moments: {
       later: 'Plus tard aujourd’hui',
       live: 'En cours',
-      upcoming: 'À venir',
       ended: 'Terminée',
       recorded: 'Appel enregistré',
     },

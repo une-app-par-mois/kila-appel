@@ -1,5 +1,5 @@
 // « Que s'est-il passé ? » (ticket 056, EX-38, Q5) : annuler une séance ou la marquer non
-// planifiée, depuis la carte « Maintenant » ou un appel manquant. Vraie base node:sqlite et jeu
+// planifiée, depuis la carte de la séance ou un appel manquant. Vraie base node:sqlite et jeu
 // fictif : créneau du mercredi 17:30 au Gymnase, groupe Poussins, séance du 25/11 enregistrée.
 // Horloge figée au mercredi 18/11/2026 18:00, pendant la séance.
 import { router as appRouter } from 'expo-router';

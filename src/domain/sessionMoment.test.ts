@@ -7,7 +7,7 @@ const moment = (now: LocalNow, recorded = false, durationMin = 90, session = wed
   sessionMoment(session, durationMin, now, recorded);
 
 describe('EX-09 sessionMoment : moment d’une séance pour le titre de la carte (ticket 081)', () => {
-  it('EX-09 « Plus tard aujourd’hui » : avant le début, le jour même, jusqu’à la minute d’avant', () => {
+  it('EX-09 « Plus tard aujourd’hui » : avant le début, jusqu’à la minute d’avant', () => {
     expect(moment(at('2026-11-18', '00:00'))).toBe('later');
     expect(moment(at('2026-11-18', '17:29'))).toBe('later');
   });
@@ -22,11 +22,6 @@ describe('EX-09 sessionMoment : moment d’une séance pour le titre de la carte
     expect(moment(at('2026-11-18', '23:59'))).toBe('ended');
     expect(moment(at('2026-11-19', '00:00'))).toBe('ended');
     expect(moment(at('2026-11-25', '17:45'))).toBe('ended');
-  });
-
-  it('EX-09 « À venir » : avant le début, un autre jour (jusqu’à 23:59 la veille)', () => {
-    expect(moment(at('2026-11-17', '23:59'))).toBe('upcoming');
-    expect(moment(at('2026-11-11', '18:00'))).toBe('upcoming');
   });
 
   it('EX-09 séance qui passe minuit : en cours après minuit, terminée à sa fin', () => {
