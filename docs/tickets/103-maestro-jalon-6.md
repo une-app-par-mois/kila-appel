@@ -1,0 +1,55 @@
+# 103 — Campagne Maestro du jalon 6 et audit SEC-02 du binaire de version
+
+Statut : à faire · Jalon : 6 · Zone sensible : non · Trivial : non
+
+Dépend de : 095, 097, 098 (et tous les tickets qui touchent l'appli) · Lot : J6-4 · Fichiers touchés : cette fiche (résultats) — 1 fichier ; un parcours en échec devient un ticket.
+
+Créé à la séance de découpage du jalon 6 (2026-12-03).
+
+## Contexte
+
+Comme aux jalons 5 et 5b (071, 077) : campagne complète sur l'APK de la CI de la branche du jalon, émulateur seul à 411x914, pages légales comprises (095). En plus : audit SEC-02 du binaire de version (AAB du 098, construit en local avec la clé jetable) pour vérifier qu'il a les mêmes permissions que l'APK de la CI.
+
+## À lire
+
+- `docs/tickets/077-maestro-jalon-5b.md`, `ETAT.md` (verrou de l'émulateur, taille de référence, tags `calendrier`)
+- `scripts/e2e.sh`, `.maestro/`
+
+## Ce qui change
+
+- Rien dans le code : campagne, mesures, résultats.
+
+## Critères d'acceptation
+
+- [ ] Tous les parcours verts, `pages-legales` compris ; NF-01 relevé.
+- [ ] SHA-256 de l'APK testé identique au journal de la CI.
+- [ ] Audit SEC-02 sur l'APK et sur l'AAB : mêmes permissions, INTERNET absente.
+- [ ] Émulateur laissé à 411x914.
+
+## Tests attendus
+
+- `scripts/e2e.sh` sur l'APK de la CI ; `node scripts/audit-apk.js` sur les deux binaires.
+
+## Hors périmètre
+
+- Prétest sur l'A55 (porteur).
+
+## Questions prévues
+
+## Décisions
+
+| Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- |
+
+## Questions pour le porteur
+
+## À reporter
+
+- CHANGELOG : rien.
+- Architecture : rien.
+
+## Actions du porteur hors du dépôt
+
+- Aucune pour la campagne ; le prétest sur l'A55 reste à faire avant la production (`docs/PLAN.md` § 5).
+
+## Résultats
