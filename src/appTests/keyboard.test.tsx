@@ -3,7 +3,7 @@
 // avec `KeyboardAwareScrollView` (appui gardé du premier coup, défilement clavier ouvert,
 // 16 pt au-dessus du clavier). Le défilement réel se vérifie sur l'émulateur : Jest n'a pas de
 // clavier.
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react-native';
@@ -43,7 +43,7 @@ jest.mock('@/data/expoFiles', () => ({
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 
 describe('Clavier (ticket 087)', () => {
-  it('Screen défile avec KeyboardAwareScrollView : handled, défilement clavier ouvert, 16 pt de marge', async () => {
+  it('NF-05 NF-06 Screen défile avec KeyboardAwareScrollView : handled, clavier ouvert, 16 pt', async () => {
     await render(<Screen title="Nouveau membre" />);
     const scroll = screen.getByTestId('screen-scroll');
     expect(scroll.props.keyboardAware).toBe(true);
@@ -62,10 +62,19 @@ describe('Clavier (ticket 087)', () => {
     });
     afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-    it('monte KeyboardProvider autour de toute la pile', async () => {
-      await renderRouter({ _layout: RootLayout, ...tabRoutes }, { initialUrl: '/' });
+    const open = () => renderRouter({ _layout: RootLayout, ...tabRoutes }, { initialUrl: '/' });
+
+    it('NF-05 NF-06 KeyboardProvider entoure toute la pile', async () => {
+      await open();
       const welcome = await screen.findByRole('header', { name: labels.welcome.title });
       expect(screen.getByTestId('keyboard-provider')).toContainElement(welcome);
+    });
+
+    it('NF-05 NF-06 KeyboardProvider entoure aussi l’écran de récupération (EX-22)', async () => {
+      writeFileSync(mockFile, 'Fichier texte fictif, pas une base de données. '.repeat(40));
+      await open();
+      const recovery = await screen.findByRole('header', { name: labels.recovery.title });
+      expect(screen.getByTestId('keyboard-provider')).toContainElement(recovery);
     });
   });
 });
