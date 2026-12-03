@@ -2,25 +2,18 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-03 (séance de clôture du jalon 5b)
+Dernière mise à jour : 2026-12-03 (jalon 5b fusionné, ouverture du jalon 6)
 
 ## En cours
 
-**Jalon 5 fait** (Confort : F-14, podium) : PR #213 fusionnée dans `main` en squash le 2026-12-02 (`57db7bc`), **18 tickets** (065, 066a à 066e, 067 à 072, 072b, 072c, 073 à 076), accord du porteur. CI **9/9 verte** sur `02aa85f`. APK de la CI : SHA-256 `f413c2855963b8bd19269bbafec36acec6165ea34b10ba0cd273b2dc610b8480`, identique au journal de la CI ; audit SEC-02 conforme, INTERNET absente. Campagne Maestro sur cet APK : **13/13 en 23 min 7 s**, émulateur seul à 411x914.
+**Jalon 5b fait** (Corrections avant publication) : PR #242 fusionnée dans `main` en squash le 2026-12-03 (`48bdcc5`), **18 tickets** (077 à 092, avec 081b, 081c, 091a, 091b), accord du porteur. CI **9/9 verte** sur `136f12e`. APK de la CI : SHA-256 `922f5ba30eb08122697ed4081c2e895366a6ac6113f366715a83ed824805cb8b`, identique au journal ; audit SEC-02 conforme ; campagne Maestro **13/13 en 22 min 53 s**, NF-01 22,7 s ; **installé sur l'A55 par mise à jour** le 2026-12-03 (`adb install -r`, données gardées). Clôture faite : 154 décisions, 1 annulée (« Urgence », corrigée au 092).
 
-**Séance de clôture faite** : les 7 questions de la file répondues (`docs/QUESTIONS.md` vide) ; `CLAUDE.md` autorise la section « Résultats » des fiches ; bilan dans `docs/DECISIONS.md` (174 lignes pendant le jalon, **1 annulée** : 076, « Nouvel appel » inchangé ; 3 annulées depuis le début du projet).
-
-**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **16 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe** : 079 (#217), 082 (#218), 084 (#219, zone sensible relue), 087 (#220, zone sensible relue), 083 (#222), 080 (#223), 088 (#224), 081 (#225), 085 (#227), 081b (#228), 081c (#229), 090 (#231), 086 (#232), 089 (#233). 091a (#235), 091b (#236). 077 (#238, 13/13 verts, NF-01 24,7 s ; rejeu sur l’APK de la CI 13/13, NF-01 22,7 s). **Séance de clôture faite** (8 réponses, 1 décision annulée : libellé « Urgence »). 092 (#240). **Reste** : PR du jalon 5b vers `main` (CI verte, accord du porteur). Prochaine fiche : **091**.
-
-**Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, **à découper après le jalon 5b**.
+**Jalon 6** (Publication Android, EX-40 à EX-42, EX-43 à écrire) : branche `groupe/jalon-6-publication-android`, à jour de `main` (`48bdcc5`). **À découper** : prochaine étape.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Jalon 5b** : PR du jalon 5b vers `main` (CI verte, accord du porteur) ; rejeu Maestro sur l'APK de la CI. **NF-01 sur l'émulateur** : 23 s seul, 30,6 s machine chargée (seuil 30 s) : lancer la mesure du 077 sans autre agent. **Parcours Maestro `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` cassés par le 085** (un groupe se coche au lieu d'ouvrir l'appel) : repris au 086.
-   Ensuite, **séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2).
-2. **Actions du porteur**, non bloquantes :
-   - **coup d'œil à la maquette du podium** (`design/maquettes/index.html`, écran Statistiques : « + N », marche vide, mention des ex æquo, section absente) ; D6 du 070 gardé sous cette réserve ;
-   - puis **prétest sur l'A55** : installer chaque APK **par mise à jour** (`adb install -r`), **jamais de désinstallation** (elle effacerait les vraies données) ; listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5.
+1. **Séance de découpage du jalon 6** : pages légales hors ligne (EX-40 à EX-42) et ligne « Mentions légales » (EX-43 au PRD), GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2). Questions du porteur attendues : éditeur et adresse publiée (entreprise individuelle ?), compte Google Play, clé d'envoi, contact, DSA.
+2. **Actions du porteur**, non bloquantes : prétest sur l'A55 (listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5) ; coup d'œil à la maquette du podium.
 3. Ensuite : vérifications iPhone avant le jalon 7 ; PR méthode n° 1 sur `une-app-par-mois/methode-vibe-coding` à relire par le porteur.
 
 ## À vérifier sur l'A55 (jalon 5b)
@@ -61,7 +54,7 @@ Dernière mise à jour : 2026-12-03 (séance de clôture du jalon 5b)
   - relance d'un créneau ponctuel reçue à l'heure sans nom ; aucune relance pour une séance annulée ;
   - limite de paramètres SQL (054b2) : 2 051 paramètres pour 2 000 statuts ; `json_each` et `hasClosed` sur expo-sqlite ;
   - écran du créneau (050), séance commune, sections à 50 groupes, choix du groupe à l'ajout d'un membre (052d), restauration d'une sauvegarde du jalon 4, migration 3 sous Hermes.
-- APK sur l'A55 : le 2026-12-03, l'APK de la CI du jalon 5 (SHA-256 `f413c285…8480`) installé **par mise à jour**, même certificat que l'APK précédent (APK local de 2c5b2ae du 2026-12-01). Déjà validé le 2026-11-27 (APK `1a23be4`) : Bienvenue, appel, Stats, brouillon, export et restauration par Drive, Tout effacer puis restauration.
+- APK sur l'A55 : le 2026-12-03 au soir, l'APK de la CI du jalon 5b (SHA-256 `922f5ba3…05cb8b`) installé par mise à jour. Avant, le 2026-12-03, l'APK de la CI du jalon 5 (SHA-256 `f413c285…8480`) installé **par mise à jour**, même certificat que l'APK précédent (APK local de 2c5b2ae du 2026-12-01). Déjà validé le 2026-11-27 (APK `1a23be4`) : Bienvenue, appel, Stats, brouillon, export et restauration par Drive, Tout effacer puis restauration.
 
 ## Questions ouvertes
 
