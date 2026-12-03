@@ -96,12 +96,18 @@ export const appel = {
   /** Appel sans créneau (maquette, EX-39, ticket 010c). */
   freeRollCall: {
     title: 'Nouvel appel',
-    help: 'Aucun créneau en cours. Choisissez le groupe et la date.',
-    group: 'Groupe',
+    /** Ticket 085 (maquette appel-libre, décision du 2026-12-03) : un créneau ponctuel est créé. */
+    help: 'Un appel fait maintenant, hors des créneaux prévus. Un créneau ponctuel est créé à cette date.',
     date: 'Date',
+    /** EX-36 : le jour même, un début après maintenant empêcherait d'enregistrer l'appel. */
+    startInFuture: 'Le début ne peut pas être après maintenant.',
+    submit: 'Faire l’appel',
     noSeason: 'Aucune saison active : créez-en une dans Saisons.',
     noGroup: 'Aucun groupe dans la saison active.',
-    /** Un appel du groupe existe déjà ce jour-là : prévenir, laisser choisir (décision du 2026-11-27). */
+    /**
+     * Un appel d'un des groupes choisis existe déjà ce jour-là : prévenir, laisser choisir
+     * (décisions du 2026-11-27 et du 2026-12-03) ; `group` : un nom, ou plusieurs joints (`joinFr`).
+     */
     duplicateTitle: 'Appel déjà fait ce jour-là',
     duplicateMessage: (group: string, date: string) =>
       `Un appel de ${group} est déjà enregistré le ${date}. En faire un autre ?`,

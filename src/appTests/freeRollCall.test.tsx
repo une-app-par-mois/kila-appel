@@ -1,5 +1,6 @@
-// Appel sans créneau et ajout d'un membre pendant l'appel (ticket 010c, EX-12, EX-39), sur une
-// vraie base node:sqlite et le jeu fictif : groupe Poussins, membres Alix Exemple et Sam Fictif.
+// Appel sans créneau d'avant la mise à jour (ticket 010c, EX-39) et ajout d'un membre pendant
+// l'appel (EX-12), sur une vraie base node:sqlite et le jeu fictif : groupe Poussins, membres Alix
+// Exemple et Sam Fictif. Le Nouvel appel (créneau ponctuel, ticket 085) : newRollCallSlot.test.tsx.
 import { Stack } from 'expo-router';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { type Seeded, seed } from '@/__fixtures__/seed';
@@ -26,7 +27,6 @@ const routes = {
 };
 const open = (initialUrl: string) => renderRouter(routes, { initialUrl });
 const t = labels.rollCall;
-const f = labels.freeRollCall;
 const st = labels.statuses;
 const row = (name: string, status: string) =>
   screen.findByRole('button', { name: t.row(name, status) });
@@ -52,13 +52,17 @@ describe('Appel sans créneau, ajout pendant l’appel (EX-12, EX-39)', () => {
     await db.close();
   });
 
-  it('EX-39 groupe et date choisis, séance sans créneau à l’heure d’ouverture de l’appel', async () => {
-    const router = await open('/appel-libre');
-    expect(await screen.findByText(f.help)).toBeTruthy();
-    expect(screen.getByLabelText(f.date).props.value).toBe('17/11/2026');
-    await fireEvent.changeText(screen.getByLabelText(f.date), '16/11/2026');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Poussins' }));
-    expect(router.getPathname()).toBe('/appel');
+  // Ticket 085 : le Nouvel appel crée un créneau ponctuel (newRollCallSlot.test.tsx) ; un brouillon
+  // sans créneau d'avant la mise à jour se reprend toujours par `/appel?groupe=` (EX-14).
+  it('EX-39 EX-14 brouillon sans créneau d’avant la mise à jour : repris par /appel?groupe=, séance sans créneau', async () => {
+    await db.execute(
+      "INSERT INTO roll_call_drafts (id, season_id, slot_id, date, started_at, updated_at) VALUES (1, ?, NULL, '2026-11-16', '10:05', '2026-11-16T10:06')",
+      [s.seasonId],
+    );
+    await db.execute('INSERT INTO roll_call_draft_groups (draft_id, group_id) VALUES (1, ?)', [
+      s.groupId,
+    ]);
+    const router = await open(`/appel?groupe=${s.groupId}&date=2026-11-16`);
     expect(await screen.findByRole('header', { name: 'Poussins' })).toBeTruthy();
     expect(screen.getByText('Lun. 16/11/2026 · 10:05')).toBeTruthy();
     await fireEvent.press(await row('Sam Fictif', st.present));
@@ -80,18 +84,6 @@ describe('Appel sans créneau, ajout pendant l’appel (EX-12, EX-39)', () => {
         { member_id: s.otherMemberId, status: 'absent' },
       ]),
     );
-  });
-
-  it.each([
-    ['18/11/2026', labels.errors.DATE_IN_FUTURE],
-    ['31/08/2026', labels.errors.DATE_OUTSIDE_SEASON],
-    ['32/11/2026', labels.errors.DATE_INVALID],
-  ])('EX-39 date %s refusée sous le champ, l’appel ne s’ouvre pas', async (date, message) => {
-    const router = await open('/appel-libre');
-    await fireEvent.changeText(await screen.findByLabelText(f.date), date);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Poussins' }));
-    expect(await screen.findByText(message)).toBeTruthy();
-    expect(router.getPathname()).toBe('/appel-libre');
   });
 
   it('EX-39 date future dans l’adresse de l’appel : refusée dès l’ouverture', async () => {
@@ -127,26 +119,6 @@ describe('Appel sans créneau, ajout pendant l’appel (EX-12, EX-39)', () => {
     await open(`/appel?groupe=${s.groupId}&date=2026-11-17`);
     await fireEvent.press(await screen.findByRole('button', { name: t.addMember }));
     expect(await screen.findByText(labels.memberForm.rollCallNote('Poussins', null))).toBeTruthy();
-  });
-
-  it('EX-39 un appel du groupe existe déjà ce jour-là : prévenir, laisser choisir (décision du 2026-11-27)', async () => {
-    const router = await open('/appel-libre');
-    await db.execute(
-      "INSERT INTO sessions (season_id, date, start_time, state) VALUES (?, '2026-11-11', '09:00', 'recorded')",
-      [s.seasonId],
-    );
-    await db.execute(
-      'INSERT INTO session_groups (session_id, group_id) SELECT max(id), ? FROM sessions',
-      [s.groupId],
-    );
-    await fireEvent.changeText(await screen.findByLabelText(f.date), '11/11/2026');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Poussins' }));
-    expect(await screen.findByText(f.duplicateMessage('Poussins', '11/11/2026'))).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: labels.common.cancel }));
-    expect(router.getPathname()).toBe('/appel-libre');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Poussins' }));
-    await fireEvent.press(await screen.findByRole('button', { name: f.duplicateConfirm }));
-    expect(router.getPathname()).toBe('/appel');
   });
 
   it('EX-12 groupe de l’appel introuvable dans Nouveau membre : dit, pas un bouton grisé muet', async () => {
