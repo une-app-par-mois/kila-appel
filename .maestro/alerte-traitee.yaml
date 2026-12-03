@@ -45,7 +45,17 @@ appId: com.jitavision.kila
 - assertVisible:
     text: 'Minimes jeudi'
     checked: true
-- tapOn: 'Faire l’appel'
+- tapOn:
+    text: 'Faire l’appel'
+    enabled: true
+# Les séances de la sauvegarde sont ramenées au début de la saison (`startInSeason`) : le jour où
+# elle commence, elles tombent le jour même, « Appel déjà fait ce jour-là » s'ouvre (décision du
+# 2026-11-27), et l'appel est fait quand même.
+- runFlow:
+    when:
+      visible: 'Appel déjà fait ce jour-là'
+    commands:
+      - tapOn: 'Faire un autre appel'
 - extendedWaitUntil:
     visible: 'Rémi Exemple, Présent'
     timeout: 5000

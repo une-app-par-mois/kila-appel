@@ -13,7 +13,9 @@ appId: com.jitavision.kila
 # ordinaire.
 - evalScript: ${output.start = Date.now()}
 - tapOn: 'Groupe E2E'
-- tapOn: 'Faire l’appel'
+- tapOn:
+    text: 'Faire l’appel'
+    enabled: true
 - extendedWaitUntil:
     visible: 'Membre 01, Présent'
     timeout: 5000

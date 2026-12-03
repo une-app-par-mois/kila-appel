@@ -8,7 +8,9 @@ appId: com.jitavision.kila
 - assertVisible:
     text: 'Groupe E2E'
     checked: true
-- tapOn: 'Faire l’appel'
+- tapOn:
+    text: 'Faire l’appel'
+    enabled: true
 - extendedWaitUntil:
     visible: 'Membre 01, Présent'
     timeout: 5000

@@ -2,14 +2,24 @@
 # même nom. L'accueil sans séance a aussi un bouton « Nouvel appel » dans sa carte (ticket 081b) :
 # l'onglet est visé par son identifiant (la barre « Navigation » est aplatie par Android, sans
 # enfant dans la hiérarchie : childOf n'y trouve rien). Sans séance proposée, l'onglet ouvre le
-# formulaire (EX-39) ; avec une séance, il ouvrirait son appel (EX-09).
+# formulaire (EX-39) ; avec une séance, il ouvrirait son appel (EX-09). L'onglet est désactivé
+# tant que sa destination n'est pas lue : touché seulement actif.
 # Date du jour, début à l'heure actuelle et durée de 90 minutes sont préremplis : les parcours les
 # gardent. Aucune heure n'est tapée, donc jamais de début futur (refusé, EX-36), même peu après
-# minuit, et la saisie de l'heure et de la durée (ticket 090) n'est pas en jeu.
+# minuit, et la saisie de l'heure et de la durée (ticket 090) n'est pas en jeu. Si minuit passe
+# pendant le parcours, la séance est créée la veille (date préremplie à l'ouverture) : accepté.
+# Finit sur le formulaire prêt : groupes chargés (« Faire l'appel » n'est affiché qu'avec eux) et
+# brouillon lu (le bouton est actif).
 appId: com.jitavision.kila
 ---
 - tapOn:
     id: 'tab-new-roll-call'
+    enabled: true
 - extendedWaitUntil:
     visible: 'Un appel fait maintenant, hors des créneaux prévus\..*'
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      text: 'Faire l’appel'
+      enabled: true
     timeout: 5000
