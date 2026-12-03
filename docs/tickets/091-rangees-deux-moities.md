@@ -89,3 +89,16 @@ La maquette utilise partout le même gabarit de rangée `.duo` (bouton secondair
 - Après les corrections de la revue : APK reconstruit, audit conforme, `adb install -r` sous le verrou, jeu fictif restauré ; suppression d'un membre en taille de texte 1,3 : « Garder » au tiers et « Supprimer définitivement » aux deux tiers, aucun mot coupé (capture lue). `font_scale` remis à 1.0 et relu ; 411x914 et densité 160 relus.
 - Constat, rien changé : empilé, le bouton secondaire est moins haut que le principal (hauteurs de `Button`, déjà ainsi au 089).
 - Non vérifié : rangée à 320 dp sur l'émulateur (seulement en Jest) ; taille de texte 1,3 sur l'émulateur ; marges latérales de la zone sûre sur un vrai appareil (paysage, encoche) ; écran de récupération sur l'appareil ; iOS.
+- 091b Jest, vus en échec d'abord (`src/appTests/duoRowScreens.test.tsx`, 8 cas en échec sur l'ancien code : 7 rangées introuvables, et le contrôle statique qui trouvait `flex={2}` dans les cinq écrans), verts après :
+  - contrôle statique : aucun `flex={2}` dans le code hors tests ;
+  - détail d'une séance : tiers en 1,0, l'un sous l'autre en 2,0 (« Supprimer la séance » d'abord), moitiés à 320 dp en 1,0 ;
+  - fiche d'un groupe : tiers en 1,0, moitiés en 1,6, l'un sous l'autre en 2,0 ;
+  - inscription : en 2,0, moitiés avec « Inscrire » et « Inscrire 1 membre », l'un sous l'autre avec « Inscrire 2 membres » ;
+  - membres : tiers en 1,3 sous la liste, moitiés en 1,3 dans la carte (aucun membre), l'un sous l'autre en 2,0 ;
+  - statistiques : tiers en 1,0, moitiés en 2,0.
+- 091b `./scripts/test.sh` vert (245 suites, 4765 tests). Tests existants des écrans inchangés et verts.
+- 091b APK de version construit en local, audit du binaire conforme (SEC-02), `adb install -r` sous le verrou (`emulator-5554`, 411x914, densité 160) ; jeu fictif du 023 (`kila-e2e-statistiques.db`) restauré par le sous-parcours `restaurer.yaml` ; aucune désinstallation. Captures lues :
+  - taille de texte 1,0 : statistiques, détail d'une séance et fiche d'un groupe au tiers et aux deux tiers, comme la maquette (« Exporter (CSV) » et « Supprimer la séance » sur deux lignes entre leurs mots, comme avant) ;
+  - taille de texte 2,0 : statistiques en deux moitiés ; détail d'une séance et fiche d'un groupe l'un sous l'autre, le bouton secondaire d'abord ; aucun mot coupé ;
+  - `font_scale` remis à 1.0 et relu (1.0) ; 411x914 et densité 160 relus ; dossier `android/` supprimé.
+- 091b Non vérifié : inscription et membres sur l'émulateur (seulement en Jest) ; 320 dp et taille 1,3 sur l'émulateur ; iOS.
