@@ -73,7 +73,8 @@
       ],
       "./plugins/withoutUrlScheme.js",
       "./plugins/withoutFirebase.js",
-      "./plugins/withSplashPaper.js"
+      "./plugins/withSplashPaper.js",
+      "./plugins/withLightSystemBars.js"
     ]
   }
 }
