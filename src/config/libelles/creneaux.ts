@@ -78,8 +78,8 @@ export const creneaux = {
     dateOutsideSeason: (date: string) => `Le ${date} est en dehors de la saison.`,
     start: 'Début',
     timePlaceholder: 'HH:MM',
-    duration: 'Durée',
-    durationPlaceholder: '1 h 30',
+    duration: 'Durée (minutes)',
+    durationPlaceholder: '90',
     groups: 'Groupes',
     /** Groupe archivé déjà lié (décision du porteur du 2026-11-30) : même libellé que l'export. */
     archivedGroup: exportScreens.attendanceExport.archivedGroup,

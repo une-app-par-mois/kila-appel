@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { type SlotInput, validateSlot } from '@/domain/slotRules';
-import { normalizeTime, parseDuration } from '@/domain/slots';
+import { parseDuration } from '@/domain/slots';
 import { InputError } from '@/domain/validation';
 import { DateChips, type SeasonBounds, withNewDate } from '@/ui/DateChips';
 import { FilterChip } from '@/ui/FilterChip';
@@ -58,7 +58,7 @@ export type GroupChoice = { id: number; name: string; archived: boolean };
 /** D2, D3 : seul le champ du type affiché est envoyé ; un ponctuel part `{ weekday: null, dates }`. */
 export const slotInput = (v: SlotFormValues): SlotInput => {
   const common = {
-    startTime: normalizeTime(v.start),
+    startTime: v.start,
     durationMin: parseDuration(v.duration) ?? Number.NaN,
     place: v.place,
     name: v.name,
@@ -205,6 +205,7 @@ export const SlotForm = ({
           <TextField
             label={t.start}
             mono
+            format="time"
             placeholder={t.timePlaceholder}
             {...text('start', 'startTime')}
           />
@@ -213,6 +214,7 @@ export const SlotForm = ({
           <TextField
             label={t.duration}
             mono
+            digits
             placeholder={t.durationPlaceholder}
             {...text('duration', 'durationMin')}
           />
