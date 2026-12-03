@@ -6,10 +6,13 @@
 // les tiers puis sur les moitiés ; revue du 091a). Marges fixes : celles que l'écran donne
 // (`fixed` : retraits de l'écran, d'une carte…), l'écart entre les boutons et les marges latérales
 // de la zone sûre (`SafeAreaView` de `Screen`), lues dans le contexte : nulles sans fournisseur,
-// pour que l'écran de récupération ne plante jamais (revue du 091a). Mots mesurés sur la police (`textWidth`), plus 3 dp comme au 089.
+// pour que l'écran de récupération ne plante jamais (revue du 091a). Les marges de la zone sûre
+// sont retirées de la fenêtre avant le plafond de la colonne de contenu (tablette, revue du 091b).
+// Mots mesurés sur la police (`textWidth`), plus 3 dp comme au 089 ; `measure` : libellé mesuré à
+// la place de `label`, sa forme la plus longue, pour garder la même forme quand le libellé change.
 // La carte de la séance de l'accueil (`RollCallEntry`) garde sa règle à elle (074).
 import { useContext } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { theme } from '@/config/theme';
 import { type RowPart, useStackedRow } from '@/hooks/useStackedRow';
@@ -39,6 +42,8 @@ type Side = {
   onPress: () => void;
   variant?: DuoVariant;
   disabled?: boolean;
+  /** Forme la plus longue du libellé, mesurée à sa place (« Inscrire 2 membres »). */
+  measure?: string;
 };
 
 type Props = {
@@ -53,7 +58,11 @@ type Props = {
 
 const part = (side: Side, fallback: DuoVariant, flex: number): RowPart => {
   const { size, border } = DUO_TEXT[side.variant ?? fallback];
-  return { flex, chrome: PADDING + border, word: longestWordWidth(side.label, size) + MARGIN };
+  return {
+    flex,
+    chrome: PADDING + border,
+    word: longestWordWidth(side.measure ?? side.label, size) + MARGIN,
+  };
 };
 
 export const DuoRow = ({
@@ -64,7 +73,12 @@ export const DuoRow = ({
   testID,
 }: Props) => {
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
-  const width = fixed + ROW_GAP + insets.left + insets.right;
+  const window = useWindowDimensions().width;
+  // `useStackedRow` plafonne la fenêtre, puis retire `fixed` : la part des marges de la zone sûre
+  // qui dépasse ce plafond seulement est comptée, soit min(fenêtre − marges, colonne).
+  const sides = insets.left + insets.right;
+  const column = theme.maxContentWidth;
+  const width = fixed + ROW_GAP + Math.min(window, column) - Math.min(window - sides, column);
   const thirdsTooNarrow = useStackedRow(width, [
     part(secondary, 'secondary', 1),
     part(primary, 'primary', 2),

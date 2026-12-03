@@ -10,7 +10,7 @@ import { toIsoDate } from '@/domain/formats';
 import { useGroups } from '@/hooks/useGroups';
 import { useMembers } from '@/hooks/useMembers';
 import { useSeasons } from '@/hooks/useSeasons';
-import { Card } from '@/ui/Card';
+import { CARD_SIDES, Card } from '@/ui/Card';
 import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
 import { FilterChip } from '@/ui/FilterChip';
 import { ListRow } from '@/ui/ListRow';
@@ -20,8 +20,6 @@ import { ChoiceList } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
 
 const t = labels.members;
-/** Retraits de l'écran, marge intérieure et bordure de la carte (`Card`). */
-const IN_CARD = SCREEN_SIDES + 2 * (theme.spacing * 3.5 + 1);
 
 export default function Members() {
   const router = useRouter();
@@ -61,7 +59,7 @@ export default function Members() {
   const actions = (inCard: boolean) => (
     <DuoRow
       testID="members-actions"
-      fixed={inCard ? IN_CARD : SCREEN_SIDES}
+      fixed={inCard ? SCREEN_SIDES + CARD_SIDES : SCREEN_SIDES}
       secondary={{ label: labels.memberImport.open, onPress: () => router.push('/import') }}
       primary={{ label: t.create, onPress: () => router.push('/membres/nouveau') }}
     />

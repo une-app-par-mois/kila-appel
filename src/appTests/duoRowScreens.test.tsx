@@ -56,13 +56,45 @@ const stacked = (a: string, b: string) => ({
   flex: [undefined, undefined],
 });
 
+/**
+ * Une part de 2 : `flex={2}`, `flex: 2` dans un style, ou une valeur conditionnelle
+ * (`flex={a ? 1 : 2}`) ; jusqu'à la fin de l'expression (virgule, accolade, point-virgule).
+ */
+const TWO_THIRDS = /\bflex\s*(?:=\s*\{|:)[^,;{}\n]*(?<![\d.])\b2\b(?!\.\d)/;
+/** Seules rangées un tiers / deux tiers permises : le composant commun et la carte de l'accueil (074). */
+const ALLOWED = ['ui/DuoRow.tsx', 'ui/RollCallEntry.tsx'];
+
 describe('091b NF-06 contrôle statique', () => {
-  it('091b NF-06 aucune rangée `flex={2}` hors de DuoRow', () => {
+  it.each([
+    ['flex={2}', true],
+    ['flex={ 2 }', true],
+    ['flex: 2,', true],
+    ['{ flex: 2 }', true],
+    ['flex={stacked ? undefined : halves ? 1 : 2}', true],
+    ['flex: wide ? 2 : 1,', true],
+    ['flex={1}', false],
+    ['flex: 1.2,', false],
+    ['flex: 20,', false],
+    ['flexGrow: 2,', false],
+    ['flexBasis: 2,', false],
+  ])('091b NF-06 motif : « %s » → %s', (source, matched) => {
+    expect(TWO_THIRDS.test(source)).toBe(matched);
+  });
+
+  it('091b NF-06 aucune part de 2 hors de DuoRow et de RollCallEntry', () => {
     const src = join(__dirname, '..');
     const found = walkSources(src)
       .filter((path) => !TEST_FILE.test(path))
-      .filter((path) => /flex=\{\s*2\s*\}/.test(readFileSync(path, 'utf8')));
-    expect(found.map((path) => path.slice(src.length + 1))).toEqual([]);
+      .map((path) => path.slice(src.length + 1))
+      .filter((path) => !ALLOWED.includes(path))
+      .filter((path) => TWO_THIRDS.test(readFileSync(join(src, path), 'utf8')));
+    expect(found).toEqual([]);
+  });
+
+  it('091b NF-06 les exceptions ont bien une part de 2 (sinon la liste est à revoir)', () => {
+    const src = join(__dirname, '..');
+    for (const path of ALLOWED)
+      expect(TWO_THIRDS.test(readFileSync(join(src, path), 'utf8'))).toBe(true);
   });
 });
 
@@ -96,7 +128,7 @@ describe('091b écrans qui adoptent DuoRow (NF-05, NF-06)', () => {
     expect(await layout('session-actions')).toEqual(stacked(session.delete, session.save));
   });
 
-  it('091b NF-06 détail d’une séance, 320 dp, 1,0 : « corrections » ne tient pas au tiers, moitiés', async () => {
+  it('091b NF-06 détail d’une séance, 320 dp, 1,0 : « Supprimer » ne tient pas au tiers, moitiés', async () => {
     mockWindow = { ...mockWindow, width: 320 };
     await open(`/seances/${s.sessionId}`);
     expect(await layout('session-actions')).toEqual(halves(session.delete, session.save));
@@ -115,7 +147,7 @@ describe('091b écrans qui adoptent DuoRow (NF-05, NF-06)', () => {
     }
   });
 
-  it('091b NF-06 inscrire des membres, 2,0 : moitiés tant que « membre » tient, puis « membres » empile', async () => {
+  it('091b NF-06 inscrire des membres, 2,0 : même forme pendant toute la sélection (mesure sur « membres »)', async () => {
     await db.execute("INSERT INTO members (first_name, last_name) VALUES ('Noah', 'Girard')");
     await db.execute("INSERT INTO members (first_name, last_name) VALUES ('Jade', 'Laurent')");
     await open(`/groupes/${s.groupId}/inscrire`);
@@ -123,9 +155,9 @@ describe('091b écrans qui adoptent DuoRow (NF-05, NF-06)', () => {
     await screen.unmount();
     mockWindow = { ...mockWindow, fontScale: 2 };
     await open(`/groupes/${s.groupId}/inscrire`);
-    expect(await layout('enroll-actions')).toEqual(halves(enroll.newMember, enroll.submit(0)));
+    expect(await layout('enroll-actions')).toEqual(stacked(enroll.newMember, enroll.submit(0)));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Noah Girard' }));
-    expect(await layout('enroll-actions')).toEqual(halves(enroll.newMember, enroll.submit(1)));
+    expect(await layout('enroll-actions')).toEqual(stacked(enroll.newMember, enroll.submit(1)));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Jade Laurent' }));
     expect(await layout('enroll-actions')).toEqual(stacked(enroll.newMember, enroll.submit(2)));
   });

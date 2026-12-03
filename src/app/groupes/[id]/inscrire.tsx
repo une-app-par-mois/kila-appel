@@ -144,6 +144,8 @@ export default function Enroll() {
             }}
             primary={{
               label: t.submit(count),
+              // Mesuré au pluriel : la rangée garde sa forme pendant toute la sélection (091b).
+              measure: t.submit(2),
               disabled: busy || count === 0,
               onPress: () => void save(),
             }}
