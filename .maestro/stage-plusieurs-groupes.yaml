@@ -78,8 +78,8 @@ tags:
     index: 1
 - inputText: 'Stage'
 - hideKeyboard
-# Durée en minutes dans le champ (ticket 090) ; la fin 11:30 se vérifie sur l'accueil.
-- assertVisible: '90'
+# Durée en minutes (ticket 090) : vérifiée par la fin « 10:00 – 11:30 » sur l'accueil, plus bas
+# (le champ vide montrerait aussi « 90 », son texte indicatif).
 - assertVisible: 'Gymnase'
 - assertVisible: 'Stage'
 - scrollUntilVisible:

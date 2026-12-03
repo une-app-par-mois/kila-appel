@@ -9,6 +9,8 @@ describe('EX-07 durée et horaire d’un créneau', () => {
     ['1440', 1440],
     ['1441', 1441],
     ['0090', 90],
+    [' 90 ', 90],
+    ['90 ', 90],
   ])(
     'EX-07 lit la durée en minutes %j : %p (bornes vérifiées par validateSlot)',
     (text, minutes) => {
@@ -26,7 +28,6 @@ describe('EX-07 durée et horaire d’un créneau', () => {
     '45 min',
     '12345',
     '9 0',
-    ' 90',
     '1,5',
     '1:30',
     '-30',
