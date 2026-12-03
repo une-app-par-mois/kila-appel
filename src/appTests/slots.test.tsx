@@ -238,6 +238,10 @@ describe('Écrans des créneaux (EX-07)', () => {
 
   // Ticket 052b2 (décision du porteur du 2026-11-30, « même borne partout ») : 50 groupes au plus.
   it('EX-34 F-11 créneau existant à 51 groupes : refusé sous les groupes tant qu’on n’en retire pas', async () => {
+    // Ticket 078 : l'appel en cours du jeu fictif (daté du 2026-12-02) n'est pas l'objet de ce test.
+    // Retirer un groupe fait repartir l'horaire d'aujourd'hui : dès le lendemain de cette date,
+    // EX-14 refusait la modification (DRAFT_IN_PROGRESS), à raison, et le test dépendait du jour.
+    await db.execute('DELETE FROM roll_call_drafts WHERE id = 1');
     for (let i = 1; i <= 50; i += 1) {
       await db.execute('INSERT INTO groups (season_id, name) VALUES (?, ?)', [
         s.seasonId,
