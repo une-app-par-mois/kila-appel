@@ -1,13 +1,15 @@
-// Accueil (maquettes Accueil et Accueil avec un appel interrompu, ticket 012) : date du jour,
-// recherche d'un contact d'urgence (EX-06), appel en cours ou séance du moment (EX-09, EX-14),
+// Accueil (maquettes Accueil et Accueil avec un appel interrompu, ticket 012) : date du jour et, à
+// sa droite, le bouton « Urgence » qui ouvre la recherche d'un contact d'urgence (EX-06, ticket 080,
+// décision du porteur du 2026-12-03), appel en cours ou séance du moment (EX-09, EX-14),
 // appels manquants (EX-17), bandeau de sauvegarde en bas (EX-21, ticket 014d), même pendant un
 // appel en cours. Alertes d'assiduité (EX-25, ticket 022) entre les appels manquants et le bandeau,
 // appel en cours compris ; illisibles : section cachée, avec l'erreur ; décisions du porteur du
 // 2026-11-27. « Annuler » une séance depuis la carte ou un appel manquant (EX-38, ticket 056 ;
 // décision du porteur du 2026-11-30, Q5). Bienvenue (P1, ticket 012b) remplace l'accueil tant qu'une étape reste et qu'aucun
 // appel n'est fait, jamais pendant un appel en cours ; si l'avancement ne se lit pas, l'accueil
-// s'affiche avec l'erreur (rien n'y est caché). Frise des séances (F-12, EX-35, ticket 060) sous la
-// recherche, au-dessus de « Maintenant » ; illisible : masquée, avec l'erreur.
+// s'affiche avec l'erreur (rien n'y est caché). Ordre (ticket 080, décision du porteur du
+// 2026-12-03) : carte de la séance ou « Appel en cours » d'abord, puis la frise des séances (F-12,
+// EX-35, ticket 060) sous « Séances » ; frise illisible : masquée, avec l'erreur.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
@@ -23,7 +25,6 @@ import { useStrip } from '@/hooks/useStrip';
 import { AttendanceAlerts } from '@/ui/AttendanceAlerts';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { Icon } from '@/ui/Icon';
 import { MissingCalls } from '@/ui/MissingCalls';
 import { RollCallEntry } from '@/ui/RollCallEntry';
 import { Screen } from '@/ui/Screen';
@@ -60,26 +61,30 @@ export default function Home() {
         <Welcome progress={setup.progress} created={setup.created} anySeason={setup.anySeason} />
       </Screen>
     );
+  const emergency = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={labels.emergency.entry}
+      onPress={() => router.push('/urgence')}
+      style={({ pressed }) => [styles.emergency, pressed && styles.pressed]}
+    >
+      <Text numberOfLines={1} style={styles.emergencyText}>
+        {h.emergency}
+      </Text>
+    </Pressable>
+  );
   return (
     <Screen
       title={title}
+      headerAction={emergency}
       error={
         loadFailed || setup.loadFailed || alerts.loadFailed || strip.loadFailed
           ? labels.common.loadFailed
           : entryError
       }
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={labels.emergency.entry}
-        onPress={() => router.push('/urgence')}
-        style={({ pressed }) => [styles.search, pressed && styles.pressed]}
-      >
-        <Icon name="search" />
-        <Text style={styles.searchText}>{labels.emergency.entry}</Text>
-      </Pressable>
-      {!strip.loadFailed && <SessionStrip strip={strip.strip} today={now.date} />}
       <RollCallEntry now={now} onError={setEntryError} />
+      {!strip.loadFailed && <SessionStrip strip={strip.strip} today={now.date} />}
       <MissingCalls missing={missing} draft={draft} />
       {!alerts.loadFailed && (
         <AttendanceAlerts alerts={alerts.alerts} threshold={alerts.threshold} />
@@ -96,18 +101,20 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  search: {
+  // Maquette (.btn-urgence) : 44 dp de haut, sans icône, cadre et texte Marge ; en haut de la
+  // rangée quand la date passe sur plusieurs lignes ; jamais rétréci (NF-06).
+  emergency: {
     minHeight: theme.minTouchTarget,
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: theme.spacing * 2,
-    paddingHorizontal: theme.spacing * 3,
-    marginVertical: theme.spacing * 1.5,
+    flexShrink: 0,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing * 3.5,
     backgroundColor: theme.colors.blanc,
     borderWidth: 1.5,
-    borderColor: theme.colors.quadrillage,
-    borderRadius: theme.radii.champ,
+    borderColor: theme.colors.marge,
+    borderRadius: theme.radii.bouton,
   },
+  emergencyText: { fontFamily: theme.fonts.textSemi, fontSize: 15, color: theme.colors.marge },
   pressed: { opacity: 0.6 },
   bannerTitle: { fontFamily: theme.fonts.textSemi, fontSize: 17, color: theme.colors.texte },
   bannerText: {
@@ -116,11 +123,5 @@ const styles = StyleSheet.create({
     color: theme.colors.texteSecondaire,
     marginTop: theme.spacing,
     marginBottom: theme.spacing * 2.5,
-  },
-  searchText: {
-    flex: 1,
-    fontFamily: theme.fonts.text,
-    fontSize: 16,
-    color: theme.colors.texteSecondaire,
   },
 });
