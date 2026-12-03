@@ -68,18 +68,20 @@ Le texte lu par le lecteur d'écran existe déjà : `labels.emergency.entry` vau
 | Bouton « Urgence » en haut à droite, ordre de l'accueil, titre « Séances » | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
 | Nom et forme de l'emplacement de `Screen` | (a) `headerAction?: ReactNode`, rendu après le titre dans la rangée de l'en-tête ; (b) un `headerRight` qui reçoit libellé et action | (a) | Le plus simple ; les autres écrans ne le passent pas et ne changent pas ; le bouton garde ses styles dans l'accueil | à relire |
 | Où vit le titre « Séances » | (a) dans `SessionStrip`, à côté de ses cas (rien sans saison, carte vide, rien sans pastille) ; (b) dans `index.tsx`, en recopiant ces cas | (a) | Un seul endroit décide de ce que la frise affiche ; frise illisible : `index.tsx` ne la rend pas, donc pas de titre | à relire |
-| Alignement vertical du bouton | (a) bouton en haut de la rangée (`alignSelf: 'flex-start'`, comme `.entete.accueil` de la maquette), date centrée sur ses 44 dp quand elle tient sur une ligne ; (b) date et bouton tous deux en haut | (a) | Sur une ligne, la date est « à la même hauteur » que le bouton ; sur plusieurs lignes, le bouton reste en haut comme la maquette ; la rangée des autres écrans (retour, titre) reste centrée | à relire |
+| Alignement vertical du bouton | (a) bouton en haut de la rangée (`alignSelf: 'flex-start'`, comme `.entete.accueil` de la maquette), date centrée sur ses 44 dp quand elle tient sur une ligne ; (b) date et bouton tous deux en haut | (a) | La maquette aligne la date et le bouton en haut (`.entete.accueil { align-items: flex-start }`) : centrer la date sur les 44 dp du bouton s'en écarte de 3 à 4 dp quand elle tient sur une ligne (date plus basse) ; sur plusieurs lignes, le bouton reste en haut comme la maquette ; la rangée des autres écrans (retour, titre) reste centrée et ne change pas | à relire (contradicteur : non contestée) |
 | Texte du bouton | — | Police semi-grasse 15, une ligne (`numberOfLines={1}`), rembourrage 14 dp, rayon `bouton`, fond Blanc (maquette `.btn-urgence`) ; jamais rétréci (`flexShrink: 0`) | Maquette validée | à relire |
 | Tests existants qui cherchaient le texte de la ligne de recherche (`welcome.test.tsx`, `home.test.tsx`) | (a) chercher le bouton par ce qu'il annonce (`findByRole('button', { name: labels.emergency.entry })`) ; (b) chercher « Urgence » | (a) | Même intention (l'accueil est affiché, ou ne l'est pas sur un autre onglet) ; le texte n'est plus affiché, l'annonce reste | à relire |
 
 ## Questions pour le porteur
 
-**Q1 — Écran étroit et grande taille de texte : un mot de la date qui ne tient plus à côté du bouton** (écart possible avec la maquette, ticket en attente sur ce seul point ; rien n'est appliqué).
+**Q1 — Écran étroit et grande taille de texte : un mot de la date qui ne tient plus à côté du bouton** (écart possible avec la maquette).
+
+**Décidée par le porteur le 2026-12-03 : garder la maquette** (option b) : date et bouton toujours sur la même ligne, même en très grand texte ; un mot de la date peut se couper au-delà d'environ 1,7 à 411 dp.
 
 Constat (mesuré sur l'émulateur à la taille de texte 1.0, extrapolé au-delà : l'émulateur reste à 1.0) : la date prend la place que le bouton laisse et passe à la ligne entre ses mots (vu à 320 dp : « Jeudi 3 / déc. »), mais un mot seul trop large serait coupé par Android. Mesures : bouton 89 × 44 dp (texte 58 dp, 31 dp de cadre et de rembourrage), écart 8 dp, colonne utile 256 dp à 320 dp et 347 dp à 411 dp ; « Jeudi 3 » ≈ 96 dp, d'où « Mercredi » ≈ 120 dp. Le texte et le bouton grandissant ensemble, « Mercredi » (ou « Vendredi », « Dimanche ») ne tient plus à côté du bouton au-delà d'environ **1,2 à 320 dp** et **1,7 à 411 dp** (A55). Avant le 080, la date seule tenait jusqu'à environ 2,1 à 320 dp et 2,9 à 411 dp.
 
-- **(a) recommandé** : quand le plus long mot de la date ne tient plus à côté du bouton (calcul de la fiche 074, `useStackedRow`), le bouton passe sous la date, ferré à droite ; sinon, la maquette ;
-- (b) garder la maquette dans tous les cas : un mot de la date peut être coupé en très grande taille de texte ;
+- (a) recommandé par l'agent : quand le plus long mot de la date ne tient plus à côté du bouton (calcul de la fiche 074, `useStackedRow`), le bouton passe sous la date, ferré à droite ; sinon, la maquette ;
+- **(b) choisie par le porteur** : garder la maquette dans tous les cas : un mot de la date peut être coupé en très grande taille de texte ;
 - (c) le bouton passe au-dessus de la date, ferré à droite.
 
 ## À reporter
@@ -89,7 +91,9 @@ Constat (mesuré sur l'émulateur à la taille de texte 1.0, extrapolé au-delà
 
 ## Résultats
 
-Ticket **en attente du porteur** sur Q1 seulement (écart possible avec la maquette en grande taille de texte) ; le reste suit la maquette validée. Le champ « Statut » en tête de fiche n'est pas modifié ici (hors des sections ouvertes à l'agent de code) : à passer à l'intégration.
+Q1 décidée par le porteur le 2026-12-03 (garder la maquette) : plus rien n'attend le porteur. Contradicteur : 0 décision contestée sur 5.
+
+Corrections de l'intégration : `emergency` construit avant les retours anticipés, passé aussi à l'en-tête de chargement (le bouton ne surgit plus après coup ; test « pendant le chargement », vu rouge d'abord) ; test des réglages de mise en page renommé ; raison de la décision d'alignement corrigée. `eraseAllEdges.test.tsx` cherchait « Urgence » comme marque de l'accueil chargé : il cherche désormais « Alertes d'assiduité », tirée des données (même intention : l'ancien état n'est jamais montré). APK local rebâti (SHA-256 `e9dea52f…0b2a7`) ; Maestro, frise désormais sous la carte : `stage-plusieurs-groupes` (pastille Stage vérifiée sans défilement), `export-csv`, `rapport-pdf`, `sauvegarde-restauration` : **4/4** en 4 min 28 s, aucun parcours modifié.
 
 - **Jest** : `src/appTests/homeHeader.test.tsx` (13 tests), vus en échec d'abord (10 sur 13 rouges avant le code ; les 3 verts vérifient une absence) ; l'ordre de l'accueil revu rouge en inversant carte et frise, puis remis. `welcome.test.tsx` et `home.test.tsx` : le bouton est cherché par ce qu'il annonce. `./scripts/test.sh` vert : 232 suites, 4610 tests.
 - **Émulateur** (`emulator-5554`, APK de version local de `93735f2`, SHA-256 `626ad54c…08d7f`, installé par `adb install -r`) :

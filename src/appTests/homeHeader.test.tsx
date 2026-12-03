@@ -74,6 +74,14 @@ describe('Accueil : en-tête et ordre (ticket 080)', () => {
     expect(router.getPathname()).toBe('/urgence');
   });
 
+  it('EX-06 pendant le chargement : « Urgence » déjà dans l’en-tête (la page ne saute pas)', async () => {
+    // Lectures qui n'aboutissent jamais : l'accueil reste sur son en-tête de chargement.
+    mockDb = { ...db, query: () => new Promise(() => {}) };
+    await open();
+    expect(await urgent()).toBeTruthy();
+    expect(screen.queryByText(labels.alerts.section)).toBeNull();
+  });
+
   it('EX-06 la ligne de recherche pleine largeur n’existe plus : le texte n’est plus affiché', async () => {
     await open();
     await urgent();
@@ -148,13 +156,13 @@ describe('Accueil : en-tête et ordre (ticket 080)', () => {
     expect(screen.queryByText(labels.strip.title)).toBeNull();
   });
 
-  // NF-05 NF-06 : la date passe à la ligne (elle prend la place qui reste, sans limite de lignes) ;
-  // le bouton garde sa largeur. Jest ne mesure pas le texte : on lit les props de mise en page.
+  // NF-05 NF-06 : Jest ne mesure pas le texte ; seuls les réglages qui permettent à la date de passer
+  // à la ligne et au bouton de garder sa largeur sont lus. Le rendu réel se vérifie sur l'émulateur.
   it.each([
     [320, 1],
     [411, 2],
   ])(
-    'NF-05 NF-06 à %i dp, texte à %f : la date se replie, le bouton reste entier',
+    'NF-05 NF-06 à %i dp, texte à %f : réglages de mise en page (date flex 1 sans limite de lignes, bouton non rétréci, une ligne)',
     async (width, fontScale) => {
       mockWindow = { width, height: 800, scale: 1, fontScale };
       await open();

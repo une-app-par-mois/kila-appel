@@ -53,14 +53,7 @@ export default function Home() {
     day ?? 0,
     h.months[(month ?? 1) - 1] ?? '',
   );
-  // Rien tant que l'avancement n'est pas connu : ni Bienvenue ni accueil ne clignote.
-  if (!setup.loadFailed && (!setup.progress || !draftLoaded)) return <Screen title={title} />;
-  if (setup.progress && !draft && !isSetupDone(setup.progress))
-    return (
-      <Screen title={labels.welcome.title}>
-        <Welcome progress={setup.progress} created={setup.created} anySeason={setup.anySeason} />
-      </Screen>
-    );
+  // Déjà là pendant le chargement : l'en-tête ne change pas quand l'accueil arrive.
   const emergency = (
     <Pressable
       accessibilityRole="button"
@@ -73,6 +66,15 @@ export default function Home() {
       </Text>
     </Pressable>
   );
+  // Rien tant que l'avancement n'est pas connu : ni Bienvenue ni accueil ne clignote.
+  if (!setup.loadFailed && (!setup.progress || !draftLoaded))
+    return <Screen title={title} headerAction={emergency} />;
+  if (setup.progress && !draft && !isSetupDone(setup.progress))
+    return (
+      <Screen title={labels.welcome.title}>
+        <Welcome progress={setup.progress} created={setup.created} anySeason={setup.anySeason} />
+      </Screen>
+    );
   return (
     <Screen
       title={title}
