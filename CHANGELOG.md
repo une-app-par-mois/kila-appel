@@ -154,6 +154,8 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Détail d'une séance, fiche d'un groupe, inscription, membres et statistiques : en grande taille de texte, les deux boutons du bas prennent deux moitiés, puis passent l'un sous l'autre, au lieu de couper un mot — ticket 091b (PR #236).
+- Boîtes de confirmation, retrait d'un membre, restauration et Tout effacer : en grande taille de texte, les deux boutons prennent deux moitiés, puis passent l'un sous l'autre, au lieu de couper un mot — ticket 091a (PR #235).
 - Retrait d'un membre : en grande taille de texte, « Annuler » et « Retirer du groupe » prennent deux moitiés, puis passent l'un sous l'autre si c'est encore trop étroit, au lieu de couper « Annuler » — ticket 089 (PR #233).
 - Rapport PDF et export CSV : une date illisible reçue de l'onglet s'affiche déjà au format du champ — ticket 089 (PR #233).
 - Android : l'heure, la batterie et les boutons de navigation sont de nouveau visibles sur le fond clair de l'appli, en thème système clair comme sombre — ticket 083 (PR #222).
