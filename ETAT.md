@@ -2,7 +2,7 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-03 (séance de lancement du jalon 5b, fiches 079 à 090)
+Dernière mise à jour : 2026-12-03 (intégration du lot J5b-1 : 079, 082, 084, 087)
 
 ## En cours
 
@@ -10,19 +10,24 @@ Dernière mise à jour : 2026-12-03 (séance de lancement du jalon 5b, fiches 07
 
 **Séance de clôture faite** : les 7 questions de la file répondues (`docs/QUESTIONS.md` vide) ; `CLAUDE.md` autorise la section « Résultats » des fiches ; bilan dans `docs/DECISIONS.md` (174 lignes pendant le jalon, **1 annulée** : 076, « Nouvel appel » inchangé ; 3 annulées depuis le début du projet).
 
-**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`, partie de `groupe/jalon-6-publication-android` (`main` et la clôture du jalon 5). **14 tickets** : 078 fait (PR #215) ; **079 à 090** créés à la séance de lancement du 2026-12-03 (décisions du porteur dans `docs/DECISIONS.md`) ; 077 (campagne Maestro) en dernier. Lots : **J5b-1 : 079, 082, 087** (prochain) ; J5b-2 : 080, 083, 084, après la validation de la maquette du 079 ; J5b-3 : 081, 085, 088 ; J5b-4 : 086, 089, 090 ; puis 077. Zone sensible : 084 (plan validé) et 087 (dépendance `react-native-keyboard-controller` 1.22.7 acceptée), `/security-review` et relecture du porteur avant leur fusion. Prochaine fiche : **091**.
+**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **14 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe : 079** (maquette et PRD validés, #217), **082** (icône, démarrage Papier, #218), **084** (Conservation à part, zone sensible relue, #219), **087** (clavier, dépendance `react-native-keyboard-controller` 1.22.7, zone sensible relue, #220). **En cours : 083** (barres système, option « sans bandeau gris » choisie par le porteur) et **080** (en-tête de l'accueil). Restent : J5b-3 : 081, 085, 088 ; J5b-4 : 086, 089, 090 ; puis 077. Prochaine fiche : **091**.
 
 **Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, **à découper après le jalon 5b**.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Jalon 5b** : lot **J5b-1** (079, 082, 087) ; puis **le porteur valide la maquette et le PRD du 079** (avant les 080, 081, 084, 085 et 090) ; lots J5b-2 à J5b-4 ; le 077 en dernier, puis la PR du jalon 5b vers `main`.
+1. **Jalon 5b** : finir le lot J5b-2 (083, 080 : revues, fusion) ; lots J5b-3 et J5b-4 ; le 077 en dernier, puis la séance de clôture (`docs/QUESTIONS.md` : 2 questions du 082) et la PR du jalon 5b vers `main`.
    Ensuite, **séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2).
 2. **Actions du porteur**, non bloquantes :
    - **coup d'œil à la maquette du podium** (`design/maquettes/index.html`, écran Statistiques : « + N », marche vide, mention des ex æquo, section absente) ; D6 du 070 gardé sous cette réserve ;
-   - **valider la maquette du 079** (`design/maquettes/index.html`), dès la fin du lot J5b-1 ;
    - puis **prétest sur l'A55** : installer chaque APK **par mise à jour** (`adb install -r`), **jamais de désinstallation** (elle effacerait les vraies données) ; listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5.
 3. Ensuite : vérifications iPhone avant le jalon 7 ; PR méthode n° 1 sur `une-app-par-mois/methode-vibe-coding` à relire par le porteur.
+
+## À vérifier sur l'A55 (jalon 5b)
+
+- **Icône** (082) : écran d'accueil, tiroir, icônes à thème activées (variante monochrome) ; écran de démarrage sur fond Papier.
+- **Clavier** (087) : clavier Samsung, grande taille de texte ; champ au-dessus du clavier, défilement au doigt clavier ouvert, fermeture par un appui sur une zone vide ou la touche retour ; boîte « Date de départ ».
+- **Conservation** (084) : page à part, purge, « Garder » actif pendant un export ; Sauvegarde sans « Tout effacer… ».
 
 ## À vérifier sur l'A55 (jalon 5)
 
@@ -58,6 +63,7 @@ Aucune : `docs/QUESTIONS.md` est vide.
 
 ## Points d'attention
 
+- **Verrou de l'émulateur** entre agents : `flock -o …/scratchpad/emulateur2.lock` ; ne jamais lancer l'émulateur dans un bloc `flock` (il hérite du verrou et le garde) ; le relancer hors de tout verrou.
 - **Émulateur : taille de référence 411x914** (densité 160, `font_scale` 1.0), décision du porteur du 2026-12-02 ; **ne jamais le régler en 411x822** (le sous-parcours `restaurer` y touche « Nouvel appel » au lieu de « Sauvegarde et restauration »). Un ticket qui le change pour une mesure le remet à 411x914 après.
 - **Campagne Maestro** : tag `calendrier` non joué du 29/08 au 01/09 ni après 22:30 (heure de l'appareil) ; `export-csv` et `rapport-pdf` seulement du 2026-11-25 au 2027-07-31 ; environ 23 min ; si l'émulateur se ferme (« device offline »), le relancer avec `-gpu swiftshader_indirect`.
 - **Tests NF-08** instables sur le poste sous la charge de plusieurs agents : garder les seuils et relancer ; la CI fait foi (décision du porteur du 2026-12-02).

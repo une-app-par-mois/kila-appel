@@ -1,6 +1,6 @@
 # 084 — Paramètres, Données : page Conservation à part, « Tout effacer… » retiré de Sauvegarde
 
-Statut : à faire · Jalon : 5b · Zone sensible : **oui** (écrans de la purge et de l'effacement : EX-23, EX-24, ABS-05, SEC-09, SEC-11 ; **plan validé par le porteur le 2026-12-03**) · Trivial : non
+Statut : fusionné dans le groupe (PR #219) · Jalon : 5b · Zone sensible : **oui** (écrans de la purge et de l'effacement : EX-23, EX-24, ABS-05, SEC-09, SEC-11 ; **plan validé par le porteur le 2026-12-03**) · Trivial : non
 
 Dépend de : 079 (maquette validée) · Fichiers touchés : `src/app/conservation.tsx` (nouveau, la section Conservation déplacée), `src/app/donnees.tsx` (227 lignes), `src/app/(tabs)/parametres.tsx` (136 lignes), `src/app/tout-effacer.tsx` (118 lignes, commentaire d'en-tête seulement), `src/config/libelles/effacement.ts` (libellés `eraseAll.intro` et `eraseAll.open` retirés s'ils ne servent plus), `src/appTests/purge.test.tsx` (190 lignes), `src/appTests/purgeEdges.test.tsx` (113 lignes), `src/appTests/eraseAll.test.tsx` (275 lignes), `src/appTests/eraseAllEdges.test.tsx` (98 lignes), cette fiche — 10 fichiers.
 

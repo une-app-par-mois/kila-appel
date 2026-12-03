@@ -1,6 +1,6 @@
 # 082 — Icône de l'appli
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (ressources graphiques et `app.json` ; aucune permission, aucune dépendance) · Trivial : non
+Statut : fusionné dans le groupe (PR #218) · Jalon : 5b · Zone sensible : non (ressources graphiques et `app.json` ; aucune permission, aucune dépendance) · Trivial : non
 
 Dépend de : aucun · Fichiers touchés : trois PNG nouveaux (par exemple `assets/images/icon.png`, `assets/images/adaptive-icon.png`, `assets/images/adaptive-icon-monochrome.png`), `app.json` (72 lignes), un test de la configuration si utile (par exemple `plugins/` ou `src/` : fichiers présents, tailles), cette fiche — 5 à 6 fichiers.
 
