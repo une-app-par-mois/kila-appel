@@ -1,6 +1,6 @@
 # 081 — Carte de séance : titre selon le moment, boutons Préparer, Faire l'appel, Voir la séance
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (affichage de l'accueil ; une lecture de l'identifiant d'une séance, aucune écriture) · Trivial : non
+Statut : fusionné dans le groupe (PR #225) · Jalon : 5b · Zone sensible : non (affichage de l'accueil ; une lecture de l'identifiant d'une séance, aucune écriture) · Trivial : non
 
 Dépend de : 079 (maquette validée), 080 (ordre de l'accueil) · Fichiers touchés : `src/ui/RollCallEntry.tsx` (208 lignes), `src/hooks/useRollCall.ts` (261 lignes, `ProposedSession`), `src/config/libelles/accueil.ts` (142 lignes), `src/ui/SessionStrip.tsx` (186 lignes) ou `src/domain/strip.ts` (197 lignes) pour la pastille `now`, `src/appTests/home.test.tsx`, `src/appTests/homeStrip.test.tsx`, un nouveau test du domaine si une fonction pure du moment est ajoutée (par exemple dans `src/domain/occurrences.ts`, 203 lignes), cette fiche — 8 à 9 fichiers.
 

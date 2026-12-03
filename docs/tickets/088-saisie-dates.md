@@ -1,6 +1,6 @@
 # 088 — Saisie des dates : « / » automatiques, pavé numérique (formulaires)
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (mise en forme d'une saisie ; la validation des dates ne change pas) · Trivial : non
+Statut : fusionné dans le groupe (PR #224) · Jalon : 5b · Zone sensible : non (mise en forme d'une saisie ; la validation des dates ne change pas) · Trivial : non
 
 Dépend de : aucun ; après le 087 (clavier) pour les essais sur l'émulateur · Fichiers touchés : `src/domain/inputMasks.ts` (nouveau), `src/domain/inputMasks.test.ts` (nouveau), `src/ui/TextField.tsx` (120 lignes, option `format`), `src/ui/DateChips.tsx` (137 lignes), `src/app/membres/nouveau.tsx` (222 lignes, naissance), `src/app/membres/[id].tsx` (281 lignes, naissance sur la fiche), `src/app/saisons/[id].tsx` (221 lignes, début et fin), `src/app/groupes/[id]/inscrire.tsx` (169 lignes, début de l'inscription), `src/ui/components.test.tsx` (ou un nouveau test de `TextField`), cette fiche — 10 fichiers.
 
@@ -20,7 +20,7 @@ Champs de date des formulaires (vérifiés, lus par `parseDisplayDate`) :
 ## À lire
 
 - `src/ui/TextField.tsx`, `src/ui/DateChips.tsx`, `src/domain/formats.ts` (`parseDisplayDate`, `toDisplayDate`)
-- `docs/PRD.md` NF-06 ; `docs/CONVENTIONS.md` (CONV-10 : le domaine sans React)
+- `docs/CONVENTIONS.md` (CONV-10 : le domaine sans React)
 
 ## Ce qui change
 
@@ -34,7 +34,7 @@ Champs de date des formulaires (vérifiés, lus par `parseDisplayDate`) :
 
 ## Critères d'acceptation
 
-- [ ] Taper « 27122026 » affiche « 27/12/2026 » dans chaque champ de date listé ; le « / » n'apparaît qu'avec le chiffre suivant (NF-06).
+- [ ] Taper « 27122026 » affiche « 27/12/2026 » dans chaque champ de date listé ; le « / » n'apparaît qu'avec le chiffre suivant (ticket 088 ; NF-06 porte sur l'accessibilité, corrigé à l'intégration).
 - [ ] Effacer après un « / » efface le « / » et le chiffre qui le précède.
 - [ ] Le pavé numérique s'ouvre sur chaque champ de date listé.
 - [ ] Une valeur préremplie (fiche d'un membre, saison existante) s'affiche telle quelle et se modifie normalement.
