@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 5b · Zone sensible : non (libellé du lecteur d'écran) · Trivial : oui
 
-Dépend de : 080 (fusionné, PR #223) · Fichiers touchés : `src/config/libelles/membres.ts` (`emergency.entry`), `src/appTests/homeHeader.test.tsx`, cette fiche — 3 fichiers.
+Dépend de : 080 (fusionné, PR #223) · Fichiers touchés : `src/config/libelles/membres.ts` (`emergency.entry`), `src/appTests/homeHeader.test.tsx`, la maquette (`scripts/maquettes.mjs` et `design/maquettes/index.html` régénéré : `aria-label` et note du 080), cette fiche — 5 fichiers.
 
 Créé à la séance de clôture du jalon 5b (2026-12-03), sur la réponse du porteur à la question du 080.
 
@@ -34,4 +34,8 @@ Le bouton « Urgence » de l'en-tête de l'accueil (080) est lu « Contact d'urg
 
 ## À reporter
 
+- CHANGELOG (Modifié) : « Accueil : le bouton « Urgence » est lu « Urgence : rechercher le contact d’un membre », pour la commande vocale (092). »
+
 ## Résultats
+
+- Test `NF-06 092` de `homeHeader.test.tsx` vu en échec (« Contact d’urgence : rechercher un membre » reçu), puis vert ; tests de l'accueil, de l'accueil de bienvenue et des contacts verts (58). Émulateur et TalkBack non vérifiés (libellé seul, rien à l'écran) : à voir au prétest de l'A55 (« Appuyer sur Urgence »).
