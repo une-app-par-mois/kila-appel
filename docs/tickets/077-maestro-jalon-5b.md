@@ -1,6 +1,6 @@
 # 077 — Campagne Maestro du jalon 5b
 
-Statut : fusionné dans le groupe (PR #238 ; rejeu sur l'APK de la CI à faire) · Jalon : 5b · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
+Statut : fait (PR #238 ; rejeu sur l’APK de la CI : 13/13, SHA-256 identique) · Jalon : 5b · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
 
 Dépend de : tous les tickets du jalon 5b, 079 à 090 (séance de lancement du 2026-12-03) · Fichiers touchés : les parcours de `.maestro/` dont un ticket du jalon change un texte ou un écran attendu (après le 086 et le 090, qui reprennent déjà `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` et `stage-plusieurs-groupes`), cette fiche.
 
@@ -29,9 +29,9 @@ Parcours de bout en bout de fin de jalon (`docs/CONVENTIONS.md` §5.2), comme le
 
 ## Critères d'acceptation
 
-- [ ] La campagne complète est verte sur l'émulateur seul (`ANDROID_SERIAL=emulator-5554`), réglé à sa taille de référence 411x914, avec une densité de 160 et un `font_scale` de 1.0.
-- [ ] Elle est rejouée sur l'APK de la CI de la PR du jalon. Le SHA-256 doit être identique à celui du journal de la CI, et l'audit SEC-02 conforme.
-- [ ] Aucune sauvegarde ni aucun jeu de données nouveau, sauf si `scripts/e2e/sauvegarde-fictive.test.ts` l'accepte (SEC-10).
+- [x] La campagne complète est verte sur l'émulateur seul (`ANDROID_SERIAL=emulator-5554`), réglé à sa taille de référence 411x914, avec une densité de 160 et un `font_scale` de 1.0.
+- [x] Elle est rejouée sur l'APK de la CI de la PR du jalon. Le SHA-256 doit être identique à celui du journal de la CI, et l'audit SEC-02 conforme.
+- [x] Aucune sauvegarde ni aucun jeu de données nouveau, sauf si `scripts/e2e/sauvegarde-fictive.test.ts` l'accepte (SEC-10).
 
 ## Tests attendus
 
