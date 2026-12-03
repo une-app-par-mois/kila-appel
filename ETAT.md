@@ -2,7 +2,7 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-02 (clôture du jalon 5)
+Dernière mise à jour : 2026-12-03 (jalon 5b inséré)
 
 ## En cours
 
@@ -10,11 +10,14 @@ Dernière mise à jour : 2026-12-02 (clôture du jalon 5)
 
 **Séance de clôture faite** : les 7 questions de la file répondues (`docs/QUESTIONS.md` vide) ; `CLAUDE.md` autorise la section « Résultats » des fiches ; bilan dans `docs/DECISIONS.md` (174 lignes pendant le jalon, **1 annulée** : 076, « Nouvel appel » inchangé ; 3 annulées depuis le début du projet).
 
-**Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, partie de `main` à `57db7bc`, **à découper**. La prochaine fiche commence au **077**.
+**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`, partie de `groupe/jalon-6-publication-android` (`main` et la clôture du jalon 5). Un seul ticket pour l'instant : **077**, campagne Maestro de fin de jalon. Les tickets de correction seront ajoutés par le porteur ; la prochaine fiche est la **078**.
+
+**Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, **à découper après le jalon 5b**.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2) ; pré-analyse des fiches, questions en QCM.
+1. **Jalon 5b** : le porteur ajoute ses tickets de correction (défauts du prétest sur l'A55, retours) ; pré-analyse et séance de lancement par lots ; le 077 en dernier, puis la PR du jalon 5b vers `main`.
+   Ensuite, **séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2).
 2. **Actions du porteur**, non bloquantes :
    - **coup d'œil à la maquette du podium** (`design/maquettes/index.html`, écran Statistiques : « + N », marche vide, mention des ex æquo, section absente) ; D6 du 070 gardé sous cette réserve ;
    - puis **prétest sur l'A55** (désinstaller Ki&La avant d'installer un APK), listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5.
