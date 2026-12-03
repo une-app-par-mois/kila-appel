@@ -8,11 +8,12 @@ Dernière mise à jour : 2026-12-03 (jalon 5b fusionné, ouverture du jalon 6)
 
 **Jalon 5b fait** (Corrections avant publication) : PR #242 fusionnée dans `main` en squash le 2026-12-03 (`48bdcc5`), **18 tickets** (077 à 092, avec 081b, 081c, 091a, 091b), accord du porteur. CI **9/9 verte** sur `136f12e`. APK de la CI : SHA-256 `922f5ba30eb08122697ed4081c2e895366a6ac6113f366715a83ed824805cb8b`, identique au journal ; audit SEC-02 conforme ; campagne Maestro **13/13 en 22 min 53 s**, NF-01 22,7 s ; **installé sur l'A55 par mise à jour** le 2026-12-03 (`adb install -r`, données gardées). Clôture faite : 154 décisions, 1 annulée (« Urgence », corrigée au 092).
 
-**Jalon 6** (Publication Android, EX-40 à EX-42, EX-43 à écrire) : branche `groupe/jalon-6-publication-android`, à jour de `main` (`48bdcc5`). **À découper** : prochaine étape.
+**Jalon 6** (Publication Android, EX-40 à EX-43) : branche `groupe/jalon-6-publication-android`. **Découpé le 2026-12-03** : 12 tickets (093 à 104), 12 réponses du porteur (`docs/DECISIONS.md`, `docs/PLAN.md` note du découpage). Lots J6-1 : 093, 094, 097, 098 ; J6-2 : 095, 096, 099 ; J6-3 : 100, 101, 102 ; J6-4 : 103, 104.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Séance de découpage du jalon 6** : pages légales hors ligne (EX-40 à EX-42) et ligne « Mentions légales » (EX-43 au PRD), GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2). Questions du porteur attendues : éditeur et adresse publiée (entreprise individuelle ?), compte Google Play, clé d'envoi, contact, DSA.
+1. **Lot J6-1** (093, 094, 097, 098) : séance de lancement (plans des zones sensibles 094, 097, 098 à valider) ; le 094 attend du porteur l'adresse publiée, le téléphone, le courriel et le nom de domaine.
+   **Actions du porteur hors du dépôt** : clé d'envoi et quatre secrets dans l'environnement GitHub `release` (099) ; DNS du domaine et réglages de Pages (096) ; fiche Play dans la Console (101).
 2. **Actions du porteur**, non bloquantes : prétest sur l'A55 (listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5) ; coup d'œil à la maquette du podium.
 3. Ensuite : vérifications iPhone avant le jalon 7 ; PR méthode n° 1 sur `une-app-par-mois/methode-vibe-coding` à relire par le porteur.
 
