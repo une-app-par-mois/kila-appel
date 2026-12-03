@@ -120,6 +120,7 @@ export default function Enroll() {
           <TextField
             label={t.startDate}
             mono
+            format="date"
             value={date}
             onChangeText={(value) => {
               setDate(value);
