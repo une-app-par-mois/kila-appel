@@ -1,7 +1,11 @@
 // Gabarit d'écran (charte §5, maquettes) : fond Papier à petits carreaux et marge rouge,
 // en-tête (retour « ‹ » et titre), contenu qui défile à droite de la marge, zones sûres.
+// Clavier (087, NF-05, NF-06) : le champ touché passe au-dessus du clavier avec 16 pt de marge, la
+// page défile jusqu'en bas clavier ouvert ; un bouton agit dès le premier appui, et un glissement
+// ferme le clavier.
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { labels } from '@/config/libelles';
@@ -11,6 +15,8 @@ import { Icon } from '@/ui/Icon';
 const { colors, materials } = theme;
 // Opacité de la grille dans la maquette (.fond { opacity: .6 }).
 const GRID_OPACITY = 0.6;
+// Marge entre le champ en cours de saisie et le haut du clavier : 16 pt.
+const KEYBOARD_OFFSET = theme.spacing * 4;
 
 /** Petits carreaux et marge rouge : fond des écrans seulement, jamais dans une carte. */
 const Paper = () => (
@@ -55,7 +61,13 @@ type Props = {
 export const Screen = ({ title, subtitle, onBack, error, children }: Props) => (
   <SafeAreaView style={styles.screen}>
     <Paper />
-    <ScrollView testID="screen-scroll" contentContainerStyle={styles.content}>
+    <KeyboardAwareScrollView
+      testID="screen-scroll"
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      bottomOffset={KEYBOARD_OFFSET}
+    >
       <View style={styles.header}>
         {onBack && (
           <Pressable
@@ -74,7 +86,7 @@ export const Screen = ({ title, subtitle, onBack, error, children }: Props) => (
       {subtitle}
       {error !== undefined && <Text style={styles.error}>{error}</Text>}
       {children}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   </SafeAreaView>
 );
 

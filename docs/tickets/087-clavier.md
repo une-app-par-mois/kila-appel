@@ -66,6 +66,10 @@ Vérifié : `Screen` (`src/ui/Screen.tsx` l. 55-79) est un `ScrollView` simple (
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Clavier : dépendance `react-native-keyboard-controller` 1.22.7 (version d'Expo SDK 58, MIT) ; `KeyboardProvider` dans `_layout.tsx`, `KeyboardAwareScrollView` dans `Screen` (`handled`, `on-drag`, 16 pt) ; zone sensible : recherche du réseau, SEC-02, licences, ligne d'architecture ; cas de `WithdrawDialog` | — | Voir « Ce qui change » | Séance de lancement du jalon 5b (dépendance acceptée) | décidée par le porteur le 2026-12-03 |
+| D1. `WithdrawDialog` : comment garder son champ au-dessus du clavier dans la `Modal` ? | a) rien à ajouter : la `Modal` rend `Screen`, donc `KeyboardAwareScrollView`, et le paquet suit nativement le clavier des `Modal` (`android/…/modal/ModalAttachedWatcher.kt`), le contexte React traversant la `Modal` ; b) un second `KeyboardProvider` dans la `Modal` ; c) contenu placé en haut de la modale | a) | Le moyen vient du paquet accepté, sans code de plus ni second fournisseur ; à confirmer sur l'émulateur (« Résultats ») | à relire |
+| D2. Où monter `KeyboardProvider` ? | a) dans `GestureHandlerRootView`, autour de tout le contenu (récupération, vue neutre, pile) ; b) autour de la pile seule | a) | L'écran de récupération rend lui aussi `Screen` ; un seul fournisseur pour toute l'appli, comme le recommande la documentation du paquet | à relire |
+| D3. Simulation Jest | a) simulation publiée par le paquet (`react-native-keyboard-controller/jest`) dans `jest.setup.js`, remplacée dans le test du ticket par des doublures repérables ; b) simulation écrite à la main | a) | Simulation maintenue avec le paquet ; Jest n'a ni clavier ni module natif | à relire |
+| D4. Emplacement du test | a) nouveau fichier `src/appTests/keyboard.test.tsx` (`Screen` et layout racine) ; b) `src/ui/components.test.tsx` (290 lignes) | a) | `components.test.tsx` dépasserait 300 lignes | à relire |
 
 ## Questions pour le porteur
 
@@ -73,7 +77,38 @@ Vérifié : `Screen` (`src/ui/Screen.tsx` l. 55-79) est un `ScrollView` simple (
 
 - CHANGELOG (Corrigé) : « Clavier : le champ en cours de saisie n'est plus caché, et la page défile jusqu'en bas (087). »
 - Architecture : ligne de la dépendance (`react-native-keyboard-controller` 1.22.7, MIT, `KeyboardProvider` et `Screen`, installée au ticket 087, décision datée du porteur du 2026-12-03) ; journal.
-- `docs/CONFORMITE.md` §7 : rien d'autre que le registre généré, sauf mention obligatoire du paquet.
+- Ligne du tableau des dépendances de `docs/ARCHITECTURE.md` : « | react-native-keyboard-controller | 1.22.7 (fixée par le SDK) | MIT | Champ en cours de saisie au-dessus du clavier, défilement jusqu'en bas clavier ouvert (`KeyboardProvider` dans `_layout.tsx`, `KeyboardAwareScrollView` dans `Screen`, `Modal` comprises) ; aucun code réseau, aucune permission ajoutée ; dépendance `react-native-is-edge-to-edge` 1.3.1 (déjà présente), paire `react-native-reanimated` | Décision datée du porteur du 2026-12-03, ticket 087 | ».
+- Journal de `docs/ARCHITECTURE.md` : « 2026-12-03 (ticket 087) : clavier géré par react-native-keyboard-controller 1.22.7 (API 35+ : bord à bord imposé, la fenêtre ne se redimensionne plus) ; recherche du réseau vide (commentaires et métadonnées seulement), SEC-02 inchangé ; simulation Jest du paquet dans `jest.setup.js`. »
+- `docs/CONFORMITE.md` §7 : rien d'autre que le registre généré (`src/config/licences.json`, 64 entrées) ; licence MIT, aucune mention obligatoire en plus du texte de licence.
 - ABS-08 : aucune donnée nouvelle, aucune déclaration à changer.
 
 ## Résultats
+
+Relevé du 2026-12-03, branche `ticket/087-clavier`.
+
+**Installation (SEC-04)** : `npm install --save-exact react-native-keyboard-controller@1.22.7` ; version exacte dans `package.json`, `package-lock.json` commité ; `npm audit` : 0 vulnérabilité. Version identique à `node_modules/expo/bundledNativeModules.json` l. 108. Le paquet a un script `prepare`, qui ne tourne pas à l'installation depuis le registre ; aucun `preinstall`, `install` ni `postinstall`.
+
+**Dépendances tirées (`npm ls --all`)** :
+
+```
+├─┬ react-native-keyboard-controller@1.22.7
+│ └── react-native-is-edge-to-edge@1.3.1
+└─┬ react-native-reanimated@4.7.1
+  └── react-native-is-edge-to-edge@1.3.1 deduped
+```
+
+Aucun nouveau paquet en plus du paquet lui-même. Côté natif : Android `androidx.core:core-ktx`, `androidx.dynamicanimation:dynamicanimation-ktx` et React Native (`android/build.gradle`) ; iOS : pods React Native seulement (`.podspec`).
+
+**Recherche du réseau (ABS-01)** sur `node_modules/react-native-keyboard-controller` (`src`, `lib`, `android`, `ios`, `common`, `jest`, `.podspec`, `package.json`), motifs `fetch(`, `XMLHttpRequest`, `WebSocket`, `http://`, `https://`, `URL(`, `HttpURLConnection`, `OkHttp`, `NSURLSession`, `URLSession`, `NSURL`, `java.net`, `socket`, `analytics`, `telemetry`, `sentry`, `firebase`, `INTERNET`, `uses-permission` :
+- aucun appel réseau, aucune bibliothèque réseau, aucun suivi ; `lib/` (JS compilé) : zéro occurrence de `fetch(`, `XMLHttpRequest`, `WebSocket`, `URLSession`, `java.net`, `socket`, `new URL(` ;
+- toutes les occurrences `http(s)://` sont des **commentaires** (liens vers la documentation, des tickets GitHub, Stack Overflow, Telegram) ou des **métadonnées** (`package.json` : dépôt, auteur, registre ; `.podspec` : source Git, lue par CocoaPods à la construction, jamais par l'appli) ;
+- `android/src/main/AndroidManifest.xml` : seul l'espace de noms `http://schemas.android.com/apk/res/android`, aucune permission, aucun composant ;
+- `react-native-is-edge-to-edge` (`dist/`) : seulement des lignes `sourceMappingURL`.
+
+**SEC-02** : APK de version construit en local (`expo prebuild --platform android --no-install --clean`, `gradlew assembleRelease`), SHA-256 `fc04454e4258828429c7fa07537e93996dd7504fb41da7a5e49e5c1d8e8c01a0`. `node scripts/audit-apk.js` : « Audit du binaire : conforme (SEC-02) ». `aapt2 dump permissions` (build-tools 37.0.0) : `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `com.jitavision.kila.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` ; identique à `config/permissions-attendues.txt`, **INTERNET absente**, aucune permission ajoutée (ABS-07). Le module natif est bien dans le binaire (`com.reactnativekeyboardcontroller` dans `classes.dex`).
+
+**Licences** : `node scripts/licences.js` puis `--check` : « Registre des licences à jour : 64 entrées » ; une entrée ajoutée, `react-native-keyboard-controller` 1.22.7, MIT.
+
+**Autres `Modal`** (recherche refaite) : `ConfirmDialog` (aucun champ), `Select` (importe seulement `FieldError` et `FieldLabel`), `WithdrawDialog` (champ de date) : seule `WithdrawDialog` a un champ de saisie.
+
+**Tests** : `src/appTests/keyboard.test.tsx` (2 tests, vus en échec avant le code) ; `./scripts/test.sh` vert, 229 suites, 4579 tests.

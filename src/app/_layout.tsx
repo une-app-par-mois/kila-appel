@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { theme } from '@/config/theme';
 import { expoRestoreDeps } from '@/data/expoFiles';
 import {
@@ -25,6 +26,7 @@ import { Recovery } from '@/ui/Recovery';
 // pile s'affiche d'elle-même (accueil) une fois la base restaurée.
 // Racine des gestes : la poignée ≡ des contacts d'urgence (008b). Appui sur une relance (028c) :
 // l'appel s'ouvre une fois la pile montée, jamais depuis l'écran de récupération.
+// Clavier (087) : `KeyboardProvider` suit le clavier pour tous les écrans, `Modal` comprises.
 export default function RootLayout() {
   const database = useDatabaseState();
   const cleaned = useStartupCleanup();
@@ -55,7 +57,11 @@ export default function RootLayout() {
     }
     return <View testID="startup" style={styles.neutral} />;
   };
-  return <GestureHandlerRootView style={styles.root}>{content()}</GestureHandlerRootView>;
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <KeyboardProvider>{content()}</KeyboardProvider>
+    </GestureHandlerRootView>
+  );
 }
 
 const styles = StyleSheet.create({
