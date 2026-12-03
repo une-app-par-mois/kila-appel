@@ -1,6 +1,6 @@
 # 080 — Accueil : bouton « Urgence », carte d'appel en premier, titre « Séances »
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (mise en page de l'accueil ; aucune lecture ni écriture nouvelle) · Trivial : non
+Statut : fusionné dans le groupe (PR #223) · Jalon : 5b · Zone sensible : non (mise en page de l'accueil ; aucune lecture ni écriture nouvelle) · Trivial : non
 
 Dépend de : 079 (maquette validée par le porteur) ; après le 087 (`src/ui/Screen.tsx` commun) · Fichiers touchés : `src/app/(tabs)/index.tsx` (126 lignes), `src/ui/Screen.tsx` (132 lignes, emplacement à droite du titre), `src/config/libelles/accueil.ts` (142 lignes, « Urgence », « Séances »), `src/ui/SessionStrip.tsx` (186 lignes) si le titre y vit, `src/appTests/home.test.tsx` (247 lignes), `src/appTests/homeStrip.test.tsx` (220 lignes), `src/appTests/homeNarrow.test.tsx` (156 lignes), cette fiche — 7 à 8 fichiers.
 

@@ -109,6 +109,9 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Accueil : bouton « Urgence » en haut à droite, carte de l'appel en premier, titre « Séances » au-dessus de la frise (EX-06, EX-09) — ticket 080 (PR #223).
+- Accueil : la carte de la séance dit où l'on en est (Plus tard aujourd'hui, En cours, Terminée, avec sa date un autre jour, Appel enregistré) ; avant le début, « Préparer » remplace « Faire l'appel » (EX-09) — ticket 081 (PR #225).
+- Saisie des dates : les « / » s'ajoutent tout seuls et le pavé numérique s'ouvre (naissance, saisons, inscription, dates d'un créneau ponctuel) — ticket 088 (PR #224).
 - Paramètres : Conservation a sa propre page ; Tout effacer ne s'ouvre plus que depuis Paramètres ; dans « Purger ? », seul « Purger » est grisé pendant un export ou une restauration (EX-23, EX-24, SEC-11) — ticket 084 (PR #219).
 - Relance et liste des créneaux : les groupes sont rangés comme l'accueil (accents compris : « Écureuils et Poussins ») (EX-28, EX-34) — ticket 075 (PR #208).
 - Restauration : le résumé range les groupes de l'appel en cours comme la carte « Appel en cours » (accents compris : « Écureuils et Poussins ») (EX-14) — ticket 073 (PR #205).
@@ -146,6 +149,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Android : l'heure, la batterie et les boutons de navigation sont de nouveau visibles sur le fond clair de l'appli, en thème système clair comme sombre — ticket 083 (PR #222).
 - Clavier : le champ en cours de saisie n'est plus caché, et la page défile jusqu'en bas clavier ouvert (NF-05, NF-06) — ticket 087 (PR #220).
 - Accueil : le libellé « Historique » de la barre d'onglets et le nom d'une pastille de la frise (« Benjamins ») ne se coupent plus au milieu d'un mot (NF-06) — ticket 076 (PR #211).
 - Accueil : sur un écran étroit ou en grande taille de texte, « Annuler » et « Faire l'appel », comme « Abandonner » et « Reprendre l'appel », passent l'un sous l'autre au lieu de couper leur mot ; « Abandonner » et « Reprendre l'appel » se partagent la rangée en deux moitiés (NF-05, NF-06) — ticket 074 (PR #209).

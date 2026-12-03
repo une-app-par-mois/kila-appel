@@ -2,7 +2,7 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-03 (intégration du lot J5b-1 : 079, 082, 084, 087)
+Dernière mise à jour : 2026-12-03 (intégration du lot J5b-2 : 080, 081, 083, 088 ; fiches 081b, 081c)
 
 ## En cours
 
@@ -10,13 +10,13 @@ Dernière mise à jour : 2026-12-03 (intégration du lot J5b-1 : 079, 082, 084, 
 
 **Séance de clôture faite** : les 7 questions de la file répondues (`docs/QUESTIONS.md` vide) ; `CLAUDE.md` autorise la section « Résultats » des fiches ; bilan dans `docs/DECISIONS.md` (174 lignes pendant le jalon, **1 annulée** : 076, « Nouvel appel » inchangé ; 3 annulées depuis le début du projet).
 
-**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **14 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe : 079** (maquette et PRD validés, #217), **082** (icône, démarrage Papier, #218), **084** (Conservation à part, zone sensible relue, #219), **087** (clavier, dépendance `react-native-keyboard-controller` 1.22.7, zone sensible relue, #220). **En cours : 083** (barres système, option « sans bandeau gris » choisie par le porteur) et **080** (en-tête de l'accueil). Restent : J5b-3 : 081, 085, 088 ; J5b-4 : 086, 089, 090 ; puis 077. Prochaine fiche : **091**.
+**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **16 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe** : 079 (#217), 082 (#218), 084 (#219, zone sensible relue), 087 (#220, zone sensible relue), 083 (#222), 080 (#223), 088 (#224), 081 (#225). **En cours : 085** (Nouvel appel par créneau ponctuel ; Q1 tranchée : `appel-libre.tsx` dans `READERS_ALLOWED`, décision du porteur). **Restent** : 081b et 081c (découpés du 081, **la PR vers `main` les attend**), 090 (après le 085 : `SlotForm` commun), 089 et 086 (après le 085), puis 077. Prochaine fiche : **091**.
 
 **Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, **à découper après le jalon 5b**.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Jalon 5b** : finir le lot J5b-2 (083, 080 : revues, fusion) ; lots J5b-3 et J5b-4 ; le 077 en dernier, puis la séance de clôture (`docs/QUESTIONS.md` : 2 questions du 082) et la PR du jalon 5b vers `main`.
+1. **Jalon 5b** : fusionner le 085 ; puis 081b, 081c, 090, 089, 086 ; le 077 en dernier ; séance de clôture (`docs/QUESTIONS.md` : 5 questions) et PR du jalon 5b vers `main`. **Parcours Maestro `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` cassés par le 085** (un groupe se coche au lieu d'ouvrir l'appel) : repris au 086.
    Ensuite, **séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2).
 2. **Actions du porteur**, non bloquantes :
    - **coup d'œil à la maquette du podium** (`design/maquettes/index.html`, écran Statistiques : « + N », marche vide, mention des ex æquo, section absente) ; D6 du 070 gardé sous cette réserve ;
@@ -27,6 +27,9 @@ Dernière mise à jour : 2026-12-03 (intégration du lot J5b-1 : 079, 082, 084, 
 
 - **Icône** (082) : écran d'accueil, tiroir, icônes à thème activées (variante monochrome) ; écran de démarrage sur fond Papier.
 - **Clavier** (087) : clavier Samsung, grande taille de texte ; champ au-dessus du clavier, défilement au doigt clavier ouvert, fermeture par un appui sur une zone vide ou la touche retour ; boîte « Date de départ ».
+- **Accueil** (080, 081) : bouton « Urgence », carte en premier, titres selon le moment, « Préparer » ; grande taille de texte (un mot de la date peut se couper au-delà d'environ 1,7, choix du porteur) ; TalkBack.
+- **Barres système** (083) : thème clair et sombre, navigation à trois boutons ; sous les boîtes (`ConfirmDialog`, `Select`, `WithdrawDialog`).
+- **Saisie des dates** (088) : clavier Samsung, effacer au milieu d'une date complète, curseur, collage d'une date entourée de texte.
 - **Conservation** (084) : page à part, purge, « Garder » actif pendant un export ; Sauvegarde sans « Tout effacer… ».
 
 ## À vérifier sur l'A55 (jalon 5)
@@ -63,6 +66,7 @@ Aucune : `docs/QUESTIONS.md` est vide.
 
 ## Points d'attention
 
+- **Disque du poste** : plein le 2026-12-03 (2 Go libres) ; `android/` et `node_modules/` des worktrees fusionnés supprimés (39 Go libres) ; chaque agent supprime son `android/` à la fin. `.claude/worktrees/build-recette` (5,8 Go, APK du 2026-11-27) gardé, à trier par le porteur.
 - **Verrou de l'émulateur** entre agents : `flock -o …/scratchpad/emulateur2.lock` ; ne jamais lancer l'émulateur dans un bloc `flock` (il hérite du verrou et le garde) ; le relancer hors de tout verrou.
 - **Émulateur : taille de référence 411x914** (densité 160, `font_scale` 1.0), décision du porteur du 2026-12-02 ; **ne jamais le régler en 411x822** (le sous-parcours `restaurer` y touche « Nouvel appel » au lieu de « Sauvegarde et restauration »). Un ticket qui le change pour une mesure le remet à 411x914 après.
 - **Campagne Maestro** : tag `calendrier` non joué du 29/08 au 01/09 ni après 22:30 (heure de l'appareil) ; `export-csv` et `rapport-pdf` seulement du 2026-11-25 au 2027-07-31 ; environ 23 min ; si l'émulateur se ferme (« device offline »), le relancer avec `-gpu swiftshader_indirect`.
