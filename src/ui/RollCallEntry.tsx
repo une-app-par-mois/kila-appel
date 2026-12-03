@@ -19,7 +19,13 @@ import { theme } from '@/config/theme';
 import type { IsoDate, LocalNow, SessionMoment } from '@/domain/occurrences';
 import { endTime } from '@/domain/slots';
 import { useGroups } from '@/hooks/useGroups';
-import { draftRoute, useDraft, useProposedSession, useRoster } from '@/hooks/useRollCall';
+import {
+  draftRoute,
+  newRollCallRoute,
+  useDraft,
+  useProposedSession,
+  useRoster,
+} from '@/hooks/useRollCall';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useStackedRow } from '@/hooks/useStackedRow';
 import { Button } from '@/ui/Button';
@@ -147,6 +153,9 @@ export const RollCallEntry = ({ now, onError }: Props) => {
 
   // Rien avant de savoir s'il y a un appel en cours : « Faire l'appel » mènerait à un appel bloqué.
   if (!proposed.loaded || !draftLoaded) return null;
+  // Relecture en échec sans séance affichée : rien n'est proposé (le message d'échec est affiché par
+  // l'écran), ni « Aucune séance à proposer. » ni « Nouvel appel » (revue du 081b).
+  if (!call && proposed.loadFailed) return null;
   return (
     <>
       <Section title={call && moment ? momentTitle(moment, call.date, proposed.today) : h.now} />
@@ -164,15 +173,17 @@ export const RollCallEntry = ({ now, onError }: Props) => {
                 )}
               </Text>
             )}
-            {call.recorded && proposed.recordedId !== null && (
+            {call.recorded && (
               <View testID="now-actions" style={styles.single}>
+                {/* Identifiant introuvable ou en échec : bouton gardé, désactivé (revue du 081b). */}
                 <Button
                   label={h.viewSession}
                   variant="secondary"
+                  disabled={proposed.recordedId === null}
                   onPress={() =>
                     router.push({
                       pathname: '/seances/[id]',
-                      params: { id: proposed.recordedId },
+                      params: { id: proposed.recordedId ?? 0 },
                     })
                   }
                 />
@@ -207,12 +218,12 @@ export const RollCallEntry = ({ now, onError }: Props) => {
         ) : (
           <>
             <Text style={styles.summary}>{labels.rollCall.noSession}</Text>
-            {/* Sans brouillon ni séance, l'onglet mène aussi à l'appel sans créneau (`newRollCallRoute`). */}
+            {/* La route de l'onglet du même nom, ici sans brouillon ni séance (EX-39). */}
             <View testID="now-actions" style={styles.single}>
               <Button
                 label={labels.tabs.newRollCall}
                 variant="secondary"
-                onPress={() => router.push('/appel-libre')}
+                onPress={() => router.push(newRollCallRoute(null, null))}
               />
             </View>
           </>

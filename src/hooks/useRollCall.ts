@@ -6,6 +6,7 @@ import { type DraftTarget, draftsRepo, type RollCallDraft } from '@/data/draftsR
 import { enrollmentsRepo } from '@/data/enrollmentsRepo';
 import { DataError } from '@/data/errors';
 import { groupsRepo } from '@/data/groupsRepo';
+import { log } from '@/data/log';
 import { seasonsRepo } from '@/data/seasonsRepo';
 import { recordedSessionId } from '@/data/sessionLookup';
 import { type RollCall, sessionsRepo } from '@/data/sessionsRepo';
@@ -143,8 +144,14 @@ export const useProposedSession = (now: LocalNow) => {
             const name = slotSessionName(slot.name, groups);
             const session = { slot, name, group, groups, date: day, startTime, recorded };
             const moment = sessionMoment(found, slot.durationMin, { date, time }, recorded);
-            // Ticket 081b : lue seulement pour une séance enregistrée, hors du chemin des relances.
-            const recordedId = recorded ? await recordedSessionId(db, slot.id, day) : null;
+            // Ticket 081b : lue seulement pour une séance enregistrée, hors du chemin des relances ;
+            // un échec garde la séance (bouton désactivé), journalisé sans nom (ABS-04).
+            const recordedId = recorded
+              ? await recordedSessionId(db, slot.id, day).catch(() => {
+                  log('RECORDED_SESSION_LOOKUP_FAILED', { slotId: slot.id });
+                  return null;
+                })
+              : null;
             return { session, moment, today: date, recordedId };
           }
         : null,
@@ -265,7 +272,7 @@ export const useDraftInProgress = () => {
  * « Nouvel appel » (onglet central, 2026-11-27) : appel en cours (EX-14), sinon séance proposée
  * (EX-09), sinon appel sans créneau (EX-39) ; un appel en cours non repris mène à l'accueil.
  */
-const newRollCallRoute = (draft: RollCallDraft | null, session: ProposedSession | null) => {
+export const newRollCallRoute = (draft: RollCallDraft | null, session: ProposedSession | null) => {
   if (draft) return draft.resumable ? draftRoute(draft) : ('/' as const);
   if (session && !session.recorded)
     return {
