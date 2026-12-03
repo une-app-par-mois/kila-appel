@@ -124,6 +124,27 @@ const byTime = (a: Occurrence, b: Occurrence) =>
 const plain = ({ slotId, date, startTime }: Timed): Occurrence => ({ slotId, date, startTime });
 export const nowMinutes = (now: LocalNow) => dayNumber(now.date) * DAY_MIN + minutes(now.time);
 const key = (slotId: number | null, date: IsoDate) => `${slotId}|${date}`;
+
+/** Moment d'une séance (EX-09, ticket 081) : titre de la carte de l'accueil. */
+export type SessionMoment = 'recorded' | 'live' | 'later' | 'upcoming' | 'ended';
+
+/**
+ * EX-09 : enregistrée (RM-05) d'abord ; sinon en cours du début inclus à la fin exclue (début +
+ * durée, minuit passé compris), plus tard le jour même, à venir un autre jour, ou terminée.
+ */
+export const sessionMoment = (
+  session: { date: IsoDate; startTime: Time },
+  durationMin: number,
+  now: LocalNow,
+  recorded: boolean,
+): SessionMoment => {
+  checkNow(now);
+  if (recorded) return 'recorded';
+  const start = dayNumber(session.date) * DAY_MIN + minutes(session.startTime);
+  const t = nowMinutes(now);
+  if (t < start) return session.date === now.date ? 'later' : 'upcoming';
+  return t < start + durationMin ? 'live' : 'ended';
+};
 /** Séances de créneau dans un des états donnés, par clé créneau|date. */
 const withState = (sessions: SlotSession[], states: readonly SessionState[]): Set<string> =>
   new Set(

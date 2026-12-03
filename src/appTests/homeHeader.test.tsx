@@ -114,7 +114,7 @@ describe('Accueil : en-tête et ordre (ticket 080)', () => {
     expectInOrder([
       TITLE,
       h.emergency,
-      h.now,
+      h.moments.live,
       labels.strip.title,
       h.missing,
       labels.alerts.section,

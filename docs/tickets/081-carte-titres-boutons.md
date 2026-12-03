@@ -78,12 +78,18 @@ Le porteur veut un titre qui dit le moment, et toujours au moins un bouton sur u
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Titres selon le moment, boutons de la carte, « Voir la séance », identifiant dans `ProposedSession`, pastille `now` qui suit (libellé : décision automatique) | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
+| Découpage : le ticket complet touche 15 fichiers (les titres changent cinq tests d'écran qui lisaient « Maintenant », `rollCall.test.tsx` trouve deux boutons « Nouvel appel »), au-delà de 10 | (a) 081 : fonction du moment, titres, « Préparer » (10 fichiers) ; 081b : « Voir la séance » (identifiant dans `ProposedSession`, lecture ciblée dans `sessionsRepo`) et « Nouvel appel » sur la carte sans séance (`RollCallEntry.tsx`, `useRollCall.ts`, `sessionsRepo.ts`, `home.test.tsx`, `rollCall.test.tsx`, fiche : 6 à 7 fichiers) ; 081c : pastille `now` de la frise (`strip.ts`, `strip.test.ts`, `SessionStrip.tsx`, `accueil.ts`, `homeStrip.test.tsx`, fiche : 6 fichiers) ; (b) tout dans le 081 (15 fichiers) | (a), 081 codé ici ; 081b et 081c à créer à l'intégration | 10 fichiers au plus par ticket (`CLAUDE.md`) ; les titres entraînent seuls les tests d'écran ; 081b et 081c sont indépendants l'un de l'autre | à relire |
+| Carte « Appel enregistré » entre le 081 et le 081b | (a) titre « Appel enregistré », ligne du même texte retirée, sans bouton jusqu'au 081b ; (b) garder la ligne en plus du titre jusqu'au 081b | (a) | La maquette retire la ligne ; le bouton « Voir la séance » arrive au 081b, dans le même jalon, avant la PR vers `main` | à relire |
+| Bouton d'une séance « À venir » (un autre jour, jamais affichée tant qu'EX-09 ne change pas) | (a) « Préparer », comme la maquette ; (b) « Faire l'appel » | (a) | Maquette « États de la carte » (`avant`) ; cas couvert par le domaine seulement | à relire |
+| Seuil d'empilement de la rangée « Annuler » / bouton principal | (a) mot du bouton principal à 73 dp (« Préparer », 69,6 en 17 pt + 3) pour les deux libellés ; (b) seuil propre à chaque libellé | (a) | Le seuil reste décidé par « Annuler » (empilement sous 327 dp, inchangé en texte normal) ; en grand texte, « Préparer » ne se coupe pas ; un seul seuil à retenir | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
-- CHANGELOG (Modifié) : « Accueil : la carte de la séance dit où l'on en est (En cours, Plus tard aujourd'hui, Terminée, Appel enregistré) et a toujours un bouton : Préparer, Faire l'appel ou Voir la séance (081). »
-- Architecture : `ProposedSession` et sa lecture de l'identifiant ; fonction du moment si elle va dans le domaine.
+- CHANGELOG (Modifié) : « Accueil : la carte de la séance dit où l'on en est (Plus tard aujourd'hui, En cours, Terminée, avec sa date un autre jour, Appel enregistré) ; avant le début, « Préparer » remplace « Faire l'appel » (081). »
+- Architecture : `sessionMoment` (`src/domain/occurrences.ts`) : moment d'une séance (enregistrée, en cours du début inclus à la fin exclue, plus tard le jour même, à venir un autre jour, terminée), lu par la carte de l'accueil (`RollCallEntry`) ; le 081c l'utilisera pour la pastille `now`.
+- Tickets à créer : 081b et 081c (voir « Décisions », découpage).
+- Parcours Maestro : les commentaires de `seance-annulee.yaml` (l. 3, 22), `seance-preparee.yaml` (l. 90) et `stage-plusieurs-groupes.yaml` (l. 93) parlent encore de la carte « Maintenant » ; leurs assertions ne lisent pas le titre (inchangées). À reprendre au 081b, qui touche la carte.
 
 ## Résultats

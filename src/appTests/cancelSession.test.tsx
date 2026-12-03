@@ -84,7 +84,9 @@ describe('Que s’est-il passé ? (ticket 056)', () => {
     await waitFor(() => expect(router.getPathname()).toBe('/'));
     expect(await stateOf('2026-11-18')).toBe('cancelled');
     expect(await screen.findByText(h.session('19:30', '20:30', 'Salle', 2))).toBeTruthy();
-    await fireEvent.press(await button(h.start));
+    // Elle commence plus tard (ticket 081) : « Préparer » ouvre son appel en préparation (EX-36).
+    expect(screen.getByText(h.moments.later)).toBeTruthy();
+    await fireEvent.press(await button(h.prepare));
     expect(router.getSearchParams()).toMatchObject({ creneau: String(later), date: '2026-11-18' });
   });
 
