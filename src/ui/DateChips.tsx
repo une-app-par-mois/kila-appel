@@ -3,11 +3,13 @@
 // ajoute la date tapée, comme la touche Entrée. Aucun sélecteur du système, aucune dépendance
 // (ABS-07). L'erreur s'affiche sous le champ, ou sous les pastilles s'il est fermé (NF-06).
 // Une date stockée s'affiche par `toDisplayDate` seulement (RM-04), « 27/12 » en est le début.
+// Le champ met les « / » tout seul et ouvre le pavé numérique (`maskDate`, ticket 088).
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { parseDisplayDate, toDisplayDate } from '@/domain/formats';
+import { DATE_MASK_LENGTH, maskDate } from '@/domain/inputMasks';
 import { SLOT_DATES_MAX } from '@/domain/slotRules';
 import { FieldError, FieldLabel } from '@/ui/TextField';
 
@@ -83,7 +85,9 @@ export const DateChips = ({ dates, text, error, onChangeText, onAdd, onRemove }:
           ref={input}
           accessibilityLabel={t.dateField}
           value={text}
-          onChangeText={onChangeText}
+          onChangeText={(next) => onChangeText(maskDate(text, next))}
+          keyboardType="number-pad"
+          maxLength={DATE_MASK_LENGTH}
           onSubmitEditing={add}
           submitBehavior="submit"
           autoFocus

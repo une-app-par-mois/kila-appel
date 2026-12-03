@@ -165,6 +165,7 @@ export default function SeasonForm() {
                 placeholder={t.datePlaceholder}
                 error={errors.start}
                 mono
+                format="date"
               />
             </View>
             <View style={styles.date}>
@@ -175,6 +176,7 @@ export default function SeasonForm() {
                 placeholder={t.datePlaceholder}
                 error={errors.end}
                 mono
+                format="date"
               />
             </View>
           </View>

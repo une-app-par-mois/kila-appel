@@ -148,6 +148,7 @@ export default function NewMember() {
         hint={t.optionalFeminine}
         placeholder={t.datePlaceholder}
         mono
+        format="date"
         value={birth}
         onChangeText={edit('birthDate', setBirth)}
         error={errors.birthDate}

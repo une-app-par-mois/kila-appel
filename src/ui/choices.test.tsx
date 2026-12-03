@@ -1,7 +1,10 @@
-// Puce de filtre, champ de choix et champ facultatif (ticket 007b, décisions du porteur).
+// Puce de filtre, champ de choix et champ facultatif (ticket 007b, décisions du porteur) ;
+// champs de date et d'heure : masque, pavé numérique, longueur bornée (ticket 088, NF-06).
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { useState } from 'react';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
+import { DateChips } from '@/ui/DateChips';
 import { FilterChip } from '@/ui/FilterChip';
 import { Select } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
@@ -102,5 +105,90 @@ describe('TextField : indication et sortie du champ', () => {
     expect(screen.getByText('facultative')).toBeTruthy();
     await fireEvent(screen.getByLabelText('Date de naissance'), 'blur');
     expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+});
+
+const Controlled = ({ format }: { format?: 'date' | 'time' }) => {
+  const [value, setValue] = useState('');
+  return <TextField label="Champ" value={value} onChangeText={setValue} format={format} />;
+};
+
+const Chips = () => {
+  const [text, setText] = useState('');
+  return (
+    <DateChips dates={[]} text={text} onChangeText={setText} onAdd={() => {}} onRemove={() => {}} />
+  );
+};
+
+/** Frappe touche par touche : chaque saisie part du texte affiché. */
+const typeKeys = async (label: string, keys: string) => {
+  for (const key of keys) {
+    const field = screen.getByLabelText(label);
+    await fireEvent.changeText(field, `${field.props.value}${key}`);
+  }
+};
+
+describe('TextField format="date" (088)', () => {
+  it('NF-06 « 27122026 » tapé chiffre par chiffre affiche « 27/12/2026 »', async () => {
+    await render(<Controlled format="date" />);
+    await typeKeys('Champ', '271');
+    expect(screen.getByLabelText('Champ').props.value).toBe('27/1');
+    await typeKeys('Champ', '22026');
+    expect(screen.getByLabelText('Champ').props.value).toBe('27/12/2026');
+  });
+
+  it('pavé numérique et 10 caractères au plus', async () => {
+    await render(<Controlled format="date" />);
+    const field = screen.getByLabelText('Champ');
+    expect(field.props.keyboardType).toBe('number-pad');
+    expect(field.props.maxLength).toBe(10);
+  });
+
+  it('effacer après un « / » efface le « / » et le chiffre qui le précède', async () => {
+    await render(<Controlled format="date" />);
+    await typeKeys('Champ', '123');
+    await fireEvent.changeText(screen.getByLabelText('Champ'), '123');
+    expect(screen.getByLabelText('Champ').props.value).toBe('13');
+  });
+
+  it('une valeur préremplie s’affiche telle quelle', async () => {
+    await render(
+      <TextField label="Début" value="01/09/2026" onChangeText={() => {}} format="date" />,
+    );
+    expect(screen.getByLabelText('Début').props.value).toBe('01/09/2026');
+  });
+});
+
+describe('TextField format="time" (088, pour le 090)', () => {
+  it('« 930 » affiche « 09:30 », pavé numérique, 5 caractères au plus', async () => {
+    await render(<Controlled format="time" />);
+    await typeKeys('Champ', '930');
+    const field = screen.getByLabelText('Champ');
+    expect(field.props.value).toBe('09:30');
+    expect(field.props.keyboardType).toBe('number-pad');
+    expect(field.props.maxLength).toBe(5);
+  });
+});
+
+describe('TextField sans format', () => {
+  it('saisie transmise sans masque, clavier par défaut, sans longueur maximale', async () => {
+    await render(<Controlled />);
+    await fireEvent.changeText(screen.getByLabelText('Champ'), '2026-2027');
+    const field = screen.getByLabelText('Champ');
+    expect(field.props.value).toBe('2026-2027');
+    expect(field.props.keyboardType).toBe('default');
+    expect(field.props.maxLength).toBeUndefined();
+  });
+});
+
+describe('DateChips : champ de date (088)', () => {
+  it('masque de date, pavé numérique, 10 caractères au plus', async () => {
+    await render(<Chips />);
+    await fireEvent.press(screen.getByRole('button', { name: labels.slotForm.addDateOpen }));
+    await typeKeys(labels.slotForm.dateField, '27122026');
+    const field = screen.getByLabelText(labels.slotForm.dateField);
+    expect(field.props.value).toBe('27/12/2026');
+    expect(field.props.keyboardType).toBe('number-pad');
+    expect(field.props.maxLength).toBe(10);
   });
 });

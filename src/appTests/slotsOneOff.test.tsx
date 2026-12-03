@@ -125,9 +125,10 @@ describe('Créneau ponctuel depuis l’écran (EX-33, ticket 050)', () => {
   it('EX-33 NF-06 erreurs sous les dates : format, doublon, hors saison nommée, aucune date', async () => {
     await open('/creneaux/nouveau');
     await press(f.kindOneOff);
-    await addDate('2026-12-27');
+    // Date incomplète (088 : un collage « 2026-12-27 » serait remis en « 20/26/1227 »).
+    await addDate('27/12/26');
     expect(await screen.findByText(t.errors.DATE_INVALID)).toBeTruthy();
-    expect(screen.getByLabelText(f.dateField).props.value).toBe('2026-12-27');
+    expect(screen.getByLabelText(f.dateField).props.value).toBe('27/12/26');
     await addDate('27/12/2026');
     await addDate('27/12/2026');
     expect(await screen.findByText(t.errors.DATE_DUPLICATE)).toBeTruthy();
