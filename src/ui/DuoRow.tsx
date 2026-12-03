@@ -2,13 +2,15 @@
 // secondaire au tiers, le principal aux deux tiers. Règle du porteur du 2026-12-03 (089, carte
 // « Appel en cours ») : deux moitiés côte à côte quand le plus long mot d'un bouton ne tient plus
 // dans sa part ; l'un sous l'autre, le secondaire d'abord (ordre du lecteur d'écran inchangé),
-// seulement quand un mot ne tient plus dans sa moitié (`useStackedRow`, ticket 074, appelé sur les
-// tiers puis sur les moitiés). Marges fixes : celles que l'écran donne (`fixed` : retraits de
-// l'écran, d'une carte…), l'écart entre les boutons et les marges latérales de la zone sûre
-// (`SafeAreaView` de `Screen`). Mots mesurés sur la police (`textWidth`), plus 3 dp comme au 089.
+// seulement quand ni les tiers ni les moitiés ne tiennent (`useStackedRow`, ticket 074, appelé sur
+// les tiers puis sur les moitiés ; revue du 091a). Marges fixes : celles que l'écran donne
+// (`fixed` : retraits de l'écran, d'une carte…), l'écart entre les boutons et les marges latérales
+// de la zone sûre (`SafeAreaView` de `Screen`), lues dans le contexte : nulles sans fournisseur,
+// pour que l'écran de récupération ne plante jamais (revue du 091a). Mots mesurés sur la police (`textWidth`), plus 3 dp comme au 089.
 // La carte de la séance de l'accueil (`RollCallEntry`) garde sa règle à elle (074).
+import { useContext } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { theme } from '@/config/theme';
 import { type RowPart, useStackedRow } from '@/hooks/useStackedRow';
 import { Button } from '@/ui/Button';
@@ -30,6 +32,7 @@ export const SCREEN_SIDES = theme.materials.retraitContenu + theme.materials.ret
 const ROW_GAP = theme.spacing * 2.5;
 const PADDING = theme.spacing * 6;
 const MARGIN = 3;
+const NO_INSETS = { left: 0, right: 0 };
 
 type Side = {
   label: string;
@@ -60,16 +63,18 @@ export const DuoRow = ({
   marginTop = theme.spacing * 3,
   testID,
 }: Props) => {
-  const insets = useSafeAreaInsets();
+  const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
   const width = fixed + ROW_GAP + insets.left + insets.right;
-  const halves = useStackedRow(width, [
+  const thirdsTooNarrow = useStackedRow(width, [
     part(secondary, 'secondary', 1),
     part(primary, 'primary', 2),
   ]);
-  const stacked = useStackedRow(width, [
+  const halvesTooNarrow = useStackedRow(width, [
     part(secondary, 'secondary', 1),
     part(primary, 'primary', 1),
   ]);
+  const halves = thirdsTooNarrow && !halvesTooNarrow;
+  const stacked = thirdsTooNarrow && halvesTooNarrow;
   return (
     <View testID={testID} style={[styles.row, { marginTop }, stacked && styles.stacked]}>
       <Button

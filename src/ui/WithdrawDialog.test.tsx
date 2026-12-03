@@ -4,8 +4,10 @@
 // maquette ; deux moitiés quand « Annuler » ne tient plus dans son tiers ; l'un sous l'autre quand
 // un mot ne tient plus dans sa moitié (décision du porteur du 2026-12-03, règle de la carte « Appel
 // en cours »). Jest ne calcule pas la mise en page : on simule `useWindowDimensions` et les marges
-// de la zone sûre. Données fictives (SEC-13).
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+// de la zone sûre, fournies par le contexte de `SafeAreaProvider` (`DuoRow`, revue du 091a).
+// « Annuler » désactivé pendant le retrait, comme les autres boîtes (091a). Données fictives (SEC-13).
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { labels } from '@/config/libelles';
 import { WithdrawDialog } from '@/ui/WithdrawDialog';
@@ -16,10 +18,15 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => mockWindow,
 }));
 let mockInsets = { top: 0, bottom: 0, left: 0, right: 0 };
-jest.mock('react-native-safe-area-context', () => ({
-  ...require('react-native-safe-area-context/jest/mock').default,
-  useSafeAreaInsets: () => mockInsets,
-}));
+jest.mock('react-native-safe-area-context', () => {
+  const mock = require('react-native-safe-area-context/jest/mock').default;
+  const { createElement } = require('react');
+  return {
+    ...mock,
+    SafeAreaProvider: ({ children }: { children: ReactNode }) =>
+      createElement(mock.SafeAreaInsetsContext.Provider, { value: mockInsets }, children),
+  };
+});
 
 const t = labels.withdrawal;
 
@@ -100,5 +107,16 @@ describe('WithdrawDialog : date de départ (089, EX-04)', () => {
     mockWindow = { ...mockWindow, fontScale: 1.3 };
     await open();
     expect(layout().direction).toBe('row');
+  });
+
+  it('091a EX-04 pendant le retrait, « Annuler » est désactivé comme l’action', async () => {
+    let finish: () => void = () => undefined;
+    const onConfirm = jest.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    await open(onConfirm);
+    await fireEvent.press(screen.getByRole('button', { name: t.confirm }));
+    expect(screen.getByRole('button', { name: t.cancel })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.confirm })).toBeDisabled();
+    await act(async () => finish());
+    expect(screen.getByRole('button', { name: t.cancel })).toBeEnabled();
   });
 });

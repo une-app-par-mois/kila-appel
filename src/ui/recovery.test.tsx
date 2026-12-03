@@ -1,7 +1,6 @@
 // Écran de récupération seul (EX-22, tickets 014c et 014f) : variantes, boutons désactivés pendant
 // un nouvel essai (revue de sécurité du 014c) et pendant une restauration (ticket 014f).
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { labels } from '@/config/libelles';
 import type { OpenFailure } from '@/data/open';
 import type { ErasedBy } from '@/hooks/useDatabase';
@@ -26,27 +25,20 @@ const failed = (cause: OpenFailure, pending = false, resetFailed = false): Recov
   pending,
   resetFailed,
 });
-/** Zone sûre fournie comme dans l'appli (`ExpoRoot` d'expo-router) : la rangée la lit (091a). */
-const METRICS = {
-  frame: { x: 0, y: 0, width: 411, height: 914 },
-  insets: { top: 0, bottom: 0, left: 0, right: 0 },
-};
 const render_ = (
   database: RecoveryDatabase,
   restore = controls({ step: 'idle' }),
   cleaned = true,
 ) =>
   render(
-    <SafeAreaProvider initialMetrics={METRICS}>
-      <Recovery
-        database={database}
-        restore={restore}
-        cleaned={cleaned}
-        onRetry={onRetry}
-        onStartOver={onStartOver}
-        onAcceptEmpty={onAcceptEmpty}
-      />
-    </SafeAreaProvider>,
+    <Recovery
+      database={database}
+      restore={restore}
+      cleaned={cleaned}
+      onRetry={onRetry}
+      onStartOver={onStartOver}
+      onAcceptEmpty={onAcceptEmpty}
+    />,
   );
 const show = (cause: OpenFailure, pending = false, resetFailed = false) =>
   render_(failed(cause, pending, resetFailed));

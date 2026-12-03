@@ -81,7 +81,7 @@ export const WithdrawDialog = ({ visible, title, initialDate, onConfirm, onCance
           <DuoRow
             testID="withdraw-actions"
             fixed={SCREEN_SIDES}
-            secondary={{ label: t.cancel, onPress: onCancel }}
+            secondary={{ label: t.cancel, onPress: onCancel, disabled: busy }}
             primary={{ label: t.confirm, disabled: busy, onPress: () => void confirm() }}
           />
         </Screen>

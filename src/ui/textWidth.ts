@@ -1,8 +1,11 @@
 // Largeur du plus long mot d'un libellé de bouton (ticket 091a, NF-06), même méthode qu'aux 074 et
 // 089 : avance des glyphes d'IBM Plex Sans SemiBold (`assets/fonts/IBMPlexSans-SmBld.ttf`, table
 // `hmtx`, 1000 unités par cadratin), sans crénage. Un mot ne se coupe qu'aux espaces ordinaires :
-// l'espace insécable lie ses voisins. Un signe absent de la table compte un cadratin entier, plus
-// large que tout glyphe de la police : la rangée s'élargit trop tôt plutôt que de couper un mot.
+// l'espace insécable lie ses voisins. Limite : un trait d'union ou une barre oblique comptent dans
+// le mot (« demi-journée », « 1/2 »), alors que le système peut couper après eux ; la mesure est
+// donc plus large que nécessaire, jamais plus étroite. Un signe absent de la table compte un
+// cadratin entier, plus large que tout glyphe de la police : la rangée s'élargit trop tôt plutôt
+// que de couper un mot.
 
 /** Avance (millièmes de cadratin) et signes qui la partagent. */
 const ADVANCES: [number, string][] = [

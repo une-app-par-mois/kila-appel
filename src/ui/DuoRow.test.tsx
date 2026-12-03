@@ -2,10 +2,13 @@
 // un tiers et deux tiers comme la maquette ; deux moitiés quand le plus long mot d'un bouton ne
 // tient plus dans sa part ; l'un sous l'autre, le bouton secondaire d'abord, quand un mot ne tient
 // plus dans sa moitié. Marges fixes de l'écran et marges latérales de la zone sûre comptées. Jest ne
-// calcule pas la mise en page : on simule `useWindowDimensions` et les marges de la zone sûre.
+// calcule pas la mise en page : on simule `useWindowDimensions` et les marges de la zone sûre
+// (fournies par le contexte de `SafeAreaProvider`, nulles sans lui : revue du 091a).
 // Puis un cas en taille de texte 2,0 par boîte qui l'adopte. Données fictives (SEC-13).
 import { render, screen, within } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { labels } from '@/config/libelles';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
@@ -19,10 +22,15 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => mockWindow,
 }));
 let mockInsets = { top: 0, bottom: 0, left: 0, right: 0 };
-jest.mock('react-native-safe-area-context', () => ({
-  ...require('react-native-safe-area-context/jest/mock').default,
-  useSafeAreaInsets: () => mockInsets,
-}));
+jest.mock('react-native-safe-area-context', () => {
+  const mock = require('react-native-safe-area-context/jest/mock').default;
+  const { createElement } = require('react');
+  return {
+    ...mock,
+    SafeAreaProvider: ({ children }: { children: ReactNode }) =>
+      createElement(mock.SafeAreaInsetsContext.Provider, { value: mockInsets }, children),
+  };
+});
 
 /** Direction de la rangée, puis libellé et part de chaque bouton, dans l'ordre de lecture. */
 const layout = (testID: string) => {
@@ -35,15 +43,16 @@ const layout = (testID: string) => {
   };
 };
 
-const row = (fixed = SCREEN_SIDES) =>
-  render(
-    <DuoRow
-      testID="duo"
-      fixed={fixed}
-      secondary={{ label: 'Annuler', onPress: jest.fn() }}
-      primary={{ label: 'Retirer du groupe', onPress: jest.fn() }}
-    />,
-  );
+const duo = (fixed: number, secondary: string, primary: string) => (
+  <DuoRow
+    testID="duo"
+    fixed={fixed}
+    secondary={{ label: secondary, onPress: jest.fn() }}
+    primary={{ label: primary, variant: 'destructive', onPress: jest.fn() }}
+  />
+);
+const row = (fixed = SCREEN_SIDES, primary = 'Retirer du groupe') =>
+  render(<SafeAreaProvider>{duo(fixed, 'Annuler', primary)}</SafeAreaProvider>);
 
 const THIRDS = { direction: 'row', labels: ['Annuler', 'Retirer du groupe'], flex: [1, 2] };
 const HALVES = { ...THIRDS, flex: [1, 1] };
@@ -117,11 +126,42 @@ describe('091a DuoRow : un tiers et deux tiers, deux moitiés, empilée (NF-05, 
     expect(layout('duo')).toEqual(HALVES);
   });
 
+  it('091a NF-06 sans fournisseur de zone sûre (écran de récupération) : marges nulles', async () => {
+    await render(duo(SCREEN_SIDES, 'Annuler', 'Retirer du groupe'));
+    expect(layout('duo')).toEqual(THIRDS);
+  });
+
   it('091a NF-06 marges latérales de la zone sûre comptées : 411 dp, texte 2,0, 30 dp de chaque côté', async () => {
     mockWindow = { ...mockWindow, fontScale: 2 };
     mockInsets = { top: 0, bottom: 0, left: 30, right: 30 };
     await row();
     expect(layout('duo')).toEqual(STACKED);
+  });
+});
+
+describe('091a « Supprimer définitivement » : l’empilement seulement quand les moitiés ne tiennent pas (revue)', () => {
+  const thirds = {
+    direction: 'row',
+    labels: ['Annuler', 'Supprimer définitivement'],
+    flex: [1, 2],
+  };
+
+  it('091a NF-06 411 dp, texte 1,3 : « définitivement » tient dans ses deux tiers, maquette', async () => {
+    mockWindow = { ...mockWindow, fontScale: 1.3 };
+    await row(SCREEN_SIDES, 'Supprimer définitivement');
+    expect(layout('duo')).toEqual(thirds);
+  });
+
+  it('091a NF-06 320 dp, texte 1,0 : un tiers et deux tiers (maquette)', async () => {
+    mockWindow = { ...mockWindow, width: 320 };
+    await row(SCREEN_SIDES, 'Supprimer définitivement');
+    expect(layout('duo')).toEqual(thirds);
+  });
+
+  it('091a NF-06 411 dp, texte 2,0 : ni les tiers ni les moitiés, l’un sous l’autre', async () => {
+    mockWindow = { ...mockWindow, fontScale: 2 };
+    await row(SCREEN_SIDES, 'Supprimer définitivement');
+    expect(layout('duo')).toEqual({ ...thirds, direction: 'column', flex: [undefined, undefined] });
   });
 });
 
