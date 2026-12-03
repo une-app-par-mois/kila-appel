@@ -64,3 +64,16 @@ La maquette utilise partout le même gabarit de rangée `.duo` (bouton secondair
 - Prétest sur l'A55 : une boîte de confirmation (« Supprimer définitivement ») et Tout effacer en grande taille de texte.
 
 ## Résultats
+
+- Jest, vus en échec d'abord :
+  - `src/ui/DuoRow.test.tsx` sans le composant : suite en échec (`@/ui/DuoRow` introuvable) ;
+  - cas des boîtes (`DuoRow.test.tsx` : `ConfirmDialog` « Faire un autre appel » en moitiés et « Supprimer définitivement » empilée, restauration empilée en 2,0 et au tiers en 1,0 ; `eraseAllEdges.test.tsx` : Tout effacer en moitiés en 2,0) : 5 cas en échec sur l'ancien code de `ConfirmDialog`, `RestoreSummary` et `tout-effacer`, verts après ;
+  - composant : tiers à 411 et 320 dp en 1,0, moitiés à 320 dp en 1,3 et à 411 dp en 2,0, empilée à 320 dp en 2,0, marges fixes (texte 1,6 : tiers avec les retraits de l'écran, moitiés avec 40 dp de plus), marges latérales de la zone sûre ; mesure des mots (« Annuler », « groupe ») ; tailles et bordures des variantes comparées à `Button` ;
+  - tests du 089 (`WithdrawDialog.test.tsx`) inchangés et verts ; `recovery.test.tsx` rendu dans un `SafeAreaProvider` (voir « Décisions »), aucune assertion changée.
+- `./scripts/test.sh` vert (244 suites, 4752 tests).
+- APK de version construit en local, audit du binaire conforme (SEC-02), installé par `adb install -r` sur l'émulateur (411x914, densité 160) avant chaque série, sous le verrou ; jeu fictif du 023 poussé puis restauré par le sélecteur ; aucune désinstallation ; « Tout effacer » ouvert puis « Garder », rien d'effacé. Captures lues :
+  - taille de texte 1,0 : restauration, suppression d'un membre (`ConfirmDialog`) et Tout effacer au tiers et aux deux tiers, comme avant ;
+  - taille de texte 2,0 : Tout effacer en deux moitiés (« Garder », « Tout / effacer » entre ses mots) ; suppression d'un membre et restauration l'une sous l'autre, le bouton secondaire d'abord, aucun mot coupé.
+  - `font_scale` remis à 1.0 et relu (1.0) ; 411x914 et densité 160 relus.
+- Constat, rien changé : empilé, le bouton secondaire est moins haut que le principal (hauteurs de `Button`, déjà ainsi au 089).
+- Non vérifié : rangée à 320 dp sur l'émulateur (seulement en Jest) ; taille de texte 1,3 sur l'émulateur ; marges latérales de la zone sûre sur un vrai appareil (paysage, encoche) ; écran de récupération sur l'appareil ; iOS.
