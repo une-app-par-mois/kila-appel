@@ -10,13 +10,13 @@ Dernière mise à jour : 2026-12-03 (séance de clôture du jalon 5b)
 
 **Séance de clôture faite** : les 7 questions de la file répondues (`docs/QUESTIONS.md` vide) ; `CLAUDE.md` autorise la section « Résultats » des fiches ; bilan dans `docs/DECISIONS.md` (174 lignes pendant le jalon, **1 annulée** : 076, « Nouvel appel » inchangé ; 3 annulées depuis le début du projet).
 
-**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **16 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe** : 079 (#217), 082 (#218), 084 (#219, zone sensible relue), 087 (#220, zone sensible relue), 083 (#222), 080 (#223), 088 (#224), 081 (#225), 085 (#227), 081b (#228), 081c (#229), 090 (#231), 086 (#232), 089 (#233). 091a (#235), 091b (#236). 077 (#238, 13/13 verts, NF-01 24,7 s). **Séance de clôture faite** (8 réponses, 1 décision annulée : libellé « Urgence »). **Reste** : 092 (libellé lu « Urgence »), puis PR du jalon 5b vers `main` (accord du porteur) et rejeu de la campagne sur l'APK de la CI. Prochaine fiche : **091**.
+**Jalon 5b** (Corrections avant publication, décision du porteur du 2026-12-03) : branche `groupe/jalon-5b-corrections`. **16 tickets** : 078 fait (PR #215) ; **fusionnés dans le groupe** : 079 (#217), 082 (#218), 084 (#219, zone sensible relue), 087 (#220, zone sensible relue), 083 (#222), 080 (#223), 088 (#224), 081 (#225), 085 (#227), 081b (#228), 081c (#229), 090 (#231), 086 (#232), 089 (#233). 091a (#235), 091b (#236). 077 (#238, 13/13 verts, NF-01 24,7 s). **Séance de clôture faite** (8 réponses, 1 décision annulée : libellé « Urgence »). 092 (#240). **Reste** : PR du jalon 5b vers `main` (CI verte, accord du porteur), puis rejeu de la campagne sur l'APK de la CI. Prochaine fiche : **091**.
 
 **Jalon 6** (Publication Android, EX-40 à EX-42) : branche `groupe/jalon-6-publication-android`, **à découper après le jalon 5b**.
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Jalon 5b** : 092 ; PR du jalon 5b vers `main` (CI verte, accord du porteur) ; rejeu Maestro sur l'APK de la CI. **NF-01 sur l'émulateur** : 23 s seul, 30,6 s machine chargée (seuil 30 s) : lancer la mesure du 077 sans autre agent. **Parcours Maestro `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` cassés par le 085** (un groupe se coche au lieu d'ouvrir l'appel) : repris au 086.
+1. **Jalon 5b** : PR du jalon 5b vers `main` (CI verte, accord du porteur) ; rejeu Maestro sur l'APK de la CI. **NF-01 sur l'émulateur** : 23 s seul, 30,6 s machine chargée (seuil 30 s) : lancer la mesure du 077 sans autre agent. **Parcours Maestro `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` cassés par le 085** (un groupe se coche au lieu d'ouvrir l'appel) : repris au 086.
    Ensuite, **séance de découpage du jalon 6** : pages légales et GitHub Pages, audit adverse, `CHECKLIST-RELEASE.md`, AAB signé par la CI en test interne puis en production (`docs/PLAN.md` §2).
 2. **Actions du porteur**, non bloquantes :
    - **coup d'œil à la maquette du podium** (`design/maquettes/index.html`, écran Statistiques : « + N », marche vide, mention des ex æquo, section absente) ; D6 du 070 gardé sous cette réserve ;
@@ -28,6 +28,7 @@ Dernière mise à jour : 2026-12-03 (séance de clôture du jalon 5b)
 - **Icône** (082) : écran d'accueil, tiroir, icônes à thème activées (variante monochrome) ; écran de démarrage sur fond Papier.
 - **Clavier** (087) : clavier Samsung, grande taille de texte ; champ au-dessus du clavier, défilement au doigt clavier ouvert, fermeture par un appui sur une zone vide ou la touche retour ; boîte « Date de départ ».
 - **Nouvel appel** (085) : créer un créneau ponctuel, faire l'appel, retour au formulaire ; TalkBack sur l'accueil sans séance (deux « Nouvel appel »).
+- **Commande vocale** (092) : « Appuyer sur Urgence » avec TalkBack ou Voice Access.
 - **Accueil** (080, 081, 081b, 081c) : bouton « Urgence », carte en premier, titres selon le moment, « Préparer » ; grande taille de texte (un mot de la date peut se couper au-delà d'environ 1,7, choix du porteur) ; TalkBack.
 - **Barres système** (083) : thème clair et sombre, navigation à trois boutons ; sous les boîtes (`ConfirmDialog`, `Select`, `WithdrawDialog`).
 - **Grand texte** (089, 091) : boîtes de confirmation (« Supprimer définitivement »), Tout effacer, détail d'une séance, statistiques : deux moitiés puis empilées, aucun mot coupé.

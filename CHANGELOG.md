@@ -109,6 +109,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Accueil : le bouton « Urgence » est lu « Urgence : rechercher le contact d’un membre », pour la commande vocale — ticket 092 (PR #240).
 - Créneaux et Nouvel appel : l'heure de début se tape au pavé, le « : » s'ajoute tout seul ; la durée se saisit en minutes, champ « Durée (minutes) » — ticket 090 (PR #231).
 - Statistiques, départ d'un membre, Nouvel appel : les « / » des dates s'ajoutent tout seuls, au pavé numérique — ticket 089 (PR #233).
 - Nouvel appel : on crée une séance ponctuelle (date, début, durée, groupes, lieu, nom), puis on fait son appel ; refusé si un autre appel est en cours (EX-39, EX-14) — ticket 085 (PR #227).

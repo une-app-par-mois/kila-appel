@@ -1,6 +1,6 @@
 # 092 — Bouton « Urgence » : libellé lu qui commence par le mot affiché
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (libellé du lecteur d'écran) · Trivial : oui
+Statut : fusionné dans le groupe (PR #240) · Jalon : 5b · Zone sensible : non (libellé du lecteur d'écran) · Trivial : oui
 
 Dépend de : 080 (fusionné, PR #223) · Fichiers touchés : `src/config/libelles/membres.ts` (`emergency.entry`), `src/appTests/homeHeader.test.tsx`, la maquette (`scripts/maquettes.mjs` et `design/maquettes/index.html` régénéré : `aria-label` et note du 080), cette fiche — 5 fichiers.
 
