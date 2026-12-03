@@ -202,7 +202,7 @@ describe('Onglets et accueil (ticket 012)', () => {
     await fireEvent.press(screen.getByRole('button', { name: tab.settings }));
     expect(router.getPathname()).toBe('/parametres');
     expect(await screen.findByText(labels.settings.organisation)).toBeTruthy();
-    expect(screen.queryByText(labels.emergency.entry)).toBeNull();
+    expect(screen.queryByRole('button', { name: labels.emergency.entry })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: tab.home }));
     expect(router.getPathname()).toBe('/');
   });

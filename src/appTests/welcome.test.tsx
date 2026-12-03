@@ -111,7 +111,8 @@ describe('Bienvenue (ticket 012b, P1)', () => {
     await db.execute('DELETE FROM roll_call_drafts');
     await db.execute('DELETE FROM slots WHERE id = ?', [s.slotId]);
     await open();
-    expect(await screen.findByText(labels.emergency.entry)).toBeTruthy();
+    // Bouton « Urgence » de l'en-tête de l'accueil (ticket 080), trouvé par ce qu'il annonce.
+    expect(await screen.findByRole('button', { name: labels.emergency.entry })).toBeTruthy();
     expect(screen.queryByRole('header', { name: w.title })).toBeNull();
   });
 
