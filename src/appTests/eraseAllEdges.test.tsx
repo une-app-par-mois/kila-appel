@@ -4,7 +4,6 @@
 import { router as appRouter } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { seed } from '@/__fixtures__/seed';
-import Backup from '@/app/donnees';
 import EraseAll from '@/app/tout-effacer';
 import { RootStack, tabRoutes } from '@/appTests/tabRoutes';
 import { labels } from '@/config/libelles';
@@ -26,7 +25,6 @@ const Stub = () => null;
 const routes = {
   _layout: RootStack,
   ...tabRoutes,
-  donnees: Backup,
   'tout-effacer': EraseAll,
   'groupes/nouveau': Stub,
   'saisons/index': Stub,
@@ -51,8 +49,8 @@ describe('EX-23 Tout effacer : cas limites', () => {
   });
 
   it('EX-23 double appui avant que l’écran ne se redessine : un seul effacement, Bienvenue', async () => {
-    const router = await renderRouter(routes, { initialUrl: '/donnees' });
-    await fireEvent.press(await screen.findByRole('button', { name: t.open }));
+    const router = await renderRouter(routes, { initialUrl: '/parametres' });
+    await fireEvent.press(await screen.findByRole('button', { name: t.section }));
     await fireEvent.changeText(await screen.findByLabelText(t.field), 'EFFACER');
     const red = button('Tout effacer');
     await act(async () => {

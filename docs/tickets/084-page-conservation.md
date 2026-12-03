@@ -65,13 +65,17 @@ Le porteur veut une page par ligne de Paramètres : « Conservation » ouvre sa 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
 | Conservation à part (`/conservation`, même contenu), « Tout effacer… » retiré de Sauvegarde ; SEC-09 / ABS-06 et verrou commun identiques ; plan de zone sensible validé ; `/security-review` puis relecture du porteur | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
+| Retour de « Tout effacer ? » ouvert sans écran précédent (lien direct, reprise) | Sauvegarde (`/donnees`, comme avant) ; Paramètres | Paramètres | La maquette validée mène « Garder » et le retour à Paramètres, seule entrée restante ; `router.back()` y ramène déjà dans le cas normal | à relire |
+| Retour de la page Conservation sans écran précédent | Paramètres ; Sauvegarde | Paramètres | Maquette « conservation » (retour vers Paramètres), comme Sauvegarde | à relire |
+| Verrou commun sur la page Conservation : tâches vérifiées | export et effacement seulement (test d'avant) ; les quatre tâches du verrou | Les quatre (export, restauration, nettoyage, effacement), plus un test qui garde la preuve de l'inverse sur Sauvegarde (export et restauration désactivés pendant une purge) | Même force de preuve qu'avant, au moins, maintenant que les boutons sont sur deux pages | à relire |
+| Test « Sauvegarde : section Tout effacer » et test « Tout effacer… désactivé sous le verrou » | Les supprimer ; les remplacer | Remplacés : `/donnees` n'affiche plus rien qui contienne « effacer » ni la conservation, avertissement SEC-09 entier, « en clair » en gras, et avant l'export ; « Tout effacer ? » ouvert seul revient à Paramètres. Les autres tests de l'effacement partent de la ligne de Paramètres | Le bouton n'existe plus ; le verrou de l'écran lui-même reste testé (quatre tâches) | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG (Modifié) : « Paramètres : Conservation a sa propre page ; Tout effacer ne s'ouvre plus que depuis Paramètres (084). »
-- Architecture : écran `/conservation`.
+- Architecture : écran `/conservation` (`src/app/conservation.tsx`, page Conservation et purge, verrou commun) ; `/donnees` ne porte plus que l'export et la restauration.
 - ABS-08 : aucune donnée nouvelle, aucune déclaration à changer.
 
 ## Résultats

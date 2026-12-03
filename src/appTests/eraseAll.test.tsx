@@ -1,6 +1,6 @@
 // Écran Tout effacer (ticket 015f, EX-23, SEC-10, SEC-11, ABS-05), sur une vraie base node:sqlite
 // et le jeu fictif. Les copies du cache passent par node:fs dans un dossier temporaire. Horloge
-// figée au vendredi 27/11/2026. Entrées depuis Paramètres et depuis Sauvegarde.
+// figée au vendredi 27/11/2026. Seule entrée : la ligne « Tout effacer » de Paramètres (ticket 084).
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { router as appRouter } from 'expo-router';
@@ -75,13 +75,18 @@ const routes = {
 const t = labels.eraseAll;
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const field = () => screen.getByLabelText(t.field);
-/** Sauvegarde, puis « Tout effacer… » : la première confirmation. */
-const openFromBackup = async () => {
-  const router = await renderRouter(routes, { initialUrl: '/donnees' });
-  await fireEvent.press(await screen.findByRole('button', { name: t.open }));
+/** Paramètres, puis la ligne « Tout effacer » : la première confirmation (ticket 084). */
+const openFromSettings = async () => {
+  const router = await renderRouter(routes, { initialUrl: '/parametres' });
+  await fireEvent.press(await screen.findByRole('button', { name: t.section }));
   await screen.findByRole('header', { name: t.title });
   return router;
 };
+// SEC-09, ABS-06 : avertissement de Sauvegarde, au caractère près (jamais réduit).
+const BACKUP_WARNING =
+  'Il contient les noms, dates de naissance et contacts d’urgence de vos membres, et toutes ' +
+  'leurs présences, en clair. Toute personne qui l’obtient peut les lire. Gardez-le en lieu sûr : ' +
+  'sa garde vous revient.';
 const CACHE = ['sauvegardes', 'restauration', 'exports', 'Print', 'DocumentPicker'];
 
 describe('EX-23 écran Tout effacer', () => {
@@ -112,14 +117,20 @@ describe('EX-23 écran Tout effacer', () => {
     dir.remove();
   });
 
-  it('Sauvegarde : section « Tout effacer » de la maquette, puis l’écran', async () => {
-    const router = await renderRouter(routes, { initialUrl: '/donnees' });
-    expect(
-      await screen.findByText('Efface toutes les données de cet appareil. Double confirmation.'),
-    ).toBeTruthy();
-    expect(screen.getByText('Tout effacer')).toBeTruthy();
-    await fireEvent.press(button('Tout effacer…'));
-    await waitFor(() => expect(router.getPathname()).toBe('/tout-effacer'));
+  it('ticket 084 Sauvegarde : plus de « Tout effacer… » ni de Conservation, avertissement entier', async () => {
+    await renderRouter(routes, { initialUrl: '/donnees' });
+    const exportButton = await screen.findByRole('button', { name: labels.backup.export });
+    expect(exportButton).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /effacer/i })).toBeNull();
+    expect(screen.queryByText(/effacer/i)).toBeNull();
+    expect(screen.queryByText('Conservation')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Garder/ })).toBeNull();
+    // SEC-09, ABS-06 : avertissement identique, avant le bouton d'export.
+    expect(screen.getByText('Ce fichier n’est pas protégé')).toBeTruthy();
+    expect(screen.getByText(BACKUP_WARNING)).toBeTruthy();
+    expect(screen.getByText('en clair')).toHaveStyle({ fontFamily: 'IBMPlexSans-Bold' });
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf('sa garde vous revient.')).toBeLessThan(tree.indexOf(labels.backup.export));
   });
 
   it('Paramètres : la ligne « Tout effacer » ouvre directement l’écran', async () => {
@@ -130,7 +141,7 @@ describe('EX-23 écran Tout effacer', () => {
   });
 
   it('avertissement de la maquette au caractère près, « définitivement » en gras', async () => {
-    await openFromBackup();
+    await openFromSettings();
     expect(
       screen.getByText(
         'Toutes les données de cet appareil seront effacées définitivement : membres, contacts d’urgence, groupes, créneaux, séances, présences et réglages.',
@@ -145,7 +156,7 @@ describe('EX-23 écran Tout effacer', () => {
   });
 
   it('EX-23 bouton désactivé tant que le mot est faux ; minuscules et espaces acceptés', async () => {
-    await openFromBackup();
+    await openFromSettings();
     expect(button('Tout effacer')).toBeDisabled();
     for (const wrong of ['EFFACE', 'EFFACERR', 'E FFACER', 'supprimer']) {
       await fireEvent.changeText(field(), wrong);
@@ -159,28 +170,28 @@ describe('EX-23 écran Tout effacer', () => {
 
   it('EX-23 Entrée n’efface rien', async () => {
     const before = await counts(db);
-    await openFromBackup();
+    await openFromSettings();
     await fireEvent.changeText(field(), 'EFFACER');
     await fireEvent(field(), 'submitEditing');
     expect(await counts(db)).toEqual(before);
     expect(screen.getByRole('header', { name: t.title })).toBeTruthy();
   });
 
-  it('« Garder » et le retour ramènent à Sauvegarde sans rien effacer', async () => {
+  it('« Garder » et le retour ramènent à Paramètres sans rien effacer', async () => {
     const before = await counts(db);
-    const router = await openFromBackup();
+    const router = await openFromSettings();
     await fireEvent.changeText(field(), 'EFFACER');
     await fireEvent.press(button('Garder'));
-    await waitFor(() => expect(router.getPathname()).toBe('/donnees'));
-    await fireEvent.press(button('Tout effacer…'));
+    await waitFor(() => expect(router.getPathname()).toBe('/parametres'));
+    await fireEvent.press(button(t.section));
     await fireEvent.press(await screen.findByRole('button', { name: labels.common.back }));
-    await waitFor(() => expect(router.getPathname()).toBe('/donnees'));
+    await waitFor(() => expect(router.getPathname()).toBe('/parametres'));
     expect(await counts(db)).toEqual(before);
     for (const name of CACHE) expect(existsSync(dir.path(name))).toBe(true);
   });
 
   it('EX-23 SEC-10 réussite : tout effacé, copies vidées, Bienvenue et saison recréée', async () => {
-    const router = await openFromBackup();
+    const router = await openFromSettings();
     await fireEvent.changeText(field(), 'EFFACER');
     await fireEvent.press(button('Tout effacer'));
     await waitFor(() => expect(router.getPathname()).toBe('/'));
@@ -202,7 +213,7 @@ describe('EX-23 écran Tout effacer', () => {
     'SEC-10 vidage de %s en échec : journalisé, les autres vidés, Bienvenue quand même',
     async (failing) => {
       mockFailing = new Set([failing]);
-      const router = await openFromBackup();
+      const router = await openFromSettings();
       await fireEvent.changeText(field(), 'EFFACER');
       await fireEvent.press(button('Tout effacer'));
       await waitFor(() => expect(router.getPathname()).toBe('/'));
@@ -215,7 +226,7 @@ describe('EX-23 écran Tout effacer', () => {
   it('EX-23 échec : message, rien d’effacé, copies gardées', async () => {
     jest.spyOn(db, 'transaction').mockRejectedValue(new Error('panne'));
     const before = await counts(db);
-    await openFromBackup();
+    await openFromSettings();
     await fireEvent.changeText(field(), 'EFFACER');
     await fireEvent.press(button('Tout effacer'));
     expect(
@@ -229,7 +240,7 @@ describe('EX-23 écran Tout effacer', () => {
   it.each(['export', 'restore', 'cleanup', 'erase'] as FileTask[])(
     'SEC-11 boutons désactivés sous le verrou (%s)',
     async (task) => {
-      await openFromBackup();
+      await openFromSettings();
       await fireEvent.changeText(field(), 'EFFACER');
       expect(button('Tout effacer')).not.toBeDisabled();
       await act(async () => {
@@ -243,13 +254,10 @@ describe('EX-23 écran Tout effacer', () => {
     },
   );
 
-  it('SEC-11 « Tout effacer… » de Sauvegarde désactivé sous le verrou', async () => {
-    await renderRouter(routes, { initialUrl: '/donnees' });
-    expect(await screen.findByRole('button', { name: t.open })).not.toBeDisabled();
-    await act(async () => {
-      fileLock.acquire('restore');
-    });
-    await waitFor(() => expect(button(t.open)).toBeDisabled());
+  it('« Tout effacer ? » ouvert seul : le retour mène à Paramètres (ticket 084)', async () => {
+    const router = await renderRouter(routes, { initialUrl: '/tout-effacer' });
+    await fireEvent.press(await screen.findByRole('button', { name: labels.common.back }));
+    await waitFor(() => expect(router.getPathname()).toBe('/parametres'));
   });
 
   it('pendant l’effacement : tout désactivé, retour caché et bloqué', async () => {
@@ -257,7 +265,7 @@ describe('EX-23 écran Tout effacer', () => {
     const gate = new Promise<void>((resolve) => (release = resolve));
     const transaction = db.transaction.bind(db);
     jest.spyOn(db, 'transaction').mockImplementation((work) => gate.then(() => transaction(work)));
-    const router = await openFromBackup();
+    const router = await openFromSettings();
     await fireEvent.changeText(field(), 'EFFACER');
     await fireEvent.press(button('Tout effacer'));
     await waitFor(() => expect(button('Tout effacer')).toBeDisabled());
