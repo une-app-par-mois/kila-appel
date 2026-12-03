@@ -51,19 +51,32 @@ export const accueil = {
     ],
     /** Titre : « Mercredi 26 nov. ». */
     title: (weekday: string, day: number, month: string) => `${weekday} ${day} ${month}`,
+    /** Bouton de l'en-tête (ticket 080) ; lu `labels.emergency.entry` par le lecteur d'écran. */
+    emergency: 'Urgence',
+    /** Titre de la carte sans séance à proposer (maquette « États de la carte »). */
     now: 'Maintenant',
+    /** Titre de la carte selon le moment de la séance (EX-09, ticket 081, `sessionMoment`). */
+    moments: {
+      later: 'Plus tard aujourd’hui',
+      live: 'En cours',
+      ended: 'Terminée',
+      recorded: 'Appel enregistré',
+    },
+    /** « Terminée · Lundi 24 nov. » : une séance finie un autre jour (décision du 079). */
+    endedOn: (day: string) => `Terminée · ${day}`,
     /** « 17:30 – 19:00 · Gymnase · 22 membres ». */
     session: (start: string, end: string, place: string | null, members: number) =>
       [`${start} – ${end}`, place, members === 1 ? '1 membre' : `${members} membres`]
         .filter(Boolean)
         .join(' · '),
     start: 'Faire l’appel',
+    /** Avant le début (EX-36) : ouvre la préparation, et la rouvre si elle est déjà faite. */
+    prepare: 'Préparer',
     /** EX-38 (ticket 056) : ouvre « Que s'est-il passé ? ». */
     cancel: 'Annuler',
     /** Lecteur d'écran, appel manquant : « Annuler, Benjamins lundi, lundi 24 nov. · 18:00 ». */
     cancelRow: (name: string, weekday: string, day: number, month: string, time: string) =>
       `Annuler, ${name}, ${weekday.toLowerCase()} ${day} ${month} · ${time}`,
-    recorded: 'Appel enregistré',
     missing: 'Appels manquants',
     /** « Lundi 24 nov. · 18:00 ». */
     missingRow: (weekday: string, day: number, month: string, time: string) =>
@@ -77,6 +90,8 @@ export const accueil = {
   },
   /** Frise des séances (maquette Accueil complet, F-12, EX-35, ticket 060). */
   strip: {
+    /** Titre de section, seulement quand la frise affiche quelque chose (ticket 080). */
+    title: 'Séances',
     /** « Mer. 26 », « Lun. 01 » (décision du porteur du 2026-12-01 ; chiffres de la maquette). */
     day: (weekday: string, day: number) => `${weekday} ${String(day).padStart(2, '0')}`,
     /** NF-06 : état toujours écrit ; Annulée et Non planifiée comme l'historique. */

@@ -2,6 +2,13 @@
 // erreur sous le champ, bordure Marge, annoncée au lecteur d'écran (NF-06, CONV-15).
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { theme } from '@/config/theme';
+import { maskDate, maskTime } from '@/domain/inputMasks';
+
+/**
+ * Masque d'un champ de date ou d'heure (ticket 088), qui borne seul la longueur : un `maxLength`
+ * natif couperait un collage avant le masque.
+ */
+const FORMATS = { date: maskDate, time: maskTime } as const;
 
 type Props = {
   label: string;
@@ -27,6 +34,8 @@ type Props = {
   editable?: boolean;
   /** Mot à taper (« EFFACER », ticket 015f) : clavier en majuscules, sans correction automatique. */
   capitals?: boolean;
+  /** Date (« JJ/MM/AAAA ») ou heure (« HH:MM ») : séparateurs ajoutés, pavé numérique (088). */
+  format?: keyof typeof FORMATS;
 };
 
 export const TextField = ({
@@ -44,15 +53,16 @@ export const TextField = ({
   multiline = false,
   editable = true,
   capitals = false,
+  format,
 }: Props) => (
   <View style={styles.field}>
     {!labelHidden && <FieldLabel label={label} hint={hint} />}
     <TextInput
       accessibilityLabel={label}
       value={value}
-      onChangeText={onChangeText}
+      onChangeText={format ? (text) => onChangeText(FORMATS[format](value, text)) : onChangeText}
       onBlur={onBlur}
-      keyboardType={phone ? 'phone-pad' : 'default'}
+      keyboardType={format ? 'number-pad' : phone ? 'phone-pad' : 'default'}
       autoFocus={autoFocus}
       multiline={multiline}
       editable={editable}

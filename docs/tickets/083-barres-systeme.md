@@ -1,6 +1,6 @@
 # 083 — Barres système lisibles sur fond clair
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (thème Android ; aucune permission, aucune dépendance) · Trivial : non
+Statut : fusionné dans le groupe (PR #222) · Jalon : 5b · Zone sensible : non (thème Android ; aucune permission, aucune dépendance) · Trivial : non
 
 Dépend de : aucun ; après le 082 (`app.json` commun) · Fichiers touchés : `plugins/withLightSystemBars.js` (nouveau), `plugins/withLightSystemBars.test.js` (nouveau), `app.json`, cette fiche — 4 fichiers.
 

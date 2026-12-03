@@ -1,12 +1,13 @@
 // Entrée de l'appel sur l'accueil (maquettes Accueil, Accueil avec un appel interrompu, Abandon) :
 // - un brouillon (EX-14) : carte « Appel en cours », Abandonner (confirmé) ou Reprendre l'appel ;
 //   elle remplace « Maintenant » ; nommée par son créneau, sinon ses groupes (Q17, 066c) ;
-// - sinon « Maintenant » : la séance proposée (EX-09, titrée du nom du créneau, sinon de tous ses
-//   groupes, Q17, tickets 052c et 066b),
-//   « Annuler » (un tiers, EX-38, ticket 056 : même préparée) et « Faire l'appel » (deux tiers),
-//   « Appel enregistré » si elle l'est (décision du 2026-11-27), sans bouton, ou « Aucune séance à
-//   proposer. ». L'appel sans créneau
-//   s'ouvre par l'onglet « Nouvel appel » (ticket 012).
+// - sinon la séance proposée (EX-09, nommée du créneau, sinon de tous ses groupes, Q17, tickets 052c
+//   et 066b), sous un titre qui dit son moment (ticket 081, `sessionMoment`) : « Plus tard
+//   aujourd'hui », « En cours », « Terminée » (avec sa date un autre jour), « Appel enregistré » ;
+//   « Annuler » (un tiers, EX-38, ticket 056 : même préparée) et « Préparer » avant le début (EX-36)
+//   ou « Faire l'appel » ensuite (deux tiers) ; un appui sur la carte ne fait rien ;
+// - sans séance : « Maintenant » et « Aucune séance à proposer. ». L'appel sans créneau s'ouvre par
+//   l'onglet « Nouvel appel » (ticket 012).
 // Écran étroit ou grand texte (ticket 074, NF-06) : les deux boutons passent l'un sous l'autre,
 // pleine largeur, dans le même ordre.
 import { useRouter } from 'expo-router';
@@ -14,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
-import type { LocalNow } from '@/domain/occurrences';
+import type { IsoDate, LocalNow, SessionMoment } from '@/domain/occurrences';
 import { endTime } from '@/domain/slots';
 import { useGroups } from '@/hooks/useGroups';
 import { draftRoute, useDraft, useProposedSession, useRoster } from '@/hooks/useRollCall';
@@ -24,6 +25,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { errorMessage } from '@/ui/errorMessage';
+import { dayParts } from '@/ui/MissingCalls';
 import { Section } from '@/ui/Screen';
 
 const d = labels.draft;
@@ -32,8 +34,9 @@ const h = labels.home;
 // intérieure et bordure de la carte (2 × 15, ou 2 × 15,5 pour la carte d'alerte), écart (8). Boutons :
 // marges intérieures (24) et bordure du secondaire (3). Mots : avance des glyphes de Plex Sans 600
 // (« Annuler » 55,2 en 15 pt, vérifié à 56 sur l'émulateur ; « Abandonner » 85,6 ; « l’appel »
-// 54,3 et « Reprendre » 83,5 en 17 pt), plus 3 dp pour l'arrondi du rendu. En texte normal, la
-// carte « Maintenant » s'empile sous 327 dp, la carte « Appel en cours » sous 332 dp.
+// 54,3, « Préparer » 69,6 et « Reprendre » 83,5 en 17 pt), plus 3 dp pour l'arrondi du rendu. En
+// texte normal, la carte de la séance s'empile sous 327 dp (« Annuler » décide, avec « Préparer »
+// comme avec « Faire l'appel »), la carte « Appel en cours » sous 332 dp.
 const ROW_GAP = theme.spacing * 2;
 const SCREEN_MARGINS = theme.materials.retraitContenu + theme.materials.retraitDroit;
 const SECONDARY_CHROME = theme.spacing * 6 + 3;
@@ -42,7 +45,8 @@ const NOW_ROW = {
   fixed: SCREEN_MARGINS + 2 * (theme.spacing * 3.5 + 1) + ROW_GAP,
   parts: [
     { flex: 1, chrome: SECONDARY_CHROME, word: 58 },
-    { flex: 2, chrome: PRIMARY_CHROME, word: 57 },
+    // « Préparer » (73), le plus long des deux libellés du bouton principal (ticket 081).
+    { flex: 2, chrome: PRIMARY_CHROME, word: 73 },
   ],
 };
 // Deux moitiés, et non un tiers et deux tiers (décision du porteur du 2026-12-02) : « Reprendre
@@ -57,11 +61,18 @@ const DRAFT_ROW = {
 
 type Props = { now: LocalNow; onError: (message: string | undefined) => void };
 
+/** EX-09 (ticket 081) : titre de la carte ; « Terminée · Lundi 24 nov. » un autre jour. */
+const momentTitle = (moment: SessionMoment, date: IsoDate, today: IsoDate | null) =>
+  moment !== 'ended' || date === today ? h.moments[moment] : h.endedOn(h.title(...dayParts(date)));
+
 export const RollCallEntry = ({ now, onError }: Props) => {
   const router = useRouter();
   const proposed = useProposedSession(now);
   const { draft, loaded: draftLoaded, loadFailed: draftFailed, discard } = useDraft();
   const call = proposed.session;
+  // Moment calculé par le hook avec l'heure qui a lu la séance (ticket 081) : jamais d'heure
+  // invalide au rendu, et un titre qui suit la séance affichée pendant la relecture.
+  const { moment } = proposed;
   const { roster } = useRoster(
     call ? call.groups.map((g) => g.id) : null,
     call?.date ?? '',
@@ -137,7 +148,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
   if (!proposed.loaded || !draftLoaded) return null;
   return (
     <>
-      <Section title={h.now} />
+      <Section title={call && moment ? momentTitle(moment, call.date, proposed.today) : h.now} />
       <Card>
         {call ? (
           <>
@@ -152,9 +163,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
                 )}
               </Text>
             )}
-            {call.recorded ? (
-              <Text style={styles.recorded}>{h.recorded}</Text>
-            ) : (
+            {!call.recorded && (
               <View testID="now-actions" style={[styles.actions, stackNow && styles.stacked]}>
                 <Button
                   label={h.cancel}
@@ -168,7 +177,7 @@ export const RollCallEntry = ({ now, onError }: Props) => {
                   }
                 />
                 <Button
-                  label={h.start}
+                  label={moment === 'later' ? h.prepare : h.start}
                   flex={stackNow ? undefined : 2}
                   onPress={() =>
                     router.push({
@@ -191,12 +200,6 @@ export const RollCallEntry = ({ now, onError }: Props) => {
 const styles = StyleSheet.create({
   title: { fontFamily: theme.fonts.textSemi, fontSize: 17, color: theme.colors.texte },
   big: { fontFamily: theme.fonts.textSemi, fontSize: 20, color: theme.colors.texte },
-  recorded: {
-    fontFamily: theme.fonts.textSemi,
-    fontSize: 15,
-    color: theme.colors.encre,
-    marginTop: theme.spacing * 2,
-  },
   summary: {
     fontFamily: theme.fonts.text,
     fontSize: 14,
