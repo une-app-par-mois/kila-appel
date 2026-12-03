@@ -6,7 +6,7 @@
 // créneau : la carte de la maquette ; sans saison active ou sans séance dans la période : rien.
 // Titre « Séances » au-dessus, seulement quand la frise affiche quelque chose (ticket 080).
 // Appui long (ou action du lecteur d'écran) sur À venir et Préparée → « Que s'est-il passé ? »
-// (EX-38, ticket 062b) ; Maintenant a déjà « Annuler » sur sa carte.
+// (EX-38, ticket 062b) ; la séance du moment a déjà « Annuler » sur sa carte.
 import { useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -25,11 +25,15 @@ const PILL_WIDTH = 92;
 const GAP = theme.spacing * 2;
 const { colors } = theme;
 
+/** Séance du moment (Plus tard, En cours, Terminée, 081c) : bordure de « Maintenant » (maquette). */
+const CURRENT = { border: { borderWidth: 2, borderColor: colors.encre }, state: colors.encre };
 /** Couleurs de la maquette ; Annulée et Non planifiée en Texte secondaire (charte, EX-38). */
 const LOOKS: Record<StripState, { border?: object; state: string }> = {
   missing: { border: { borderWidth: 1.5, borderColor: colors.marge }, state: colors.marge },
   done: { state: colors.encre },
-  now: { border: { borderWidth: 2, borderColor: colors.encre }, state: colors.encre },
+  live: CURRENT,
+  later: CURRENT,
+  ended: CURRENT,
   prepared: { state: colors.texteSecondaire },
   upcoming: { state: colors.texteSecondaire },
   cancelled: { state: theme.sessionStates.cancelled.texte },

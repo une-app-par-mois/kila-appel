@@ -15,8 +15,10 @@ import {
   nowMinutes,
   proposedSession,
   type Season,
+  type SessionMoment,
   type SessionState,
   type SlotSchedule,
+  sessionMoment,
   slotDates,
   type Time,
 } from '@/domain/occurrences';
@@ -29,7 +31,9 @@ export const STRIP_AHEAD_DAYS = 7;
 export type StripState =
   | 'done'
   | 'missing'
-  | 'now'
+  | 'live'
+  | 'later'
+  | 'ended'
   | 'prepared'
   | 'upcoming'
   | 'cancelled'
@@ -85,7 +89,8 @@ const storedState = (state: SessionState): StripState | null =>
 /**
  * F-12, EX-35 : pastilles de la frise, par date puis heure. Priorité des états d'une occurrence :
  * Fait, puis Annulée ou Non planifiée, puis Préparée (avant l'heure, EX-36, même proposée), puis
- * Maintenant (séance proposée, EX-09, ou en cours), puis Appel manquant (EX-17), puis À venir. Une séance en base
+ * le moment de la séance proposée (EX-09) ou en cours, comme le titre de la carte (`sessionMoment`,
+ * 081c : Plus tard, En cours, Terminée), puis Appel manquant (EX-17), puis À venir. Une séance en base
  * sans occurrence : enregistrée → Fait (EX-39), fermée → son état, préparée → cachée (elle ne
  * réclame rien que l'accueil montre ailleurs).
  */
@@ -130,13 +135,19 @@ export const stripItems = ({
           label: found.label,
         };
       const isProposed = proposed?.slotId === slot.id && proposed.date === date;
-      const live = start <= t && t < start + slot.durationMin;
+      // Jamais « recorded » ici : une séance enregistrée est « Fait » plus haut (état stocké).
+      const moment = sessionMoment(
+        { date, startTime: slot.startTime },
+        slot.durationMin,
+        now,
+        false,
+      );
       // EX-36 : une séance préparée qui n'a pas commencé reste « Préparée », même proposée.
       const state: StripState =
         found?.state === 'prepared' && start > t
           ? 'prepared'
-          : isProposed || live
-            ? 'now'
+          : isProposed || moment === 'live'
+            ? (moment as Exclude<SessionMoment, 'recorded'>)
             : missing.has(slotKey(slot.id, date))
               ? 'missing'
               : 'upcoming';

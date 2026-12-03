@@ -43,9 +43,18 @@ La frise marque `now` la séance proposée ou en cours (`src/domain/strip.ts` : 
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Libellé de la pastille du moment | « En cours », « Plus tard », « Terminée » ; reprendre les titres de la carte (« Plus tard aujourd’hui » trop long) | « En cours », « Plus tard », « Terminée » | Recommandation du 079 et du 081 ; « En cours » et « Terminée » sont les mots de la carte, « Plus tard » tient dans la pastille (fiche 076) | à relire |
+| Séance préparée, proposée, avant son début : la carte dit « Plus tard aujourd’hui », la pastille ? | « Préparée » (inchangé, EX-36) ; « Plus tard » | « Préparée » | Comme « Fait », c’est un état enregistré ; le test EX-36 existant le fixe ; « Préparée » dit en plus que la préparation est faite | à relire |
+| Deux séances en cours en même temps : celle qui n’est pas sur la carte | « En cours » ; « À venir » ou « Appel manquant » | « En cours » | Ce qu’elle était sous « Maintenant » ; le moment dit vrai pour les deux | à relire |
+| Séance terminée un autre jour proposée sur la carte (« Terminée · Lundi 24 nov. ») | « Terminée » seul ; avec la date | « Terminée » seul | La pastille montre déjà sa date ; la largeur (76 dp) ne tient pas plus | à relire |
+| Aspect des trois pastilles du moment | bordure épaisse de « Maintenant » (maquette) pour les trois ; aspect propre à chacune | même bordure pour les trois | La maquette ne dessine que la séance du moment ; aucun aspect nouveau sans validation | à relire |
+| Représentation dans le domaine | remplacer l’état `now` de `StripState` par `live`, `later`, `ended` ; garder `now` et ajouter un champ moment | trois états | Un état, un libellé : `labels.strip.states[state]` suffit, sans cas particulier dans l’écran | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
+
+- CHANGELOG : « Frise : la pastille de la séance du moment dit « Plus tard », « En cours » ou « Terminée », comme la carte, au lieu de « Maintenant » (081c, EX-35, EX-09). »
+- ARCHITECTURE (domaine, `strip.ts`) : « `StripState` : l’état `now` devient `live`, `later` ou `ended`, calculé par `sessionMoment` (081c). »
 
 ## Résultats
