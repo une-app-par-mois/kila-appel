@@ -84,7 +84,7 @@ describe('Écrans des créneaux (EX-07)', () => {
       selected: true,
     });
     await fireEvent.changeText(screen.getByLabelText(f.start), '18h00');
-    await fireEvent.changeText(screen.getByLabelText(f.duration), '1h30');
+    await fireEvent.changeText(screen.getByLabelText(f.duration), '90');
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Poussins' }));
     await fireEvent.changeText(screen.getByLabelText(f.place), 'Dojo municipal');
     await fireEvent.press(screen.getByRole('button', { name: f.create }));
@@ -98,10 +98,33 @@ describe('Écrans des créneaux (EX-07)', () => {
     expect(row).toEqual({ duration_min: 90, schedule_from: TODAY, name: null });
   });
 
+  it('EX-07 EX-33 ticket 090 : début au pavé, « : » ajouté ; durée en minutes de 1 à 1440', async () => {
+    await open('/creneaux/nouveau');
+    const start = await screen.findByLabelText(f.start);
+    expect(start.props.keyboardType).toBe('number-pad');
+    await fireEvent.changeText(start, '1830');
+    expect(screen.getByLabelText(f.start).props.value).toBe('18:30');
+    await fireEvent.changeText(screen.getByLabelText(f.start), '');
+    await fireEvent.changeText(screen.getByLabelText(f.start), '930');
+    expect(screen.getByLabelText(f.start).props.value).toBe('09:30');
+    const duration = screen.getByLabelText('Durée (minutes)');
+    expect(duration.props).toMatchObject({ keyboardType: 'number-pad', placeholder: '90' });
+    for (const text of ['0', '1441', '1 h 30', '12345', '9 0']) {
+      await fireEvent.changeText(screen.getByLabelText(f.duration), text);
+      expect(screen.getByLabelText(f.duration).props.value).toBe(text);
+      await fireEvent.press(screen.getByRole('button', { name: f.create }));
+      expect(await screen.findByText('Durée en minutes, de 1 à 1440.')).toBeTruthy();
+    }
+    await fireEvent.changeText(screen.getByLabelText(f.duration), '90');
+    await fireEvent.press(screen.getByRole('button', { name: f.create }));
+    await waitFor(() => expect(screen.queryByText(t.errors.DURATION_INVALID)).toBeNull());
+  });
+
   it('EX-07 modification : champs remplis, lieu et nom modifiables ; séance intacte', async () => {
     const router = await open(`/creneaux/${s.slotId}`);
     expect(await screen.findByRole('header', { name: 'Mercredi 17:30' })).toBeTruthy();
-    await waitFor(() => expect(screen.getByLabelText(f.duration).props.value).toBe('1 h 30'));
+    // Ticket 090 : durée préremplie en minutes.
+    await waitFor(() => expect(screen.getByLabelText(f.duration).props.value).toBe('90'));
     expect(screen.getByLabelText(f.place).props.value).toBe('Gymnase');
     expect(checked('Poussins')).toBe(true);
     // Q6 (ticket 050) : type fixé à la création, pas de bascule en modification.
@@ -219,7 +242,7 @@ describe('Écrans des créneaux (EX-07)', () => {
     const router = await open('/creneaux/nouveau');
     await fireEvent.press(await button('Jeudi'));
     await fireEvent.changeText(screen.getByLabelText(f.start), '20:00');
-    await fireEvent.changeText(screen.getByLabelText(f.duration), '1 h 30');
+    await fireEvent.changeText(screen.getByLabelText(f.duration), '90');
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Poussins' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Benjamins' }));
     await fireEvent.changeText(screen.getByLabelText(f.place), 'Dojo');

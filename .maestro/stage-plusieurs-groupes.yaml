@@ -46,12 +46,13 @@ tags:
 - tapOn: 'Date à ajouter'
 - hideKeyboard
 
-# Début, durée, les deux groupes, lieu, nom.
+# Début (« : » ajouté seul, ticket 090), durée en minutes, les deux groupes, lieu, nom.
 - tapOn: 'Début'
-- inputText: '10:00'
+- inputText: '1000'
+- assertVisible: '10:00'
 - hideKeyboard
-- tapOn: 'Durée'
-- inputText: '1 h 30'
+- tapOn: 'Durée \(minutes\)'
+- inputText: '90'
 - hideKeyboard
 - scrollUntilVisible:
     element: 'Benjamins samedi'

@@ -64,11 +64,16 @@ Vérifié :
 | --- | --- | --- | --- | --- |
 | Heure : « : » automatique (`maskTime`), 0 devant un premier chiffre de 3 à 9 | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
 | Durée en minutes : « Durée (minutes) », « 90 », pavé numérique, 1 à 4 chiffres de 1 à 1440, sans format automatique ; branche « h » de `parseDuration` et `normalizeTime` supprimés ; modification préremplie en minutes ; listes en « 1 h 30 » ; `DURATION_INVALID` nouveau ; Maestro tape « 90 » | — | Voir « Ce qui change » | Séance de lancement du jalon 5b | décidée par le porteur le 2026-12-03 |
+| Découpage : 14 fichiers, fiche comprise, au lieu de 10 (mises à jour des tests existants qui tapaient « 1 h 30 », « 3 h », « 2 h », et `TextField.tsx` pour le pavé numérique de la durée) | garder un ticket ; découper heure / durée | Garder un ticket | Tout découpage laisse la partie « durée » au-delà de 10 fichiers, et les deux parties touchent les mêmes fichiers (`SlotForm.tsx`, `slots.ts`, `slots.test.ts`) : dépendance artificielle sans gain | à relire |
+| Pavé numérique de la durée sans masque | nouvelle option `digits` de `TextField` ; `format="minutes"` | Option `digits` (pavé numérique, aucune mise en forme) | La fiche exclut tout format automatique ; `format` met en forme | à relire |
+| Espaces autour de la durée (« 90 ») | refusés ; retirés avant lecture | Refusés (`/^\d{1,4}$/`) | « Validation stricte, 1 à 4 chiffres » de la fiche ; le pavé numérique n'en tape pas | à relire |
+| `normalizeTime` retiré du Nouvel appel (`appel-libre.tsx`, comparaison du début à l'heure actuelle) | retirer ; garder | Retiré : la comparaison se fait sur le début masqué, déjà « HH:MM » quand il est valide (l'erreur d'heure passe avant) | Plus aucun autre appelant ; `appel-libre.tsx` perd une ligne (297) | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
-- CHANGELOG (Modifié) : « Créneaux : l'heure de début se tape au pavé, le « : » s'ajoute tout seul ; la durée se saisit en minutes (090). »
+- CHANGELOG (Modifié) : « Créneaux et Nouvel appel : l'heure de début se tape au pavé, le « : » s'ajoute tout seul ; la durée se saisit en minutes, champ « Durée (minutes) » (090). »
+- ARCHITECTURE : `TextField` reçoit l'option `digits` (pavé numérique sans masque) ; `parseDuration` ne lit plus que des minutes, `normalizeTime` supprimé (le masque `maskTime` donne « HH:MM »).
 
 ## Résultats
