@@ -91,7 +91,9 @@ export const TabBar = ({ state, navigateToTab, insets }: BottomTabBarProps) => {
     >
       {tab(0, 'left')}
       {tab(1, 'middle')}
+      {/* Identifiant des parcours Maestro (ticket 086) : la carte de l'accueil a aussi ce bouton. */}
       <Pressable
+        testID="tab-new-roll-call"
         accessibilityRole="button"
         accessibilityLabel={t.newRollCall}
         disabled={route === null}
