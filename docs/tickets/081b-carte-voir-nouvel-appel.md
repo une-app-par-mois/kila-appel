@@ -1,6 +1,6 @@
 # 081b — Carte de séance : « Voir la séance » et « Nouvel appel » sur la carte sans séance
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (affichage de l'accueil ; une lecture de l'identifiant d'une séance, aucune écriture) · Trivial : non
+Statut : fusionné dans le groupe (PR #228) · Jalon : 5b · Zone sensible : non (affichage de l'accueil ; une lecture de l'identifiant d'une séance, aucune écriture) · Trivial : non
 
 Dépend de : 081 (fusionné, PR #225) · Fichiers touchés (estimation du découpage du 081) : `src/ui/RollCallEntry.tsx`, `src/hooks/useRollCall.ts` (`ProposedSession`, `useProposedSession`), une lecture ciblée de l'identifiant de la séance enregistrée (`src/data/sessionsRepo.ts` est à 299 lignes : nouvelle fonction dans un fichier à part, par exemple `src/data/sessionLookup.ts`, ou découpage noté dans `docs/IDEES.md` du 2026-12-01), `src/config/libelles/accueil.ts`, `src/appTests/home.test.tsx`, `src/appTests/rollCall.test.tsx`, cette fiche — 7 à 8 fichiers ; plus, si la limite le permet, les commentaires « carte Maintenant » de `src/app/seances/annuler.tsx`, `src/appTests/history.test.tsx`, `src/__fixtures__/e2eBackup.ts` et des parcours `seance-annulee.yaml`, `seance-preparee.yaml`, `stage-plusieurs-groupes.yaml` (sinon : « À reporter »).
 
