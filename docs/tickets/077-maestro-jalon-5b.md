@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 5b · Zone sensible : non (parcours de test, aucun code de l'appli) · Trivial : non
 
-Dépend de : tous les tickets du jalon 5b (corrections avant publication, à venir) · Fichiers touchés : les parcours de `.maestro/` dont un ticket du jalon change un texte ou un écran attendu, cette fiche ; à recompter à la séance de lancement, quand les tickets du jalon seront connus.
+Dépend de : tous les tickets du jalon 5b, 079 à 090 (séance de lancement du 2026-12-03) · Fichiers touchés : les parcours de `.maestro/` dont un ticket du jalon change un texte ou un écran attendu (après le 086 et le 090, qui reprennent déjà `appel-20-membres`, `alerte-traitee`, `brouillon-fermeture-forcee` et `stage-plusieurs-groupes`), cette fiche.
 
 Créé le 2026-12-03 (décision du porteur : jalon 5b de corrections inséré avant la publication Android, avec seulement ce ticket de fin de jalon pour commencer). Lot prévu : le dernier du jalon 5b.
 
