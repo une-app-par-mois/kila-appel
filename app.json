@@ -5,6 +5,7 @@
     "version": "0.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/images/icon.png",
     "ios": {
       "bundleIdentifier": "com.jitavision.kila",
       "supportsTablet": true,
@@ -15,6 +16,11 @@
     "android": {
       "package": "com.jitavision.kila",
       "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
+        "backgroundColor": "#FBFAF6"
+      },
       "permissions": [],
       "blockedPermissions": [
         "android.permission.ACCESS_NETWORK_STATE",
@@ -66,7 +72,8 @@
         }
       ],
       "./plugins/withoutUrlScheme.js",
-      "./plugins/withoutFirebase.js"
+      "./plugins/withoutFirebase.js",
+      "./plugins/withSplashPaper.js"
     ]
   }
 }
