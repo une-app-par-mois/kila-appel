@@ -44,6 +44,9 @@ const READERS_ALLOWED = [
   'src/app/seances/annuler.tsx',
   // 066d (porteur, 2026-12-02) : créneau, date et reprise de l'appel en cours, pour le texte du refus.
   'src/ui/ClosedSession.tsx',
+  // 085 (porteur, 2026-12-03, Q1) : existence seule d'un appel en cours, pour refuser le Nouvel
+  // appel avant de créer son créneau.
+  'src/app/appel-libre.tsx',
 ];
 
 describe('Le code du dépôt respecte les contrôles du brouillon (EX-14)', () => {

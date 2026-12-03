@@ -74,6 +74,8 @@ export const accueil = {
     prepare: 'Préparer',
     /** EX-38 (ticket 056) : ouvre « Que s'est-il passé ? ». */
     cancel: 'Annuler',
+    /** Séance enregistrée (EX-18, ticket 081b) : ouvre son détail de l'historique. */
+    viewSession: 'Voir la séance',
     /** Lecteur d'écran, appel manquant : « Annuler, Benjamins lundi, lundi 24 nov. · 18:00 ». */
     cancelRow: (name: string, weekday: string, day: number, month: string, time: string) =>
       `Annuler, ${name}, ${weekday.toLowerCase()} ${day} ${month} · ${time}`,

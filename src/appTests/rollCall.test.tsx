@@ -1,7 +1,7 @@
 // Écran d'appel (ticket 010b, EX-09 à EX-15), sur une vraie base node:sqlite et le jeu fictif :
 // créneau du mercredi 17:30, groupe Poussins, membres Alix Exemple et Sam Fictif.
 import { router } from 'expo-router';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { count, type Seeded, seed } from '@/__fixtures__/seed';
 import RollCall from '@/app/appel';
 import FreeRollCall from '@/app/appel-libre';
@@ -228,7 +228,9 @@ describe('Écran d’appel (EX-09 à EX-15)', () => {
     await db.execute("UPDATE slots SET schedule_from = '2026-12-01'");
     const router = await open('/');
     expect(await screen.findByText(t.noSession)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: t.entry }));
+    // L'onglet, et non le bouton du même nom de la carte sans séance (ticket 081b, home.test.tsx).
+    const bar = within(screen.getByLabelText(labels.tabs.label));
+    await fireEvent.press(bar.getByRole('button', { name: t.entry }));
     expect(router.getPathname()).toBe('/appel-libre');
   });
 
@@ -271,7 +273,7 @@ describe('Écran d’appel (EX-09 à EX-15)', () => {
     ]);
     await open('/');
     const start = await screen.findByRole('button', { name: labels.home.start });
-    // « Poussins » sur la carte « Maintenant » et les appels manquants ; jamais le groupe archivé.
+    // « Poussins » sur la carte de la séance et les appels manquants ; jamais le groupe archivé.
     expect(screen.getAllByText('Poussins').length).toBeGreaterThan(0);
     expect(screen.queryByText('Avenir')).toBeNull();
     await fireEvent.press(start);
