@@ -99,3 +99,8 @@ Facile à défaire, mais touche un contrôle de sécurité : le ticket attend la
 - `docs/PRD.md` : EX-39 déjà réécrite au 079.
 
 ## Résultats
+
+- Jest : `src/appTests/newRollCallSlot.test.tsx` (12 tests `EX-39`, vus en échec avant le code : 12 sur 12) ; `freeRollCall.test.tsx` garde EX-12 et le brouillon sans créneau repris par `/appel?groupe=` (EX-14). `./scripts/test.sh` vert (233 suites, 4617 tests). Le test NF-08 de l'export a échoué une fois au hook `pre-push` pendant le build Gradle en parallèle (instabilité sous la charge déjà connue) ; vert au push suivant.
+- Émulateur (`emulator-5554`, 411x914, densité 160, texte 1.0, APK de version, `adb install -r`), le 2026-12-03 : le Nouvel appel suit la maquette (texte d'aide, date, début à l'heure actuelle, durée 90, groupes, lieu, nom, « Faire l'appel »). Écart : libellé « Durée » au lieu de « Durée (minutes) », prévu au 090. Appel créé puis enregistré (créneau « Essai085 ») : il apparaît dans l'Historique, dans la frise (« Jeu. 03 · Essai085 · Fait ») et sur la carte de la séance. Début 23:59 le jour même : refusé sous le champ.
+- Maestro (copie sans désinstallation) : `appel-20-membres`, `alerte-traitee` et `brouillon-fermeture-forcee` échouent comme prévu, à l'étape « Tap on <groupe> » suivie de « Membre…, Présent » : le groupe se coche au lieu d'ouvrir l'appel. Ils seront repris au 086.
+- Pas vérifié : le prétest chronométré sur l'A55 (NF-01) ; iOS ; un appel abandonné puis annulé sur l'appareil (couvert par Jest pour le créneau gardé).
