@@ -68,6 +68,7 @@ Vérifié :
 | Pavé numérique de la durée sans masque | nouvelle option `digits` de `TextField` ; `format="minutes"` | Option `digits` (pavé numérique, aucune mise en forme) | La fiche exclut tout format automatique ; `format` met en forme | à relire |
 | Espaces autour de la durée (« 90 ») | refusés ; retirés avant lecture | Refusés (`/^\d{1,4}$/`) | « Validation stricte, 1 à 4 chiffres » de la fiche ; le pavé numérique n'en tape pas | à relire |
 | `normalizeTime` retiré du Nouvel appel (`appel-libre.tsx`, comparaison du début à l'heure actuelle) | retirer ; garder | Retiré : la comparaison se fait sur le début masqué, déjà « HH:MM » quand il est valide (l'erreur d'heure passe avant) | Plus aucun autre appelant ; `appel-libre.tsx` perd une ligne (297) | à relire |
+| `stage-plusieurs-groupes.yaml` : l'assertion « 1 h 30 » vérifiait le champ Durée du formulaire, pas la liste (la liste d'un ponctuel n'affiche pas la durée) | remplacer par « 90 » ; supprimer | Remplacée par `assertVisible: '90'` ; la fin 10:00 – 11:30 reste vérifiée sur l'accueil | La fiche la croyait dans la liste ; vu en échec sur l'émulateur | à relire |
 
 ## Questions pour le porteur
 
