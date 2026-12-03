@@ -1,10 +1,10 @@
 // Retrait d'un membre d'un groupe (maquette, EX-04) : écran entier sur Papier, date « à partir du »
 // modifiable (premier jour sans lui), ce qui est gardé, « Annuler » sur un tiers et l'action sur
 // deux tiers. L'action ne part qu'une fois à la fois ; l'erreur reste sous le champ. Date au pavé
-// numérique, « / » ajoutés (089) ; boutons l'un sous l'autre quand « Annuler » ne tient plus (089).
+// numérique, « / » ajoutés (089, RM-04).
 import { useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { parseDisplayDate, toDisplayDate } from '@/domain/formats';
@@ -16,18 +16,21 @@ import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 
 const t = labels.withdrawal;
-// Rangée qui s'empile (ticket 074, useStackedRow), hors de la carte : retraits de l'écran et écart.
-// Boutons : marges intérieures (24) et bordure du secondaire (3). Mots : avance des glyphes de Plex
-// Sans 600 plus 3 dp (« Annuler » 55,2 en 15 pt ; « Retirer » 54,7 et « groupe » 55,2 en 17 pt).
-// À 411 dp, empilée au-delà de la taille de texte 1,64 (vu coupé en « Annule / r » à 2,0, 087).
+// Rangée de boutons en grande taille de texte (NF-06, ticket 089 ; « Annule / r » vu à 2,0 au 087),
+// décision du porteur du 2026-12-03, règle de la carte « Appel en cours » : un tiers et deux tiers ;
+// deux moitiés quand « Annuler » ne tient plus dans son tiers ; l'un sous l'autre, « Annuler »
+// d'abord, quand un mot ne tient plus dans sa moitié (useStackedRow, ticket 074). Marges fixes :
+// retraits de l'écran, écart, et marges latérales de la zone sûre (`SafeAreaView` de `Screen`) ;
+// la rangée est hors de la carte. Boutons : marges intérieures (24), bordure du secondaire (3).
+// Mots : avance des glyphes de Plex Sans 600 plus 3 dp (« Annuler » 55,2 en 15 pt ; « Retirer »
+// 54,7 et « groupe » 55,2 en 17 pt). À 411 dp : moitiés au-delà du texte 1,64, empilée au-delà de
+// 2,47 ; en 2,0, empilée sous 357 dp.
 const ROW_GAP = theme.spacing * 2.5;
-const ROW = {
-  fixed: theme.materials.retraitContenu + theme.materials.retraitDroit + ROW_GAP,
-  parts: [
-    { flex: 1, chrome: theme.spacing * 6 + 3, word: 58 },
-    { flex: 2, chrome: theme.spacing * 6, word: 58 },
-  ],
-};
+const SCREEN_FIXED = theme.materials.retraitContenu + theme.materials.retraitDroit + ROW_GAP;
+const cancelPart = (flex: number) => ({ flex, chrome: theme.spacing * 6 + 3, word: 58 });
+const confirmPart = (flex: number) => ({ flex, chrome: theme.spacing * 6, word: 58 });
+const THIRDS = [cancelPart(1), confirmPart(2)];
+const HALVES = [cancelPart(1), confirmPart(1)];
 
 type Props = {
   visible: boolean;
@@ -44,7 +47,10 @@ export const WithdrawDialog = ({ visible, title, initialDate, onConfirm, onCance
   const [error, setError] = useState<string | undefined>();
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
-  const stacked = useStackedRow(ROW.fixed, ROW.parts);
+  const insets = useSafeAreaInsets();
+  const fixed = SCREEN_FIXED + insets.left + insets.right;
+  const halves = useStackedRow(fixed, THIRDS);
+  const stacked = useStackedRow(fixed, HALVES);
   useEffect(() => {
     if (!visible) return;
     setDate(toDisplayDate(initialDate));
@@ -97,7 +103,7 @@ export const WithdrawDialog = ({ visible, title, initialDate, onConfirm, onCance
             />
             <Button
               label={t.confirm}
-              flex={stacked ? undefined : 2}
+              flex={stacked ? undefined : halves ? 1 : 2}
               disabled={busy}
               onPress={() => void confirm()}
             />

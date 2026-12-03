@@ -138,7 +138,8 @@ describe('Rapport PDF : écran (ticket 041, EX-32)', () => {
 
   it('EX-32 dates reçues invalides : reprises dans les champs, erreur dessous, rien ne part', async () => {
     await open('/stats/rapport?du=2026-13-01&au=2026-11-27');
-    expect((await field(labels.attendanceExport.from)).props.value).toBe('2026-13-01');
+    // Reprise par le masque du champ (089, RM-04) : chiffres gardés, « / » à leur place.
+    expect((await field(labels.attendanceExport.from)).props.value).toBe('20/26/1301');
     expect(await screen.findByText(labels.errors.DATE_INVALID)).toBeTruthy();
     expect(isDisabled(await createButton())).toBe(true);
   });
