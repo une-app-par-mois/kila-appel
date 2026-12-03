@@ -1,8 +1,10 @@
 // Tout effacer, cas limites (ticket 015f, EX-23 ; revues de code et de sécurité) : double appui
 // et accueil déjà monté. Vraie base node:sqlite et jeu fictif ; copies du cache imitées (le vidage
-// est vérifié dans `eraseAll.test.tsx`). Horloge figée au vendredi 27/11/2026.
+// est vérifié dans `eraseAll.test.tsx`). Horloge figée au vendredi 27/11/2026. Rangée « Garder » /
+// « Tout effacer » en grande taille de texte (ticket 091a, NF-06) : fenêtre simulée.
 import { router as appRouter } from 'expo-router';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
 import { seed } from '@/__fixtures__/seed';
 import EraseAll from '@/app/tout-effacer';
 import { RootStack, tabRoutes } from '@/appTests/tabRoutes';
@@ -20,6 +22,12 @@ jest.mock('@/data/expoFiles', () => ({
   expoPicker: () => ({ clearPicked: async () => {} }),
 }));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
+/** Fenêtre simulée (091a) ; sinon celle de Jest. */
+let mockWindow: object | null = null;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
+  const actual = jest.requireActual('react-native/Libraries/Utilities/useWindowDimensions');
+  return { __esModule: true, default: () => mockWindow ?? actual.default() };
+});
 
 const Stub = () => null;
 const routes = {
@@ -44,6 +52,7 @@ describe('EX-23 Tout effacer : cas limites', () => {
   });
   afterEach(async () => {
     jest.useRealTimers();
+    mockWindow = null;
     mockDb = null;
     await db.close();
   });
@@ -94,5 +103,18 @@ describe('EX-23 Tout effacer : cas limites', () => {
     expect(screen.queryByText(labels.alerts.section)).toBeNull();
     release();
     expect(await screen.findByText(labels.welcome.seasonCreated('2026-2027'))).toBeTruthy();
+  });
+
+  it('091a NF-06 411 dp, texte 2,0 : « Garder » ne tient plus dans son tiers, deux moitiés', async () => {
+    mockWindow = { width: 411, height: 914, scale: 1, fontScale: 2 };
+    await renderRouter(routes, { initialUrl: '/tout-effacer' });
+    const row = await screen.findByTestId('erase-all-actions');
+    const buttons = within(row).getAllByRole('button');
+    expect(StyleSheet.flatten(row.props.style).flexDirection).toBe('row');
+    expect(buttons.map((b) => within(b).getByText(/.+/).props.children)).toEqual([
+      t.cancel,
+      t.confirm,
+    ]);
+    expect(buttons.map((b) => StyleSheet.flatten(b.props.style).flex)).toEqual([1, 1]);
   });
 });
