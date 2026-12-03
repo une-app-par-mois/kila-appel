@@ -119,6 +119,20 @@ Autres bibliothèques tirées (AndroidX, Kotlin, kotlinx-coroutines, Okio, `java
 
 Relevé le 2026-11-28 sur l'APK de production construit en local. expo-print 58.0.9 (MIT, aucune dépendance npm) : module natif `expo.modules.print` (MIT), manifeste vide (aucune permission, aucun composant) ; dépendances Maven `kotlin-stdlib-jdk7` 2.2.10 (Apache-2.0), `org.jetbrains:annotations` 23.0.0 (Apache-2.0), `io.github.expo.pika:pika-api` 1.1.0 (MIT), déjà tirées par d'autres modules Expo : **aucune bibliothèque tierce nouvelle**. Registre affiché (EX-42) : entrée `expo-print` 58.0.9 (MIT) ajoutée à `src/config/licences.json` au ticket 038 (`node scripts/licences.js --check` à jour).
 
+### Inventaire natif de react-native-keyboard-controller (ticket 087)
+
+Relevé le 2026-12-03 sur l'APK de production construit en local (`gradlew :app:dependencies`, configuration `releaseRuntimeClasspath`). react-native-keyboard-controller 1.22.7 (MIT ; dépendance npm `react-native-is-edge-to-edge` 1.3.1, MIT, déjà présente) : module natif `com.reactnativekeyboardcontroller` (MIT), manifeste vide (aucune permission, aucun composant). Dépendances Maven déclarées et version retenue par Gradle :
+
+| Bibliothèque | Demandée | Retenue | Licence | Nouvelle ? |
+| --- | --- | --- | --- | --- |
+| `androidx.dynamicanimation:dynamicanimation-ktx` | 1.0.0-alpha03 | 1.1.0 (version stable, alignée par la contrainte de `dynamicanimation`) | Apache-2.0 | **Oui**, seule bibliothèque nouvelle : extensions Kotlin des animations à ressort |
+| `androidx.dynamicanimation:dynamicanimation` | (par la précédente) | 1.1.0 | Apache-2.0 | Non : déjà tirée par `androidx.transition` (react-native-worklets) et par Material |
+| `androidx.core:core-ktx` | 1.5.0-beta03 | 1.18.0 | Apache-2.0 | Non : déjà tirée par d'autres modules |
+| `org.jetbrains.kotlin:kotlin-stdlib` | 2.2.10 | 2.2.20 | Apache-2.0 | Non |
+| `com.facebook.react:react-android` | `+` | 0.88.1 | MIT | Non |
+
+Aucune bibliothèque réseau, aucune bibliothèque Google Play services ni Firebase. Toutes les licences sont dans la liste du §7. Registre affiché (EX-42) : entrée `react-native-keyboard-controller` 1.22.7 (MIT) ajoutée à `src/config/licences.json` au ticket 087 (`node scripts/licences.js --check` à jour). À reprendre dans l'inventaire complet des bibliothèques natives (action ci-dessus).
+
 ## 9. Sources (consultées le 2026-11-26)
 
 - Google Play, Sécurité des données : <https://support.google.com/googleplay/android-developer/answer/10787469>
