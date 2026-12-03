@@ -10,7 +10,13 @@ import { theme } from '@/config/theme';
 import { shareFile, writeFile } from '@/data/expoExports';
 import { expoStorage } from '@/data/expoFiles';
 import { toDisplayDate } from '@/domain/formats';
-import { checkFields, choiceError, type Fields, received } from '@/domain/statsPeriod';
+import { maskDate } from '@/domain/inputMasks';
+import {
+  checkFields,
+  choiceError,
+  type Fields,
+  received as receivedParam,
+} from '@/domain/statsPeriod';
 import { useFileLock } from '@/hooks/fileLock';
 import {
   type CsvExportDeps,
@@ -25,6 +31,9 @@ import { Select } from '@/ui/Select';
 import { choiceFromParams, type StatsPeriodParams } from '@/ui/statsPeriodParams';
 import { TextField } from '@/ui/TextField';
 
+/** Date reçue dans l'adresse, déjà passée par le masque du champ (089, RM-04) : une date illisible
+ * (« 2026-02-30 ») s'affiche « 20/26/0230 », et la frappe suivante ne la mélange plus. */
+const received = (iso: unknown) => maskDate('', receivedParam(iso));
 const t = labels.attendanceExport;
 const E = labels.errors;
 /** « Tous les groupes » dans le choix (les identifiants commencent à 1). */
@@ -128,6 +137,7 @@ export default function AttendanceExportScreen() {
               placeholder={t.placeholder}
               error={errorOf(field)}
               mono
+              format="date"
             />
           </View>
         ))}

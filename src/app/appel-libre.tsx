@@ -249,6 +249,7 @@ export default function FreeRollCallScreen() {
               <TextField
                 label={t.date}
                 mono
+                format="date"
                 placeholder={labels.memberForm.datePlaceholder}
                 value={date}
                 onChangeText={(v) => {

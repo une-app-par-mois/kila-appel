@@ -8,13 +8,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import { toDisplayDate } from '@/domain/formats';
+import { maskDate } from '@/domain/inputMasks';
 import {
   checkFields,
   choiceError,
   type Fields,
   type PeriodChoice,
   type PeriodKind,
-  received,
+  received as receivedParam,
   type StatsPeriod,
 } from '@/domain/statsPeriod';
 import { useFileLock } from '@/hooks/fileLock';
@@ -28,6 +29,9 @@ import { Select } from '@/ui/Select';
 import { choiceFromParams, type StatsPeriodParams } from '@/ui/statsPeriodParams';
 import { TextField } from '@/ui/TextField';
 
+/** Date reçue dans l'adresse, déjà passée par le masque du champ (089, RM-04) : une date illisible
+ * (« 2026-02-30 ») s'affiche « 20/26/0230 », et la frappe suivante ne la mélange plus. */
+const received = (iso: unknown) => maskDate('', receivedParam(iso));
 const t = labels.reportScreen;
 const csv = labels.attendanceExport;
 const E = labels.errors;
@@ -214,6 +218,7 @@ export default function ReportScreen() {
                 placeholder={csv.placeholder}
                 error={errorOf(field)}
                 mono
+                format="date"
               />
             </View>
           ))}
