@@ -51,6 +51,8 @@ export const accueil = {
     ],
     /** Titre : « Mercredi 26 nov. ». */
     title: (weekday: string, day: number, month: string) => `${weekday} ${day} ${month}`,
+    /** Bouton de l'en-tête (ticket 080) ; lu `labels.emergency.entry` par le lecteur d'écran. */
+    emergency: 'Urgence',
     now: 'Maintenant',
     /** « 17:30 – 19:00 · Gymnase · 22 membres ». */
     session: (start: string, end: string, place: string | null, members: number) =>
@@ -77,6 +79,8 @@ export const accueil = {
   },
   /** Frise des séances (maquette Accueil complet, F-12, EX-35, ticket 060). */
   strip: {
+    /** Titre de section, seulement quand la frise affiche quelque chose (ticket 080). */
+    title: 'Séances',
     /** « Mer. 26 », « Lun. 01 » (décision du porteur du 2026-12-01 ; chiffres de la maquette). */
     day: (weekday: string, day: number) => `${weekday} ${String(day).padStart(2, '0')}`,
     /** NF-06 : état toujours écrit ; Annulée et Non planifiée comme l'historique. */

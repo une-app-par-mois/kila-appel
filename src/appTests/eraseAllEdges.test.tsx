@@ -82,14 +82,16 @@ describe('EX-23 Tout effacer : cas limites', () => {
       return result;
     });
     const router = await renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByRole('button', { name: labels.emergency.entry })).toBeTruthy();
+    // Marque de l'accueil chargé : une section tirée des données. « Urgence » ne convient plus, il
+    // est aussi dans l'en-tête de chargement (ticket 080).
+    expect(await screen.findByText(labels.alerts.section)).toBeTruthy();
     await act(async () => {
       appRouter.push('/tout-effacer');
     });
     await fireEvent.changeText(await screen.findByLabelText(t.field), 'EFFACER');
     await fireEvent.press(button('Tout effacer'));
     await waitFor(() => expect(router.getPathname()).toBe('/'));
-    expect(screen.queryByRole('button', { name: labels.emergency.entry })).toBeNull();
+    expect(screen.queryByText(labels.alerts.section)).toBeNull();
     release();
     expect(await screen.findByText(labels.welcome.seasonCreated('2026-2027'))).toBeTruthy();
   });
