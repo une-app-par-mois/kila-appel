@@ -72,8 +72,25 @@ Ce que le code permet déjà (vérifié) :
 | --- | --- | --- | --- | --- |
 | Nouvel appel : créneau ponctuel d'une seule date (début, durée, groupes, lieu, nom), puis son appel ; date préremplie à aujourd'hui, modifiable vers le passé, jamais future, dans la saison ; début après maintenant refusé le jour même ; aucune migration ; EX-39 réécrite au 079 ; parcours Maestro au 086 | — | Voir « Ce qui change » | Séance de lancement du jalon 5b (date modifiable vers le passé : réponse du porteur) | décidée par le porteur le 2026-12-03 |
 | Appel abandonné : sort du créneau créé | (a) le créneau reste, annulable (EX-38) ; (b) supprimé à l'abandon | (a) | Recommandation du porteur à la séance de lancement ; (b) effacerait une donnée sans confirmation | décision automatique recommandée par le porteur, à relire |
+| Réutiliser `SlotForm` ou extraire ses champs | (a) `SlotForm` réutilisé, sans bascule, avec une prop `dateField` qui remplace le jour ou les dates par le champ de date unique ; (b) extraire les champs communs | (a) | Le 090 changera Début et Durée une seule fois pour les deux écrans ; `SlotForm.tsx` passe de 268 à 281 lignes | à relire |
+| Vérification de la date unique | (a) par l'écran (même règles et messages qu'avant : date lisible, jamais future, dans la saison), le reste par `slotErrors` ; (b) par `DateChips`/`withNewDate` | (a) | Champ unique de la maquette, messages du Nouvel appel inchangés ; le dépôt revérifie la saison (`expectInSeason`) | à relire |
+| Texte du refus d'un début après maintenant, le jour même (EX-36) | (a) « Le début doit être passé : l’appel s’enregistre à partir de l’heure de début. » ; (b) reprendre `SESSION_NOT_STARTED` (« La séance n’a pas commencé… ») | (a), sous le champ Début | La séance n'existe pas encore : le message parle du champ à corriger | à relire |
+| Avertissement « appel déjà enregistré » à plusieurs groupes | (a) groupes nommés dans l'ordre de la liste (par nom), joints par `joinFr` (« Poussins et Vétérans ») ; (b) le premier seulement | (a) | Texte de la maquette validée (« Un appel de Benjamins lundi et Poussins mercredi… ») ; `duplicateMessage` gardé tel quel | à relire |
+| Sans saison active ou sans groupe | (a) textes actuels (« Aucune saison active… », « Aucun groupe… »), formulaire masqué ; (b) formulaire affiché, refus au bouton | (a) | Comportement d'avant gardé ; un formulaire qu'on ne peut pas enregistrer n'est pas montré (comme le D14 des créneaux) | à relire |
+| Double appui sur « Faire l'appel » | (a) bouton désactivé pendant la création, garde par `useRef` ; (b) rien | (a) | Un seul créneau créé | à relire |
+| Échec de la création | (a) message de l'erreur en tête de l'écran (`Screen`, comme les autres refus du dépôt), formulaire gardé ; (b) sous le bouton | (a) | Même place que les erreurs du dépôt de l'écran Créneau ; `router.push` ne peut pas échouer une fois le créneau créé | à relire |
+| Tests du Nouvel appel | (a) nouveau fichier `newRollCallSlot.test.tsx` ; `freeRollCall.test.tsx` garde EX-12 et le brouillon sans créneau repris par `/appel?groupe=` ; (b) tout dans `freeRollCall.test.tsx` | (a) | (b) dépasserait 300 lignes | à relire |
+| Un autre appel en cours quand on valide le formulaire | voir « Questions pour le porteur » | (b) provisoire : le créneau est créé, l'appel ouvert refuse (« Un appel est en cours… »), rien ne s'enregistre | Contrôle EX-14 des lecteurs du brouillon (`staticChecksDraft.test.ts`, revue de sécurité du 011) : réservé | ticket en attente |
 
 ## Questions pour le porteur
+
+**Q1 — Un autre appel en cours quand on valide le Nouvel appel (contrôle EX-14).** L'onglet « Nouvel appel » mène toujours au brouillon quand il y en a un, mais ce chemin existe : on valide le formulaire, l'appel s'ouvre, on touche un membre (le brouillon naît), on revient au formulaire et on valide de nouveau. Un deuxième créneau ponctuel est alors créé, et l'appel ouvert refuse (« Un appel est en cours : … Reprenez-le ou abandonnez-le depuis l’accueil. »). Rien ne se perd, mais le créneau en trop reste (annulable, supprimable depuis Créneaux). Refuser avant de créer demande que `appel-libre.tsx` lise l'existence du brouillon (`useDraftInProgress`), donc qu'il entre dans la liste `READERS_ALLOWED` de `src/staticChecksDraft.test.ts` (chaque entrée y est une décision du porteur).
+
+- (a) **recommandé** : ajouter `src/app/appel-libre.tsx` à `READERS_ALLOWED` (existence seule, comme l'accueil au 012b) ; au bouton, « Un autre appel est en cours. » en tête de l'écran, aucun créneau créé (test prêt : le refus vu en échec puis vert pendant ce ticket, avant le retrait) ;
+- (b) garder le comportement actuel (créneau créé, appel refusé) ;
+- (c) au retour sur le formulaire après une création, reprendre le même créneau au lieu d'en créer un autre (sans lire le brouillon ; plus de code, cas des valeurs changées à trancher).
+
+Facile à défaire, mais touche un contrôle de sécurité : le ticket attend la réponse.
 
 ## À reporter
 
