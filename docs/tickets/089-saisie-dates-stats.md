@@ -24,6 +24,7 @@ Mêmes défauts que le 088 (clavier complet, « / » à taper). Champs vérifié
 ## Ce qui change
 
 - Chaque champ ci-dessus passe `format="date"` : « / » automatiques, pavé numérique.
+- Bouton « Annuler » de `WithdrawDialog` : il se coupe en « Annule / r » à `font_scale` 2.0 (vu au 087, capture `23-retrait-fs20-molette-bas.png`) ; le libellé tient sur une ligne ou passe entre deux mots, comme au 076 (ajouté à l'intégration du lot J5b-1, même fichier).
 - Rien d'autre : périodes, comparaisons à la saison (046), messages et bandeaux SEC-09 inchangés.
 
 ## Critères d'acceptation

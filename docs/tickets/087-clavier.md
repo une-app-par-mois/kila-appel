@@ -1,6 +1,6 @@
 # 087 — Clavier : champ jamais masqué, page qui défile jusqu'en bas
 
-Statut : à faire · Jalon : 5b · Zone sensible : **oui** (nouvelle dépendance native : ABS-01, ABS-07, SEC-01, SEC-02, SEC-04, licences) · Trivial : non
+Statut : fusionné dans le groupe (PR #220) · Jalon : 5b · Zone sensible : **oui** (nouvelle dépendance native : ABS-01, ABS-07, SEC-01, SEC-02, SEC-04, licences) · Trivial : non
 
 Dépend de : aucun · Fichiers touchés : `package.json`, `package-lock.json`, `src/app/_layout.tsx` (64 lignes, `KeyboardProvider`), `src/ui/Screen.tsx` (132 lignes, `KeyboardAwareScrollView`), `src/ui/WithdrawDialog.tsx` (88 lignes, `Modal`), `src/config/licences.json` (régénéré par `node scripts/licences.js`), `jest.setup.js` (simulation du paquet pour Jest, si nécessaire), un test d'écran (nouveau, ou `src/ui/components.test.tsx`), cette fiche — 8 à 9 fichiers. La ligne de `docs/ARCHITECTURE.md` est écrite à l'intégration (« À reporter »).
 

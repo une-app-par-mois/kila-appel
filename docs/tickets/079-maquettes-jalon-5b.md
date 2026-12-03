@@ -1,6 +1,6 @@
 # 079 — Maquettes et PRD du jalon 5b : accueil, Conservation, Nouvel appel, Durée
 
-Statut : à faire · Jalon : 5b · Zone sensible : non (maquette et PRD : documents validés, relus et validés par le porteur avant les tickets qui en dépendent) · Trivial : non
+Statut : fusionné dans le groupe (PR #217) · Jalon : 5b · Zone sensible : non (maquette et PRD : documents validés, relus et validés par le porteur avant les tickets qui en dépendent) · Trivial : non
 
 Dépend de : aucun · Fichiers touchés : `scripts/maquettes.mjs` (770 lignes), `design/maquettes/index.html` (régénérée), `docs/PRD.md` (EX-09, EX-39, journal des révisions), cette fiche — 4 fichiers.
 
