@@ -33,6 +33,8 @@ jest.mock('@/data/expoFiles', () => {
   const { join: j } = require('node:path');
   const fixtures = require('@/__fixtures__/backupFiles');
   return {
+    // Chemins et refus de l'adaptateur des fichiers hérités (ticket 111i) : les vrais.
+    ...jest.requireActual('@/data/expoFiles'),
     expoBackupDeps: { files: { clear: async () => {} } },
     expoStorage: (name: string) => {
       const storage = fixtures.nodeStorage(j(mockDir, name));
