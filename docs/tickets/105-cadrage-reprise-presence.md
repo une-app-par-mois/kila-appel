@@ -1,6 +1,6 @@
 # 105 — Cadrage, PRD, ADR-010 et plan : Ki&La 2.0.0 reprend `com.jitavision.presence` et ses données
 
-Statut : validé par le porteur le 2026-12-04 · Jalon : 6 · Zone sensible : non, mais **contredit des documents validés** (cadrage, plan) : relu et validé par le porteur avant la fusion · Trivial : non
+Statut : fusionné dans le groupe (PR #254) · Jalon : 6 · Zone sensible : non, mais **contredit des documents validés** (cadrage, plan) : relu et validé par le porteur avant la fusion · Trivial : non
 
 Dépend de : aucun · Lot : J6-2 · Fichiers touchés : `docs/CADRAGE.md`, `docs/PRD.md`, `docs/PLAN.md`, `docs/adr/ADR-010-reprise-presence.md` (nouveau), `docs/adr/README.md`, `docs/tickets/101-fiche-play.md`, `docs/tickets/102-checklist-release-android.md`, `docs/tickets/103-maestro-jalon-6.md`, `docs/tickets/104-audit-adverse.md`, cette fiche — 10 fichiers.
 

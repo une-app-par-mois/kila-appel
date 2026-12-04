@@ -54,3 +54,7 @@ Le README garde des parties du modèle (titre « [Nom de l'app] », tableau « V
 - Relire le README.
 
 ## Résultats
+
+## Reports du lot J6-2 (intégration du 2026-12-04)
+
+- Lot J6-6 (au lieu de J6-3) ; « version 1.0.0 » devient **2.0.0** ; installation par la mise à jour de la fiche Play existante de `com.jitavision.presence` (105).

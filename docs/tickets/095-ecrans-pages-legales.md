@@ -1,6 +1,6 @@
 # 095 — Écrans Confidentialité, Conditions d'utilisation, Mentions légales
 
-Statut : en revue (Q-095-1 répondue le 2026-12-04 ; corrections de la revue de sécurité appliquées) · Jalon : 6 · Zone sensible : **oui** (lien vers le navigateur, décision datée du porteur au titre d'ABS-01 ; nouveau contrôle statique ; plan validé par le porteur) · Trivial : non
+Statut : fusionné dans le groupe (PR #255) · Jalon : 6 · Zone sensible : **oui** (lien vers le navigateur, décision datée du porteur au titre d'ABS-01 ; nouveau contrôle statique ; plan validé par le porteur) · Trivial : non
 
 Dépend de : 093 (maquette validée), 094 (textes) · Lot : J6-2 · Fichiers touchés : `src/app/legal/[doc].tsx`, `src/ui/LegalText.tsx`, `src/data/openLink.ts` (seul appel à `Linking.openURL` pour une page web ; urgence.tsx garde `tel:`), `src/app/(tabs)/parametres.tsx`, `src/config/libelles/commun.ts`, `src/appTests/legalPages.test.tsx`, `src/staticChecksLinks.test.ts`, `src/staticChecksExternalUrls.test.ts` (revue de sécurité, M1), `.maestro/pages-legales.yaml`, cette fiche — 10 fichiers.
 

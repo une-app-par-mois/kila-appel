@@ -51,3 +51,9 @@ La checklist est générique (template) : rien sur Play, un tag qui « publie »
 - Valider la checklist.
 
 ## Résultats
+
+## Reports du lot J6-2 (intégration du 2026-12-04)
+
+- Une relance de la tâche `publish` de `release.yml` crée un second brouillon de release, à supprimer à la main (revue du 099, F4).
+- Un échec de la release se corrige par un nouveau tag (`v2.0.1`), jamais en déplaçant le tag (099).
+- Geste d'approbation de l'environnement `release` : vérifier que le SHA affiché est celui de `main` (099, SECURITE §5).

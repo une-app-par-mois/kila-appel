@@ -64,3 +64,7 @@ Pour être une mise à jour de l'appli publiée, la 2.0.0 doit porter le même i
 - **Attention aux données réelles** : après ce ticket, les APK de test de la CI portent le paquet de l'appli publiée. Sur un téléphone où `presence` est installée depuis Play avec de vraies données, **ne jamais désinstaller `presence`** pour installer un APK de test (Android refusera la mise à jour par `adb install -r`, la signature diffère) ; l'ancienne appli de test `com.jitavision.kila` reste à part et peut être désinstallée.
 
 ## Résultats
+
+## Reports du lot J6-2 (intégration du 2026-12-04)
+
+- Contrôler que l'`applicationId` de l'AAB vaut `com.jitavision.presence` (audit sur le binaire, `build.sh` ou `audit-aab.js`), report du 099.

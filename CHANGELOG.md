@@ -6,6 +6,9 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Paramètres : pages Confidentialité, Conditions d’utilisation et Mentions légales, lisibles hors ligne, avec un lien vers leur version en ligne — ticket 095 (PR #255).
+- Version en ligne des pages légales, générée depuis le même texte que l’appli, à téléverser sur le site de l’éditeur — ticket 096 (PR #253).
+- Publication : l’AAB signé est construit par la CI sur tag, dans l’environnement protégé `release`, avec empreintes, attestation de provenance et release en brouillon ; certificat de la clé d’envoi épinglé — ticket 099 (PR #256).
 - Pages légales : EX-43 au PRD, maquettes des écrans Confidentialité, Conditions d’utilisation, Mentions légales et Licences — ticket 093 (PR #247).
 - Textes de la politique de confidentialité, des conditions d’utilisation, des mentions légales et du modèle d’information des familles — ticket 094 (PR #248).
 - Licences : bibliothèques Android du binaire, avec leurs mentions obligatoires — ticket 097 (PR #250).
@@ -113,6 +116,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Cadrage : Ki&La 2.0.0 reprend l’appli `presence` et ses données ; PRD révision 3 (EX-44, EX-45) ; ADR-010 — ticket 105 (PR #254).
 - Accueil : le bouton « Urgence » est lu « Urgence : rechercher le contact d’un membre », pour la commande vocale — ticket 092 (PR #240).
 - Créneaux et Nouvel appel : l'heure de début se tape au pavé, le « : » s'ajoute tout seul ; la durée se saisit en minutes, champ « Durée (minutes) » — ticket 090 (PR #231).
 - Statistiques, départ d'un membre, Nouvel appel : les « / » des dates s'ajoutent tout seuls, au pavé numérique — ticket 089 (PR #233).

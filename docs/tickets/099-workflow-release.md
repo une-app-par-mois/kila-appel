@@ -1,6 +1,6 @@
 # 099 — Workflow `release.yml` : AAB signé par la CI sur tag
 
-Statut : fusion validée par le porteur le 2026-12-04 ; empreinte à remplir avant le tag `v2.0.0` (marqueur `A_REMPLIR`, publication bloquée) · Jalon : 6 · Zone sensible : **oui** (secrets, workflow de publication, chaîne de build ; `/security-review` et relecture du porteur) · Trivial : non
+Statut : fusionné dans le groupe (PR #256) · Jalon : 6 · Zone sensible : **oui** (secrets, workflow de publication, chaîne de build ; `/security-review` et relecture du porteur) · Trivial : non
 
 Dépend de : 098 · Lot : J6-2 · Fichiers touchés : `.github/workflows/release.yml`, `docs/adr/ADR-009-builds-github-actions.md` (conséquences), `docs/SECURITE.md` (vérification de l'exigence de signature), cette fiche — 4 fichiers.
 

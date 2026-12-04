@@ -62,3 +62,9 @@ La 2.0.0 lit l'ancienne base de `presence`, en garde une copie de secours un tem
 - Valider chaque texte. Téléverser `site/` chez OVH le jour de la mise en production (096). Coller les notes de version dans la Play Console.
 
 ## Résultats
+
+## Reports du lot J6-2 (intégration du 2026-12-04)
+
+- Règle d'effacement de la copie de secours et de `jvp.preferences` (décision du porteur du 2026-12-04, ABS-05 entière, ADR-010 point 8) : au premier de ces événements : première sauvegarde ; toute suppression (membre, groupe, créneau, contact d'urgence, saison, purge) ; toute correction d'un nom ou d'un téléphone ; Tout effacer. Remplace « à la première sauvegarde » partout dans cette fiche. Le texte de la politique le dit (ABS-08).
+- Section sur la 1.1.x dans la politique de la 2.0.0 (décision du porteur du 2026-12-04) ; puis régénérer `site/` (`node scripts/site.mjs`) dans ce ticket (096).
+- ABS-08 tenue au niveau du jalon : politique et déclarations mises à jour avant toute publication ; la PR du jalon vers `main` vérifie que ce ticket est fusionné.
