@@ -4,9 +4,10 @@
 // ABS-01, SEC-01 (revue de sécurité du ticket 095, M1 et F3) : expo-router ouvre le navigateur
 // (expo-linking.openURL) pour une adresse externe passée à `router.push/replace/navigate`,
 // `<Link href>`, `<Redirect href>` (expo-router/build/utils/url.js). Deux contrôles :
-// (a) `pageUrl`, `siteBaseUrl` et `sitePaths` (site.ts) ne servent qu'à site.ts, openLink.ts
-//     (`pageUrl` importé de site.ts, jamais redéclaré) et legal/[doc].tsx (`pageUrl(…).replace(…)`
-//     pour afficher l'adresse, rien d'autre) ; les tests restent libres ;
+// (a) `pageUrl`, `siteBaseUrl` et `sitePaths` (site.ts) ne servent qu'à site.ts, siteHtml.ts
+//     (pages statiques du site, jamais importé par l'appli), openLink.ts (`pageUrl` importé de
+//     site.ts, jamais redéclaré) et legal/[doc].tsx (`pageUrl(…).replace(…)` pour afficher
+//     l'adresse, rien d'autre) ; les tests restent libres ;
 // (b) hors tests, aucune chaîne ni tête de gabarit ne commence par un schéma d'adresse externe ou
 //     par `//`, sauf les exceptions nommées une par une dans SCHEME_EXCEPTIONS.
 // Arbre syntaxique de TypeScript, comme staticChecksLinks. Limite : une adresse assemblée
@@ -14,7 +15,7 @@
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
-import { literalText, visitModules } from '@/__fixtures__/expoAccess';
+import { literalText, modulesOf, visitModules } from '@/__fixtures__/expoAccess';
 import { TEST_FILE, walkSources } from '@/__fixtures__/sourceFiles';
 
 const SITE_FILE = 'src/config/legal/site.ts';
@@ -24,6 +25,10 @@ const SITE = '@/config/legal/site';
 const SITE_NAMES = new Set(['pageUrl', 'siteBaseUrl', 'sitePaths']);
 /** Seul nom de site.ts permis hors de site.ts, dans ces deux fichiers. */
 const PAGE_URL_FILES = new Set([OPEN_LINK, LEGAL_PAGE]);
+/** Génère les pages statiques du site (096), jamais importé par l'appli (test du dépôt) : tous les
+ * noms de site.ts y sont permis. */
+const SITE_HTML = 'src/config/legal/siteHtml.ts';
+const SITE_HTML_MODULE = /(^|\/)siteHtml$/;
 /** Schémas qu'expo-router ou le système ouvriraient hors de l'appli, et `//` (même schéma). */
 const SCHEME = /^(https?|mailto|tel|sms|geo|maps|market|itmss?|itms-apps|content|file):|^\/\//i;
 
@@ -77,6 +82,7 @@ const importsPageUrl = (tree: ts.SourceFile): boolean =>
 
 /** Écarts du contrôle (a), pour un nom de site.ts trouvé dans `file`. */
 const siteNameProblems = (file: string, node: ts.Node, name: string): string[] => {
+  if (file === SITE_HTML) return [];
   if (!PAGE_URL_FILES.has(file) || name !== 'pageUrl') return ['ABS-01 adresse du site hors liste'];
   if (!ts.isIdentifier(node)) return ['ABS-01 adresse du site hors liste'];
   if (file === OPEN_LINK && declaresPageUrl(node)) return ['ABS-01 pageUrl redéclaré'];
@@ -156,7 +162,7 @@ describe('ABS-01 (b) aucune adresse externe écrite hors de site.ts', () => {
   });
 });
 
-describe('ABS-01 (a) adresse du site : pageUrl, siteBaseUrl, sitePaths dans trois fichiers', () => {
+describe('ABS-01 (a) adresse du site : pageUrl, siteBaseUrl, sitePaths dans une liste fermée', () => {
   it.each([
     ['src/app/a.tsx', `${SITE_IMPORT}router.push(pageUrl('privacy'));`],
     ['src/app/a.tsx', `${SITE_IMPORT}const A = () => <Link href={pageUrl('terms')}>x</Link>;`],
@@ -173,6 +179,12 @@ describe('ABS-01 (a) adresse du site : pageUrl, siteBaseUrl, sitePaths dans troi
     `${SITE_IMPORT}const u = pageUrl(id);`,
   ])('legal/[doc].tsx : pageUrl seulement pour afficher l’adresse : %s', (source) => {
     expect(check('src/app/legal/[doc].tsx', source)).toContain('ABS-01 pageUrl hors affichage');
+  });
+
+  it('siteHtml.ts (générateur du site) : noms de site.ts permis, adresses externes refusées', () => {
+    const source = "import { sitePaths } from './site'; const f = sitePaths.terms;";
+    expect(check(SITE_HTML, source)).toEqual([]);
+    expect(check(SITE_HTML, "const u = 'https://x';")).toEqual(['ABS-01 adresse externe']);
   });
 
   it('formes permises : openLink.ts, legal/[doc].tsx, site.ts, tests', () => {
@@ -211,5 +223,16 @@ describe('ABS-01 le code du dépôt respecte le contrôle des adresses externes'
       check(file, readFileSync(join(root, file), 'utf8')).map((rule) => ({ file, rule })),
     );
     expect(violations).toEqual([]);
+  });
+
+  it('siteHtml.ts n’est importé par aucun fichier de l’appli (tests et __fixtures__ seulement)', () => {
+    const importers = files
+      .filter((file) => !TEST_FILE.test(file) && !file.startsWith('src/__fixtures__/'))
+      .filter((file) =>
+        modulesOf(file, readFileSync(join(root, file), 'utf8')).some((m) =>
+          SITE_HTML_MODULE.test(m),
+        ),
+      );
+    expect(importers).toEqual([]);
   });
 });
