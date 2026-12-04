@@ -1,6 +1,6 @@
 # 094 — Textes légaux, source unique pour l'appli et le site
 
-Statut : en attente du porteur (validation de chaque texte, zone sensible) · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
+Statut : fusionné dans le groupe (PR #248) · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
 
 Dépend de : aucun (la maquette du 093 n'est pas nécessaire aux textes) · Lot : J6-1 · Fichiers touchés : `src/config/legal/types.ts`, `src/config/legal/privacy.ts`, `src/config/legal/terms.ts`, `src/config/legal/legalNotice.ts`, `src/config/legal/familyNotice.ts`, `src/config/legal/site.ts` (adresse du site et date de version), `src/config/legal/legal.test.ts`, cette fiche — 8 fichiers (`docs/CONFORMITE.md` par « À reporter »).
 

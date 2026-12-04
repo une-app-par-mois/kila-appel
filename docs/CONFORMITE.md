@@ -6,7 +6,7 @@ Données personnelles, règles des stores, droit de l'UE, licences, et liste des
 
 ## 1. Décisions qui encadrent ce document
 
-- Publication sous les **comptes développeur Jita Vision** ; nom **Ki&La** conservé ; politique de confidentialité hébergée sur **GitHub Pages** du dépôt (décisions du porteur du 2026-11-26).
+- Publication sous les **comptes développeur Jita Vision** ; nom **Ki&La** conservé ; politique de confidentialité hébergée sur le site de l’éditeur, **`kila.jitavision.com`, chez OVH** (décisions du porteur du 2026-11-26, hébergeur changé le 2026-12-04). **Depuis le 2026-12-04**, Ki&La (`kila-appel`) est publiée en **2.0.0, en mise à jour de l’appli `com.jitavision.presence`** déjà sur Play, avec migration de ses données (tickets 105 et suivants).
 - Aucune donnée ne quitte l'appareil, sauf par un fichier que l'encadrant exporte et destine lui-même (ABS-01, ABS-02).
 - Pas de chiffrement applicatif (ADR-005).
 
@@ -29,7 +29,7 @@ Données personnelles, règles des stores, droit de l'UE, licences, et liste des
 | Droit de rectification | Fiche membre modifiable (EX-03) |
 | Droit à l'effacement | Suppression réelle d'un membre et de ses présences (ABS-05, EX-03) ; valeurs effacées aussi dans le fichier de base (`secure_delete`, ticket 007d) |
 | Sécurité | Données dans l'espace privé de l'appli ; avertissement à chaque sortie de données (SEC-09) |
-| Information des familles | Modèle de mention d'information à copier par le club, publié sur GitHub Pages (décision du 2026-11-26) ; rien dans l'appli |
+| Information des familles | Modèle de mention d'information à copier par le club, publié sur le site de l’éditeur chez OVH (décision du 2026-11-26, hébergeur du 2026-12-04) ; rien dans l'appli |
 
 ### 2.3 Données de mineurs
 
@@ -41,7 +41,7 @@ Les mineurs n'utilisent pas l'appli : la règle du consentement parental en dess
 | --- | --- | --- |
 | Sécurité des données | « "Collect" means transmitting data from your app off a user's device » ; le traitement local n'est pas de la collecte ; le formulaire reste obligatoire même sans collecte | Formulaire rempli : **aucune donnée collectée ni partagée** |
 | Export par le partage système | Un transfert « based on a specific user-initiated action » n'est pas un partage à déclarer ; mais le « transfert vers une autre appli sur l'appareil » est cité comme partage | Interprétation retenue (décision du 2026-11-26) : l'export choisi à chaque fois par l'encadrant relève de l'exemption ; la politique de confidentialité le décrit explicitement |
-| Politique de confidentialité | Obligatoire même sans collecte, sur la fiche **et dans l'appli** ; URL publique en https, page web (pas un PDF) | GitHub Pages + écran EX-40, même texte |
+| Politique de confidentialité | Obligatoire même sans collecte, sur la fiche **et dans l'appli** ; URL publique en https, page web (pas un PDF) | Site de l’éditeur (OVH) + écran EX-40, même texte |
 | Suppression de compte | Ne vise que les applis qui permettent de créer un compte | Sans objet ; « Tout effacer » existe quand même (EX-23) |
 | Public cible | Déclaré par tranches d'âge ; la politique Familles s'applique dès qu'une tranche inclut des enfants ; Google peut contrôler la cohérence avec la fiche | **16 ans et plus** (tranches 16-17 et 18+, décision du 2026-11-26, pour inclure de jeunes animateurs) ; fiche et visuels sans élément qui attire les enfants. À vérifier dans la console : que la tranche 16-17 ne déclenche pas la politique Familles |
 | Permissions | Au strict nécessaire | Audit sur le binaire (SEC-02). Relance (F-06, ticket 026, décision du porteur du 2026-11-27) : `POST_NOTIFICATIONS` (demandée à l'activation de la relance) et `RECEIVE_BOOT_COMPLETED` (reprogrammation après redémarrage), sans alarme exacte ; notifications **locales** seulement, aucune donnée ne quitte l'appareil : « aucune donnée collectée » inchangé. La politique de confidentialité mentionnera les notifications locales (jalon 6, ABS-08) |
@@ -54,7 +54,7 @@ Les mineurs n'utilisent pas l'appli : la règle du consentement parental en dess
 | Sujet | Règle (source §9) | Ce que fait Ki&La |
 | --- | --- | --- |
 | App Privacy | « Data that is processed only on device is not "collected" » | **« No, we do not collect data from this app »** |
-| Politique de confidentialité | URL obligatoire pour toutes les applis ; lien dans l'appli (5.1.1(i)) | GitHub Pages + écran EX-40 |
+| Politique de confidentialité | URL obligatoire pour toutes les applis ; lien dans l'appli (5.1.1(i)) | Site de l’éditeur (OVH) + écran EX-40 |
 | Suppression de compte (5.1.1(v)) | Seulement si l'appli permet de créer un compte | Sans objet |
 | Classification d'âge | Calculée par Apple d'après le questionnaire, à remplir honnêtement (2.3.6) | Questionnaire rempli sans contenu sensible ; catégorie Kids non demandée |
 | Données d'enfants (5.1.4) | Prudence avec les données de mineurs | Minimisation, aucune transmission |
@@ -87,9 +87,9 @@ Apple et Google demandent de déclarer si l'éditeur est un **commerçant** (*tr
 | Action | Qui | Quand |
 | --- | --- | --- |
 | Déclarer Jita Vision commerçant (DSA) sur Play et App Store, avec ses coordonnées | Porteur | Avant le 1er février 2027 et avant la soumission |
-| Activer GitHub Pages et publier la politique de confidentialité | Porteur (réglage), IA (page générée) | Avant la première soumission |
+| Publier la politique de confidentialité sur le site de l’éditeur (OVH) | Porteur (téléversement), IA (page générée, ticket 096) | Avant la première soumission |
 | Rédiger la politique de confidentialité et les conditions d'utilisation (source unique pour l'appli et la page web) | IA, validé par le porteur | Ticket des pages légales |
-| Publier sur GitHub Pages un modèle de mention d'information que le club remet aux familles | IA, validé par le porteur | Ticket des pages légales |
+| Publier sur le site de l’éditeur un modèle de mention d'information que le club remet aux familles | IA, validé par le porteur | Ticket des pages légales |
 | Remplir « Sécurité des données » (Play) et « App Privacy » (Apple) | Porteur | À la soumission |
 | Déclarer le public cible 16 ans et plus (Play : tranches 16-17 et 18+, §3, décision du 2026-11-26) et remplir le questionnaire d'âge (Apple) | Porteur | À la soumission |
 | Auditer les permissions et l'absence de chiffrement sur les binaires | IA (CI), porteur (lecture) | Fin de jalon et chaque version |
@@ -174,3 +174,4 @@ Non lus (pages vides ou en erreur) : considérant 18 du RGPD (EUR-Lex), deux pag
 
 - Vérifier dans la console Play que la tranche 16-17 ne rend pas la politique Familles applicable (à la soumission).
 - Le droit de la consommation qu'implique le statut de commerçant pour une appli gratuite : la phrase du §5 est une lecture de l'IA, à confirmer si besoin.
+- 2026-12-04 : site de la version en ligne chez OVH (`kila.jitavision.com`), plus de GitHub Pages ; page `/legal-notice/` propre à Ki&La ; éditeur et contact de la page publique de l’éditeur, marque « JitaVision » ; transfert d’appareil d’Android décrit dans les textes ; MPL-2.0 acceptée pour le seul fichier `publicsuffixes.gz` d’okhttp, non modifié, affiché à part (ticket 097) ; textes légaux rédigés au 094 (ABS-08 : aucun champ ni aucune collecte ajoutés, « aucune donnée collectée » inchangé) ; inventaire des bibliothèques Android fait au 097 (178 bibliothèques) ; renouvellement du nom de domaine à suivre par le porteur. Reprise de `com.jitavision.presence` en 2.0.0 avec migration des données.

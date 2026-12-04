@@ -185,12 +185,12 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 090 | [Créneau : heure avec « : » automatique, durée en minutes](090-heure-duree-creneau.md) (dépend du 088 et du 079) | 5b | EX-07, EX-33, NF-06 | non | fusionné dans le groupe (PR #231) |
 | 091 | [Rangées un tiers / deux tiers : deux moitiés en grande taille de texte](091-rangees-deux-moities.md) (dépend du 089 ; à découper au lancement) | 5b | NF-05, NF-06 | non | fusionné dans le groupe (091a #235, 091b #236) |
 | 092 | [Bouton « Urgence » : libellé lu qui commence par le mot affiché](092-libelle-urgence.md) (séance de clôture) | 5b | NF-06 | non | fusionné dans le groupe (PR #240) |
-| 093 | [PRD EX-43 et maquettes des pages légales](093-prd-maquettes-pages-legales.md) (lot J6-1) | 6 | EX-40, EX-41, EX-43 | non | à faire |
-| 094 | [Textes légaux, source unique pour l’appli et le site](094-textes-legaux.md) (lot J6-1) | 6 | EX-40, EX-41, EX-43 | oui | à faire |
+| 093 | [PRD EX-43 et maquettes des pages légales](093-prd-maquettes-pages-legales.md) (lot J6-1) | 6 | EX-40, EX-41, EX-43 | non | fusionné dans le groupe (PR #247) |
+| 094 | [Textes légaux, source unique pour l’appli et le site](094-textes-legaux.md) (lot J6-1) | 6 | EX-40, EX-41, EX-43 | oui | fusionné dans le groupe (PR #248) |
 | 095 | [Écrans Confidentialité, Conditions d’utilisation, Mentions légales](095-ecrans-pages-legales.md) (lot J6-2 ; dépend du 093 et du 094) | 6 | EX-40, EX-41, EX-43 | oui | à faire |
 | 096 | [Site des pages légales, publié par GitHub Pages](096-site-github-pages.md) (lot J6-2 ; dépend du 094) | 6 | EX-40, EX-41 | oui | à faire |
-| 097 | [Licences des bibliothèques natives (EX-42 complet)](097-licences-natives.md) (lot J6-1) | 6 | EX-42 | oui | à faire |
-| 098 | [Build de version : AAB signé, `versionCode`, audit sur l’AAB](098-build-version-signe.md) (lot J6-1) | 6 | SEC-02, SEC-13 | oui | à faire |
+| 097 | [Licences des bibliothèques natives (EX-42 complet)](097-licences-natives.md) (lot J6-1) | 6 | EX-42 | oui | fusionné dans le groupe (PR #250) |
+| 098 | [Build de version : AAB signé, `versionCode`, audit sur l’AAB](098-build-version-signe.md) (lot J6-1) | 6 | SEC-02, SEC-13 | oui | fusionné dans le groupe (PR #249) |
 | 099 | [Workflow `release.yml` : AAB signé par la CI sur tag](099-workflow-release.md) (lot J6-2 ; dépend du 098) | 6 | SEC-13 | oui | à faire |
 | 100 | [README et CHANGELOG de la version 1.0.0](100-readme-changelog.md) (lot J6-3 ; dépend du 099) | 6 | — | non | à faire |
 | 101 | [Fiche Google Play : textes, notes de revue, captures, visuel](101-fiche-play.md) (lot J6-3 ; dépend du 095) | 6 | — | non | à faire |
