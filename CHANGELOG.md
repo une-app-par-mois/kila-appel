@@ -6,6 +6,8 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Reprise des données de l'ancienne version : étapes reprises après une interruption, ancienne base effacée seulement après la vérification et le témoin — ticket 110a (PR #272).
+- Restauration d'une sauvegarde de l'ancienne version (`.jvpresence`), aussi depuis l'écran « Base illisible » — ticket 116 (PR #270).
 - Reprise des anciennes données : conversion vers une base Ki&La en une seule transaction, corrigée au minimum, vérifiée (comptes, clés, intégrité, mêmes contrôles qu'une restauration) ; un seul échec annule tout — ticket 109 (PR #266).
 - Reprise des anciennes données : lecture d'une copie de la base de l'ancienne version (`presence` 1.1.x, schéma 8), refusée sans message technique si elle ne correspond pas exactement, si une valeur est mal typée, abîmée ou trop grande ; aucune écriture — ticket 108 (PR #261).
 - Reprise des réglages de l'ancienne version : seuil d'alerte, conservation, relance et son délai, par un lecteur MMKV maison, sans dépendance — ticket 108b (PR #259).
@@ -120,6 +122,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Tests : parcours des pages légales, délai de défilement adapté aux pages longues ; appel de 20 membres chronométré jusqu'à l'invitation qui suit l'enregistrement — ticket 107d (PR #268).
 - Tests de bout en bout : nouveau paquet ; `e2e.sh` refuse de désinstaller une appli installée depuis un store, désinstallée en gardant ses données ou archivée, et s'arrête si un parcours vise un autre paquet — tickets 107a (PR #263), 107b (PR #264, avec `pages-legales`), 107c (PR #265).
 - Nom de paquet `com.jitavision.presence` : Ki&La 2.0.0 est une mise à jour de l'appli publiée — ticket 106 (PR #260).
 - Cadrage : Ki&La 2.0.0 reprend l’appli `presence` et ses données ; PRD révision 3 (EX-44, EX-45) ; ADR-010 — ticket 105 (PR #254).
@@ -150,6 +153,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Sécurité
 
+- L'audit du binaire Android refuse un APK ou un AAB dont le paquet diffère de celui de `app.json` ; l'artefact APK de la CI s'appelle `presence-apk-test-jamais-sur-un-telephone-avec-presence` — ticket 106b (PR #269).
 - Dépendances : `cross-spawn` 7.0.6 → 7.1.2 (outils de build et de test, absent de l'appli), avis critique GHSA-ghv9-86vm-4v8m — ticket 064, décision du porteur du 2026-12-02.
 - Saisons, contacts, aperçu de l'import : les écrans saison et contact signalent dès le premier appui un nom sans caractère visible, et l'aperçu de l'import suit la même règle que le domaine (`isHiddenText`, SEC-06) — ticket 044h (PR #132).
 - Validation : un nom, une saison, un contact, un lieu ou un nom de créneau sans caractère visible est refusé ; tous les caractères invisibles par défaut d'Unicode, U+2800, U+13430 à U+1343F, U+16FE4 et U+1D159 sont refusés, sauf U+200C, U+200D et U+FE0F ; un texte fait seulement de marques combinantes est refusé aussi ; à l'import, un nom suivi de U+200C ou U+200D est reconnu comme doublon, et une cellule de groupe faite de liants seuls est sans groupe (SEC-06, SEC-07, SEC-10) — ticket 044d (PR #130).

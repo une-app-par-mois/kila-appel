@@ -30,3 +30,9 @@ Créé à l'intégration du lot J6-4 (2026-12-04), découpage du 110 (décision 
 ## À reporter
 
 ## Résultats
+
+## Reports du lot J6-5 (intégration du 2026-12-04)
+
+- **Contrat de l'adaptateur** (110a) : `LegacyFiles` = `exists`, `size`, `read`, `write`, `copy`, `move` sans écrasement, `digest`, `remove` sans erreur si absent, `freeSpace` ; chemins absolus ; `openDb` ouvre tel quel (`openExpoCopy`) ; `dir` sans `/` final. `digest` : `File.digest('SHA-256')` d'expo-file-system 58, hexadécimal minuscule (seul format accepté par le témoin), à confirmer sur l'appareil. Disque plein d'une copie expo à reconnaître dans l'adaptateur (cause `space`).
+- **Issues** : `upgradePresence` ne lève jamais. `none` → ouvrir `kila.db` ; `kept` et `failed` → états du 111b ; `done`, `empty`, `resumed` (avec le résumé) → ouvrir `kila.db` et passer l'issue au 111b.
+- **Contrat** (décision du porteur du 2026-12-04) : tant que le témoin `reprise-a-terminer` existe, rien d'autre que `upgradePresence` ne crée, ne restaure ni n'ouvre `kila.db` ; **un seul appel** à `upgradePresence` à la fois (double effet de React compris).

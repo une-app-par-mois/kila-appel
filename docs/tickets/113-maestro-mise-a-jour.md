@@ -77,3 +77,9 @@ Les tests Jest prouvent la logique ; seule une vraie mise à jour Android prouve
 - **109** : format réel des horodatages (`cree_le`, `archive_le`, `traite_le`) d'une vraie 1.1.3 (ISO et format SQLite acceptés, lus en UTC) ; lignes orphelines (`reference`) ; une séance validée puis annulée garde-t-elle ses Absent ou Retard (refus `rule`, décision du porteur) ?
 - **110b** : chemins réels (`defaultDatabaseDirectory`, `Paths.document/mmkv/jvp.preferences`).
 - **107a** : la garde ne couvre que `e2e.sh` ; un `maestro test .maestro` lancé directement sur un téléphone ferait `clearState` sur `presence`. Ne jamais le lancer ainsi.
+
+## Reports du lot J6-5 (intégration du 2026-12-04)
+
+- **110a** : vérifier sur une vraie 1.1.3 si `jvp.preferences` existe quand les réglages n'ont jamais été changés (absent : défauts sans `unreadable`) ; rejeu d'un `-journal` ou `-wal` par expo-sqlite ; vrai `File.move` et `File.digest`.
+- **116** : une vraie `.jvpresence` faite par la 1.1.3 ; tables des versions 4 à 7 de l'ancienne version (4 tables exigées : `membre`, `groupe`, `seance`, `presence`).
+- **101** : la garde de `store-android.sh` n'a jamais tourné sur un appareil réel, et ne doit pas.

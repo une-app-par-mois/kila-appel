@@ -1,6 +1,6 @@
 # 110a — Reprise au premier lancement (1/2) : étapes 1 à 6, témoin, nouvel essai après interruption
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (effacement de l'ancienne base, données de mineurs, ABS-05) · Trivial : non
+Statut : fusionné dans le groupe (PR #272) · Jalon : 6 · Zone sensible : **oui** (effacement de l'ancienne base, données de mineurs, ABS-05) · Trivial : non
 
 Dépend de : 109 (fusionné, PR #266) · Lot : J6-5 · Fichiers touchés (prévus) : `src/data/legacy/presenceUpgrade.ts` (coupé en deux si besoin), `src/data/legacy/presenceUpgrade.test.ts`, `src/data/legacy/presenceUpgradeResume.test.ts`, un adaptateur de fichiers `node:fs` dans `src/__fixtures__/`, `src/data/legacy/presenceRead.ts` et `src/data/legacy/presenceReadLimits.test.ts` (cause `too_large`), `docs/adr/ADR-010-reprise-presence.md` (point 4 précisé), cette fiche — 8 à 9 fichiers.
 

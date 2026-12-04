@@ -1,6 +1,6 @@
 # 101 — Fiche Google Play dans le dépôt : textes, notes de revue, captures, visuel (mise à jour de la fiche de `com.jitavision.presence`)
 
-Statut : en revue (branche `ticket/101-fiche-play`) · Jalon : 6 · Zone sensible : non (aucune donnée réelle : chaque capture vérifiée) · Trivial : non
+Statut : fusionné dans le groupe (PR #271) · Jalon : 6 · Zone sensible : non (aucune donnée réelle : chaque capture vérifiée) · Trivial : non
 
 Dépend de : 095 (pages légales dans les captures) · Lot : J6-5 · Fichiers touchés : `store/android/fr-FR/title.txt`, `short-description.txt`, `full-description.txt`, `review-notes.txt`, `.maestro/captures-store.yaml`, `scripts/captures-store.sh`, `store/android/feature-graphic.svg` (source du visuel 1024x500, exporté en PNG), `store/android/README.md` (liste des fichiers et tailles exigées), cette fiche — 9 fichiers (captures PNG générées, rangées dans `store/android/captures/`, hors du compte).
 
