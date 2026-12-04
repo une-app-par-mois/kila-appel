@@ -11,6 +11,7 @@ import { checkSystemPath, openExpoCopy } from '@/data/expoDb';
 import { pathToUri, refused } from '@/data/expoFiles';
 import { log } from '@/data/log';
 import { toIsoDate } from '@/domain/formats';
+import { type ErasableFiles, eraseLegacy } from './legacyErase';
 import { finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
 import { sqliteCode } from './presenceConvert';
 import { type UpgradeResult, upgradePresence } from './presenceUpgrade';
@@ -36,6 +37,11 @@ export const LEGACY_NAMES: ReadonlySet<string> = new Set([
   MARKER + TMP,
   ...withAnnexes(SAFETY).map((name) => name + TMP),
 ]);
+
+/** Noms que Tout effacer peut effacer : ceux de la reprise, sauf `kila.db` et ses annexes (111e). */
+export const ERASABLE: ReadonlySet<string> = new Set(
+  [...LEGACY_NAMES].filter((name) => !withAnnexes(APP).includes(name)),
+);
 
 /** Seules bases que SQLite ouvre : jamais l'ancienne base ni sa copie de secours (110a). */
 const OPENABLE = new Set([WORK, IMPORT, APP]);
@@ -139,6 +145,35 @@ export const expoLegacyFiles = (dir: string, settingsPath: string): LegacyFiles 
 };
 
 /**
+ * Effacement des fichiers hérités (111e, EX-23) : `exists` et `remove` seulement, limités à la
+ * liste `ERASABLE` du dossier `dir`, et aux deux fichiers MMKV exacts (`settingsPath` et son
+ * `.crc`). Erreurs sans chemin (ABS-04).
+ */
+export const expoEraseFiles = (dir: string, settingsPath: string): ErasableFiles => {
+  const settings = new Set([settingsPath, `${settingsPath}.crc`]);
+  const allowed = (path: string) => {
+    checkSystemPath(path);
+    const cut = path.lastIndexOf('/');
+    if (!settings.has(path) && (path.slice(0, cut) !== dir || !ERASABLE.has(path.slice(cut + 1)))) {
+      throw refused();
+    }
+    return fileAt(path);
+  };
+  return {
+    exists: async (path) => {
+      const file = allowed(path);
+      return guarded(() => file.exists);
+    },
+    remove: async (path) => {
+      const file = allowed(path);
+      await guarded(() => {
+        if (file.exists) file.delete();
+      });
+    },
+  };
+};
+
+/**
  * Ouvre une base de la reprise telle quelle (`openExpoCopy`) : copie de travail, import ou
  * `kila.db`, qui doit déjà exister (sauf l'import, créé neuf) ; erreur sans chemin, code de
  * SQLite gardé (disque plein, « Error code 13 »).
@@ -227,3 +262,17 @@ export const expoSetAsideLegacy = inExpoFolder(setAsideLegacy);
 
 /** Copie de secours mise de côté, base abîmée juste après la reprise (111b). */
 export const expoSetAsideSafety = inExpoFolder(setAsideSafety);
+
+/**
+ * Tout effacer (111e, EX-23) : fichiers de l'ancienne version, `kila.db` exceptée. Lève sans chemin
+ * au premier échec, ou si le dossier des bases est inconnu (décision du porteur du 2026-12-04).
+ */
+export const expoEraseLegacy = async (): Promise<void> => {
+  const folder = expoFolder();
+  if (folder === null) throw new Error('Dossier des bases inconnu');
+  await eraseLegacy(
+    expoEraseFiles(folder.dir, folder.settingsPath),
+    folder.dir,
+    folder.settingsPath,
+  );
+};

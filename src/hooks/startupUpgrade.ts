@@ -8,6 +8,7 @@
 // opération sur les fichiers hérités à la fois, dans l'ordre des appels.
 
 import {
+  expoEraseLegacy,
   expoSetAsideLegacy,
   expoSetAsideSafety,
   expoUpgradePresence,
@@ -86,6 +87,22 @@ export const setAsideLegacyLocked = (): Promise<SetAsideChoice> =>
 /** Base abîmée juste après la reprise : copie de secours mise de côté. Ne rejette jamais. */
 export const setAsideSafetyCopy = (): Promise<SetAsideChoice> =>
   setAsideWith('LEGACY_SAFETY_ASIDE', expoSetAsideSafety);
+
+/** Issue de l'effacement des fichiers hérités par Tout effacer (111e). */
+export type LegacyErase = 'done' | 'failed';
+
+/**
+ * Tout effacer (EX-23, ticket 111e) : fichiers de l'ancienne version effacés sous le verrou, jamais
+ * pendant une reprise ni une mise de côté. Ne rejette jamais ; un code au journal (ABS-04).
+ */
+export const eraseLegacyLocked = (): Promise<LegacyErase> =>
+  exclusive(expoEraseLegacy)
+    .then((): LegacyErase => 'done')
+    .catch((): LegacyErase => 'failed')
+    .then((outcome) => {
+      log(outcome === 'done' ? 'LEGACY_ERASE_DONE' : 'LEGACY_ERASE_FAILED');
+      return outcome;
+    });
 
 /** Tests seulement : oublie la reprise retenue, celle en cours et le verrou. */
 export const resetUpgradeForTests = (): void => {

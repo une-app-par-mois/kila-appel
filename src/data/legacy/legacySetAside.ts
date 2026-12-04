@@ -30,11 +30,17 @@ export type SetAsideOutcome = 'done' | 'none' | 'kept';
  */
 export type LegacySetAsideOutcome = SetAsideOutcome | 'failedBeforeMarker';
 
-/** Renomme `source` en `presence-illisible.db` : annexes présentes, puis la base. */
+/**
+ * Renomme `source` en `presence-illisible.db` : annexes présentes, puis la base. Une annexe déjà
+ * mise de côté alors que celle de la source existe encore vient d'un déplacement interrompu
+ * pendant sa copie : celle de la source fait foi, l'autre est effacée et le déplacement rejoué
+ * (décision du porteur du 2026-12-04, 111e).
+ */
 const moveAside = async (files: LegacyFiles, dir: string, source: string) => {
   const folder = inDir(files, dir);
   for (const suffix of ANNEXES) {
     if (await folder.exists(source + suffix)) {
+      if (await folder.exists(ASIDE + suffix)) await files.remove(folder.at(ASIDE + suffix));
       await files.move(folder.at(source + suffix), folder.at(ASIDE + suffix));
     }
   }

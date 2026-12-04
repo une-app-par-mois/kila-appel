@@ -168,6 +168,36 @@ describe('EX-22 Commencer sans : ancienne base mise de côté (ticket 111b)', ()
     expect(env.list()).toEqual([ASIDE, `${ASIDE}-wal`, 'presence.db']);
   });
 
+  // Décision du porteur du 2026-12-04 (111e) : déplacement d'une annexe interrompu pendant sa copie.
+  const doubled = () => {
+    const before = withWal();
+    writeFileSync(env.at(`${ASIDE}-wal`), 'copie partielle fictive');
+    return before;
+  };
+  it('annexe en double : celle de la source fait foi, la copie partielle est effacée puis le déplacement rejoué', async () => {
+    const before = doubled();
+    const calls: string[] = [];
+    await expect(
+      finishSetAside(nodeLegacyFiles({ intercept: recording(calls) }), env.dir),
+    ).resolves.toBe(true);
+    expect(calls).toEqual([
+      `remove ${ASIDE}-wal`,
+      `move presence.db-wal ${ASIDE}-wal`,
+      `move presence.db ${ASIDE}`,
+    ]);
+    expect(env.list()).toEqual([ASIDE, `${ASIDE}-wal`]);
+    expect(env.sha(ASIDE)).toBe(before.base);
+    expect(env.sha(`${ASIDE}-wal`)).toBe(before.wal);
+  });
+
+  it('annexe en double : « Commencer sans » aboutit aussi (`done`), SHA-256 identique', async () => {
+    const before = doubled();
+    await expect(setAsideLegacy(nodeLegacyFiles(), env.dir)).resolves.toBe('done');
+    expect(env.list()).toEqual([ASIDE, `${ASIDE}-wal`]);
+    expect(env.sha(ASIDE)).toBe(before.base);
+    expect(env.sha(`${ASIDE}-wal`)).toBe(before.wal);
+  });
+
   it('annexes mises de côté sans base ni source : gardées telles quelles', async () => {
     rmSync(env.at('presence.db'), { recursive: true, force: true });
     writeFileSync(env.at(`${ASIDE}-wal`), 'fictif');

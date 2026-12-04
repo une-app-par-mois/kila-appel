@@ -3,6 +3,7 @@
 // actions ne rejettent jamais ; le journal ne reçoit que des codes (ABS-04).
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import {
+  eraseLegacyLocked,
   resetUpgradeForTests,
   runUpgrade,
   setAsideLegacyLocked,
@@ -15,10 +16,11 @@ jest.mock('@/data/legacy/expoLegacyFiles', () => ({
   expoUpgradePresence: jest.fn(),
   expoSetAsideLegacy: jest.fn(),
   expoSetAsideSafety: jest.fn(),
+  expoEraseLegacy: jest.fn(),
 }));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 const expo = jest.requireMock('@/data/legacy/expoLegacyFiles') as Record<
-  'expoUpgradePresence' | 'expoSetAsideLegacy' | 'expoSetAsideSafety',
+  'expoUpgradePresence' | 'expoSetAsideLegacy' | 'expoSetAsideSafety' | 'expoEraseLegacy',
   jest.Mock
 >;
 
@@ -109,6 +111,52 @@ describe('EX-22 verrou commun de la reprise et de la mise de côté (ticket 111b
     await expect(setAsideLegacyLocked()).resolves.toBe('failed');
     await expect(setAsideSafetyCopy()).resolves.toBe('failed');
     expect(log.mock.calls).toEqual([['LEGACY_SET_ASIDE_FAILED'], ['LEGACY_SAFETY_ASIDE_FAILED']]);
+    setUpgrader(async () => ({ status: 'none' }));
+    await expect(runUpgrade()).resolves.toEqual({ status: 'none' });
+  });
+});
+
+describe('EX-23 Tout effacer : fichiers hérités sous le même verrou (ticket 111e)', () => {
+  it('attend la fin d’une reprise en cours, puis `done` et un code', async () => {
+    const upgrade = gate<UpgradeResult>();
+    setUpgrader(() => upgrade.wait);
+    expo.expoEraseLegacy.mockResolvedValue(undefined);
+    const running = runUpgrade();
+    const erase = eraseLegacyLocked();
+    await flush();
+    expect(expo.expoEraseLegacy).not.toHaveBeenCalled();
+    upgrade.release({ status: 'none' });
+    await running;
+    await expect(erase).resolves.toBe('done');
+    expect(log.mock.calls).toEqual([['LEGACY_ERASE_DONE']]);
+  });
+
+  it('une reprise demandée pendant l’effacement attend sa fin', async () => {
+    const erase = gate<undefined>();
+    expo.expoEraseLegacy.mockImplementation(() => erase.wait);
+    const upgrade = jest.fn(async (): Promise<UpgradeResult> => ({ status: 'none' }));
+    setUpgrader(upgrade);
+    const first = eraseLegacyLocked();
+    const second = runUpgrade();
+    await flush();
+    expect(upgrade).not.toHaveBeenCalled();
+    erase.release(undefined);
+    await expect(first).resolves.toBe('done');
+    await expect(second).resolves.toEqual({ status: 'none' });
+  });
+
+  it.each([
+    ['rejette', () => Promise.reject(new Error('/chemin/fictif/presence.db'))],
+    [
+      'lève de façon synchrone',
+      () => {
+        throw new Error('/chemin/fictif/presence.db');
+      },
+    ],
+  ])('un effacement qui %s : `failed`, un code sans message, verrou libéré', async (_, act) => {
+    expo.expoEraseLegacy.mockImplementationOnce(act);
+    await expect(eraseLegacyLocked()).resolves.toBe('failed');
+    expect(log.mock.calls).toEqual([['LEGACY_ERASE_FAILED']]);
     setUpgrader(async () => ({ status: 'none' }));
     await expect(runUpgrade()).resolves.toEqual({ status: 'none' });
   });
