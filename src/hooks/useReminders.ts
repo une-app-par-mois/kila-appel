@@ -25,6 +25,7 @@ import {
 } from '@/data/expoNotifications';
 import { groupsRepo } from '@/data/groupsRepo';
 import { log } from '@/data/log';
+import { reminderIdOf } from '@/data/reminderRules';
 import { seasonsRepo } from '@/data/seasonsRepo';
 import { sessionsRepo } from '@/data/sessionsRepo';
 import { settingsRepo } from '@/data/settingsRepo';
@@ -69,7 +70,6 @@ const planOf = (input: DueInput, settings: ReminderSettings): PlannedReminder[] 
   }
 };
 
-const idOf = (t: { slotId: number; date: string }) => `relance-${t.slotId}-${t.date}`;
 const NONE = { planned: [] as PlannedReminder[], kept: new Set<string>() };
 
 let currentDb: Db | null = null;
@@ -98,7 +98,7 @@ const keptOf = async (
     if (!valid()) return null;
     if (!(await createReminderChannel(labels.reminder.channel))) return NONE;
   }
-  return { planned, kept: new Set([...planned, ...dueSessions(input)].map(idOf)) };
+  return { planned, kept: new Set([...planned, ...dueSessions(input)].map(reminderIdOf)) };
 };
 
 /**
@@ -128,12 +128,20 @@ const sync = async (db: Db): Promise<boolean> => {
     if (!valid()) return false;
     await cancelAllReminders();
   }
-  // Une annulation en échec est rejouée à la passe suivante : la relance reste hors du plan.
+  // 111 (porteur, 2026-12-04) : toute notification programmée hors du plan est annulée, relances
+  // de la 1.1.3 (UUID) comprises ; sûr tant que l'appli ne programme que des relances
+  // (garde-fou : expoNotificationsLegacy.test.ts). Un échec n'arrête pas les autres ; il est
+  // rejoué à la passe suivante et journalisé une fois par passe.
+  let failedCount = 0;
+  let interrupted = false;
   for (const id of scheduled ?? []) {
     if (plan.kept.has(id)) continue;
-    if (!valid()) return false;
-    await cancelReminder(id);
+    interrupted = !valid();
+    if (interrupted) break;
+    if (!(await cancelReminder(id))) failedCount += 1;
   }
+  if (failedCount > 0) log('REMINDER_CANCEL_FAILED', { failedCount });
+  if (interrupted) return false;
   if (!valid()) return false;
   await dismissStaleReminders(dueSessions(input));
   if (plan.planned.length === 0) return true;
