@@ -2,7 +2,7 @@
 # `kila-e2e-alertes.db` (src/__fixtures__/e2eBackup.ts) : Rémi Exemple, absent à J-7, J-10 et
 # J-14 du jour de l'appareil, soit 3 absences de suite, le seuil par défaut. Vérifie aussi le
 # retour Android de l'écran d'alerte (focus, ticket 022).
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - runFlow:
     file: sous-parcours/restaurer.yaml

@@ -5,7 +5,7 @@
 # défaut : `notifications: unset` laisse la permission à demander, comme après une installation.
 # L'état de la relance se lit sur la ligne « Relance » de Paramètres : un `checked` sur le libellé
 # de l'interrupteur trouverait aussi le titre (un texte, jamais coché) et serait toujours vrai.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - launchApp:
     clearState: true
