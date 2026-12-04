@@ -8,9 +8,9 @@ const expo = app.expo as typeof app.expo & {
 };
 
 describe('Configuration Expo (ABS-01, ABS-06, ABS-07)', () => {
-  it('nom de paquet com.jitavision.kila sur Android et iOS, portrait', () => {
-    expect(expo.android.package).toBe('com.jitavision.kila');
-    expect(expo.ios.bundleIdentifier).toBe('com.jitavision.kila');
+  it('nom de paquet com.jitavision.presence sur Android et iOS, portrait', () => {
+    expect(expo.android.package).toBe('com.jitavision.presence');
+    expect(expo.ios.bundleIdentifier).toBe('com.jitavision.presence');
     expect(expo.orientation).toBe('portrait');
   });
 

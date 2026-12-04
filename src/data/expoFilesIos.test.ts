@@ -25,7 +25,7 @@ jest.mock('expo-document-picker', () => {
     () => joinPath(app, 'Library', 'Caches'),
     () => mockChoice(),
     (o: object) => mockOptions(o),
-    () => joinPath(app, 'tmp', 'com.jitavision.kila-Inbox'),
+    () => joinPath(app, 'tmp', 'com.jitavision.presence-Inbox'),
     () => mockSize,
   );
 });
@@ -33,7 +33,7 @@ jest.mock('expo-document-picker', () => {
 const fsMock = jest.requireMock('expo-file-system') as { Paths: { root: string } };
 const app = join(fsMock.Paths.root, 'app data');
 const caches = join(app, 'Library', 'Caches');
-const inbox = join(app, 'tmp', 'com.jitavision.kila-Inbox');
+const inbox = join(app, 'tmp', 'com.jitavision.presence-Inbox');
 const source = join(fsMock.Paths.root, 'Fichiers', 'kila-sauvegarde-2026-10-22.db');
 const ios = expoPicker('ios');
 const pathOf = (result: Awaited<ReturnType<typeof ios.pick>>) =>
@@ -85,7 +85,7 @@ describe('EX-20 sélecteur de fichiers sur iOS : copie de l’Inbox', () => {
     'caches/DocumentPicker/1.db',
     'tmp/autre-Inbox/1.db',
     'tmp/1.db',
-    'tmp/com.jitavision.kila-Inbox/sous/1.db',
+    'tmp/com.jitavision.presence-Inbox/sous/1.db',
   ])('refuse une copie hors de l’Inbox (%s) et vide l’Inbox', async (where) => {
     mkdirSync(inbox, { recursive: true });
     writeFileSync(join(inbox, 'copie-faite.db'), 'copie');
