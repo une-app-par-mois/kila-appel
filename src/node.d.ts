@@ -35,7 +35,13 @@ declare module 'node:fs' {
   export function mkdirSync(path: string, options?: { recursive: boolean }): void;
   export function existsSync(path: string): boolean;
   export function readdirSync(path: string): string[];
-  export function statSync(path: string): { size: number; isFile(): boolean };
+  export function statSync(path: string): {
+    size: number;
+    isFile(): boolean;
+    isDirectory(): boolean;
+  };
+  // Liens nommés comme les motifs du cache de l'ancienne version (ticket 111f).
+  export function symlinkSync(target: string, path: string): void;
   export function openSync(path: string, flags: 'r'): number;
   export function readSync(
     fd: number,
