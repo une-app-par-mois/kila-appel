@@ -89,12 +89,12 @@ Démarches hors code, à lancer tôt à cause des délais.
 | --- | --- | --- |
 | Lancer Claude Code depuis `kila-appel/` pour que les garde-fous de `.claude/settings.json` s'appliquent | 0 | Prochaine session |
 | Installer Node 22 (déjà là), Android Studio ou les outils de plateforme Android, et Maestro sur le poste | 0, 1 | 6 déc. |
-| Choisir le nom de paquet (Android et iOS) : fait, `com.jitavision.kila` le 2026-11-26, remplacé par `com.jitavision.presence` le 2026-12-04 (mise à jour de l'ancienne appli, ADR-010) | 0 | 6 déc. |
+| Choisir le nom de paquet (Android et iOS) : fait, `com.jitavision.kila` le 2026-11-26, remplacé par `com.jitavision.presence` le 2026-12-04 (mise à jour de l'ancienne version, ADR-010) | 0 | 6 déc. |
 | Télécharger depuis EAS la clé d'envoi de `com.jitavision.presence` (profil production), comparer son empreinte SHA-256 au certificat de la clé d'importation de la Play Console, puis la poser dans l'environnement GitHub `release` ; garder la copie EAS jusqu'à l'acceptation de la 2.0.0 ; plus aucun build EAS (Q1 a du 2026-12-04, ADR-010 ; remplace « Créer la clé de signature ») | 6 | 15 janv. |
 | Téléverser les pages légales sur le site de l’éditeur (OVH) | 6 | 15 janv. |
 | Déclarer Jita Vision commerçant (DSA) sur Play Console et App Store Connect | 6, 7 | 31 janv. (date limite Google : 1er févr. 2027) |
 | Mettre à jour la fiche Play existante de `com.jitavision.presence` : textes, captures, URL de la politique, public 16+ comparé à la fiche actuelle, « aucune donnée collectée » ; aucune fiche créée (décision du 2026-12-04, ADR-010 ; remplace « Créer la fiche Play (nouvelle appli) ») | 6 | 20 janv. |
-| Ne jamais installer d'APK de test du paquet `com.jitavision.presence` sur l'A55 : l'ancienne appli y tient de vraies données ; seule la piste interne de Play l'y met à jour (décision du 2026-12-04) | 6 | Toujours |
+| Ne jamais installer d'APK de test du paquet `com.jitavision.presence` sur l'A55 : l'ancienne version y tient de vraies données ; seule la piste interne de Play l'y met à jour (décision du 2026-12-04) | 6 | Toujours |
 | Certificats et profils iOS dans le compte Apple de Jita Vision, posés en secrets GitHub | 7 | Février |
 | Trouver un iPhone pour le test iOS | 7 | Février |
 
@@ -104,9 +104,9 @@ Démarches hors code, à lancer tôt à cause des délais.
   - **bloquant** (perte ou fuite de données, plantage, appel impossible) : corrigé avant de fermer le jalon ;
   - **majeur** (fonction fausse ou inutilisable) : corrigé dans le jalon ou le suivant ;
   - **mineur** (aspect, texte) : planifié.
-- **Bêta** : le porteur seul, sur la piste de test interne de Play, pendant au moins une semaine de vrais appels avant la production. Pour la 2.0.0, c'est la **mise à jour réelle** de l'ancienne appli installée depuis Play sur l'A55, avec ses vraies données (Q6 a du 2026-12-04).
+- **Bêta** : le porteur seul, sur la piste de test interne de Play, pendant au moins une semaine de vrais appels avant la production. Pour la 2.0.0, c'est la **mise à jour réelle** de l'ancienne version installée depuis Play sur l'A55, avec ses vraies données (Q6 a du 2026-12-04).
 - **Critères de publication Android** : aucun défaut bloquant ou majeur ouvert ; critères de réussite du cadrage vérifiés (sauf iOS), dont la reprise des anciennes données (jeux fictifs du 112, mise à jour réelle sur l'émulateur du 113, puis piste interne) ; audit adverse consigné dans `AUDIT.md` ; permissions du binaire conformes (SEC-02) ; ticket 114 fusionné avant toute publication (ABS-08 tenue au niveau du jalon, vérifiée par la PR du jalon 6 vers `main`, décision du porteur du 2026-12-04).
-- **Lancement progressif** (Q6 a du 2026-12-04) : piste interne, puis production à **10 %** ; passage à **100 %** après **7 jours à 10 %** sans signalement d'utilisateur ni alerte dans Android Vitals (palier choisi le 2026-12-04, en attente du porteur, fiche 105). Retour en arrière : arrêt du déploiement dans la Console, puis une version **2.0.x** corrective (une version publiée ne se retire pas des appareils ; ADR-010).
+- **Lancement progressif** (Q6 a du 2026-12-04) : piste interne, puis production à **10 %** ; passage à **100 %** après **7 jours à 10 %** sans signalement d'utilisateur ; avec peu d'utilisateurs, Android Vitals n'affiche rien : la vraie garantie est la piste interne, mise à jour réelle sur l'A55 (palier choisi le 2026-12-04, en attente du porteur, fiche 105). Retour en arrière : arrêt du déploiement dans la Console, puis une version **2.0.x** corrective (une version publiée ne se retire pas des appareils ; ADR-010).
 
 ## 6. Réévaluation
 

@@ -18,7 +18,7 @@ La fiche Play de `com.jitavision.presence` existe depuis le 2026-09-24 ; la 2.0.
 
 ## Ce qui change
 
-- Textes : titre (30 caractères au plus), description courte (80), description longue (4 000) : 100 % hors ligne, aucun compte, aucune donnée collectée, sauvegarde en clair dite sans détour (ABS-06) ; écrits pour remplacer ceux de la fiche existante (la reprise des données de l'ancienne appli est dite dans les notes de version du 114, pas ici).
+- Textes : titre (30 caractères au plus), description courte (80), description longue (4 000) : 100 % hors ligne, aucun compte, aucune donnée collectée, sauvegarde en clair dite sans détour (ABS-06) ; écrits pour remplacer ceux de la fiche existante (la reprise des données de l'ancienne version est dite dans les notes de version du 114, pas ici).
 - Notes de revue : aucun compte ; étapes Bienvenue → groupe → membres → appel ; l'appli n'a pas accès à Internet (normal).
 - Parcours Maestro des captures sur l'émulateur à 411x914 (taille de référence, `ETAT.md`) et en tablette, données fictives seulement ; émulateur remis à 411x914 après.
 - Visuel 1024x500 et icône 512x512 exportés depuis les sources de `design/` et `assets/`.

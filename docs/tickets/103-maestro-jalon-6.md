@@ -32,7 +32,7 @@ Comme aux jalons 5 et 5b (071, 077) : campagne complète sur l'APK `com.jitavisi
 
 ## Hors périmètre
 
-- Prétest sur l'A55 (porteur), par la piste interne de Play seulement : aucun APK de test de `com.jitavision.presence` sur l'A55 (l'ancienne appli y tient de vraies données, décision du porteur du 2026-12-04).
+- Prétest sur l'A55 (porteur), par la piste interne de Play seulement : aucun APK de test de `com.jitavision.presence` sur l'A55 (l'ancienne version y tient de vraies données, décision du porteur du 2026-12-04).
 
 ## Questions prévues
 
