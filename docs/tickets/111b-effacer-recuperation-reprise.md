@@ -80,3 +80,9 @@ Ce que l'utilisateur voit de la reprise, et ce que « Tout effacer » efface en 
 - **109** : raisons de refus `too_long`, `required`, `date`, `reference`, `phone`, `rule`, `verification` ; corrections `{ date, fin, invisible }` (maquette 105b) ; `settings.corrections` et `settings.unreadable`, à afficher ou non.
 - **110a** : cause `too_large` (texte de plus de 64 Kio ou base de plus de 50 Mo) : ne pas proposer « Réessayer » en vain ; cause `space` : variante « place manquante ». Une `kila.db` sans témoin à côté de `presence.db` est un état à rendre ici (installation par-dessus, restauration depuis « reprise impossible »).
 - **110b** : l'issue de la reprise (comptes, corrections) reste en mémoire seulement ; si l'appli est tuée avant le message, il est perdu.
+
+## Reports du lot J6-5 (intégration du 2026-12-04)
+
+- **Contrat** (décision du porteur du 2026-12-04, 110a) : « Restaurer une sauvegarde » et « Commencer sans les anciennes données » effacent d'abord `kila-import.db`, puis le témoin, et seulement ensuite font leur action ; le renommage de `presence.db` en `presence-illisible.db` emporte ses annexes. Un échec après le témoin à côté d'une `kila.db` se répète à chaque lancement sans rien effacer : ces deux choix en sont la sortie.
+- **110a** : `resumed` rend le résumé gardé dans le témoin ; une ancienne base avec une saison seule donne `done` avec « 0 membres · 0 groupes · 0 séances » : décider de l'affichage ; causes `space`, `too_large` (texte trop long compris, en attente du porteur), `invalid`.
+- **116** (contradicteur) : sur « reprise impossible », `useRecovery` fournit `settings()` depuis le lecteur MMKV du 108b quand le fichier se lit, sinon les valeurs par défaut de Ki&La (relance de l'ancienne version non coupée sans prévenir).

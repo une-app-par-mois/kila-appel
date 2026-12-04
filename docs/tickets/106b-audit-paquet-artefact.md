@@ -1,6 +1,6 @@
 # 106b — Audit du nom de paquet dans le binaire, artefact de test renommé
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (identité de l'appli sur les stores, audit SEC-02, workflow de la CI) · Trivial : non
+Statut : fusionné dans le groupe (PR #269) · Jalon : 6 · Zone sensible : **oui** (identité de l'appli sur les stores, audit SEC-02, workflow de la CI) · Trivial : non
 
 Dépend de : 106 (fusionné, PR #260) · Lot : J6-5 (le lot J6-4 a déjà 4 tickets) · Fichiers touchés : `scripts/audit-apk.js`, `scripts/audit-apk.test.js`, `scripts/audit-aab.js`, `scripts/audit-aab.test.js`, `.github/workflows/builds.yml`, cette fiche — 6 fichiers
 

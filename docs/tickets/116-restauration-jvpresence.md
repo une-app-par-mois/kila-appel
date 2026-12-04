@@ -1,6 +1,6 @@
 # 116 — Restaurer une sauvegarde `.jvpresence` de l'ancienne version
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (restauration, fichier extérieur, données de mineurs ; SEC-10) · Trivial : non
+Statut : fusionné dans le groupe (PR #270) · Jalon : 6 · Zone sensible : **oui** (restauration, fichier extérieur, données de mineurs ; SEC-10) · Trivial : non
 
 Dépend de : 109, 105b (maquette validée, état 4) · Lot : J6-5 · Fichiers touchés : `src/data/legacy/presenceBackup.ts` (vérification et conversion d'une `.jvpresence` dans une base kila temporaire), `src/data/legacy/presenceBackup.test.ts`, `src/hooks/restoreFlow.ts`, `src/hooks/useRestore.ts`, `src/hooks/useRestore.test.tsx`, `src/app/restauration.tsx`, `src/config/libelles/donnees.ts`, cette fiche — 8 fichiers.
 

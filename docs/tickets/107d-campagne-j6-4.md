@@ -1,6 +1,6 @@
 # 107d — Tests de bout en bout : deux échecs de la campagne du lot J6-4
 
-Statut : à relire · Jalon : 6 · Zone sensible : non · Trivial : oui
+Statut : fusionné dans le groupe (PR #268) · Jalon : 6 · Zone sensible : non · Trivial : oui
 
 Dépend de : 107a, 107b, 107c · Lot : J6-4 · Fichiers touchés : `.maestro/pages-legales.yaml`, `.maestro/appel-20-membres.yaml`, cette fiche — 3 fichiers.
 

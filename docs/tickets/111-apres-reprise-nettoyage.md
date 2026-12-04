@@ -73,3 +73,7 @@ Après une reprise réussie (110) restent : des relances programmées par la 1.1
 ## Reports du lot J6-4 (intégration du 2026-12-04)
 
 - **Dépend du 110b** (découpage du 110). Une base convertie sans saison active est acceptée (109).
+
+## Reports du lot J6-5 (intégration du 2026-12-04)
+
+- **110a** : effacer les annexes de `presence-secours.db` avec elle (règle d'ADR-010 point 8).
