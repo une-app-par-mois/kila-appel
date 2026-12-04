@@ -2,7 +2,7 @@
 # ponctuel du jour (ticket 085), dans la saison créée par Bienvenue. Durée mesurée de l'ouverture
 # du formulaire jusqu'à « Appel enregistré », affichée, en échec au-delà de 30 s. Sur l'émulateur,
 # c'est un garde-fou : Maestro est bien plus lent qu'un doigt ; NF-01 se mesure sur le téléphone.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - runFlow: sous-parcours/groupe-20-membres.yaml
 - runFlow: sous-parcours/nouvel-appel.yaml

@@ -6,7 +6,7 @@
 # mêmes membres, accents justes. Compteurs recalculés par scripts/e2e/csv-fictifs.test.ts.
 # La restauration n'emprunte pas sous-parcours/restaurer.yaml : sans membre, Bienvenue reste
 # affiché après la restauration (une étape reste), ce que ce sous-parcours refuse.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - evalScript: ${output.pass = 0}
 - repeat:

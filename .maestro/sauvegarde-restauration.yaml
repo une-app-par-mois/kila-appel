@@ -3,7 +3,7 @@
 # visible ; la restauration lit la sauvegarde fictive que scripts/e2e.sh a déposée dans
 # Téléchargements (src/__fixtures__/e2eBackup.ts), par le sélecteur du système ; les données
 # restaurées sont vérifiées à l'écran. L'aller-retour réel se fait à la main sur un téléphone.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - launchApp:
     clearState: true
