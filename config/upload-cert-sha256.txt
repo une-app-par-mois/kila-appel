@@ -1,0 +1,5 @@
+# Empreinte SHA-256 du certificat de la clé d'envoi (SEC-15, ticket 099), au format de keytool :
+# 32 octets en hexadécimal majuscule séparés par « : ». Valeur à recopier depuis la Play Console
+# (« Intégrité de l'application » → « Signature d'application » → certificat de la clé d'importation).
+# Tant que la ligne ci-dessous vaut A_REMPLIR, scripts/build.sh refuse de construire l'AAB.
+A_REMPLIR
