@@ -21,25 +21,28 @@ L'encadrant arrive en salle, ouvre l'appli et fait l'appel debout, d'une main, d
 Ki&La s'installe depuis Google Play : [fiche de l'appli](https://play.google.com/store/apps/details?id=com.jitavision.presence).
 
 - **Vous avez déjà `presence`** (version 1.1.3) : Ki&La arrive comme une mise à jour de cette appli. Au premier lancement, elle reprend les données qui sont sur le téléphone. Une fois la reprise faite, faites une sauvegarde dans Ki&La (Paramètres, « Sauvegarde et restauration »).
-- **iPhone et iPad** : Ki&La n'est publiée que sur Android pour l'instant. La version 1.1.3 de `presence` reste en place sur l'App Store jusqu'au jalon 7 ; ses sauvegardes se restaurent dans Ki&La sur Android.
+- **iPhone et iPad** : Ki&La n'est publiée que sur Android pour l'instant. La version 1.1.3 de `presence` reste en place sur l'App Store jusqu'à la version iPhone de Ki&La ; ses sauvegardes se restaurent dans Ki&La sur Android.
 
 ### Vérifier le binaire de la release
 
 Chaque release GitHub contient l'AAB signé envoyé à Google Play, `SHA256SUMS.txt` et une attestation de provenance. Un AAB ne s'installe pas sur un téléphone : il sert à vérifier que le binaire publié est bien celui construit par la CI à partir de ce dépôt.
 
+1. Téléchargez `kila-<version>.aab` et `SHA256SUMS.txt` depuis la page [Releases](../../releases/latest), dans le même dossier.
+2. Dans ce dossier, vérifiez l'empreinte, puis l'attestation :
+
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
-gh attestation verify dist/kila-*.aab --owner une-app-par-mois
+gh attestation verify kila-*.aab --owner une-app-par-mois
 ```
 
 L'empreinte calculée doit être identique à celle de `SHA256SUMS.txt`, et l'attestation doit être reconnue.
 
 ## Utiliser
 
-1. Dans Paramètres, créez la saison, puis les groupes, les membres et leurs créneaux (ou importez une liste de membres depuis un fichier CSV).
+1. Suivez les étapes de « Bienvenue » sur l'accueil (« Créer la saison », « Créer un groupe », « Ajouter les membres », « Déclarer les créneaux »), ou passez par Paramètres (Saisons, Groupes, Membres, Créneaux). Une liste de membres peut aussi être importée depuis un fichier CSV.
 2. À l'heure de la séance, touchez « Faire l'appel » sur l'accueil : tout le monde est à Présent au départ.
 3. Touchez les absents, les retards et les excusés, puis « Enregistrer l'appel ». Un appel interrompu est gardé en brouillon, même si l'appli est fermée.
-4. Suivez l'assiduité : alertes sur l'accueil, Historique des appels, onglet Stats (taux de présence, export CSV, rapport PDF).
+4. Suivez l'assiduité : alertes sur l'accueil, appels passés dans l'onglet Historique, onglet Stats (taux de présence, export CSV, rapport PDF).
 5. Faites régulièrement une sauvegarde (Paramètres, « Sauvegarde et restauration ») et rangez-la en lieu sûr.
 
 ## Vos données
@@ -58,7 +61,7 @@ Tout est enregistré sur l'appareil, dans l'espace privé de l'appli ; l'éditeu
 | Relances programmées : noms des groupes, heure de début, identifiant du créneau et date, jamais un nom de membre | Espace privé de l'appli (copie gardée par le système) | Tant que la relance est programmée | Tout effacer ; restauration |
 | Fichiers exportés, en clair : sauvegarde, export CSV, rapport PDF | Là où vous les avez enregistrés ou partagés | Sous votre garde | Vous les effacez vous-même ; Tout effacer ne les touche pas |
 
-Désinstaller l'appli ou effacer ses données dans les réglages du téléphone supprime définitivement tout ce qui est dans l'appli. La sauvegarde d'Android vers le compte Google est désactivée.
+Désinstaller l'appli ou effacer ses données dans les réglages du téléphone supprime définitivement tout ce qui est dans l'appli. La sauvegarde d'Android vers le compte Google est désactivée. En revanche, si vous passez à un nouveau téléphone avec l’outil de transfert d’Android (câble ou Wi-Fi), il peut copier les données de l’application, en clair, vers ce téléphone.
 
 Pages légales en ligne : [politique de confidentialité](https://kila.jitavision.com/privacy-policy/), [conditions d'utilisation](https://kila.jitavision.com/terms-of-use/), [mentions légales](https://kila.jitavision.com/legal-notice/), [modèle d'information des familles](https://kila.jitavision.com/family-notice/). Les mêmes textes se lisent hors ligne dans l'appli (Paramètres, « À propos »).
 
