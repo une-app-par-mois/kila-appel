@@ -1,6 +1,6 @@
 # 094 — Textes légaux, source unique pour l'appli et le site
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
+Statut : en attente du porteur (validation de chaque texte, zone sensible) · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
 
 Dépend de : aucun (la maquette du 093 n'est pas nécessaire aux textes) · Lot : J6-1 · Fichiers touchés : `src/config/legal/types.ts`, `src/config/legal/privacy.ts`, `src/config/legal/terms.ts`, `src/config/legal/legalNotice.ts`, `src/config/legal/familyNotice.ts`, `src/config/legal/site.ts` (adresse du site et date de version), `src/config/legal/legal.test.ts`, cette fiche — 8 fichiers (`docs/CONFORMITE.md` par « À reporter »).
 
@@ -55,14 +55,26 @@ EX-40 et EX-41 demandent le même texte dans l'appli et en ligne ; le CONFORMITE
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Où vit la date de version | (a) dans chaque document (`version`, AAAA-MM-JJ) ; (b) une seule date dans `site.ts` | (a), les quatre au 2026-12-04 | Chaque texte se valide et change à son rythme ; le 095 et le 096 lisent la date du document | à relire |
+| Où écrire les valeurs de l'éditeur | (a) dans `legalNotice.ts` seulement, `privacy.ts` les importe (`publisher`) ; (b) recopiées dans `privacy.ts` | (a) | Une seule source, aucune copie ; les conditions renvoient aux mentions légales pour le contact | à relire |
+| Orthographe de la marque | (a) « Jita Vision », comme le CONFORMITE, le cadrage et les textes en ligne ; (b) « JitaVision », comme la page publique de mentions légales du site de l'éditeur | (a) | Documents validés ; facile à changer (une constante, `publisher.brand`) | en attente du porteur |
+| iPhone dans les textes | (a) Android seul ; (b) garder les passages iCloud | (a), chaque texte dit qu'il décrit l'application Android | Consigne du porteur : seul ce qui est vérifié pour Android ; iOS au jalon 7 | à relire |
+| Propriété du code | (a) « code publié sous licence MIT » ; (b) reprendre « le code appartient à l'éditeur, n'en extrayez pas le code source » du texte en ligne | (a) | `LICENSE` MIT et dépôt public (cadrage) : le texte en ligne était faux | à relire |
+| Base légale dans le modèle pour les familles | (a) champ à remplir par le club ; (b) en proposer une (exécution de l'adhésion, intérêt légitime) | (a) | Le choix revient au responsable de traitement ; le CONFORMITE n'en fixe pas ; le modèle dit qu'il n'est pas un avis juridique | à relire |
+| Contact dans la politique | (a) courriel et téléphone en texte ; (b) bouton « Nous contacter » | (a) | Aucun `mailto` dans le code ; seul lien sortant prévu : la version en ligne (Q3) | à relire |
+| Liste des permissions dans la politique | (a) les deux permissions demandées (`POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`) ; (b) aussi la permission interne d'AndroidX | (a) | La permission interne est de niveau signature, sans boîte de dialogue, propre à l'appli (`config/permissions-attendues.txt`) ; le texte dit « aucune autre permission ne vous est demandée » | à relire |
+| Lien vers la version en ligne décrit dès maintenant | (a) oui ; (b) au 095 | (a) | Décision datée du porteur (Q3 b) ; le 095 le fait dans le même jalon, avant toute publication | à relire |
 
 ## Questions pour le porteur
+
+- **Validation de chaque texte (zone sensible, avant la fusion)** : politique de confidentialité, conditions d'utilisation, mentions légales, modèle d'information des familles, tous datés du 2026-12-04. Options : (a) valider tel quel, avec la date ; (b) corrections à faire sur ce ticket. Recommandation : (a) après lecture, en priorité des sections « Ce qui entre et ce qui sort », « Limites de responsabilité » et « Pourquoi » (modèle des familles).
+- **Orthographe de la marque** (file du porteur, appliquée) : « Jita Vision » ou « JitaVision » ? Recommandation : « Jita Vision », comme les documents validés.
 
 ## À reporter
 
 - CHANGELOG (Ajouté) : « Textes de la politique de confidentialité, des conditions d'utilisation, des mentions légales et du modèle d'information des familles (094). »
-- CONFORMITE : décision ABS-08 du ticket ; § 8, actions « Rédiger la politique » et « modèle de mention » faites.
-- Architecture : `src/config/legal/`, source unique de l'appli et du site.
+- CONFORMITE : décision ABS-08 du ticket (aucun champ ni aucune collecte ajoutés, déclarations des stores inchangées : « aucune donnée collectée ») ; § 8, actions « Rédiger la politique et les conditions » et « modèle de mention » faites (publication au 096) ; § 1, § 2.2, § 3, § 4 et § 8 : remplacer « GitHub Pages » par le site `kila.jitavision.com`, hébergé chez OVH (réponse du porteur du 2026-12-04 ; à poser aussi pour l'intitulé du ticket 096, « site-github-pages », et la ligne Q5 de `docs/DECISIONS.md`).
+- Architecture : `src/config/legal/`, source unique des textes légaux de l'appli et du site (type `LegalDocument`, texte brut ; `site.ts` : adresse de base et chemins des pages).
 
 ## Actions du porteur hors du dépôt
 
@@ -70,3 +82,40 @@ EX-40 et EX-41 demandent le même texte dans l'appli et en ligne ; le CONFORMITE
 - Relire et valider chaque texte.
 
 ## Résultats
+
+Tests : `src/config/legal/legal.test.ts` (37 cas), vu en échec (modules absents) puis vert ; `./scripts/test.sh` vert.
+
+Textes et dates de version : politique de confidentialité, conditions d'utilisation, mentions légales, modèle d'information des familles, tous au 2026-12-04. **Validation du porteur : à faire** (date à noter ici).
+
+Notes « à reprendre dans la politique (jalon 6) » du CONFORMITE, une à une :
+
+- [x] Date d'effet de l'horaire des créneaux (2026-11-26, ticket 005) : « Données d'organisation ».
+- [x] Alertes traitées, effacées avec le membre (ticket 021) : « Ce que l'application enregistre », « Combien de temps », « Effacer ».
+- [x] Notifications locales (ticket 026) : section « Les notifications locales ».
+- [x] Réglages de la relance (ticket 027) : « réglages (durée de conservation, relance, alertes) ».
+- [x] Copie système des relances programmées, retirée par Tout effacer et la restauration, hors sauvegarde Android ; nom du groupe sur l'écran verrouillé (lot J2-4) : « Les notifications locales ».
+- [x] Import CSV, export CSV, rapport PDF par le partage du système, à l'initiative de l'encadrant (ticket 038) : « Ce qui entre et ce qui sort ».
+- [x] Export décrit explicitement (interprétation Play du 2026-11-26, § 3) : idem.
+- [x] Nombre de groupes d'une séance (ticket 043) : « Données d'organisation ».
+- [x] Créneaux ponctuels, créneaux à plusieurs groupes, séances communes, états de séance (Q9, lot J4-2) : idem.
+- [x] Podium calculé à l'affichage, rien d'enregistré (ticket 069) : « statistiques et podium calculés à l'affichage ».
+- [x] Sauvegarde et exports en clair (ABS-06) ; aucune permission INTERNET ; responsable de traitement (§ 2.1) ; conservation (EX-24) ; suppression réelle (ABS-05, `secure_delete`).
+
+Écarts corrigés par rapport aux textes en ligne (version du 24 septembre 2026), faits vérifiés dans le code ou le CONFORMITE :
+
+- Politique : « base chiffrée » retiré (faux, ABS-06) ; « s'en remet au chiffrement du système » retiré (non vérifié) ; la protection repose sur le verrouillage du téléphone.
+- Politique et conditions : passages iCloud et sauvegardes d'Apple retirés (iOS au jalon 7).
+- Politique et conditions : « sauvegarde automatique désactivée sur Android » gardé, vérifié (`app.json` `allowBackup: false`, contrôlé sur le binaire par `scripts/audit-apk.js`, SEC-02).
+- Politique : « Nous contacter ouvre votre messagerie » retiré (aucun `mailto`) ; contact écrit en texte, avec le téléphone (Q2 a).
+- Politique et conditions : « feuille de présence PDF » retirée (n'existe pas : export CSV, rapport PDF, sauvegarde).
+- Politique : « la fiche d'un membre montre tout son historique » et « chaque appel passé est modifiable » remplacés par ce qui est vérifié (statistiques d'un membre, fiche et contacts modifiables).
+- Politique : « L'écran Données permet d'effacer et de purger » remplacé par « Tout effacer, dans les Paramètres » et la durée de conservation.
+- Politique : « aucun identifiant de notification n'est créé » retiré (non vérifié en tant que tel ; le texte dit qu'aucun serveur n'envoie les notifications).
+- Politique : ajoutés l'import CSV, la restauration, la copie système des relances, le nom du groupe sur l'écran verrouillé, les alertes traitées, le commentaire de séance, les données d'organisation (créneaux ponctuels, séances communes, états, nombre de groupes, date d'effet), la conservation de 1 à 3 saisons, archiver et supprimer, l'effacement dans le fichier de la base, les permissions demandées, « Ouvrir les réglages du téléphone », le lien vers la version en ligne, l'encadrant indépendant responsable de traitement.
+- Conditions : « relevé de présence en séance de sport » devient « relevé de présence » (cadrage : tout encadrant d'un groupe).
+- Conditions : propriété du code corrigée (licence MIT, dépôt public) ; « ne tentez pas d'en extraire le code source » retiré.
+- Conditions : écran « Licences tierces » devient « Licences » (nom réel).
+- Conditions : « mode avion » retiré des causes de relance manquée (non vérifié, notifications locales).
+- Conditions : ajoutés le public de 16 ans et plus, « seul moyen de les retrouver » (EX-41), la perte du téléphone.
+- Conditions : adresse de la politique retirée du texte (elle vit dans `site.ts`, texte brut).
+- Mentions légales et modèle d'information des familles : nouveaux (aucune version en ligne).
