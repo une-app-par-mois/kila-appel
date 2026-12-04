@@ -1,8 +1,8 @@
-# 107b — Tests de bout en bout (2/3) : 6 parcours au nouveau paquet
+# 107b — Tests de bout en bout (2/3) : 6 parcours et `pages-legales` au nouveau paquet
 
 Statut : à faire · Jalon : 6 · Zone sensible : non · Trivial : oui (remplacement mécanique)
 
-Dépend de : 106 · Lot : J6-4 · Fichiers touchés : `.maestro/sauvegarde-restauration.yaml`, `.maestro/seance-annulee.yaml`, `.maestro/seance-preparee.yaml`, `.maestro/stage-plusieurs-groupes.yaml`, `.maestro/statistiques.yaml`, `.maestro/volume-nf08.yaml`, cette fiche — 7 fichiers.
+Dépend de : 106 · Lot : J6-4 · Fichiers touchés : `.maestro/sauvegarde-restauration.yaml`, `.maestro/seance-annulee.yaml`, `.maestro/seance-preparee.yaml`, `.maestro/stage-plusieurs-groupes.yaml`, `.maestro/statistiques.yaml`, `.maestro/volume-nf08.yaml`, `.maestro/pages-legales.yaml` (ajouté, décision du lot J6-4), cette fiche — 7 fichiers.
 
 Exigences : aucune nouvelle (tests existants gardés tels quels).
 
@@ -18,16 +18,16 @@ Après le 106, chaque parcours doit viser `com.jitavision.presence`. Remplacemen
 
 ## Ce qui change
 
-- `appId: com.jitavision.presence` dans les 6 parcours. Rien d'autre.
+- `appId: com.jitavision.presence` dans les 6 parcours et `pages-legales.yaml`. Rien d’autre.
 
 ## Critères d'acceptation
 
 - [ ] `git diff` ne montre que la ligne `appId` de chaque fichier.
-- [ ] Les 6 parcours et `pages-legales.yaml` passent sur l'émulateur à 411x914 avec l'APK construit après le 106 (en tenant compte des limites de calendrier de `ETAT.md`). Joué par une seule campagne à l'intégration, après la fusion du 107c (décision du porteur du 2026-12-04).
+- [ ] Les 6 parcours et `pages-legales.yaml` passent sur l'émulateur à 411x914 avec l'APK construit après le 106 (en tenant compte des limites de calendrier de `ETAT.md`). Joué par une seule campagne à l'intégration, après la fusion des 107a, 107b et 107c (décision du porteur du 2026-12-04).
 
 ## Tests attendus
 
-- Les 6 parcours et `pages-legales.yaml` joués sur l'émulateur, dans la campagne unique de l'intégration après la fusion du 107c (pas de test Jest : fichiers de test eux-mêmes).
+- Les 6 parcours et `pages-legales.yaml` joués sur l'émulateur, dans la campagne unique de l'intégration après la fusion des 107a, 107b et 107c (pas de test Jest : fichiers de test eux-mêmes).
 
 ## Hors périmètre
 
@@ -50,7 +50,7 @@ Après le 106, chaque parcours doit viser `com.jitavision.presence`. Remplacemen
 
 - CHANGELOG : ligne commune avec le 107a (y compris `pages-legales.yaml`).
 - Architecture : rien.
-- Intégration : campagne Maestro unique après la fusion du 107c (6 parcours du 107b, `pages-legales.yaml`, parcours appelant chaque sous-parcours du 107c).
+- Intégration : campagne Maestro unique après la fusion des 107a, 107b et 107c (6 parcours du 107b, `pages-legales.yaml`, parcours appelant chaque sous-parcours du 107c).
 
 ## Actions du porteur hors du dépôt
 
