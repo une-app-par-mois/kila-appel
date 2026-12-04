@@ -11,7 +11,6 @@ import { checkSystemPath, openExpoCopy } from '@/data/expoDb';
 import { pathToUri, refused } from '@/data/expoFiles';
 import { log } from '@/data/log';
 import { toIsoDate } from '@/domain/formats';
-import { type ErasableFiles, eraseLegacy } from './legacyErase';
 import { finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
 import { sqliteCode } from './presenceConvert';
 import { type UpgradeResult, upgradePresence } from './presenceUpgrade';
@@ -38,11 +37,6 @@ export const LEGACY_NAMES: ReadonlySet<string> = new Set([
   ...withAnnexes(SAFETY).map((name) => name + TMP),
 ]);
 
-/** Noms que Tout effacer peut effacer : ceux de la reprise, sauf `kila.db` et ses annexes (111e). */
-export const ERASABLE: ReadonlySet<string> = new Set(
-  [...LEGACY_NAMES].filter((name) => !withAnnexes(APP).includes(name)),
-);
-
 /** Seules bases que SQLite ouvre : jamais l'ancienne base ni sa copie de secours (110a). */
 const OPENABLE = new Set([WORK, IMPORT, APP]);
 
@@ -60,7 +54,7 @@ const clean = (error: unknown): Error => {
   return new Error('Opération sur un fichier impossible');
 };
 
-const guarded = async <T>(work: () => T | Promise<T>): Promise<T> => {
+export const guarded = async <T>(work: () => T | Promise<T>): Promise<T> => {
   try {
     return await work();
   } catch (error) {
@@ -77,7 +71,7 @@ const nameIn = (dir: string, path: string): string => {
   return name;
 };
 
-const fileAt = (path: string) => new File(pathToUri(path));
+export const fileAt = (path: string) => new File(pathToUri(path));
 const NO_OVERWRITE = { overwrite: false };
 
 /**
@@ -145,35 +139,6 @@ export const expoLegacyFiles = (dir: string, settingsPath: string): LegacyFiles 
 };
 
 /**
- * Effacement des fichiers hérités (111e, EX-23) : `exists` et `remove` seulement, limités à la
- * liste `ERASABLE` du dossier `dir`, et aux deux fichiers MMKV exacts (`settingsPath` et son
- * `.crc`). Erreurs sans chemin (ABS-04).
- */
-export const expoEraseFiles = (dir: string, settingsPath: string): ErasableFiles => {
-  const settings = new Set([settingsPath, `${settingsPath}.crc`]);
-  const allowed = (path: string) => {
-    checkSystemPath(path);
-    const cut = path.lastIndexOf('/');
-    if (!settings.has(path) && (path.slice(0, cut) !== dir || !ERASABLE.has(path.slice(cut + 1)))) {
-      throw refused();
-    }
-    return fileAt(path);
-  };
-  return {
-    exists: async (path) => {
-      const file = allowed(path);
-      return guarded(() => file.exists);
-    },
-    remove: async (path) => {
-      const file = allowed(path);
-      await guarded(() => {
-        if (file.exists) file.delete();
-      });
-    },
-  };
-};
-
-/**
  * Ouvre une base de la reprise telle quelle (`openExpoCopy`) : copie de travail, import ou
  * `kila.db`, qui doit déjà exister (sauf l'import, créé neuf) ; erreur sans chemin, code de
  * SQLite gardé (disque plein, « Error code 13 »).
@@ -204,7 +169,7 @@ const databaseDir = (): string | null => {
 };
 
 /** Adaptateur et chemins du dossier des bases ; null si ce dossier est inconnu. */
-const expoFolder = () => {
+export const expoFolder = () => {
   const dir = databaseDir();
   if (dir === null) return null;
   const settingsPath = `${dir.slice(0, dir.lastIndexOf('/'))}/${SETTINGS}`;
@@ -262,35 +227,3 @@ export const expoSetAsideLegacy = inExpoFolder(setAsideLegacy);
 
 /** Copie de secours mise de côté, base abîmée juste après la reprise (111b). */
 export const expoSetAsideSafety = inExpoFolder(setAsideSafety);
-
-/** Dossier des bases et adaptateur de l'effacement ; lève sans chemin si le dossier est inconnu. */
-const eraseFolder = () => {
-  const folder = expoFolder();
-  if (folder === null) throw new Error('Dossier des bases inconnu');
-  const { dir, settingsPath } = folder;
-  return { dir, settingsPath, files: expoEraseFiles(dir, settingsPath) };
-};
-
-/**
- * Tout effacer (111e, EX-23) : fichiers de l'ancienne version, `kila.db` exceptée. Lève sans chemin
- * au premier échec, ou si le dossier des bases est inconnu (décision du porteur du 2026-12-04).
- */
-export const expoEraseLegacy = async (): Promise<void> => {
-  const { dir, settingsPath, files } = eraseFolder();
-  await eraseLegacy(files, dir, settingsPath);
-};
-
-/**
- * Un fichier de l'ancienne version existe-t-il (phrase de Tout effacer, 111i) ? Lève sans chemin si
- * le dossier des bases est inconnu ou si un test échoue.
- */
-export const expoLegacyFilesPresent = async (): Promise<boolean> => {
-  const { dir, settingsPath, files } = eraseFolder();
-  const paths = [
-    ...[...ERASABLE].map((name) => `${dir}/${name}`),
-    settingsPath,
-    `${settingsPath}.crc`,
-  ];
-  for (const path of paths) if (await files.exists(path)) return true;
-  return false;
-};

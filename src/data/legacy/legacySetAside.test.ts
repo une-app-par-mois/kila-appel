@@ -198,6 +198,18 @@ describe('EX-22 Commencer sans : ancienne base mise de côté (ticket 111b)', ()
     expect(env.sha(`${ASIDE}-wal`)).toBe(before.wal);
   });
 
+  it('annexe en double avec presence.db et la copie de secours : source incertaine, échec sans rien effacer (revue, constat 4)', async () => {
+    withWal();
+    writeFileSync(env.at('presence-secours.db'), 'copie de secours fictive');
+    // Copie de secours mise de côté à moitié : son `-wal` est déjà sous le nom mis de côté.
+    writeFileSync(env.at(`${ASIDE}-wal`), 'wal de la copie de secours fictif');
+    const names = env.list();
+    const before = names.map((name) => env.sha(name));
+    await expect(finishSetAside(nodeLegacyFiles(), env.dir)).rejects.toThrow();
+    expect(env.list()).toEqual(names);
+    expect(names.map((name) => env.sha(name))).toEqual(before);
+  });
+
   it('annexes mises de côté sans base ni source : gardées telles quelles', async () => {
     rmSync(env.at('presence.db'), { recursive: true, force: true });
     writeFileSync(env.at(`${ASIDE}-wal`), 'fictif');
