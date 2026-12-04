@@ -50,3 +50,7 @@ Aucune hors de la décision « en attente du porteur » ci-dessus.
 - `docs/tickets/README.md` : ajouter le 111h (lot J6-6, dépend du 111b).
 
 ## Résultats
+
+- 2026-12-04 : tests `legacyUpgrade.test.tsx` (8, layout), `useDatabaseChoices.test.tsx` (15), `useDatabaseLegacy.test.tsx` mis à jour (présence constatée, `pending`, test du layout déplacé). `./scripts/test.sh` vert. Un échec isolé d'un test non identifié au premier `git push` (hook pre-push), non reproduit sur trois passes complètes ensuite.
+- Émulateur seul (`emulator-5554`, `ro.kernel.qemu` = 1), sans ancienne base : APK de version construit depuis `2d6b240` (`expo prebuild` puis `assembleRelease`), SHA-256 `31519651eab4ee63d1a3cc61bb507ee791ac34695208c268b024dc84355d6ca4`, audit « conforme (SEC-02) » ; `adb install -r` (données fictives gardées). Démarrage normal : vue neutre puis accueil, seul code au journal `DB_READY` version 3, aucun `LEGACY_*`. `android/` effacé ensuite.
+- **Non vérifié** : les écrans « Reprise en cours » et « Reprise impossible » sur l'appareil, « Commencer sans » et le renommage réels (aucune `presence.db` sur l'émulateur, APK non débogable : au 113) ; grande taille de texte et 320 dp ; TalkBack ; iOS.
