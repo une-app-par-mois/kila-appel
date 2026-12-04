@@ -5,7 +5,7 @@
 # ses libellés (anglais ou français) et un texte qui finit par l'extension. Sans aucun nom
 # visible, le parcours échoue. La feuille est fermée sans rien partager.
 # Long délai : le rapport PDF se rend avant que la feuille s'ouvre.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - extendedWaitUntil:
     visible: '(${NOM})|Share|Partager|Share with.*|Partager avec.*'
