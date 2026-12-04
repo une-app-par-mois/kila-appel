@@ -1,6 +1,7 @@
 // Imitations des modules natifs de fichiers et de base pour Jest (ticket 014b), sur node:fs et
 // node:sqlite : on teste le code des adaptateurs (expoFiles.ts, expoDb.ts), pas les modules natifs
 // (ADR-008). À utiliser dans une fabrique de jest.mock : `require(ce fichier).fakeFileSystem()`.
+import { createHash } from 'node:crypto';
 import {
   closeSync,
   copyFileSync,
@@ -8,6 +9,7 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
+  readFileSync,
   readSync,
   rmSync,
   statSync,
@@ -69,6 +71,16 @@ class FakeFile {
   delete() {
     rmSync(pathOf(this.uri), { recursive: true });
   }
+  // Ticket 110b : contenu entier, et empreinte en hexadécimal minuscule comme le module natif.
+  async bytes() {
+    return new Uint8Array(readFileSync(pathOf(this.uri)));
+  }
+  async digest(algorithm: string) {
+    if (algorithm !== 'SHA-256') throw new Error('Algorithme non imité');
+    return createHash('sha256')
+      .update(readFileSync(pathOf(this.uri)))
+      .digest('hex');
+  }
 }
 
 class FakeDirectory {
@@ -90,6 +102,7 @@ class FakeDirectory {
 /**
  * Android : le cache de l'appareil est `<root>/cache dir/` (avec une espace : URI encodées).
  * iOS (ticket 014e) : conteneur `<root>/app data/`, cache `Library/Caches/`, dossier `tmp/`.
+ * Place libre (ticket 110b) : `availableDiskSpace`, réglable par le test.
  */
 export const fakeFileSystem = (layout: 'android' | 'ios' = 'android') => {
   const root = mkdtempSync(join(tmpdir(), 'kila-expo-fs-'));
@@ -98,7 +111,11 @@ export const fakeFileSystem = (layout: 'android' | 'ios' = 'android') => {
     File: FakeFile,
     Directory: FakeDirectory,
     FileMode: { ReadOnly: 'r' },
-    Paths: { cache: new FakeDirectory(`file://${cache}`), root },
+    Paths: {
+      cache: new FakeDirectory(`file://${cache}`),
+      root,
+      availableDiskSpace: (1024 * 1024 * 1024) as number,
+    },
   };
 };
 

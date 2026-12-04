@@ -25,11 +25,37 @@ Créé à l'intégration du lot J6-4 (2026-12-04), découpage du 110 (décision 
 
 ## Décisions
 
+Décisions automatiques du 2026-12-04 (prévues à la séance de lancement, sauf mention).
+
+- **Liste blanche** (à relire) : dossier exactement `defaultDatabaseDirectory` (`/` final ôté, passé par `checkSystemPath`) ; noms `presence.db`, `presence-illisible.db`, `presence-secours.db`, `presence-lecture.db`, `kila-import.db`, `kila.db`, chacun avec `-journal`, `-wal`, `-shm` ; `reprise-a-terminer` et `reprise-a-terminer.tmp` ; `presence-secours.db.tmp` et ses annexes en `.tmp` (noms relus dans `presenceUpgradeFiles.ts`). Comparaison exacte (`Set`). Écart au plan, plus strict : le témoin n'a pas d'annexes (le 110a n'en écrit pas).
+- **Fichier MMKV** (à relire, à confirmer au 113) : parent de `defaultDatabaseDirectory` + `mmkv/jvp.preferences`, en lecture seule (`exists`, `size`, `read`).
+- **`openDb`** (à relire) : écart au plan, plus strict : seules `presence-lecture.db`, `kila-import.db` et `kila.db` s'ouvrent ; jamais `presence.db`, `presence-illisible.db` ni `presence-secours.db` (le 110a ne les ouvre pas, un journal y serait rejoué). Une base absente est refusée, sauf `kila-import.db`.
+- **Disque plein** (à relire) : code `ENOSPC` ou message `/ENOSPC|No space left on device/` → erreur `{ code: 'ENOSPC' }` sans chemin, cause `space`. Sur iOS, au mieux.
+- **Erreurs natives** (à relire) : remplacées par des erreurs sans chemin ; à l'ouverture, seul « Error code N » de SQLite est gardé (cause `space` pour 13).
+- **`digest`** (à relire) : `File.digest('SHA-256')` ; tout autre format qu'un hexadécimal minuscule de 64 caractères est une erreur (pas de conversion).
+- **Lecture paresseuse** (à relire) : `defaultDatabaseDirectory` et `Paths.availableDiskSpace` lus à l'appel. Dossier nul ou invalide : `failed`/`invalid`, code `LEGACY_UPGRADE_FAILED_INVALID` (`stepId` 1), rien n'est ouvert. Place libre non numérique ou négative : erreur.
+- **Import d'expo-sqlite** (à relire) : `defaultDatabaseDirectory` est importé directement dans `expoLegacyFiles.ts` ; `expoDb.ts` n'est pas touché. Le test `APP` = `APP_DATABASE` passe par le nom qu'ouvre `openExpoDb()`.
+- **Contrôle statique** (à relire) : `expoLegacyFiles.ts` peut importer expo-file-system seul ; pour les noms de modules natifs et l'objet `expo` global, il est traité comme un fichier ordinaire.
+- **Un seul appel** (à relire) : promesse en cours partagée au niveau du module, dans `useDatabase.ts` (`startupUpgrade.ts` n'a pas été nécessaire : 300 lignes). Une reprise injectée qui lève : `invalid`.
+- **Issue transmise** (à relire) : champ `upgrade` de `ready` après l'ouverture du démarrage et après « Réessayer » (`retryDatabase`) ; absent après un effacement (« Repartir de zéro », restauration). `retryUpgrade()` repasse par `upgrading`, sans champ `pending`.
+- **Imitation globale** (à relire) : `jest.setup.js` imite `expoLegacyFiles` (`none`) ; `jest.unmock` dans `expoLegacyFiles.test.ts`, reprise injectée dans `useDatabaseLegacy.test.tsx`. Deux assertions de `useDatabase.test.tsx` attendent `upgrade: { status: 'none' }` après « Réessayer ».
+- **Date du jour** : `toIsoDate(new Date())` (jour local). **Au démarrage** : seule `presence.db` est reprise.
+
 ## Questions pour le porteur
+
+Aucune.
 
 ## À reporter
 
+- CHANGELOG (Ajouté) : « Au premier lancement, les données de l'ancienne version sont reprises avant l'ouverture de la base ; écran de démarrage pendant la reprise (110b). »
+- Architecture : `src/data/legacy/expoLegacyFiles.ts` (adaptateur expo de la reprise : liste blanche des fichiers du dossier des bases, réglages MMKV en lecture seule, erreurs sans chemin, `expoUpgradePresence`) ; troisième fichier autorisé à importer expo-file-system, seul module permis. `useDatabase` : états `upgrading` et `upgradeFailed`, `retryUpgrade()`, issue dans `ready.upgrade`.
+- **111b** : `upgradeFailed` et `retryUpgrade()` ne sont pas encore affichés (le layout montre la vue neutre de démarrage) ; `ready.upgrade` porte `none`, `kept`, `done`, `empty` ou `resumed`.
+- **113** : sur une vraie 1.1.3 et sur l'appareil : chemin MMKV, `File.digest` réel, `File.move` sans écrasement, texte réel d'un disque plein (Android et iOS).
+
 ## Résultats
+
+- Tests : `expoLegacyFiles.test.ts` (21 : liste blanche opération par opération avec leurres intacts, liste exacte des noms, réglages en lecture seule, `size` d'un absent, `move` sans écrasement, `digest`, `remove` d'un absent, disque plein `space`, erreurs sans chemin, place libre, ouverture d'une copie absente ou de l'ancienne base refusée, `APP` = base de l'appli, reprise complète, reprise interrompue puis `resumed`, disque plein à la reprise, dossier nul ou invalide, sans ancienne base) ; `useDatabaseLegacy.test.tsx` (16 : aucune ouverture avant la fin, `failed` sans ouverture, les cinq issues transmises, reprise par défaut, double démarrage, `retryUpgrade` répété, gardes de `retryDatabase`, `resetDatabase`, `replaceDamagedDatabase`, issue gardée après « Réessayer », vraie reprise : `kila.db` absente jusqu'au renommage, puis en place avant l'ouverture) ; `staticChecksFiles.test.ts` (troisième fichier, expo-file-system seul). Tous vus en échec avant le code.
+- `./scripts/test.sh` vert (couverture d'`expoLegacyFiles.ts` : 97 % des lignes, 89 % des branches).
 
 ## Reports du lot J6-5 (intégration du 2026-12-04)
 

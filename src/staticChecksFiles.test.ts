@@ -2,7 +2,8 @@
  * @jest-environment node
  */
 // ABS-01, SEC-01 (tickets 014b et 014e, décisions du porteur du 2026-11-27) : expo-file-system,
-// expo-sharing et expo-document-picker ne sont importés que par l'adaptateur src/data/expoFiles.ts ;
+// expo-sharing et expo-document-picker ne sont importés que par l'adaptateur src/data/expoFiles.ts
+// (et expoExports.ts) ; expo-file-system seul par src/data/legacy/expoLegacyFiles.ts (110b) ;
 // leurs sous-chemins (legacy, next, build), leurs fonctions réseau et l'accès direct aux modules
 // natifs (requireNativeModule) sont refusés partout (revue de sécurité du 014b).
 // Contrôle sur l'arbre syntaxique de TypeScript, comme src/staticChecks.test.ts. Limite connue :
@@ -25,6 +26,11 @@ import { scriptKind, TEST_FILE, walkSources } from '@/__fixtures__/sourceFiles';
  * expoExports.ts : découpage autorisé par le porteur le 2026-11-28 (ticket 033).
  */
 const FILE_MODULE_OWNERS = ['src/data/expoExports.ts', 'src/data/expoFiles.ts'];
+/**
+ * Adaptateur de la reprise (ticket 110b, décision du porteur du 2026-12-04) : expo-file-system
+ * seulement, sans le reste des droits des adaptateurs (noms de modules natifs, objet expo global).
+ */
+const LEGACY_FILES_OWNER = 'src/data/legacy/expoLegacyFiles.ts';
 const FILE_MODULES = /^(expo-file-system|expo-sharing|expo-document-picker)$/;
 // Sous-chemin d'un de ces modules (legacy, next, build/…) : refusé partout, adaptateur compris.
 const SUBPATH = /^(expo-file-system|expo-sharing|expo-document-picker)\//;
@@ -62,7 +68,9 @@ const check = (file: string, source: string): Violation[] => {
     const name = loadedModule(node, mocked);
     if (name !== undefined && SUBPATH.test(name)) add('ABS-01 sous-chemin', node);
     else if (name !== undefined && FILE_MODULES.test(name) && !FILE_MODULE_OWNERS.includes(file)) {
-      add('ABS-01 import hors de expoFiles.ts', node);
+      if (file !== LEGACY_FILES_OWNER || name !== 'expo-file-system') {
+        add('ABS-01 import hors de expoFiles.ts', node);
+      }
     }
     const key = ts.isElementAccessExpression(node)
       ? literalText(node.argumentExpression)
@@ -118,6 +126,27 @@ describe('ABS-01 modules de fichiers seulement dans src/data/expoFiles.ts', () =
       'ABS-01 import hors de expoFiles.ts',
       'ABS-01 import hors de expoFiles.ts',
     ]);
+  });
+
+  it('src/data/legacy/expoLegacyFiles.ts : expo-file-system seulement (ticket 110b)', () => {
+    const owner = 'src/data/legacy/expoLegacyFiles.ts';
+    expect(rules(owner, "import { File, Paths } from 'expo-file-system';")).toEqual([]);
+    expect(
+      rules(owner, "import { shareAsync } from 'expo-sharing'; require('expo-document-picker');"),
+    ).toEqual(['ABS-01 import hors de expoFiles.ts', 'ABS-01 import hors de expoFiles.ts']);
+    expect(rules(owner, "import { File } from 'expo-file-system/legacy';")).toEqual([
+      'ABS-01 sous-chemin',
+    ]);
+    expect(rules(owner, 'await File.downloadFileAsync(url, dir);')).toEqual(['ABS-01 réseau']);
+    // Noms de modules natifs et objet expo global : traité comme un fichier ordinaire.
+    for (const source of [
+      "const name = 'ExpoDocumentPicker';",
+      'const { modules } = globalThis.expo;',
+      "const e = global['expo'];",
+    ]) {
+      expect(rules(owner, source)).toEqual(rules('src/hooks/useRestore.ts', source));
+      expect(rules(owner, source).length).toBeGreaterThan(0);
+    }
   });
 
   it.each([
@@ -223,13 +252,13 @@ describe('Le code du dépôt respecte le contrôle des fichiers', () => {
     expect(violations).toEqual([]);
   });
 
-  it('seul src/data/expoFiles.ts importe les modules de fichiers', () => {
+  it('seuls les trois adaptateurs importent les modules de fichiers', () => {
     const importing = files
       .filter((file) => !TEST_FILE.test(file))
       .filter((file) =>
         /['"](expo-file-system|expo-sharing|expo-document-picker)/.test(read(file)),
       );
-    expect(importing).toEqual(FILE_MODULE_OWNERS);
+    expect(importing.sort()).toEqual([...FILE_MODULE_OWNERS, LEGACY_FILES_OWNER].sort());
   });
 
   it('staticChecks.test.ts parcourt src/ avec le même parcours et la même grammaire', () => {
