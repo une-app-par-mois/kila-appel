@@ -4,8 +4,8 @@
 // d'expo-print, 040a), `DocumentPicker/`) ou, sur iOS, dans `tmp/<identifiant>-Inbox/`. Une fois par processus, sous le verrou commun :
 // jamais pendant une opération en cours, qui efface elle-même ses copies.
 // Ticket 111k (ADR-010 point 8) : une fois la base prête, nouvel essai de l'effacement de la copie
-// de secours si la marque d'une sauvegarde faite dans Ki&La est posée, branché ici pour ne toucher
-// ni le layout ni useDatabase.
+// de secours si la marque d'une sauvegarde faite dans Ki&La est posée (`useSafetyCopyRetry`,
+// appelé par le layout avec la base prête).
 import { useEffect, useState } from 'react';
 import type { Db } from '@/data/db';
 import { log } from '@/data/log';
@@ -13,7 +13,6 @@ import { settingsRepo } from '@/data/settingsRepo';
 import { clearCacheCopies } from '@/hooks/cacheCopies';
 import { fileLock } from '@/hooks/fileLock';
 import { eraseSafetyCopyLocked } from '@/hooks/startupUpgrade';
-import { useDatabase } from '@/hooks/useDatabase';
 
 let running: Promise<void> | null = null;
 let safetyRetried = false;
@@ -82,15 +81,22 @@ export const resetStartupCleanupForTests = (): void => {
 };
 
 /**
+ * Layout racine (111k) : nouvel essai dès que `db`, la base prête, est donnée. La base vient du
+ * layout et non de useDatabase : celui-ci importe ce module (par upgradeChoices), et l'inverse
+ * ferait un cycle d'import (décision du porteur du 2026-12-04).
+ */
+export const useSafetyCopyRetry = (db: Db | null): void => {
+  useEffect(() => {
+    if (db) void retrySafetyEraseAtStartup(db);
+  }, [db]);
+};
+
+/**
  * Layout racine : nettoyage au premier montage. Rend vrai une fois fini (réussi, en échec ou
  * sauté) : la pile n'est montée qu'ensuite, aucun écran Export ou Restauration ne s'ouvre pendant.
  */
 export const useStartupCleanup = (): boolean => {
   const [done, setDone] = useState(false);
-  const db = useDatabase();
-  useEffect(() => {
-    if (db) void retrySafetyEraseAtStartup(db);
-  }, [db]);
   useEffect(() => {
     let active = true;
     void cleanupAtStartup().then(() => {

@@ -7,6 +7,7 @@ import {
   cleanupAtStartup,
   resetStartupCleanupForTests,
   retrySafetyEraseAtStartup,
+  useSafetyCopyRetry,
   useStartupCleanup,
 } from '@/hooks/useStartupCleanup';
 
@@ -14,10 +15,13 @@ jest.mock('@/data/log', () => ({ log: jest.fn() }));
 // Ticket 111k : base prête, marque de l'effacement en attente et date de la dernière sauvegarde
 // imitées ; l'effacement aussi (testé dans startupUpgrade.test et expoSafetyErase.test ; vraie
 // base dans useBackupExport.test).
-let mockDb: object | null = null;
 const mockPending = jest.fn();
 const mockClearPending = jest.fn();
-jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
+// Cycle d'import ouvert par la fusion du 111j (useDatabase → upgradeChoices → useStartupCleanup) :
+// ce module ne doit plus charger useDatabase ; la base lui est passée par le layout.
+jest.mock('@/hooks/useDatabase', () => {
+  throw new Error('useStartupCleanup ne doit pas importer useDatabase (cycle)');
+});
 jest.mock('@/data/settingsRepo', () => ({
   settingsRepo: () => ({
     lastBackupDate: async () => '2026-11-30',
@@ -170,7 +174,6 @@ describe('ADR-010 point 8 nouvel essai au démarrage de l’effacement de la cop
   beforeEach(() => {
     resetStartupCleanupForTests();
     log.mockClear();
-    mockDb = null;
     mockPending.mockReset();
     mockClearPending.mockReset();
     mockClearPending.mockResolvedValue(undefined);
@@ -213,25 +216,27 @@ describe('ADR-010 point 8 nouvel essai au démarrage de l’effacement de la cop
     expect(log.mock.calls).toEqual([['LEGACY_SAFETY_RETRY_READ_FAILED']]);
   });
 
+  const mountRetry = () =>
+    renderHook(({ ready }: { ready: object | null }) => useSafetyCopyRetry(ready as never), {
+      initialProps: { ready: null as object | null },
+    });
+
   it('base restaurée qui passe à `ready` dans le même processus, sans marque : rien', async () => {
     mockPending.mockResolvedValue(false);
-    const hook = await renderHook(() => useStartupCleanup());
-    mockDb = { restored: true };
-    await hook.rerender(undefined);
+    const hook = await mountRetry();
+    await hook.rerender({ ready: { restored: true } });
     await act(async () => undefined);
-    mockDb = { restoredAgain: true };
-    await hook.rerender(undefined);
+    await hook.rerender({ ready: { restoredAgain: true } });
     await act(async () => undefined);
     expect(eraseSafety).not.toHaveBeenCalled();
   });
 
-  it('useStartupCleanup : attend la base prête, puis relance l’effacement', async () => {
+  it('useSafetyCopyRetry : attend la base prête, puis relance l’effacement', async () => {
     mockPending.mockResolvedValue(true);
-    const hook = await renderHook(() => useStartupCleanup());
+    const hook = await mountRetry();
     await act(async () => undefined);
     expect(eraseSafety).not.toHaveBeenCalled();
-    mockDb = db;
-    await hook.rerender(undefined);
+    await hook.rerender({ ready: db });
     await act(async () => undefined);
     expect(eraseSafety).toHaveBeenCalledTimes(1);
   });
