@@ -20,3 +20,12 @@ jest.mock('expo-notifications', () =>
 jest.mock('react-native-keyboard-controller', () =>
   require('react-native-keyboard-controller/jest'),
 );
+
+// Reprise de l'ancienne version (ticket 110b) : passée avant l'ouverture de la base, elle rend
+// `none` pour les tests qui montent le layout (aucune ancienne base). Les tests de la reprise
+// prennent la vraie par `jest.unmock`, ou injectent la leur dans `useDatabaseState`.
+// Seule la reprise est remplacée : le reste du module est le vrai (contradicteur du 110b).
+jest.mock('./src/data/legacy/expoLegacyFiles', () => ({
+  ...jest.requireActual('./src/data/legacy/expoLegacyFiles'),
+  expoUpgradePresence: jest.fn(async () => ({ status: 'none' })),
+}));

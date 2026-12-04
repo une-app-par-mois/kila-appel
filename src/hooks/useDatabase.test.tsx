@@ -26,6 +26,8 @@ const { deleteAppDatabase } = jest.requireMock('@/data/expoDb') as {
 
 const fakeDb = { query: jest.fn() } as unknown as Db;
 const open = async () => fakeDb;
+// Issue de la reprise imitée par jest.setup.js (ticket 110b), gardée après « Réessayer ».
+const NONE = { status: 'none' };
 
 beforeEach(() => {
   resetDatabaseForTests();
@@ -102,7 +104,7 @@ describe('EX-22 état partagé de l’ouverture (ticket 014c)', () => {
       resetFailed: false,
     });
     await act(async () => finish(fakeDb));
-    expect(state.result.current).toEqual({ status: 'ready', db: fakeDb });
+    expect(state.result.current).toEqual({ status: 'ready', db: fakeDb, upgrade: NONE });
     expect(openAppDatabase).toHaveBeenCalledTimes(2);
     expect(openAppDatabase).toHaveBeenLastCalledWith(open);
   });
@@ -174,7 +176,7 @@ describe('EX-22 resetDatabase : suppression du fichier, puis base neuve (ticket 
     openAppDatabase.mockResolvedValueOnce(fakeDb);
     await act(async () => retryDatabase());
     expect(deleteAppDatabase).not.toHaveBeenCalled();
-    expect(state.result.current).toEqual({ status: 'ready', db: fakeDb });
+    expect(state.result.current).toEqual({ status: 'ready', db: fakeDb, upgrade: NONE });
   });
 
   it('deux appuis : une seule suppression', async () => {

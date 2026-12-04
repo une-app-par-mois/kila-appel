@@ -5,11 +5,24 @@
 // récupération (layout racine), qui rouvre (retryDatabase), repart de zéro (resetDatabase) ou
 // restaure une sauvegarde (replaceDamagedDatabase, ticket 014f).
 // Les écrans n'accèdent aux données que par les hooks (CONV-10).
+// EX-44 (ticket 110b) : la reprise de l'ancienne version passe avant toute ouverture de `kila.db`,
+// un seul appel à la fois (décision du porteur du 2026-12-04) ; issue transmise avec `ready` (111b).
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Db } from '@/data/db';
 import { deleteAppDatabase, openExpoDb } from '@/data/expoDb';
+import { expoUpgradePresence } from '@/data/legacy/expoLegacyFiles';
+import type { UpgradeCause } from '@/data/legacy/presenceUpgradeFiles';
 import { log } from '@/data/log';
 import { classifyOpenError, type OpenFailure, openAppDatabase } from '@/data/open';
+import {
+  resetUpgradeForTests,
+  runUpgrade,
+  type StartupUpgrade,
+  setUpgrader,
+  type Upgrade,
+} from '@/hooks/startupUpgrade';
+
+export type { StartupUpgrade } from '@/hooks/startupUpgrade';
 
 /**
  * Ouverture en cours, base prête, ou échec et sa cause (`pending` : nouvel essai en cours ;
@@ -17,7 +30,11 @@ import { classifyOpenError, type OpenFailure, openAppDatabase } from '@/data/ope
  */
 export type DatabaseState =
   | { status: 'opening' }
-  | { status: 'ready'; db: Db }
+  /** Reprise de l'ancienne version en cours, puis son échec (rien n'est ouvert). */
+  | { status: 'upgrading' }
+  | { status: 'upgradeFailed'; cause: UpgradeCause }
+  /** `upgrade` : issue de la reprise, après l'ouverture du démarrage ou « Réessayer ». */
+  | { status: 'ready'; db: Db; upgrade?: StartupUpgrade }
   | { status: 'failed'; cause: OpenFailure; pending: boolean; resetFailed: boolean }
   /**
    * Ticket 014f : la recopie d'une sauvegarde a échoué après l'effacement de la base abîmée. La
@@ -50,6 +67,7 @@ const FAILURE_CODES: Record<OpenFailure, string> = {
 const OPENING: DatabaseState = { status: 'opening' };
 let state: DatabaseState = OPENING;
 let opener: (() => Promise<Db>) | null = null;
+let upgraded: StartupUpgrade | undefined;
 // Base restaurée, pas encore publiée (ticket 014f) : l'appelant efface d'abord ses copies.
 let filled: Db | null = null;
 const listeners = new Set<() => void>();
@@ -87,18 +105,39 @@ const erasedFailure = (error: unknown, after: ErasedBy) => {
  */
 const openNow = async (erasedBy?: ErasedBy): Promise<void> => {
   try {
-    setState({ status: 'ready', db: await openAppDatabase(opener ?? openExpoDb) });
+    const db = await openAppDatabase(opener ?? openExpoDb);
+    const upgrade = erasedBy === undefined ? upgraded : undefined;
+    setState(upgrade === undefined ? { status: 'ready', db } : { status: 'ready', db, upgrade });
   } catch (error) {
     if (erasedBy === undefined) failWith(error);
     else erasedFailure(error, erasedBy);
   }
 };
 
-/** Première ouverture ; `open` est ignoré ensuite (tests). */
-const start = (open: () => Promise<Db>) => {
+/** Reprise, puis ouverture de `kila.db` ; un échec de la reprise n'ouvre rien. */
+const upgradeThenOpen = async (): Promise<void> => {
+  setState({ status: 'upgrading' });
+  const result = await runUpgrade();
+  if (result.status === 'failed') {
+    setState({ status: 'upgradeFailed', cause: result.cause });
+    return;
+  }
+  upgraded = result;
+  await openNow();
+};
+
+/** Premier démarrage ; `open` et `upgrade` ignorés ensuite (tests). */
+const start = (open: () => Promise<Db>, upgrade: Upgrade) => {
   if (opener !== null) return;
   opener = open;
-  void openNow();
+  setUpgrader(upgrade);
+  void upgradeThenOpen();
+};
+
+/** Nouvel essai de la reprise après un échec, une fois même après plusieurs appuis. */
+export const retryUpgrade = (): void => {
+  if (state.status !== 'upgradeFailed') return;
+  void upgradeThenOpen();
 };
 
 /** Échec en cours sans nouvel essai, ou null. */
@@ -223,17 +262,23 @@ export const acceptEmptyDatabase = (): void => {
 /** Tests seulement : oublie l'ouverture partagée. */
 export const resetDatabaseForTests = (): void => {
   opener = null;
+  upgraded = undefined;
+  resetUpgradeForTests();
   filled = null;
   state = OPENING;
 };
 
 /**
- * État de l'ouverture (layout racine, écran de récupération). Le premier appel lance l'ouverture ;
- * `open` ne sert qu'à elle (tests).
+ * État de l'ouverture (layout racine, écran de récupération). Le premier appel lance la reprise,
+ * puis l'ouverture ; `open` et `upgrade` ne servent qu'à elles (tests).
  */
-export const useDatabaseState = (open: () => Promise<Db> = openExpoDb): DatabaseState => {
+export const useDatabaseState = (
+  open: () => Promise<Db> = openExpoDb,
+  upgrade: Upgrade = expoUpgradePresence,
+): DatabaseState => {
   const openRef = useRef(open);
-  useEffect(() => start(openRef.current), []);
+  const upgradeRef = useRef(upgrade);
+  useEffect(() => start(openRef.current, upgradeRef.current), []);
   return useSyncExternalStore(subscribe, getState, getState);
 };
 
