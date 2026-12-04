@@ -6,7 +6,8 @@
 // porteur du 2026-12-04, Q5 a). Le dossier temporaire est effacé dans tous les cas.
 // Limite : seul le module base est audité ; un AAB qui en contient un autre est refusé.
 //
-// SEC-14 : `node scripts/audit-aab.js <fichier.aab>` vérifie la signature par jarsigner.
+// SEC-14 : `node scripts/audit-aab.js <fichier.aab> <empreinte SHA-256>` vérifie la signature
+// (jarsigner) et le signataire (keytool) : un seul, la clé d'envoi, jamais une clé de débogage.
 const { execFileSync } = require('node:child_process');
 const { mkdtempSync, renameSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
@@ -68,10 +69,14 @@ const withAuditable = (file, audit) => {
 
 // SEC-14 : avertissements de jarsigner (sortie anglaise, JDK 17) qui suivent pourtant
 // « jar verified. » avec le code 0. Une clé d'envoi est auto-signée : -strict est exclu.
+// Libellés relevés avec le jarsigner du JDK 17.0.21 : clé RSA de 1024 bits (« …keysize of 1024
+// which is considered a security risk… »), SHA-1 (« …signed with a weak algorithm… »).
 const SIGNATURE_WARNINGS = [
   ['unsigned entries', 'Entrées non signées dans l’AAB'],
   ['has expired', 'Certificat de signature expiré'],
   ['not yet valid', 'Certificat de signature pas encore valide'],
+  ['security risk', 'Algorithme ou clé de signature faible'],
+  ['weak algorithm', 'Algorithme ou clé de signature faible'],
 ];
 
 /** Écarts de la sortie de `jarsigner -verify`, lue en anglais. */
@@ -79,38 +84,59 @@ const signatureProblems = (output) => {
   if (!output.split('\n').some((line) => line.trim() === 'jar verified.')) {
     return ['AAB non signé (« jar verified. » absent)'];
   }
-  return SIGNATURE_WARNINGS.filter(([text]) => output.includes(text)).map(([, p]) => p);
+  const found = SIGNATURE_WARNINGS.filter(([text]) => output.includes(text)).map(([, p]) => p);
+  return [...new Set(found)];
+};
+
+const ENGLISH = ['-J-Duser.language=en', '-J-Duser.country=US'];
+
+/**
+ * Écarts du signataire (sortie de `keytool -printcert -jarfile`, en anglais) : un seul signataire,
+ * jamais une clé de débogage, empreinte SHA-256 égale à celle de la clé d'envoi (`expected`).
+ */
+const signerProblems = (aab, expected) => {
+  if (!expected) throw new Error('SEC-14 : empreinte attendue de la clé d’envoi absente');
+  const certs = run('la lecture des certificats', 'keytool', [
+    ...ENGLISH,
+    '-printcert',
+    '-jarfile',
+    aab,
+  ]);
+  const signers = (certs.match(/^Signer #\d+:/gm) ?? []).length;
+  if (signers !== 1) {
+    return [`${signers} signataire${signers > 1 ? 's' : ''}, un seul attendu`];
+  }
+  if (certs.includes('CN=Android Debug'))
+    return ['Signé par une clé de débogage (CN=Android Debug)'];
+  const signer = certs.match(/^\s*SHA256: ([0-9A-F:]+)$/m)?.[1];
+  return signer === expected.toUpperCase() ? [] : ['Signataire différent de la clé d’envoi'];
 };
 
 /** Écarts de signature de l'AAB : jarsigner en échec, non signé, ou avertissement refusé. */
 const verifySignature = (aab) =>
   signatureProblems(
-    run('la vérification de la signature', 'jarsigner', [
-      '-J-Duser.language=en',
-      '-J-Duser.country=US',
-      '-verify',
-      aab,
-    ]),
+    run('la vérification de la signature', 'jarsigner', [...ENGLISH, '-verify', aab]),
   );
 
-const main = (aab) => {
-  if (!aab?.endsWith('.aab')) {
-    console.error('Usage : node scripts/audit-aab.js <fichier.aab>');
+const main = (aab, expected) => {
+  if (!aab?.endsWith('.aab') || !expected) {
+    console.error('Usage : node scripts/audit-aab.js <fichier.aab> <empreinte SHA-256 attendue>');
     return 1;
   }
-  const problems = verifySignature(aab);
+  const problems = [...verifySignature(aab), ...signerProblems(aab, expected)];
   for (const p of problems) console.error(`- ${p}`);
   return problems.length > 0 ? 1 : 0;
 };
 
 if (require.main === module) {
-  process.exitCode = main(process.argv[2]);
+  process.exitCode = main(process.argv[2], process.argv[3]);
 }
 
 module.exports = {
   bundleToApk,
   extraModules,
   signatureProblems,
+  signerProblems,
   verifySignature,
   withAuditable,
 };

@@ -153,6 +153,68 @@ describe('SEC-14 plugin withReleaseSigning', () => {
   });
 });
 
+// SEC-14 : le Groovy produit est figé en entier. Une égalité exacte fait échouer toute mutation
+// (any/every, ==/!=, whenReady, if (true)…) que des recherches de fragments laisseraient passer.
+// Le comportement réel de Gradle n'est vérifié qu'à la main (`--dry-run`, voir la fiche 098).
+describe('SEC-14 Groovy produit par withReleaseSigning, figé', () => {
+  const MINIMAL = `android {
+    defaultConfig {
+        versionCode 1
+    }
+    signingConfigs {
+        debug {
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.debug
+        }
+    }
+}
+`;
+  const EXPECTED = String.raw`// SEC-14 (plugins/withReleaseSigning.js) : clé d'envoi et versionCode lus dans l'environnement.
+def kilaUploadReady = ['KILA_UPLOAD_STORE_FILE', 'KILA_UPLOAD_STORE_PASSWORD', 'KILA_UPLOAD_KEY_ALIAS', 'KILA_UPLOAD_KEY_PASSWORD'].every { System.getenv(it) }
+def kilaVersionCodeEnv = System.getenv('KILA_VERSION_CODE')
+if (kilaVersionCodeEnv && !(kilaVersionCodeEnv ==~ /[1-9]\d{0,8}/)) {
+    throw new GradleException("SEC-14 : KILA_VERSION_CODE doit être un entier positif.")
+}
+def kilaVersionCode = (kilaVersionCodeEnv ?: '1').toInteger()
+gradle.taskGraph.whenReady { graph ->
+    def bundling = graph.allTasks.any { it.project == project && it.name ==~ /bundle\w*Release|\w*Release\w*Bundle/ }
+    if (bundling && (!kilaUploadReady || !kilaVersionCodeEnv)) {
+        throw new GradleException("SEC-14 : l'AAB exige la clé d'envoi (KILA_UPLOAD_*) et KILA_VERSION_CODE ; jamais de clé de débogage.")
+    }
+}
+
+android {
+    defaultConfig {
+        versionCode kilaVersionCode
+    }
+    signingConfigs {
+        release {
+            if (kilaUploadReady) {
+                storeFile file(System.getenv('KILA_UPLOAD_STORE_FILE'))
+                storePassword System.getenv('KILA_UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('KILA_UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('KILA_UPLOAD_KEY_PASSWORD')
+            }
+        }
+        debug {
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig kilaUploadReady ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+}
+`;
+
+  it('SEC-14 produit exactement le Groovy attendu (préambule, signature, versionCode)', () => {
+    expect(addReleaseSigning(MINIMAL)).toBe(EXPECTED);
+  });
+});
+
 describe('Q8 versionCode tiré du tag', () => {
   it('Q8 v2.0.0 donne 20000', () => {
     expect(versionCodeFromTag('v2.0.0')).toBe(20000);

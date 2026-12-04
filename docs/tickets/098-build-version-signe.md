@@ -58,6 +58,10 @@ Créé à la séance de découpage du jalon 6 (2026-12-03). Réponses du porteur
 | Audit de l'AAB | (a) `aapt2` directement sur l'AAB ; sinon module `base` reconstitué en APK protobuf (manifeste, `resources.pb`, `res/`) par `unzip` et `zip` du système, puis `aapt2 dump` ; jamais `bundletool` | (a) ; `aapt2` ne lit pas l'AAB (« could not identify format of APK »), donc APK reconstitué, dans `scripts/audit-aab.js` appelé par `scripts/audit-apk.js`. **Limite connue** : seul le module `base` est audité ; un AAB qui contient un autre dossier de module à la racine (autre que `base`, `BUNDLE-METADATA`, `META-INF`) est refusé (« module non audité »), avec un test | Réponse du porteur à la séance de lancement du 2026-12-04, Q5 (a) : « aapt2, sinon APK reconstitué avec unzip/zip, sans bundletool ». Fichier à part : `audit-apk.js` reste sous 300 lignes et `audit-apk.test.js` en compte déjà 302 | décidée par le porteur le 2026-12-04 |
 | Fichiers touchés | Liste de la fiche ; `package.json` remplacé par `scripts/audit-aab.js` et `scripts/audit-aab.test.js` | 10 fichiers | Tests de `version-code` dans le test du plugin, comme la fiche le propose | à relire |
 | Clé jetable de l'essai | (a) dossier temporaire de la session, hors du dépôt ; (b) `$TMPDIR` du worktree | (a) | `$TMPDIR` pointait dans le worktree (`.tmp-x`) : la clé aurait été dans l'arbre du dépôt, même ignorée par `.gitignore` | à relire |
+| Contrôle du signataire (revue de sécurité, M2, F3) | (a) dans `scripts/audit-aab.js` (`signerProblems`), testé avec des clés jetables : un seul signataire, jamais `CN=Android Debug`, empreinte égale à celle de la clé d'envoi ; (b) en bash dans `build.sh` | (a) | Testable ; un AAB à deux signataires passait (`jarsigner` dit « jar verified. »). Le contrôle porte sur l'AAB d'`android/`, avant la copie dans `dist/` (F1) | à relire |
+| Avertissements faibles de jarsigner (F4) | (a) refus de « security risk » et « weak algorithm » ; (b) rien de plus | (a) | Libellés relevés avec le `jarsigner` du JDK 17.0.21 : clé RSA de 1024 bits « …keysize of 1024 which is considered a security risk… » (« jar verified. », code 0) ; SHA-1 « The jar will be treated as unsigned, because it is signed with a weak algorithm… » (plus de « jar verified. ») | à relire |
+| Garde Gradle figée (M2) | (a) égalité exacte du Groovy produit sur un gabarit minimal ; (b) recherches de fragments | (a) | Les cinq mutations de la revue (`any`→`every`, `==`→`!=`, `whenReady`→`projectsEvaluated`, `every`→`any`, `if (true)`) passaient (b) ; toutes font échouer (a), vérifié par mutation. Le comportement réel de Gradle reste vérifié à la main (`--dry-run`) | à relire |
+| Secrets et `expo prebuild` (M1) | (a) `env -u` des deux mots de passe et du chemin de la clé, `CI=1` gardé ; (b) rien | (a) | prebuild n'en a pas besoin ; Gradle si : risque résiduel au §5 de `docs/SECURITE.md`, avec la réinitialisation de la clé d'envoi | à relire |
 
 ## Questions pour le porteur
 
@@ -70,6 +74,17 @@ Créé à la séance de découpage du jalon 6 (2026-12-03). Réponses du porteur
 - SECURITE : SEC-14 ajoutée (fait dans ce ticket, fichier non partagé).
 - Pour le 099 : `release.yml` exporte les quatre `KILA_UPLOAD_*` depuis les secrets (le fichier de la clé décodé dans `$RUNNER_TEMP`) et appelle `scripts/build.sh` avec le tag ; `zip` et `unzip` doivent être présents sur le runner (ils le sont sur ubuntu-24.04). Le versionCode du tag v2.0.0 vaut 20000.
 - Ticket à créer (décision du porteur du 2026-12-04) : passage de l'`applicationId` à `com.jitavision.presence`, avec la migration des données de l'appli `presence`.
+- Épinglage de l'empreinte SHA-256 réelle de la clé d'envoi dans `config/` (revue de sécurité, F3) : quand le porteur aura créé la vraie clé ; `build.sh` comparera alors aussi à cette empreinte.
+- Exigences pour le 099 (revue de sécurité, E1) :
+  - secrets seulement dans l'environnement GitHub `release`, avec un relecteur obligatoire ;
+  - protection des tags `v*` ;
+  - le commit du tag doit descendre de `main` ;
+  - le tag est lu par `$GITHUB_REF_NAME` dans une variable d'environnement, jamais par `${{ github.ref_name }}` dans `run:` ;
+  - la clé est décodée dans `$RUNNER_TEMP` sous `umask 077`, puis effacée dans une étape `if: always()` ;
+  - ni `bash -x`, ni `--debug`, ni `--scan` ;
+  - aucun cache d'`android/` ni de `~/.gradle` ;
+  - `secrets.*` seulement dans l'étape Build ;
+  - contenu de la release décidé par le porteur (Q8 : AAB, `SHA256SUMS`, provenance).
 
 ## Actions du porteur hors du dépôt
 
@@ -93,4 +108,10 @@ Corrections après contradiction et revue de code (2026-12-04), vérifiées sur 
 - Gradle `--dry-run` après `prebuild` : `assembleRelease` sans variables passe ; `bundleRelease` et `:app:signReleaseBundle` sans clé échouent ; `bundleRelease` avec la clé mais `KILA_VERSION_CODE` vide échoue ; `KILA_VERSION_CODE=abc` arrête Gradle sur « SEC-14 : KILA_VERSION_CODE doit être un entier positif. » ; avec toutes les variables, `bundleRelease` passe ;
 - mot de passe faux, alias absent : `build.sh` affiche la ligne « keytool error » (cause, sans mot de passe) puis échoue.
 
-Non vérifié : le build complet de l'AAB après ces corrections (le contrôle de signature change d'outil, pas la construction) ; les tests de signature exigent `keytool` et `jarsigner` (JDK) dans la CI `ci.yml`, présents sur l'image ubuntu-24.04 mais non vus en CI ; le build sur GitHub Actions (099) ; l'envoi de l'AAB à la Play Console et son acceptation (clé d'envoi réelle du porteur) ; `assembleRelease` complet après ce ticket (seul `signingReport` l'a été) ; macOS (`realpath` et `sha256sum` supposés présents : le build Android tourne sur Linux, ADR-009).
+Corrections après la revue de sécurité (2026-12-04) :
+
+- mutations du Groovy produit (`any`→`every`, `==`→`!=`, `whenReady`→`projectsEvaluated`, `every`→`any`, `if (true)`) : toutes font échouer le test d'égalité exacte ;
+- `node scripts/audit-aab.js <aab> <empreinte>` sur des AAB fictifs, empreinte lue par `awk` comme dans `build.sh` : un signataire, la bonne clé : accepté ; deux signataires : refusé ; clé de 1024 bits d'une autre clé : refusé (« security risk », signataire différent) ; sans empreinte : usage et échec ;
+- build complet avec une nouvelle clé jetable, `build.sh v2.0.0` : vert, AAB contrôlé puis copié, `dist/kila-0.9.9.aab` posé avant le build effacé ; `expo prebuild` lancé sans les mots de passe ni le chemin de la clé ; mot de passe jetable absent d'`android/`, `dist/` et du journal. Clé, `android/` et `dist/` effacés ensuite.
+
+Non vérifié : les tests de signature exigent `keytool` et `jarsigner` (JDK) dans la CI `ci.yml`, présents sur l'image ubuntu-24.04 mais non vus en CI ; le build sur GitHub Actions (099) ; l'envoi de l'AAB à la Play Console et son acceptation (clé d'envoi réelle du porteur) ; `assembleRelease` complet après ce ticket (seul `signingReport` l'a été) ; macOS (`realpath` et `sha256sum` supposés présents : le build Android tourne sur Linux, ADR-009).

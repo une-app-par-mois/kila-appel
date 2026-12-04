@@ -5,8 +5,12 @@
 # KILA_UPLOAD_KEY_ALIAS, KILA_UPLOAD_KEY_PASSWORD. Aucune valeur n'est affichée ni écrite :
 # jamais de `set -x`, les mots de passe passent par l'environnement (keytool -storepass:env).
 set -euo pipefail
+set +x
 
 cd "$(dirname "$0")/.."
+
+# Aucun AAB d'un build précédent ne reste dans dist/ : seul celui de ce build, contrôlé, y entre.
+rm -f dist/kila-*.aab
 
 # Sortie de keytool en anglais : l'empreinte se lit « SHA256: », quelle que soit la langue du poste.
 keytool() {
@@ -45,27 +49,23 @@ export KILA_VERSION_CODE
 echo "Version $version, versionCode $KILA_VERSION_CODE"
 
 # 3. Projet natif régénéré, puis AAB de version (plugins/withReleaseSigning.js).
-CI=1 npx expo prebuild --platform android --clean --no-install
+# prebuild n'a pas besoin de la clé : il ne reçoit ni ses mots de passe ni son chemin. Gradle, lui,
+# les lit (risque résiduel, docs/SECURITE.md §5).
+env -u KILA_UPLOAD_STORE_PASSWORD -u KILA_UPLOAD_KEY_PASSWORD -u KILA_UPLOAD_STORE_FILE \
+  CI=1 npx expo prebuild --platform android --clean --no-install
 (cd android && ./gradlew bundleRelease --no-daemon)
 aab=android/app/build/outputs/bundle/release/app-release.aab
 [ -f "$aab" ] || fail "AAB introuvable : $aab"
 
-# 4. Audit du binaire : permissions, INTERNET absente, manifeste (SEC-02).
+# 4. Contrôles avant toute copie dans dist/ : permissions, INTERNET absente, manifeste (SEC-02) ;
+# signature intègre, un seul signataire, la clé d'envoi, jamais une clé de débogage (SEC-14).
 node scripts/audit-apk.js "$aab"
+node scripts/audit-aab.js "$aab" "$upload_sha256" ||
+  fail "SEC-14 : signature ou signataire de l'AAB refusés."
 
+# 5. Copie de l'AAB contrôlé.
 mkdir -p dist
 out="dist/kila-$version.aab"
 cp "$aab" "$out"
-
-# 5. Signature vérifiée : intègre, et par la clé d'envoi, jamais par la clé de débogage (SEC-14).
-# jarsigner : « jar verified. », sans entrée non signée ni certificat expiré (scripts/audit-aab.js).
-node scripts/audit-aab.js "$out" || fail "SEC-14 : signature de $out invalide ou incomplète."
-certs="$(keytool -printcert -jarfile "$out")" || fail "SEC-14 : certificats de $out illisibles."
-if grep -q "CN=Android Debug" <<<"$certs"; then
-  fail "SEC-14 : $out est signé par une clé de débogage."
-fi
-signer_sha256="$(awk '/^[[:space:]]*SHA256:/ { print $2; exit }' <<<"$certs")"
-[ "$signer_sha256" = "$upload_sha256" ] || fail "SEC-14 : $out n'est pas signé par la clé d'envoi."
-
 sha256sum "$out"
 echo "AAB signé par la clé d'envoi : $out"

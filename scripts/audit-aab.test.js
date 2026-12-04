@@ -11,6 +11,7 @@ const {
   bundleToApk,
   extraModules,
   signatureProblems,
+  signerProblems,
   verifySignature,
   withAuditable,
 } = require('./audit-aab');
@@ -143,46 +144,89 @@ describe('SEC-02 audit d’un AAB fictif', () => {
   });
 });
 
-// SEC-14 : jarsigner (JDK) écrit « jar verified. » et sort en 0 même avec des entrées non signées
-// ou un certificat expiré ; ces avertissements font échouer le contrôle. Clés fictives jetables.
-describe('SEC-14 signature de l’AAB vérifiée par jarsigner', () => {
+// SEC-14 : jarsigner (JDK 17) écrit « jar verified. » et sort en 0 même avec des entrées non
+// signées, un certificat expiré, une clé trop courte ou plusieurs signataires : ces cas font
+// échouer le contrôle. Clés fictives jetables, créées dans le dossier temporaire du test.
+describe('SEC-14 signature de l’AAB vérifiée par jarsigner et keytool', () => {
   const env = { ...process.env, KILA_TEST_STOREPASS: 'fictif-jetable' };
-  const java = (tool, args) => execFileSync(tool, args, { env, stdio: 'ignore' });
-  const signedBundle = (keyOptions) => {
-    const store = join(work, 'cle-fictive.p12');
+  const java = (tool, args) => execFileSync(tool, args, { env, encoding: 'utf8' });
+  const STOREPASS = ['-storepass:env', 'KILA_TEST_STOREPASS'];
+
+  /** Clé fictive dans un magasin PKCS12 ; renvoie le chemin du magasin. */
+  const makeKey = (name, { dname = `CN=${name}`, size = '2048', options = [] } = {}) => {
+    const store = join(work, `${name}.p12`);
     java('keytool', [
       ...['-genkeypair', '-keystore', store, '-storetype', 'PKCS12', '-alias', 'fictive'],
-      ...['-keyalg', 'RSA', '-keysize', '2048', '-dname', 'CN=Cle fictive'],
-      ...['-storepass:env', 'KILA_TEST_STOREPASS', ...keyOptions],
+      ...['-keyalg', 'RSA', '-keysize', size, '-dname', dname, ...STOREPASS],
+      ...(options.length > 0 ? options : ['-validity', '2']),
     ]);
+    return store;
+  };
+  const sign = (aab, store, sigfile = 'FICTIVE') =>
+    java('jarsigner', ['-keystore', store, ...STOREPASS, '-sigfile', sigfile, aab, 'fictive']);
+  /** Empreinte SHA-256 du certificat, comme build.sh la lit. */
+  const fingerprint = (store) =>
+    java('keytool', [
+      '-J-Duser.language=en',
+      ...['-list', '-v', '-keystore', store, '-alias', 'fictive', ...STOREPASS],
+    ]).match(/SHA256: (\S+)/)[1];
+  const signedBundle = (store) => {
     const aab = fakeBundle();
-    java('jarsigner', [
-      '-keystore',
-      store,
-      '-storepass:env',
-      'KILA_TEST_STOREPASS',
-      aab,
-      'fictive',
-    ]);
+    sign(aab, store);
     return aab;
   };
 
-  it('SEC-14 accepte un AAB signé et intact', () => {
-    expect(verifySignature(signedBundle(['-validity', '2']))).toEqual([]);
+  it('SEC-14 accepte un AAB signé et intact par la clé d’envoi', () => {
+    const store = makeKey('envoi');
+    const aab = signedBundle(store);
+    expect(verifySignature(aab)).toEqual([]);
+    expect(signerProblems(aab, fingerprint(store))).toEqual([]);
   });
 
   it('SEC-14 refuse un AAB signé auquel on a ajouté une entrée non signée', () => {
-    const aab = addFiles(signedBundle(['-validity', '2']), { 'base/ajout.txt': 'ajout fictif' });
+    const aab = addFiles(signedBundle(makeKey('envoi')), { 'base/ajout.txt': 'ajout fictif' });
     expect(verifySignature(aab)).toEqual(['Entrées non signées dans l’AAB']);
   });
 
   it('SEC-14 refuse un AAB signé par un certificat expiré', () => {
-    const aab = signedBundle(['-startdate', '2020/01/01', '-validity', '2']);
-    expect(verifySignature(aab)).toEqual(['Certificat de signature expiré']);
+    const store = makeKey('expiree', { options: ['-startdate', '2020/01/01', '-validity', '2'] });
+    expect(verifySignature(signedBundle(store))).toEqual(['Certificat de signature expiré']);
+  });
+
+  it('SEC-14 refuse une clé RSA trop courte (1024 bits, « security risk »)', () => {
+    const aab = signedBundle(makeKey('courte', { size: '1024' }));
+    expect(verifySignature(aab)).toEqual(['Algorithme ou clé de signature faible']);
   });
 
   it('SEC-14 refuse un AAB non signé', () => {
     expect(verifySignature(fakeBundle())).toEqual(['AAB non signé (« jar verified. » absent)']);
+  });
+
+  it('SEC-14 refuse un AAB signé par une autre clé que la clé d’envoi', () => {
+    const aab = signedBundle(makeKey('autre'));
+    expect(signerProblems(aab, fingerprint(makeKey('envoi')))).toEqual([
+      'Signataire différent de la clé d’envoi',
+    ]);
+  });
+
+  it('SEC-14 refuse un AAB signé par une clé de débogage, même attendue', () => {
+    const store = makeKey('debogage', { dname: 'CN=Android Debug,O=Android,C=US' });
+    expect(signerProblems(signedBundle(store), fingerprint(store))).toEqual([
+      'Signé par une clé de débogage (CN=Android Debug)',
+    ]);
+  });
+
+  it('SEC-14 refuse un AAB qui a deux signataires, dont la clé d’envoi', () => {
+    const store = makeKey('envoi');
+    const aab = signedBundle(store);
+    sign(aab, makeKey('intrus'), 'INTRUS');
+    expect(verifySignature(aab)).toEqual([]);
+    expect(signerProblems(aab, fingerprint(store))).toEqual(['2 signataires, un seul attendu']);
+  });
+
+  it('SEC-14 refuse un AAB sans signataire et une empreinte attendue vide', () => {
+    expect(signerProblems(fakeBundle(), 'AB:CD')).toEqual(['0 signataire, un seul attendu']);
+    expect(() => signerProblems(fakeBundle(), '')).toThrow(/empreinte/);
   });
 
   it('SEC-14 lit chaque avertissement refusé dans la sortie anglaise', () => {
@@ -190,6 +234,8 @@ describe('SEC-14 signature de l’AAB vérifiée par jarsigner', () => {
     expect(signatureProblems(out())).toEqual([]);
     const notYet = 'This jar contains entries whose signer certificate is not yet valid. ';
     expect(signatureProblems(out(notYet))).toEqual(['Certificat de signature pas encore valide']);
+    const weak = 'The jar will be treated as unsigned, because it is signed with a weak algorithm';
+    expect(signatureProblems(out(weak))).toEqual(['Algorithme ou clé de signature faible']);
     expect(signatureProblems('jar is unsigned.')).toEqual([
       'AAB non signé (« jar verified. » absent)',
     ]);
