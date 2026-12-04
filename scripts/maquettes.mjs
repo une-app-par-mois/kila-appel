@@ -389,26 +389,28 @@ ${carte(`<p>Toutes les données de cet appareil seront effacées <b>définitivem
 
 // Pages légales (EX-40, EX-41, EX-43) : date de version, texte long à titres de section, lien vers la
 // version en ligne qui ouvre le navigateur du système (décision datée du porteur du 2026-12-03, ABS-01).
-const pageLegale = (id, nom, exigences, sections, note) => ecran(id, 1, nom, exigences, 'parametres', `
+const pageLegale = (id, nom, exigences, adresse, sections, note) => ecran(id, 1, nom, exigences, 'parametres', `
 ${titre(nom, 'parametres')}
 <div class="l-sous sous-titre">Version du 04/12/2026</div>
 ${carte(sections.map(([t, p]) => `${section(t)}<p>${p}</p>`).join(''))}
-<a class="lien-ext" data-go="${id}" role="link" aria-label="Lire la version en ligne, s'ouvre dans le navigateur">Lire la version en ligne<span class="l-sous">S'ouvre dans le navigateur ↗</span></a>
+<a class="lien-ext" data-go="${id}" role="link" aria-label="Lire la version en ligne, s'ouvre dans le navigateur">Lire la version en ligne<span class="l-sous">S'ouvre dans le navigateur ↗</span><span class="l-sous mono">${adresse}</span></a>
 <p class="note">${note}</p>`);
-pageLegale('confidentialite', 'Confidentialité', 'EX-40', [['En bref', "<b>Aucune donnée collectée.</b> Tout ce que vous saisissez reste sur cet appareil. L'appli n'envoie rien sur Internet."], ['Vos membres', 'Texte définitif au ticket 094.']],
-  "Gabarit commun aux trois pages légales : titre, date de version, texte long à titres de section, lien « Lire la version en ligne » en bas (48 dp au moins, lu « s'ouvre dans le navigateur »). L'adresse de la version en ligne n'est pas affichée ; la date et le texte viennent du 094.");
-pageLegale('conditions', "Conditions d'utilisation", 'EX-41', [['Vos données', "Vos données ne vivent que sur cet appareil. La sauvegarde est le seul moyen de les retrouver."], ['Utilisation', 'Texte définitif au ticket 094.']],
+pageLegale('confidentialite', 'Confidentialité', 'EX-40', 'exemple.invalid/confidentialite', [['En bref', "<b>Aucune donnée collectée.</b> Tout ce que vous saisissez reste sur cet appareil. L'appli n'envoie rien sur Internet."], ['Vos membres', 'Texte définitif au ticket 094.']],
+  "Gabarit commun aux trois pages légales : titre, date de version, texte long à titres de section, lien « Lire la version en ligne » en bas (48 dp au moins, lu « s'ouvre dans le navigateur »), adresse en clair et en petit dessous pour la noter hors ligne (adresse fictive ; dans l'appli, lue dans <code>site.ts</code>) ; la date et le texte viennent du 094.");
+// Échec de l'ouverture du navigateur (aucun navigateur sur le téléphone) : message sous le lien (ticket 093, après contradiction).
+ecrans.at(-1).corps += `<p class="aide rouge">Impossible d'ouvrir le navigateur. Notez l'adresse ci-dessus pour l'ouvrir ailleurs.</p><p class="note">Message affiché sous le lien, seulement si le navigateur ne s'ouvre pas (téléphone sans navigateur) ; il disparaît en quittant la page. Rien n'est envoyé par l'appli.</p>`;
+pageLegale('conditions', "Conditions d'utilisation", 'EX-41', 'exemple.invalid/conditions', [['Vos données', "Vos données ne vivent que sur cet appareil. La sauvegarde est le seul moyen de les retrouver."], ['Utilisation', 'Texte définitif au ticket 094.']],
   'Même gabarit que la confidentialité ; écran à part (jalon 6, ticket 093).');
-pageLegale('mentions', 'Mentions légales', 'EX-43', [['Éditeur', 'Éditeur Exemple, entreprise individuelle<br>1 rue de l\'Exemple, 00000 Exempleville'], ['Contact', 'contact@exemple.invalid<br>00 00 00 00 00'], ['Directeur de la publication', 'Personne Exemple'], ['Hébergement', "L'appli n'héberge aucune donnée : tout reste sur l'appareil."]],
+pageLegale('mentions', 'Mentions légales', 'EX-43', 'exemple.invalid/mentions', [['Éditeur', 'Éditeur Exemple, entreprise individuelle<br>1 rue de l\'Exemple, 00000 Exempleville'], ['Contact', 'contact@exemple.invalid<br>00 00 00 00 00'], ['Directeur de la publication', 'Personne Exemple'], ['Hébergement', "L'appli n'héberge aucune donnée : tout reste sur l'appareil."]],
   'Valeurs fictives : les vraies sont fournies par le porteur au ticket 094, jamais dans le dépôt avant. La version en ligne nomme en plus son hébergeur.');
 
 ecran('licences', 1, 'Licences tierces', 'EX-42', 'parametres', `
 ${titre('Licences', 'parametres')}
 ${section('Appli')}
-${carte(`${ligne('IBM Plex Sans, IBM Plex Mono', 'SIL Open Font License 1.1')}${ligne('React Native', 'MIT')}${ligne('Expo', 'MIT')}${ligne('…', 'Registre du bundle, des modules natifs liés et des polices')}`)}
+${carte(`${ligne('IBM Plex Sans, IBM Plex Mono', 'SIL Open Font License 1.1')}${ligne('React Native', '0.88.1 · MIT')}${ligne('Expo', '58.0.26 · MIT')}${ligne('…', 'Registre du bundle, des modules natifs liés et des polices')}`)}
 ${section('Bibliothèques Android')}
-${carte(`${ligne('androidx.core:core', 'Apache License 2.0')}${ligne('org.jetbrains.kotlin:kotlin-stdlib', 'Apache License 2.0')}${ligne('…', 'Liste générée depuis les bibliothèques Gradle du binaire (ticket 097)')}`)}
-<p class="note">Un appui ouvre le texte complet de la licence, et sa NOTICE s'il y en a une. Listes indicatives : elles sont générées au build. Pas de version en ligne ni de date de version : la liste suit le binaire (jalon 6, ticket 093).</p>`);
+${carte(`${ligne('androidx.core:core', '1.16.0 · Apache License 2.0')}${ligne('org.jetbrains.kotlin:kotlin-stdlib', '2.1.20 · Apache License 2.0')}${ligne('…', 'Liste générée depuis les bibliothèques Gradle du binaire (ticket 097)')}`)}
+<p class="note">Un appui ouvre le texte complet de la licence, et sa NOTICE s'il y en a une. Chaque ligne montre la version et la licence (EX-42, ticket 097) ; sans version connue (polices), la licence seule. Listes et versions indicatives : elles sont générées au build. Pas de version en ligne ni de date de version : la liste suit le binaire (jalon 6, ticket 093).</p>`);
 
 ecran('etats-vides', 1, 'États vides (une carte par liste)', 'P1, NF-06', null, `
 ${titre('États vides')}

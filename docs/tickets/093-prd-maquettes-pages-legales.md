@@ -1,6 +1,6 @@
 # 093 — PRD EX-43 et maquettes des pages légales
 
-Statut : en attente du porteur (validation du PRD et de la maquette) · Jalon : 6 · Zone sensible : non (document validé : PRD et maquette relus et validés par le porteur avant le 095) · Trivial : non
+Statut : en attente du porteur (PRD et maquette validés le 2026-12-04 ; trois retouches après contradiction à lui montrer avant la fusion) · Jalon : 6 · Zone sensible : non (document validé : PRD et maquette relus et validés par le porteur avant le 095) · Trivial : non
 
 Dépend de : aucun · Lot : J6-1 · Fichiers touchés : `docs/PRD.md` (EX-43, EX-40 précisée), `scripts/maquettes.mjs`, `design/maquettes/index.html` (régénéré), cette fiche — 4 fichiers.
 
@@ -51,16 +51,18 @@ Décisions du porteur reçues au lancement du lot J6-1 (2026-12-04) : site de la
 | --- | --- | --- | --- | --- |
 | Écrans de Confidentialité et Conditions d'utilisation (pré-analyse) | (a) un écran chacun ; (b) écran partagé | (a) : `confidentialite` et `conditions` | Deux textes distincts, deux versions en ligne | à relire |
 | Écran Licences (pré-analyse, pour le 097) | (a) deux sections « Appli » et « Bibliothèques Android » ; (b) une liste | (a) | Fiche du 097 | à relire |
-| Adresse de la version en ligne affichée dans la page | (a) lien nommé « Lire la version en ligne » sans l'adresse ; (b) adresse en clair sous le lien | (a), avec « S'ouvre dans le navigateur ↗ » sous le libellé | Le domaine compte parmi les valeurs du porteur jamais écrites en exemple dans le dépôt (PLAN, découpage du jalon 6) ; le libellé suffit à dire où l'on va | en attente du porteur |
+| Adresse de la version en ligne affichée dans la page | (a) lien nommé « Lire la version en ligne » sans l'adresse ; (b) adresse en clair sous le lien | (b) (d'abord (a)) : adresse en petit sous « S'ouvre dans le navigateur ↗ », fictive dans la maquette (`exemple.invalid/confidentialite`, `/conditions`, `/mentions`), lue dans `site.ts` dans l'appli | Hors ligne, l'encadrant peut noter l'adresse et la taper plus tard (contradicteur) | changée après contradiction |
 | Licences : date de version et lien en ligne | (a) ni date ni lien ; (b) les deux, comme les trois autres pages | (a) | Aucune adresse en ligne n'est prévue pour les licences ; la liste suit le binaire, elle n'a pas de version datée | en attente du porteur |
 | Gabarit du lien vers la version en ligne | (a) lien souligné pleine largeur, 48 dp de haut, lu « Lire la version en ligne, s'ouvre dans le navigateur » ; (b) bouton secondaire | (a) | C'est une navigation hors de l'appli, pas une action ; cible et libellé lu demandés par la fiche (NF-06) | à relire |
 | Valeurs fictives des mentions légales | — | « Éditeur Exemple », « 1 rue de l'Exemple, 00000 Exempleville », « contact@exemple.invalid », « 00 00 00 00 00 », « Personne Exemple » ; date « Version du 04/12/2026 » | Évidemment fictives ; domaine `.invalid` réservé | à relire |
+| Échec de l'ouverture du navigateur (absent de la maquette, contradicteur) | (a) message sous le lien ; (b) boîte de dialogue | (a) : « Impossible d'ouvrir le navigateur. Notez l'adresse ci-dessus pour l'ouvrir ailleurs. », en rouge sous le lien, effacé en quittant la page ; dessiné sous la Confidentialité, valable pour les trois pages | Le 095 en a besoin ; le message renvoie à l'adresse affichée ; à montrer au porteur avant la fusion | à relire |
+| Version des bibliothèques dans Licences (contradicteur, fiche 097) | — | Chaque ligne : « version · licence » ; licence seule sans version connue (polices) ; versions de l'appli tirées de `licences.json`, celles d'Android indicatives | EX-42 et fiche 097 (« avec sa version et sa licence ») | à relire |
 | Ordre des lignes d'« À propos » | — | Confidentialité, Conditions d'utilisation, Mentions légales, Licences | Ordre de la décision du porteur | à relire |
 | Lignes ajoutées à `scripts/maquettes.mjs` (déjà au-delà de 300 lignes) | (a) dans le fichier, gabarit `pageLegale` commun ; (b) nouveau module | (a), +15 lignes nettes | Même démarche que le 079 ; un module de plus sortirait de la liste des fichiers du ticket | à relire |
 
 ## Questions pour le porteur
 
-- **Écart de maquette à valider** (cas réservé : document validé) : PRD révision 2 et maquette, écrans marqués « (jalon 6) » dans le menu (Paramètres, Confidentialité, Conditions d'utilisation, Mentions légales, Licences). Options : (a) valider tel quel (recommandé) ; (b) demander des retouches. Le 095 attend cette validation.
+- **Écart de maquette à valider** (cas réservé : document validé) : PRD révision 2 et maquette, écrans marqués « (jalon 6) » dans le menu (Paramètres, Confidentialité, Conditions d'utilisation, Mentions légales, Licences). Options : (a) valider tel quel (recommandé) ; (b) demander des retouches. Le 095 attend cette validation. **Réponse du porteur le 2026-12-04 : (a), « c'est ok ».** Retouches ensuite, à lui montrer : adresse sous le lien, message d'échec de l'ouverture, versions dans Licences.
 
 ## À reporter
 
@@ -75,3 +77,4 @@ Décisions du porteur reçues au lancement du lot J6-1 (2026-12-04) : site de la
 
 - `node scripts/maquettes.mjs` : 67 écrans (43 au lot 1) ; le HTML commis est celui généré.
 - Script de la page généré relu par `node --check`.
+- PRD et maquette validés par le porteur le 2026-12-04 (« c'est ok ») ; trois retouches ensuite, après contradiction (adresse sous le lien, message d'échec, versions dans Licences), à montrer au porteur avant la fusion.
