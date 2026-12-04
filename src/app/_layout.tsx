@@ -16,7 +16,7 @@ import { useLegacyRestore } from '@/hooks/useLegacyRestore';
 import { useRecovery } from '@/hooks/useRecovery';
 import { useReminders } from '@/hooks/useReminders';
 import { useReminderTap } from '@/hooks/useReminderTap';
-import { useSafetyCopyRetry, useStartupCleanup } from '@/hooks/useStartupCleanup';
+import { readyDb, useSafetyCopyRetry, useStartupCleanup } from '@/hooks/useStartupCleanup';
 import { LegacyUpgradeFailed, LegacyUpgradeRunning } from '@/ui/LegacyUpgrade';
 import { Recovery } from '@/ui/Recovery';
 
@@ -38,7 +38,7 @@ export default function RootLayout() {
   const database = useDatabaseState();
   const cleaned = useStartupCleanup();
   // Copie de secours de l'ancienne version (111k) : nouvel essai de son effacement, base prête.
-  useSafetyCopyRetry(database.status === 'ready' ? database.db : null);
+  useSafetyCopyRetry(readyDb(database));
   const recovery = useRecovery(expoRestoreDeps, database.status);
   const legacyRestore = useLegacyRestore(expoRestoreDeps, database.status);
   // Relances (028b) : reprogrammées seulement une fois la base prête.

@@ -59,12 +59,18 @@ Aucune.
 - Pour le 111l, **décision du porteur du 2026-12-04** : à **tout** « Repartir de zéro », si `presence-secours.db` existe, elle est mise de côté au lieu de rester exposée ; si une base est déjà mise de côté, l'opération est refusée.
 - Pour le 111l : les restaurations ne comptent plus sur le nouvel essai au démarrage (une restauration remplace `settings`, la marque ne revient pas) ; chaque restauration efface ou met de côté la copie elle-même.
 - **Le 111k ne doit pas sortir en version sans le 111l.**
+- Pour le 111d (précaution de la seconde revue de sécurité) : retirer la marque `legacy_safety_erase_pending` (`settingsRepo(db).clearSafetyErasePending()`) au début de toute reprise (« Reprendre les anciennes données »).
 - Politique de confidentialité et déclarations des stores (ABS-08) : inchangées, la politique décrit déjà l'effacement au premier des événements (`docs/CONFORMITE.md`, ligne « Reprise de l'ancienne version ») ; la marque n'est pas une donnée personnelle.
 - Codes de journal nouveaux : `LEGACY_SAFETY_ERASED`, `LEGACY_SAFETY_NONE`, `LEGACY_SAFETY_SKIPPED`, `LEGACY_SAFETY_FAILED`, `LEGACY_SAFETY_SETTINGS_ABSENT`, `LEGACY_SAFETY_RETRY_READ_FAILED`, `LEGACY_SAFETY_PENDING_SAVE_FAILED`, `LEGACY_SAFETY_PENDING_CLEAR_FAILED`.
 
 ## Résultats
 
-- Corrections après la revue de sécurité et le contradicteur (2026-12-04) : marque propre, codes `NONE` et `SETTINGS_ABSENT`, tests qui tuent les mutants M4 (ordre des `.tmp`), M15 (échec d'un `.tmp` rendu `skipped`), M14 (`void` au lieu de `await` dans l'export), ainsi que le retrait de la marque dans `exportBackup` et son retrait sur `skipped` (vérifiés à la main, chaque mutant fait échouer un test).
-- Premier passage : `./scripts/test.sh` vert, 293 suites, 5841 tests.
-- Tests ajoutés : `src/data/legacy/expoSafetyErase.test.ts` (liste blanche, SHA-256 de `kila.db`, `presence.db`, `presence-illisible.db` et des leurres, témoin présent, règle de `jvp.preferences`, annexes avant la base, arrêt au premier échec, dossier inconnu, erreurs sans chemin) ; `startupUpgrade.test.ts` (file `exclusive` avec la reprise et Tout effacer, codes et `stepId`, erreurs inattendues) ; `useBackupExport.test.tsx` (effacement après la date notée, rien après une sauvegarde ou une date en échec, rien à l'écran) ; `useStartupCleanup.test.tsx` (nouvel essai avec et sans `last_backup_at`, date illisible, attente de la base prête).
+- `./scripts/test.sh` vert après la fusion du groupe (111j, 111f) et le branchement dans le layout : 296 suites, 5927 tests.
+- Nouvel essai au démarrage déclenché par la marque `legacy_safety_erase_pending`, et non plus par `last_backup_at` (une restauration ramène `last_backup_at`, jamais la marque).
+- Mutants tués (vérifiés à la main, chaque mutant fait échouer un test) : M4 (ordre des `.tmp`), M15 (échec d'un `.tmp` rendu `skipped`), M14 (`void` au lieu de `await` dans l'export), N7 (`'db' in database` au lieu de `status === 'ready'`, via `readyDb`), retrait de la marque dans `exportBackup`, retrait de la marque sur `skipped`.
+- Tests ajoutés :
+  - `src/data/legacy/expoSafetyErase.test.ts` : liste blanche, SHA-256 de `kila.db`, `presence.db`, `presence-illisible.db` et des leurres, témoin présent, règle de `jvp.preferences`, ordre complet, arrêt au premier échec, échec sur un `.tmp`, dossier inconnu, erreurs sans chemin, codes `none` et `LEGACY_SAFETY_SETTINGS_ABSENT` ;
+  - `startupUpgrade.test.ts` : file `exclusive` avec la reprise et Tout effacer, codes (`NONE` compris) et `stepId`, erreurs inattendues ;
+  - `useBackupExport.test.tsx` : marque posée après la date et avant l'effacement, retirée sur `erased` et `none`, gardée sur `failed` et `skipped` puis reprise au démarrage suivant, absente du fichier de sauvegarde, restauration sans effacement, `busy` pendant l'effacement, rien après une sauvegarde ou une date en échec ;
+  - `useStartupCleanup.test.tsx` : nouvel essai avec et sans marque, marque illisible ou non retirée, base restaurée qui passe à `ready` sans marque, `readyDb`, aucun import de `useDatabase` (cycle).
 - Non vérifié : sur un appareil (113) ; chemins réels de `presence-secours.db` et de `jvp.preferences` sous Android ; effet d'un vrai arrêt brutal pendant l'effacement.

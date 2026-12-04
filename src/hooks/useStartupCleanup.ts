@@ -11,6 +11,7 @@ import type { Db } from '@/data/db';
 import { log } from '@/data/log';
 import { settingsRepo } from '@/data/settingsRepo';
 import { clearCacheCopies } from '@/hooks/cacheCopies';
+import type { DatabaseState } from '@/hooks/databaseState';
 import { fileLock } from '@/hooks/fileLock';
 import { eraseSafetyCopyLocked } from '@/hooks/startupUpgrade';
 
@@ -85,6 +86,13 @@ export const resetStartupCleanupForTests = (): void => {
  * layout et non de useDatabase : celui-ci importe ce module (par upgradeChoices), et l'inverse
  * ferait un cycle d'import (décision du porteur du 2026-12-04).
  */
+/**
+ * Base à passer à `useSafetyCopyRetry` : seulement une base prête. `restoreFailed` porte aussi une
+ * base, vide et non publiée, qui ne doit déclencher aucun effacement.
+ */
+export const readyDb = (state: DatabaseState): Db | null =>
+  state.status === 'ready' ? state.db : null;
+
 export const useSafetyCopyRetry = (db: Db | null): void => {
   useEffect(() => {
     if (db) void retrySafetyEraseAtStartup(db);

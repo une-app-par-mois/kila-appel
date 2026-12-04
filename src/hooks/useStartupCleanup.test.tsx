@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { type FileTask, fileLock } from '@/hooks/fileLock';
 import {
   cleanupAtStartup,
+  readyDb,
   resetStartupCleanupForTests,
   retrySafetyEraseAtStartup,
   useSafetyCopyRetry,
@@ -214,6 +215,16 @@ describe('ADR-010 point 8 nouvel essai au démarrage de l’effacement de la cop
     await expect(retrySafetyEraseAtStartup(db as never)).resolves.toBeUndefined();
     expect(eraseSafety).not.toHaveBeenCalled();
     expect(log.mock.calls).toEqual([['LEGACY_SAFETY_RETRY_READ_FAILED']]);
+  });
+
+  it('readyDb (N7) : la base seulement si elle est prête, sinon null', () => {
+    const base = db as never;
+    expect(readyDb({ status: 'ready', db: base })).toBe(db);
+    expect(readyDb({ status: 'restoreFailed', db: base, pending: false })).toBeNull();
+    expect(readyDb({ status: 'upgradeFailed', cause: 'invalid', pending: false })).toBeNull();
+    expect(
+      readyDb({ status: 'failed', cause: 'damaged', pending: false, resetFailed: false }),
+    ).toBeNull();
   });
 
   const mountRetry = () =>
