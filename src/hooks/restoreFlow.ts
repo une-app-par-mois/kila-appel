@@ -3,7 +3,8 @@
 // étape finale, copies effacées. Partagé par l'écran Restauration (useRestore) et l'écran de
 // récupération (useRecovery). L'appelant tient le verrou commun (fileLock) pendant tout le cycle.
 // EX-14 : l'appel en cours n'est lu que par l'appelant (rappel `draft`) ; ce module n'importe pas
-// sa lecture. ABS-04 : le journal ne reçoit que des codes.
+// sa lecture. ABS-04 : le journal ne reçoit que des codes. Ticket 116 (EX-45) : un fichier qui
+// n'est pas une sauvegarde Ki&La est essayé comme sauvegarde de l'ancienne version (`.jvpresence`).
 import {
   type BackupSummary,
   type RejectReason,
@@ -11,12 +12,22 @@ import {
   verifyBackup,
 } from '@/data/backupCheck';
 import type { RestoreDeps } from '@/data/expoFiles';
+import {
+  KILA_DEFAULT_SETTINGS,
+  type LegacyNotice,
+  verifyLegacyBackup,
+} from '@/data/legacy/presenceBackup';
+import type { PresenceSettings } from '@/data/legacy/presenceSettings';
 import { log } from '@/data/log';
 import { toIsoDate } from '@/domain/formats';
 
 /** Appel en cours annoncé à la confirmation : `groupName` nul si son groupe a été supprimé. */
 export type DraftNotice = { groupName: string | null } | null;
-export type Notice = { summary: BackupSummary; draft: DraftNotice };
+/** Résumé annoncé ; `legacy` : sauvegarde de l'ancienne version (carte propre, ticket 116). */
+export type RestoreSummaryInfo = BackupSummary & { legacy?: LegacyNotice };
+export type Notice = { summary: RestoreSummaryInfo; draft: DraftNotice };
+/** Causes d'un refus : celles de verifyBackup, ou ancienne version reconnue mais refusée. */
+export type RefusalReason = RejectReason | 'LEGACY_REFUSED';
 
 export type RestoreState =
   | { step: 'picking' }
@@ -25,7 +36,7 @@ export type RestoreState =
   | ({ step: 'restoring' } & Notice)
   /** Réussite : l'écran part vers l'accueil (le retour n'est plus bloqué). */
   | ({ step: 'done' } & Notice)
-  | { step: 'rejected'; reason: RejectReason }
+  | { step: 'rejected'; reason: RefusalReason }
   /** Sélecteur en échec, ou restauration qui n'a pas abouti : rien n'a été modifié. */
   | { step: 'failed' };
 
@@ -47,6 +58,41 @@ export type RestoreSteps<Final = RestoreState> = {
   draft(): Promise<DraftNotice>;
   /** Étape finale, après la confirmation : remplace les données, rend l'état à montrer. */
   apply(backup: VerifiedBackup, notice: Notice): Promise<RestoreState | Final>;
+  /**
+   * Réglages actuels de Ki&La, gardés par une sauvegarde de l'ancienne version (ticket 116) ;
+   * absent (base illisible de l'écran de récupération) : valeurs par défaut de Ki&La.
+   */
+  settings?(): Promise<PresenceSettings>;
+};
+
+// Causes après lesquelles le fichier est essayé comme sauvegarde de l'ancienne version : un
+// `.jvpresence` porte `user_version` 8, pris par verifyBackup pour une version plus récente.
+const LEGACY_CANDIDATES: ReadonlySet<RejectReason> = new Set(['NOT_A_BACKUP', 'NEWER_VERSION']);
+
+type Checked =
+  | { ok: true; backup: VerifiedBackup; summary: RestoreSummaryInfo }
+  | { ok: false; reason: RefusalReason };
+
+/**
+ * Vérification de Ki&La, puis, si le fichier n'en est pas une, celle de l'ancienne version, sur
+ * des copies du sous-dossier `dir` ; le fichier choisi est encore là pour la seconde.
+ */
+const check = async <Final>(
+  picked: string,
+  dir: string,
+  deps: RestoreDeps,
+  steps: RestoreSteps<Final>,
+): Promise<Checked> => {
+  const today = toIsoDate(new Date());
+  const kila = await verifyBackup(picked, `${dir}/restauration.db`, { ...deps, today });
+  if (kila.ok) return { ok: true, backup: kila.backup, summary: kila.backup.summary };
+  if (!LEGACY_CANDIDATES.has(kila.reason)) return kila;
+  const settings = steps.settings === undefined ? KILA_DEFAULT_SETTINGS : await steps.settings();
+  const legacy = await verifyLegacyBackup(picked, dir, { ...deps, today, settings });
+  if (legacy.kind === 'unknown') return kila;
+  if (legacy.kind === 'rejected') return { ok: false, reason: 'LEGACY_REFUSED' };
+  const summary = { ...legacy.backup.summary, legacy: legacy.legacy };
+  return { ok: true, backup: legacy.backup, summary };
 };
 
 /**
@@ -91,20 +137,19 @@ export const restoreOnce = async <Final = RestoreState>(
   try {
     steps.show({ step: 'verifying' });
     dir = await deps.files.newDir();
-    const today = toIsoDate(new Date());
-    const check = await verifyBackup(picked, `${dir}/restauration.db`, { ...deps, today });
+    const checked = await check(picked, dir, deps, steps);
     const done = picked;
     picked = null;
     await removePicked(deps, done);
-    if (!check.ok) return { kind: 'show', state: { step: 'rejected', reason: check.reason } };
-    const notice = { summary: check.backup.summary, draft: await steps.draft() };
+    if (!checked.ok) return { kind: 'show', state: { step: 'rejected', reason: checked.reason } };
+    const notice = { summary: checked.summary, draft: await steps.draft() };
     steps.show({ step: 'confirm', ...notice });
     if (!(await steps.decide())) {
       log('RESTORE_CANCELLED');
       return { kind: 'declined' };
     }
     steps.show({ step: 'restoring', ...notice });
-    return { kind: 'show', state: await steps.apply(check.backup, notice) };
+    return { kind: 'show', state: await steps.apply(checked.backup, notice) };
   } catch {
     log('RESTORE_UNEXPECTED');
     return { kind: 'show', state: { step: 'failed' } };
