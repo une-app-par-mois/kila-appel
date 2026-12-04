@@ -1,0 +1,62 @@
+# 111 — Après la reprise : relances héritées, cache hérité, copie de secours effacée à la première sauvegarde
+
+Statut : à faire · Jalon : 6 · Zone sensible : **oui** (effacement, notifications, sauvegarde) · Trivial : non
+
+Dépend de : 110 · Lot : J6-6 · Fichiers touchés : `src/data/legacy/legacyCleanup.ts`, `src/data/legacy/legacyCleanup.test.ts`, `src/hooks/useStartupCleanup.ts`, `src/hooks/useStartupCleanup.test.tsx`, `src/hooks/useBackupExport.ts`, `src/hooks/useBackupExport.test.tsx`, `src/data/expoNotifications.ts`, `src/data/expoNotifications.test.ts`, cette fiche — 9 fichiers.
+
+Exigences : EX-44, EX-21, EX-28, EX-29 ; ABS-04, ABS-05 ; réponse du porteur du 2026-12-04 **Q4 (a)**.
+
+Créé le 2026-12-04 (découpage de la migration de `presence`, analyse § 1.3, § 4).
+
+## But et contexte
+
+Après une reprise réussie (110) restent : des relances programmées par la 1.1.3 sur le même canal `relances` (texte sans nom, données `{type:'relance', creneauId, date}`) ; des fichiers de `presence` dans le cache (`restauration-*.jvpresence`, PDF, CSV) ; la copie de secours `presence-secours.db`, gardée jusqu'à la première sauvegarde faite dans kila (Q4 a), puis effacée.
+
+## À lire
+
+- `docs/adr/ADR-010` (105) ; 110
+- `src/hooks/useStartupCleanup.ts`, `src/hooks/useBackupExport.ts`, `src/data/backup.ts`, `src/data/expoNotifications.ts` (`cancelAllReminders`, reprogrammation)
+
+## Ce qui change
+
+- Fin de reprise : toutes les relances programmées sont annulées puis reprogrammées par kila selon les réglages repris (108b). Aucune boîte de permission au démarrage (EX-29) ; le réglage affiche l'état effectif.
+- Appui sur une notification héritée (données au format de `presence`, reçue avant le premier lancement) : ignoré sans erreur, l'appli s'ouvre sur l'accueil.
+- `legacyCleanup.ts` : au démarrage, après la reprise, suppression des fichiers hérités du cache (`restauration-*.jvpresence`, exports de `presence`) par motif fixe, dans le dossier de l'appli seulement.
+- **Q4 (a)** : après une sauvegarde **réussie** dans kila (fichier écrit et vérifié, `last_backup_at` posé), la copie de secours et ses annexes sont supprimées. Un échec de la sauvegarde ne supprime rien.
+
+## Critères d'acceptation
+
+- [ ] Après la reprise, plus aucune relance de `presence` n'est programmée ; celles de kila le sont si `reminder_enabled` est repris à vrai.
+- [ ] Notification au format de `presence` touchée : aucune erreur, aucun nom (ABS-04).
+- [ ] Cache hérité vidé au démarrage ; rien d'autre n'est supprimé (test avec des fichiers voisins fictifs).
+- [ ] Copie de secours présente → première sauvegarde réussie → copie absente ; sauvegarde en échec → copie présente.
+
+## Tests attendus (test d'abord)
+
+- `legacyCleanup.test.ts`, `useStartupCleanup.test.tsx`, `useBackupExport.test.tsx`, `expoNotifications.test.ts` complétés, vus en échec d'abord. Données fictives.
+
+## Hors périmètre
+
+- Tout effacer, écran d'échec, message de reprise (111b).
+
+## Questions prévues
+
+- Plan de zone sensible à valider à la séance de lancement du lot J6-6.
+- Les relances programmées par la 1.1.3 survivent-elles à la mise à jour d'Android ? Non vérifié (analyse § 1.3) ; le code les annule dans tous les cas ; vérifié sur l'émulateur au 113.
+
+## Décisions
+
+| Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- |
+
+## Questions pour le porteur
+
+## À reporter
+
+- CHANGELOG (Ajouté) : « Après la reprise : anciennes relances remplacées, fichiers temporaires de l'ancienne version effacés, copie de secours effacée à la première sauvegarde (111). »
+
+## Actions du porteur hors du dépôt
+
+- Valider le plan.
+
+## Résultats

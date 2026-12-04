@@ -19,7 +19,7 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 4 | Calendrier complet (F-10, F-11, F-12, F-13) | Voir `docs/PLAN.md` §2 | `groupe/jalon-4-calendrier-complet` | fait (PR #182), 31 tickets (048 à 062b, avec 049b, 052a, 052b1, 052b2, 052c, 052c2, 052d, 054a, 054b, 054b2 à 054b5, 054c, 055b, 057b, 058a, 058b ; 052, 052b, 054 et 058 découpés) ; campagne Maestro sur l'APK de la CI 13/13 (2026-12-02) ; prétest sur l'A55 à faire, non bloquant (décision du porteur du 2026-12-01), ses défauts deviennent des tickets du jalon 5 |
 | 5 | Confort (F-14 seul : F-12 avancé au jalon 4, décision du porteur du 2026-11-30) | Voir `docs/PLAN.md` §2 | `groupe/jalon-5-confort` | fait (PR #213, 2026-12-02), 18 tickets (065, 066a à 066e, 067 à 072, 072b, 072c, 073 à 076 ; 066 découpé ; lots J5-1 à J5-6, PR #187 à #211 dans le groupe ; 067, 069, 066d et 075 relus par le porteur) ; CI 9/9 verte sur `02aa85f` ; campagne Maestro sur l'APK de la CI 13/13 à 411x914 (2026-12-02) ; prétest sur l'A55 à faire, non bloquant |
 | 5b | Corrections avant publication (décision du porteur du 2026-12-03) | Voir `docs/PLAN.md` §2 | `groupe/jalon-5b-corrections` | fait (PR #242), 18 tickets (077 à 092, avec 081b, 081c, 091a, 091b) |
-| 6 | Publication Android (EX-40 à EX-42) | Voir `docs/PLAN.md` §2 | `groupe/jalon-6-publication-android` | en cours, 12 tickets (093 à 104, découpés le 2026-12-03) ; lots J6-1 : 093, 094, 097, 098 ; J6-2 : 095, 096, 099 ; J6-3 : 100, 101, 102 ; J6-4 : 103, 104 |
+| 6 | Publication Android (EX-40 à EX-45) | Voir `docs/PLAN.md` §2 | `groupe/jalon-6-publication-android` | en cours, 29 tickets (093 à 116, avec 105b, 107a à 107c, 108b, 111b) ; lot J6-1 fusionné (093, 094, 097, 098) ; lots J6-2 : 095, 096, 099, 105 ; J6-3 : 105b, 106, 108, 108b ; J6-4 : 107a, 107b, 107c, 109 ; J6-5 : 110, 116, 101 ; J6-6 : 111, 111b, 114, 100 ; J6-7 : 112, 102 ; J6-8 : 113, 115 ; J6-9 : 103, 104 |
 | 7 | Détaillé au début du jalon précédent | `docs/PLAN.md` §2 | — | à faire |
 
 ## Tickets
@@ -188,7 +188,7 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 093 | [PRD EX-43 et maquettes des pages légales](093-prd-maquettes-pages-legales.md) (lot J6-1) | 6 | EX-40, EX-41, EX-43 | non | fusionné dans le groupe (PR #247) |
 | 094 | [Textes légaux, source unique pour l’appli et le site](094-textes-legaux.md) (lot J6-1) | 6 | EX-40, EX-41, EX-43 | oui | fusionné dans le groupe (PR #248) |
 | 095 | [Écrans Confidentialité, Conditions d’utilisation, Mentions légales](095-ecrans-pages-legales.md) (lot J6-2 ; dépend du 093 et du 094) | 6 | EX-40, EX-41, EX-43 | oui | à faire |
-| 096 | [Site des pages légales, publié par GitHub Pages](096-site-github-pages.md) (lot J6-2 ; dépend du 094) | 6 | EX-40, EX-41 | oui | à faire |
+| 096 | [Pages légales en ligne : `site/` généré par le dépôt, téléversé chez OVH](096-pages-legales-ovh.md) (lot J6-2 ; dépend du 094) | 6 | EX-40, EX-41, EX-43, SEC-08 | oui | à faire |
 | 097 | [Licences des bibliothèques natives (EX-42 complet)](097-licences-natives.md) (lot J6-1) | 6 | EX-42 | oui | fusionné dans le groupe (PR #250) |
 | 098 | [Build de version : AAB signé, `versionCode`, audit sur l’AAB](098-build-version-signe.md) (lot J6-1) | 6 | SEC-02, SEC-13 | oui | fusionné dans le groupe (PR #249) |
 | 099 | [Workflow `release.yml` : AAB signé par la CI sur tag](099-workflow-release.md) (lot J6-2 ; dépend du 098) | 6 | SEC-13 | oui | à faire |
@@ -197,3 +197,20 @@ Un jalon = un objectif vérifiable et son critère de sortie. En mode par jalon,
 | 102 | [`CHECKLIST-RELEASE.md` adaptée à Android et Google Play](102-checklist-release-android.md) (lot J6-3) | 6 | — | non | à faire |
 | 103 | [Campagne Maestro du jalon 6 et audit SEC-02 du binaire de version](103-maestro-jalon-6.md) (lot J6-4 ; dépend des 095, 097, 098) | 6 | SEC-02 | non | à faire |
 | 104 | [Audit adverse avant la version 1.0.0](104-audit-adverse.md) (lot J6-4 ; dépend des 093 à 101) | 6 | — | oui | à faire |
+| 105 | [Cadrage, PRD, ADR-010 et plan : Ki&La 2.0.0 reprend `com.jitavision.presence` et ses données](105-cadrage-reprise-presence.md) (lot J6-2 ; contredit des documents validés, relu par le porteur) | 6 | EX-44, EX-45 | non (documents validés, relus par le porteur) | à faire |
+| 105b | [Maquettes et libellés de la reprise de `presence`](105b-maquettes-reprise-presence.md) (lot J6-3 ; dépend du 105 ; validée avant les 111b et 116) | 6 | EX-44, EX-45, EX-22, EX-23 | non (maquette validée par le porteur) | à faire |
+| 106 | [Nom de paquet `com.jitavision.presence` (Android et iOS)](106-paquet-presence.md) (lot J6-3 ; dépend du 105) | 6 | EX-44, SEC-02, SEC-10 | oui | à faire |
+| 107a | [Tests de bout en bout (1/3) : `e2e.sh` au nouveau paquet, garde contre une appli installée depuis un store ; 7 parcours](107a-e2e-paquet-garde.md) (lot J6-4 ; dépend du 106) | 6 | ABS-05 | oui | à faire |
+| 107b | [Tests de bout en bout (2/3) : 6 parcours au nouveau paquet](107b-maestro-paquet-parcours.md) (lot J6-4 ; dépend du 106) | 6 | — | non | à faire |
+| 107c | [Tests de bout en bout (3/3) : 6 sous-parcours au nouveau paquet](107c-maestro-paquet-sous-parcours.md) (lot J6-4 ; dépend du 106) | 6 | — | non | à faire |
+| 108 | [Lecture d'une base `presence` : reconnaissance du schéma 8 et lignes typées](108-lecture-base-presence.md) (lot J6-3 ; dépend du 105) | 6 | EX-44, EX-45, EX-22 | oui | à faire |
+| 108b | [Lecteur MMKV maison : 4 réglages de `presence`](108b-lecteur-mmkv.md) (lot J6-3 ; dépend du 105) | 6 | EX-44, EX-28, ABS-07 | oui | à faire |
+| 109 | [Conversion des lignes `presence` vers une base kila, vérifiée](109-conversion-presence.md) (lot J6-4 ; dépend des 108 et 108b) | 6 | EX-44, EX-45, SEC-06, RM-04 | oui | à faire |
+| 110 | [Reprise au premier lancement : copie de secours, conversion, renommage, reprise après interruption](110-reprise-premier-lancement.md) (lot J6-5 ; dépend du 109) | 6 | EX-44, EX-22, ABS-05 | oui | à faire |
+| 111 | [Après la reprise : relances héritées, cache hérité, copie de secours effacée à la première sauvegarde](111-apres-reprise-nettoyage.md) (lot J6-6 ; dépend du 110) | 6 | EX-44, EX-28, ABS-05 | oui | à faire |
+| 111b | [Tout effacer, écran de récupération et message de la reprise](111b-effacer-recuperation-reprise.md) (lot J6-6 ; dépend des 110 et 105b) | 6 | EX-22, EX-23, EX-44, ABS-05 | oui | à faire |
+| 112 | [Jeux de bases `presence` fictives et aller-retour complet](112-jeux-presence-aller-retour.md) (lot J6-7 ; dépend des 111 et 111b) | 6 | EX-44, RM-01, NF-08 | oui | à faire |
+| 113 | [Mise à jour réelle sur l'émulateur : `presence` 1.1.3 puis Ki&La 2.0.0](113-maestro-mise-a-jour.md) (lot J6-8 ; dépend des 106, 107a à 107c, 112) | 6 | EX-44 | oui | à faire |
+| 114 | [Textes légaux et notes de version de la 2.0.0 (reprise de `presence`)](114-textes-reprise-presence.md) (lot J6-6 ; dépend des 094, 096, 105, 110) | 6 | EX-40, EX-41, ABS-08 | oui | à faire |
+| 115 | [Exigence de sécurité de la reprise, checklist de mise à jour, périmètre de l'audit](115-securite-checklist-mise-a-jour.md) (lot J6-8 ; dépend des 102 et 110) | 6 | SEC-15 | oui | à faire |
+| 116 | [Restaurer une sauvegarde `.jvpresence` de l'ancienne version](116-restauration-jvpresence.md) (lot J6-5 ; dépend des 109 et 105b) | 6 | EX-45, EX-20, SEC-10 | oui | à faire |

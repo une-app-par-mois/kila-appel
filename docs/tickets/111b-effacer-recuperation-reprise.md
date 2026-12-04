@@ -1,0 +1,64 @@
+# 111b — Tout effacer, écran de récupération et message de la reprise
+
+Statut : à faire · Jalon : 6 · Zone sensible : **oui** (Tout effacer, ABS-05 ; écran de récupération, EX-22) · Trivial : non
+
+Dépend de : 110, 105b (maquette validée) · Lot : J6-6 · Fichiers touchés : `src/hooks/useErase.ts`, `src/hooks/useEraseAll.test.tsx`, `src/hooks/useRecovery.ts`, `src/ui/Recovery.tsx`, `src/ui/recovery.test.tsx`, `src/app/reprise.tsx` (message de fin), `src/app/tout-effacer.tsx`, `src/config/libelles/reprise.ts`, `src/appTests/legacyUpgrade.test.tsx`, cette fiche — 10 fichiers.
+
+Exigences : EX-22, EX-23, EX-44 ; ABS-04, ABS-05 ; SEC-11 ; réponses du porteur du 2026-12-04 Q3 (a) (corrections comptées sans nom), Q4 (a).
+
+Créé le 2026-12-04 (découpage de la migration de `presence`, analyse § 5 ; découpé du 111 de l'analyse pour rester sous 10 fichiers).
+
+## But et contexte
+
+Ce que l'utilisateur voit de la reprise, et ce que « Tout effacer » efface en plus. Les textes et la disposition viennent de la maquette du 105b, mot pour mot.
+
+## À lire
+
+- Maquette du 105b (états 2, 3 et 5) ; `docs/PRD.md` EX-22, EX-23, EX-44
+- `src/hooks/useErase.ts`, `src/app/tout-effacer.tsx`, `src/hooks/useRecovery.ts`, `src/ui/Recovery.tsx`
+- 110 (`expoLegacyFiles.ts`, états de `useDatabase`)
+
+## Ce qui change
+
+- **Tout effacer** (ABS-05) efface aussi, s'ils existent : `presence.db` et ses annexes, `presence-secours.db` et ses annexes, `presence-lecture.db`, `kila-import.db`, le fichier MMKV `jvp.preferences` et son `.crc`, l'ancienne base mise de côté (ci-dessous). L'écran liste ces éléments quand ils existent (maquette, état 5).
+- **Reprise réussie** : écran `reprise` une seule fois, comptes et nombre de corrections, aucun nom (maquette, état 2).
+- **Reprise impossible** (maquette, état 3) : « Réessayer » relance la reprise ; « Restaurer une sauvegarde » ouvre la restauration existante (kila, ou `.jvpresence` après le 116) ; le troisième bouton (choix du porteur à la séance de lancement du J6-3) met l'ancienne base de côté **sans la modifier** (renommage en `presence-illisible.db`, annexes comprises) et ouvre une base kila neuve ; ce fichier n'est effacé que par Tout effacer.
+- Aucun message technique, aucun nom de fichier, aucun code SQLite à l'écran ni dans les journaux.
+
+## Critères d'acceptation
+
+- [ ] Tout effacer après une reprise : plus aucun fichier hérité dans le dossier de l'appli (test sur dossier temporaire avec tous les fichiers fictifs présents).
+- [ ] Tout effacer sans fichier hérité : comportement d'avant inchangé (tests existants verts).
+- [ ] Message de reprise affiché une fois, puis plus jamais ; textes identiques à la maquette ; TalkBack lit les comptes.
+- [ ] Reprise impossible : les trois choix fonctionnent ; l'ancienne base mise de côté est octet pour octet identique (SHA-256).
+- [ ] Grande taille de texte et 320 dp : aucun mot coupé (NF-05, NF-06).
+
+## Tests attendus (test d'abord)
+
+- `useEraseAll.test.tsx`, `recovery.test.tsx`, `legacyUpgrade.test.tsx` vus en échec d'abord. Données et fichiers fictifs.
+
+## Hors périmètre
+
+- Étapes de la reprise (110), nettoyage du cache et copie de secours après sauvegarde (111), restauration `.jvpresence` (116).
+
+## Questions prévues
+
+- Plan de zone sensible à valider à la séance de lancement du lot J6-6.
+
+## Décisions
+
+| Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- |
+
+## Questions pour le porteur
+
+## À reporter
+
+- CHANGELOG (Ajouté) : « Message de reprise des données, écran si la reprise est impossible ; Tout effacer efface aussi l'ancienne base et sa copie (111b). »
+- `docs/PRD.md` : EX-23 citée avec les fichiers hérités (déjà prévu au 105).
+
+## Actions du porteur hors du dépôt
+
+- Valider le plan.
+
+## Résultats
