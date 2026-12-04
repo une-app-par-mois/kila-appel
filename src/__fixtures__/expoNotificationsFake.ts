@@ -26,13 +26,18 @@ export const fakeNotifications = () => {
     listeners: [] as ((response: FakeResponse) => void)[],
     fail: new Set<string>(),
   };
+  /** Dernier canal écrit pour un identifiant : celui que lit le module. */
+  const latest = (id: string) =>
+    [...state.channels].reverse().find((x) => x.id === id)?.channel as
+      | { importance?: number }
+      | undefined;
   const guard = (name: string) => {
     if (state.fail.has(name)) throw new Error(`échec simulé : ${name}`);
   };
   return {
     state,
     SchedulableTriggerInputTypes: { DATE: 'date' },
-    AndroidImportance: { NONE: 2, DEFAULT: 5, HIGH: 6 },
+    AndroidImportance: { NONE: 2, MIN: 3, LOW: 4, DEFAULT: 5, HIGH: 6 },
     scheduleNotificationAsync: async (request: FakeSchedule) => {
       guard('scheduleNotificationAsync');
       state.scheduled = state.scheduled.filter((x) => x.identifier !== request.identifier);
@@ -53,15 +58,20 @@ export const fakeNotifications = () => {
       state.permission = state.answer;
       return state.answer;
     },
-    setNotificationChannelAsync: async (id: string, channel: object) => {
+    // Ticket 111 : comme Android, recréer un canal ne relève pas l'importance choisie par
+    // l'encadrant (canal coupé ou baissé dans les réglages du téléphone).
+    setNotificationChannelAsync: async (id: string, channel: { importance?: number }) => {
       guard('setNotificationChannelAsync');
-      state.channels.push({ id, channel });
-      return channel;
+      const before = latest(id)?.importance;
+      const lower = before !== undefined && before < (channel.importance ?? before);
+      const written = lower ? { ...channel, importance: before } : channel;
+      state.channels.push({ id, channel: written });
+      return written;
     },
     // Ticket 111 : état du canal (null s'il n'existe pas, comme sur iOS).
     getNotificationChannelAsync: async (id: string) => {
       guard('getNotificationChannelAsync');
-      return [...state.channels].reverse().find((x) => x.id === id)?.channel ?? null;
+      return latest(id) ?? null;
     },
     getPresentedNotificationsAsync: async () => {
       guard('getPresentedNotificationsAsync');

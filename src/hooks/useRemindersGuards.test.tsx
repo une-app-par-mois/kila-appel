@@ -210,7 +210,9 @@ describe('useReminders : garde-fous (ADR-007)', () => {
     const cancelOne = jest.spyOn(fake, 'cancelScheduledNotificationAsync');
     state.fail.add('cancelScheduledNotificationAsync');
     await renderHook(() => useReminders());
-    await waitFor(() => expect(log).toHaveBeenCalledWith('REMINDER_CANCEL_FAILED'));
+    await waitFor(() =>
+      expect(log).toHaveBeenCalledWith('REMINDER_CANCEL_FAILED', { failedCount: 1 }),
+    );
     await act(async () => notifyDataChanged());
     await waitFor(() => expect(cancelOne).toHaveBeenCalledTimes(2));
     expect(ids()).toContain(LEGACY.identifier);
@@ -218,6 +220,19 @@ describe('useReminders : garde-fous (ADR-007)', () => {
     await act(async () => notifyDataChanged());
     await waitFor(() => expect(ids()).toEqual([TODAY]));
     expect(cancelOne).toHaveBeenLastCalledWith(LEGACY.identifier);
+  });
+
+  it('111 annulation de la 1.1.3 en échec : les autres partent dans la même passe, un seul code', async () => {
+    state.scheduled = [LEGACY, OLD];
+    const real = fake.cancelScheduledNotificationAsync;
+    jest.spyOn(fake, 'cancelScheduledNotificationAsync').mockImplementation(async (id: string) => {
+      if (id === LEGACY.identifier) throw new Error('échec simulé');
+      return real(id);
+    });
+    await renderHook(() => useReminders());
+    await waitFor(() => expect(ids()).toEqual([LEGACY.identifier, TODAY]));
+    const failures = log.mock.calls.filter((c) => c[0] === 'REMINDER_CANCEL_FAILED');
+    expect(failures).toEqual([['REMINDER_CANCEL_FAILED', { failedCount: 1 }]]);
   });
 
   it('ADR-007 verrou pris pendant la première annulation : la suivante ne part pas', async () => {

@@ -3,7 +3,7 @@
 // (src/__fixtures__/expoModules.ts) : lire la permission est permis, la demander ne l'est qu'à
 // l'activation (notificationPermission.test.tsx).
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { AppState, type AppStateStatus, Linking } from 'react-native';
+import { AppState, type AppStateStatus, Linking, Platform } from 'react-native';
 import type { fakeNotifications } from '@/__fixtures__/expoModules';
 import { seed } from '@/__fixtures__/seed';
 import PermissionScreen from '@/app/permission-notifications';
@@ -131,14 +131,25 @@ describe('Relance : réglage (ticket 029)', () => {
     expect(openSettings).toHaveBeenCalledTimes(1);
   });
 
-  it('111 permission accordée, canal « relances » coupé : interrupteur activé et bandeau', async () => {
+  it('111 retour des réglages du téléphone, canal « relances » coupé : bandeau', async () => {
+    const handlers: ((s: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+      handlers.push(handler as (s: AppStateStatus) => void);
+      return { remove: () => undefined };
+    });
     await setting('reminder_enabled', '1');
     state.permission = GRANTED;
-    state.channels = [{ id: 'relances', channel: { importance: 2 } }];
-    await open('/parametres');
-    await fireEvent.press(await screen.findByRole('button', { name: settingsRow(r.rowDenied) }));
+    await open('/relance');
     expect((await toggle()).props.accessibilityState).toMatchObject({ checked: true });
-    expect(screen.getByText(r.deniedTitle)).toBeTruthy();
+    expect(screen.queryByText(r.deniedTitle)).toBeNull();
+    // Le canal n'existe que sur Android (jest-expo simule iOS) : seule la lecture le voit.
+    jest.replaceProperty(Platform, 'OS', 'android');
+    state.channels = [{ id: 'relances', channel: { importance: 2 } }];
+    await act(async () => {
+      for (const handler of handlers) handler('active');
+    });
+    // Interrupteur non relu : rendu en Switch Android par l'imitation de React Native.
+    expect(await screen.findByText(r.deniedTitle)).toBeTruthy();
     expect(screen.getByRole('button', { name: r.openSettings })).toBeTruthy();
     expect(state.requests).toEqual([]);
   });

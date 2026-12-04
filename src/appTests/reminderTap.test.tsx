@@ -251,20 +251,6 @@ describe('F-06 appui sur une relance (ticket 028c)', () => {
     expect(router.getPathname()).toBe('/');
   });
 
-  it('111 relance de la 1.1.3 touchée : rien ne s’ouvre, à froid comme appli ouverte, aucun nom', async () => {
-    // Données fictives au format de la 1.1.3 : identifiant UUID, `creneauId` au lieu de `slotId`.
-    const legacy = { type: 'relance', creneauId: 3, date: '2026-11-27' };
-    const request = { identifier: '0b6f8d2e-4c1a-4f7e-9a3b-5d2c8e1f6a70' };
-    state.lastResponse = response(legacy, request);
-    await open();
-    await home();
-    await tap(legacy, request);
-    await act(async () => undefined);
-    expect(rollCall()).toBeNull();
-    expect(lastResponse).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(log.mock.calls)).not.toMatch(/creneauId|2026-11-27/);
-  });
-
   it('ABS-04 SEC-12 aucun journal ne reçoit de nom, seulement des codes', async () => {
     state.lastResponse = response({ slotId: 'Martin', date: 'Léa' });
     await open();

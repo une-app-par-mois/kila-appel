@@ -21,6 +21,7 @@ import {
   setNotificationChannelAsync,
   setNotificationHandler,
 } from 'expo-notifications';
+import { Platform } from 'react-native';
 import { labels } from '@/config/libelles';
 import { toLocalDate } from '@/data/localDates';
 import { log } from '@/data/log';
@@ -152,9 +153,11 @@ export const reminderPermission = async (): Promise<ReminderPermission> => {
 
 /**
  * 111 : vrai si l'encadrant a coupé le canal `relances` (dans Ki&La ou dans la 1.1.3). Absent
- * (pas encore créé, iOS) ou lecture en échec (journalisée) : faux, la permission seule compte.
+ * (pas encore créé) ou lecture en échec (journalisée) : faux, la permission seule compte. Pas de
+ * lecture sur iOS, qui n'a pas de canaux (la dépendance y écrirait un message de débogage).
  */
 const reminderChannelOff = async (): Promise<boolean> => {
+  if (Platform.OS !== 'android') return false;
   try {
     const channel = await getNotificationChannelAsync(REMINDER_CHANNEL);
     return channel?.importance === AndroidImportance.NONE;
@@ -276,13 +279,15 @@ export const scheduledReminderIds = async (): Promise<string[] | null> => {
   }
 };
 
-/** Annule une relance programmée ; faux en cas d'échec (journalisé par un code). */
+/**
+ * Annule une notification programmée ; faux en cas d'échec. L'appelant journalise les échecs
+ * d'une passe en une ligne (`REMINDER_CANCEL_FAILED`, `failedCount`, 111).
+ */
 export const cancelReminder = async (identifier: string): Promise<boolean> => {
   try {
     await cancelScheduledNotificationAsync(identifier);
     return true;
   } catch {
-    log('REMINDER_CANCEL_FAILED');
     return false;
   }
 };
