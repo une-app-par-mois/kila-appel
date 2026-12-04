@@ -28,7 +28,7 @@ const shownAt = (param: string | undefined): Shown | undefined => {
     return {
       name: library.name,
       subtitle: t.nativeDetailSubtitle(library),
-      text: nativeTexts[library.license] ?? '',
+      text: nativeTexts[library.license] ?? t.missingText(library.license, library.holder),
       notice: library.notice,
     };
   }

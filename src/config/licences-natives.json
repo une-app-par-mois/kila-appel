@@ -645,7 +645,8 @@
     {
       "name": "com.facebook.infer.annotation:infer-annotation",
       "version": "0.18.0",
-      "license": "MIT"
+      "license": "MIT",
+      "holder": "Facebook"
     },
     {
       "name": "com.facebook.react:react-android",
@@ -803,7 +804,7 @@
       "name": "com.google.guava:listenablefuture",
       "version": "1.0",
       "license": "Apache-2.0",
-      "holder": "Google"
+      "holder": "Kevin Bourrillion"
     },
     {
       "name": "com.parse.bolts:bolts-tasks",
@@ -851,14 +852,14 @@
       "name": "commons-codec:commons-codec",
       "version": "1.10",
       "license": "Apache-2.0",
-      "holder": "Henri Yandell, Tim OBrien, Scott Sanders, Rodney Waldhoff, Daniel Rall, Jon S. Stevens, Gary Gregory, David Graham, Julius Davies, Thomas Neidhart",
+      "holder": "The Apache Software Foundation",
       "notice": "Apache Commons Codec\nCopyright 2002-2014 The Apache Software Foundation\n\nThis product includes software developed at\nThe Apache Software Foundation (http://www.apache.org/).\n\nsrc/test/org/apache/commons/codec/language/DoubleMetaphoneTest.java\ncontains test data from http://aspell.net/test/orig/batch0.tab.\nCopyright (C) 2002 Kevin Atkinson (kevina@gnu.org)\n\n===============================================================================\n\nThe content of package org.apache.commons.codec.language.bm has been translated\nfrom the original php source code available at http://stevemorse.org/phoneticinfo.htm\nwith permission from the original authors.\nOriginal source copyright:\nCopyright (c) 2008 Alexander Beider & Stephen P. Morse."
     },
     {
       "name": "commons-io:commons-io",
       "version": "2.6",
       "license": "Apache-2.0",
-      "holder": "Scott Sanders, dIon Gillard, Nicola Ken Barozzi, Henri Yandell, Stephen Colebourne, Jeremias Maerki, Matthew Hawthorne, Martin Cooper, Rob Oxspring, Jochen Wiedmann, Niall Pemberton, Jukka Zitting, Gary Gregory, Kristian Rosenvold",
+      "holder": "The Apache Software Foundation",
       "notice": "Apache Commons IO\nCopyright 2002-2017 The Apache Software Foundation\n\nThis product includes software developed at\nThe Apache Software Foundation (http://www.apache.org/)."
     },
     {
@@ -984,73 +985,73 @@
       "name": "org.jetbrains:annotations",
       "version": "23.0.0",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "JetBrains Team"
     },
     {
       "name": "org.jetbrains.kotlin:kotlin-android-extensions-runtime",
       "version": "2.2.10",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "Kotlin Team"
     },
     {
       "name": "org.jetbrains.kotlin:kotlin-annotations-jvm",
       "version": "1.3.72",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "Kotlin Team"
     },
     {
       "name": "org.jetbrains.kotlin:kotlin-parcelize-runtime",
       "version": "2.2.10",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "Kotlin Team"
     },
     {
       "name": "org.jetbrains.kotlin:kotlin-reflect",
       "version": "2.2.10",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "Kotlin Team"
     },
     {
       "name": "org.jetbrains.kotlin:kotlin-stdlib",
       "version": "2.2.20",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "Kotlin Team"
     },
     {
       "name": "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
       "version": "2.2.10",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "Kotlin Team"
     },
     {
       "name": "org.jetbrains.kotlin:kotlin-stdlib-jdk8",
       "version": "1.8.22",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "Kotlin Team"
     },
     {
       "name": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
       "version": "1.10.2",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "JetBrains Team"
     },
     {
       "name": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
       "version": "1.10.2",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "JetBrains Team"
     },
     {
       "name": "org.jetbrains.kotlinx:kotlinx-coroutines-play-services",
       "version": "1.10.2",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "JetBrains Team"
     },
     {
       "name": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
       "version": "1.7.3",
       "license": "Apache-2.0",
-      "holder": "JetBrains"
+      "holder": "JetBrains Team"
     },
     {
       "name": "org.jspecify:jspecify",

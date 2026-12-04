@@ -7,7 +7,7 @@ const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { crc32 } = require('node:zlib');
-const { parseDependencies, licenceIdOf, buildNatives, serialize } = require('./licences-natives');
+const { buildNatives } = require('./licences-natives');
 
 /** Archive zip minimale (entrées stockées, sans compression), lisible par `unzip`. */
 const zip = (entries) => {
@@ -39,8 +39,9 @@ const zip = (entries) => {
   return Buffer.concat([...parts, dir, end]);
 };
 
-const pom = ({ licences = [], parent, organization }) =>
-  `<?xml version="1.0"?><project>${
+/** POM fictif ; `extra` : XML ajouté tel quel (packaging, développeurs…). */
+const pom = ({ licences = [], parent, organization, extra = '' }) =>
+  `<?xml version="1.0"?><project>${extra}${
     parent
       ? `<parent><groupId>${parent[0]}</groupId><artifactId>${parent[1]}</artifactId><version>${parent[2]}</version></parent>`
       : ''
@@ -49,9 +50,7 @@ const pom = ({ licences = [], parent, organization }) =>
     .join('')}</licenses></project>`;
 
 const APACHE = 'Apache License\nVersion 2.0, January 2004\n(texte fictif)';
-let root;
-let cache;
-let maven;
+let [root, cache, maven] = [];
 
 /** Bibliothèque fictive du cache Gradle (dossiers par empreinte) ; `archive` : entrées zip, ou null. */
 const inCache = (coord, pomFields, archive = { 'classes.jar': 'x' }) => {
@@ -86,48 +85,6 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-describe('EX-42 arbre des dépendances Gradle', () => {
-  it('garde la version retenue, ignore les projets, les contraintes et les doublons', () => {
-    const tree = [
-      '> Task :app:dependencies',
-      'releaseRuntimeClasspath - Runtime classpath of /release.',
-      '+--- project :expo',
-      '|    +--- androidx.core:core:1.5.0 -> 1.18.0',
-      '|    +--- org.jetbrains.kotlin:kotlin-stdlib -> 2.2.20 (*)',
-      '|    \\--- com.facebook.react:react-native:+ -> com.facebook.react:react-android:0.88.1',
-      '+--- androidx.core:core:1.18.0 (*)',
-      '+--- me.leolin:ShortcutBadger:1.1.22',
-      '\\--- androidx.collection:collection:1.4.4 (c)',
-    ].join('\n');
-    expect(parseDependencies(tree)).toEqual([
-      'androidx.core:core:1.18.0',
-      'com.facebook.react:react-android:0.88.1',
-      'me.leolin:ShortcutBadger:1.1.22',
-      'org.jetbrains.kotlin:kotlin-stdlib:2.2.20',
-    ]);
-  });
-});
-
-describe('CONFORMITE §7 noms de licence ramenés aux identifiants (table fermée)', () => {
-  it.each([
-    ['The Apache Software License, Version 2.0', 'Apache-2.0'],
-    ['APACHE-2', 'Apache-2.0'],
-    ['MIT license', 'MIT'],
-    ['BSD-3-Clause', 'BSD-3-Clause'],
-    ['Android Software Development Kit License', 'Android-SDK-License'],
-  ])('%s → %s', (name, id) => expect(licenceIdOf({ name, url: '' })).toBe(id));
-
-  it('« BSD License » seul est ambigu : reconnu seulement avec l’adresse de Bolts', () => {
-    expect(licenceIdOf({ name: 'BSD License', url: '' })).toBeNull();
-    expect(
-      licenceIdOf({
-        name: 'BSD License',
-        url: 'https://github.com/BoltsFramework/Bolts-Android/blob/master/LICENSE',
-      }),
-    ).toBe('BSD-3-Clause');
-  });
-});
-
 describe('CONFORMITE §7 refus', () => {
   it('licence refusée (copyleft) : erreur', () => {
     inCache('org.example:copyleft:1.0', { licences: [['GNU General Public License v3']] });
@@ -148,13 +105,6 @@ describe('CONFORMITE §7 refus', () => {
     expect(build(['org.example:fantome:1.0']).errors).toEqual([
       expect.stringMatching(/org\.example:fantome:1\.0.*POM introuvable/),
     ]);
-  });
-
-  it('double licence : acceptée si l’une l’est', () => {
-    inCache('org.example:double:1.0', { licences: [['GPL-2.0'], ['MIT']] });
-    const { registry, errors } = build(['org.example:double:1.0']);
-    expect(errors).toEqual([]);
-    expect(registry.libraries[0].license).toBe('MIT');
   });
 });
 
@@ -222,11 +172,36 @@ describe('EX-42 textes de licence et NOTICE', () => {
     expect(registry.licences.MIT).toMatch(/Permission is hereby granted/);
   });
 
-  it('plateforme Maven (BOM) sans archive : rien d’embarqué, absente de la liste', () => {
-    inCache('org.jetbrains.kotlin:kotlin-bom:1.8.22', { licences: [['Apache-2.0']] }, null);
-    const { registry, errors } = build(['org.jetbrains.kotlin:kotlin-bom:1.8.22']);
+  it('plateforme sans archive (packaging pom, ou .module qui redirige) : absente de la liste', () => {
+    const bom = { licences: [['Apache-2.0']], extra: '<packaging>pom</packaging>' };
+    inCache('org.jetbrains.kotlin:kotlin-bom:1.8.22', bom, null);
+    inCache('androidx.collection:collection:1.4.4', { licences: [['Apache-2.0']] }, null);
+    const module = { variants: [{ name: 'a', 'available-at': { url: '../collection-jvm' } }] };
+    const dir = join(cache, 'androidx.collection', 'collection', '1.4.4', 'cccc');
+    mkdirSync(dir);
+    writeFileSync(join(dir, 'collection-1.4.4.module'), JSON.stringify(module));
+    const coords = [
+      'androidx.collection:collection:1.4.4',
+      'org.jetbrains.kotlin:kotlin-bom:1.8.22',
+    ];
+    expect(build(coords)).toEqual({ registry: { licences: {}, libraries: [] }, errors: [] });
+  });
+
+  it('bibliothèque sans archive dans aucun dépôt : erreur', () => {
+    inCache('org.example:vide:1.0', { licences: [['Apache-2.0']] }, null);
+    expect(build(['org.example:vide:1.0']).errors).toEqual([
+      'archive introuvable : org.example:vide:1.0',
+    ]);
+  });
+
+  it('archive dans un autre dépôt que le POM : lue', () => {
+    inCache('org.example:ailleurs:1.0', { licences: [['MIT']], organization: 'Ex' }, null);
+    const dir = join(maven, 'org', 'example', 'ailleurs', '1.0');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'ailleurs-1.0.aar'), zip({ NOTICE: 'Avis fictif' }));
+    const { registry, errors } = build(['org.example:ailleurs:1.0']);
     expect(errors).toEqual([]);
-    expect(registry.libraries).toEqual([]);
+    expect(registry.libraries[0].notice).toBe('Avis fictif');
   });
 
   it('dépôt Maven local d’un module (node_modules/…/local-maven-repo)', () => {
@@ -247,9 +222,22 @@ describe('EX-42 textes de licence et NOTICE', () => {
     });
   });
 
-  it('sérialisation stable, comparée telle quelle par --check', () => {
-    const registry = { licences: { MIT: 'x' }, libraries: [] };
-    expect(serialize(registry)).toBe(`${JSON.stringify(registry, null, 2)}\n`);
+  it('entrée d’archive qui commence par « - » : jamais passée à unzip', () => {
+    inCache(
+      'org.example:tiret:1.0',
+      { licences: [['MIT']], organization: 'Ex' },
+      { '-x/NOTICE': 'Non' },
+    );
+    expect(build(['org.example:tiret:1.0']).registry.libraries[0].notice).toBeUndefined();
+  });
+});
+
+describe('EX-42 titulaire des licences MIT et BSD (Q2 du 097)', () => {
+  it('une adresse n’est jamais un titulaire ; sans titulaire, une licence MIT échoue', () => {
+    inCache('com.example:url:1', { licences: [['MIT']], organization: 'https://example.org' });
+    expect(build(['com.example:url:1']).errors).toEqual([
+      expect.stringMatching(/com\.example:url:1 : titulaire introuvable/),
+    ]);
   });
 });
 
@@ -280,6 +268,19 @@ describe('CONFORMITE §7 MPL-2.0 : publicsuffixes.gz d’okhttp seul (porteur, 2
     inCache('org.example:autre:1.0', apache, { 'NOTICE.txt': MPL_NOTICE });
     const { errors } = build(['org.example:autre:1.0'], EMBEDDED);
     expect(errors).toContainEqual(expect.stringMatching(/org\.example:autre:1\.0.*MPL/));
+  });
+
+  it('un fichier LICENSE qui cite la MPL ou une licence refusée : erreur', () => {
+    inCache('org.example:lic:1.0', apache, {
+      'META-INF/LICENSE': APACHE,
+      'lib/COPYING': 'GNU GPL',
+    });
+    inCache('org.example:mpl:1.0', apache, { 'a/LICENSE.txt': 'Mozilla Public License 2.0' });
+    expect(build(['org.example:lic:1.0', 'org.example:mpl:1.0'], EMBEDDED).errors).toEqual([
+      expect.stringMatching(/org\.example:lic:1\.0 : lib\/COPYING cite une licence refusée/),
+      expect.stringMatching(/org\.example:mpl:1\.0 : a\/LICENSE\.txt cite la MPL/),
+      expect.stringMatching(/publicsuffixes\.gz.*absent/),
+    ]);
   });
 
   it('le fichier accepté disparaît de l’archive : échec', () => {

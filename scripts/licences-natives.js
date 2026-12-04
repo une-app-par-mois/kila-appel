@@ -1,58 +1,42 @@
 #!/usr/bin/env node
 // Registre des bibliothèques Android du binaire (EX-42, CONFORMITE §7 et §8), généré, jamais écrit
 // à la main : arbre `releaseRuntimeClasspath` de Gradle, licence lue dans les POM (cache Gradle et
-// dépôts Maven locaux des modules), fichiers NOTICE lus dans les archives.
+// dépôts Maven locaux des modules), fichiers NOTICE et LICENSE lus dans les archives.
 // Usage : node scripts/licences-natives.js          écrit src/config/licences-natives.json
 //         node scripts/licences-natives.js --check  échoue si le fichier n'est plus à jour (CI)
-// Prérequis : projet natif généré (`expo prebuild`) dans android/. Échoue (code 1) sur une licence
-// refusée ou inconnue, sur une Android SDK License hors des 8 bibliothèques nommées au §7, sur une
-// NOTICE qui cite la MPL hors du fichier accepté, et si ce fichier disparaît (§7).
+// Prérequis : projet natif généré (`expo prebuild`) dans android/. Échoue (code 1) sur une ligne de
+// l'arbre non reconnue, une licence refusée ou inconnue, une archive ou un titulaire introuvable,
+// une Android SDK License hors des 8 bibliothèques nommées, une NOTICE ou un LICENSE qui cite la MPL
+// (hors du fichier accepté) ou une licence refusée, et si le fichier accepté disparaît (§7).
+// Règles et tables fermées : scripts/licences-natives-regles.js.
 // Commandes lancées sans shell (execFileSync), noms d'entrée d'archive filtrés avant `unzip`.
 const { execFileSync } = require('node:child_process');
 const { existsSync, readdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { homedir } = require('node:os');
 const {
-  NAMES,
-  NAMES_BY_URL,
-  REFUSED,
-  SDK_LICENSED,
+  REFUSED_TEXT,
   EMBEDDED_FILES,
   TEMPLATES,
+  decide,
+  holderOf,
+  serialize,
+  parseDependencies,
+  parseCompileSdk,
   sdkLicenceText,
   mplLicenceText,
-} = require('./licences-textes');
+} = require('./licences-natives-regles');
 
 const ROOT = join(__dirname, '..');
 const OUTPUT = join(ROOT, 'src/config/licences-natives.json');
 
-// Entrées d'archive lues : NOTICE partout (okhttp en range une hors de META-INF), LICENSE dans
-// META-INF ; caractères sûrs seulement, car `unzip` lit un nom d'entrée comme un motif.
-const NOTICE_ENTRY = /^[\w./-]*(^|\/)NOTICE(\.txt|\.md)?$/i;
-const LICENSE_ENTRY = /^META-INF\/[\w./-]*LICEN[CS]E(\.txt)?$/i;
+// Entrées d'archive lues, n'importe où dans l'archive (okhttp range sa NOTICE hors de META-INF) :
+// caractères sûrs seulement, jamais de « - » en tête, car `unzip` lit un nom d'entrée comme un
+// motif ou une option.
+const NOTICE_ENTRY = /^(?!-)[\w./-]*(^|\/)NOTICE(\.txt|\.md)?$/i;
+const LICENSE_ENTRY = /^(?!-)[\w./-]*(^|\/)(LICEN[CS]E|COPYING)([.-][\w.-]*)?$/i;
 const APACHE_TEXT = /Apache License[\s\S]*Version 2\.0, January 2004/;
 const MPL_MENTION = /Mozilla Public License|\bMPL\b/i;
-
-/** Coordonnées « groupe:artefact:version » retenues par Gradle, triées, sans projet ni contrainte. */
-const parseDependencies = (tree) => {
-  const coords = new Set();
-  for (const line of tree.split('\n')) {
-    const match = line.match(/[+\\]--- (\S+)(?: -> (\S+))?(?: \((\*|c|n)\))?\s*$/);
-    if (!match || match[1] === 'project' || match[3] === 'c' || match[3] === 'n') continue;
-    const [requested, target] = [match[1], match[2]];
-    const [group, artifact] = requested.split(':');
-    if (!target) coords.add(requested);
-    else if (target.includes(':')) coords.add(target);
-    else coords.add(`${group}:${artifact}:${target}`);
-  }
-  return [...coords].sort();
-};
-
-const norm = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase();
-
-/** Identifiant du §7 pour une licence de POM, ou null si le nom n'est pas dans la table. */
-const licenceIdOf = ({ name, url }) =>
-  NAMES[norm(name)] ?? NAMES_BY_URL[`${norm(name)} ${norm(url)}`] ?? null;
 
 const tag = (xml, name) => xml.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))?.[1];
 const text = (s) => s?.replace(/<[^>]*>/g, '').trim() || undefined;
@@ -67,55 +51,55 @@ const versionDirs = ({ root, layout }, [group, artifact, version]) => {
   return existsSync(dir) ? readdirSync(dir).map((hash) => join(dir, hash)) : [];
 };
 
-/** Fichiers de la version : premier dépôt qui contient son POM. */
-const filesOf = (repos, coord) => {
+/** POM de la version (premier dépôt qui l'a) et fichiers de la version dans tous les dépôts. */
+const pomOf = (repos, coord) => {
   const parts = coord.split(':');
-  for (const repo of repos) {
-    const files = versionDirs(repo, parts).flatMap((dir) =>
-      readdirSync(dir).map((name) => join(dir, name)),
-    );
-    const pom = files.find((f) => f.endsWith(`${parts[1]}-${parts[2]}.pom`));
-    if (pom) return { pom, files };
-  }
-  return null;
+  const files = repos.flatMap((repo) =>
+    versionDirs(repo, parts).flatMap((dir) => readdirSync(dir).map((name) => join(dir, name))),
+  );
+  const pom = files.find((f) => f.endsWith(`/${parts[1]}-${parts[2]}.pom`));
+  if (!pom) return null;
+  return { xml: readFileSync(pom, 'utf8').replace(/<!--[\s\S]*?-->/g, ''), files, parts };
 };
 
-/** Licences et titulaire d'un POM, ceux du parent quand le POM n'en déclare pas. */
-const pomInfo = (repos, coord, depth = 0) => {
-  const found = filesOf(repos, coord);
-  if (!found) return null;
-  const xml = readFileSync(found.pom, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-  const licences = [...(tag(xml, 'licenses') ?? '').matchAll(/<license>([\s\S]*?)<\/license>/g)]
+/** POM de la version puis ceux de ses parents. */
+const pomChain = (repos, coord) => {
+  const chain = [];
+  let found = pomOf(repos, coord);
+  while (found && chain.length < 10) {
+    chain.push(found);
+    const parent = tag(found.xml, 'parent');
+    if (!parent) break;
+    const up = ['groupId', 'artifactId', 'version'].map((k) => text(tag(parent, k))).join(':');
+    found = pomOf(repos, up);
+  }
+  return chain;
+};
+
+const licencesOf = (xml) =>
+  [...(tag(xml, 'licenses') ?? '').matchAll(/<license>([\s\S]*?)<\/license>/g)]
     .map(([, l]) => ({ name: text(tag(l, 'name')) ?? '', url: text(tag(l, 'url')) ?? '' }))
     .filter((l) => l.name !== '');
-  const organization = tag(xml, 'organization');
-  const developers = [...(tag(xml, 'developers') ?? '').matchAll(/<name>([^<]*)<\/name>/g)];
-  const holder =
-    text(tag(organization ?? '', 'name') ?? organization) ??
-    ([...new Set(developers.map(([, n]) => n.trim()))].join(', ') || undefined);
-  const parent = tag(xml, 'parent');
-  if ((licences.length === 0 || !holder) && parent && depth < 10) {
-    const up = pomInfo(
-      repos,
-      ['groupId', 'artifactId', 'version'].map((k) => text(tag(parent, k))).join(':'),
-      depth + 1,
-    );
-    if (up) {
-      return {
-        licences: licences.length > 0 ? licences : up.licences,
-        holder: holder ?? up.holder,
-        files: found.files,
-      };
-    }
-  }
-  return { licences, holder, files: found.files };
-};
 
 /** Archives embarquées de la version (ni sources, ni documentation, ni variante de débogage). */
 const archivesOf = (files) =>
   files
     .filter((f) => /\.(aar|jar)$/.test(f) && !/-(sources|javadoc|debug)\.(aar|jar)$/.test(f))
     .sort();
+
+/** Plateforme sans code : POM `packaging pom`, ou métadonnées Gradle qui redirigent (KMP). */
+const isPlatform = ({ xml, files, parts }) => {
+  if (/<packaging>\s*pom\s*<\/packaging>/.test(xml.replace(/<parent>[\s\S]*?<\/parent>/, ''))) {
+    return true;
+  }
+  const module = files.find((f) => f.endsWith(`/${parts[1]}-${parts[2]}.module`));
+  try {
+    const variants = module ? JSON.parse(readFileSync(module, 'utf8')).variants : [];
+    return Array.isArray(variants) && variants.some((v) => v?.['available-at']);
+  } catch {
+    return false;
+  }
+};
 
 const unzip = (args) => execFileSync('unzip', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
 
@@ -134,21 +118,17 @@ const entriesMatching = (archive, pattern) =>
 /** Dossier d'une entrée d'archive (« a/b/NOTICE » → « a/b/ »). */
 const dirOf = (entry) => entry.slice(0, entry.lastIndexOf('/') + 1);
 
-/** Identifiant retenu parmi les licences du POM (une double licence passe si l'une passe). */
-const decide = (coord, licences) => {
-  const ids = licences.map(licenceIdOf);
-  const accepted = ids.find((id) => id !== null);
-  if (accepted) {
-    const [group, artifact] = coord.split(':');
-    if (accepted === 'Android-SDK-License' && !SDK_LICENSED.has(`${group}:${artifact}`)) {
-      return { error: `${coord} : Android SDK License, bibliothèque non nommée au §7` };
+/** NOTICE et LICENSE qui citent la MPL (hors du fichier accepté) ou une licence refusée (§7). */
+const scanDocuments = (coord, documents, expected) =>
+  documents.flatMap(({ entry, text: body }) => {
+    if (MPL_MENTION.test(body)) {
+      const accepted = expected.some(
+        (f) => f.license === 'MPL-2.0' && dirOf(f.entry) === dirOf(entry),
+      );
+      return accepted ? [] : [`${coord} : ${entry} cite la MPL, fichier non accepté au §7`];
     }
-    return { id: accepted };
-  }
-  const names = licences.map((l) => l.name).join(' | ') || 'aucune licence déclarée';
-  if (licences.some((l) => REFUSED.test(l.name))) return { error: `${coord} : refusée (${names})` };
-  return { error: `${coord} : licence inconnue (${names})` };
-};
+    return REFUSED_TEXT.test(body) ? [`${coord} : ${entry} cite une licence refusée (§7)`] : [];
+  });
 
 /** Registre { licences: texte par identifiant, libraries } et erreurs, sur des dépôts donnés. */
 const buildNatives = ({ coords, repos, sdkText, mplText, embedded = EMBEDDED_FILES }) => {
@@ -157,48 +137,51 @@ const buildNatives = ({ coords, repos, sdkText, mplText, embedded = EMBEDDED_FIL
   const licences = {};
   const seen = new Set();
   for (const coord of coords) {
-    const info = pomInfo(repos, coord);
-    if (!info) {
+    const chain = pomChain(repos, coord);
+    if (chain.length === 0) {
       errors.push(`${coord} : POM introuvable`);
       continue;
     }
-    const archives = archivesOf(info.files);
-    if (archives.length === 0) continue; // plateforme Maven (BOM) : aucun code embarqué
-    const { id, error } = decide(coord, info.licences);
+    const archives = archivesOf(chain[0].files);
+    if (archives.length === 0) {
+      if (!isPlatform(chain[0])) errors.push(`archive introuvable : ${coord}`);
+      continue;
+    }
+    const { id, error } = decide(
+      coord,
+      licencesOf(chain.find((p) => licencesOf(p.xml).length)?.xml ?? ''),
+    );
     if (error) {
       errors.push(error);
       continue;
     }
     const [group, artifact, version] = coord.split(':');
+    const holder = holderOf(
+      coord,
+      chain.map((p) => p.xml),
+    );
+    if (TEMPLATES[id] && !holder) errors.push(`${coord} : titulaire introuvable (${id})`);
     const notices = archives.flatMap((a) => entriesMatching(a, NOTICE_ENTRY));
+    const licenceFiles = archives.flatMap((a) => entriesMatching(a, LICENSE_ENTRY));
     const notice = notices.map((n) => n.text).join('\n\n');
-    // Fichiers sous une autre licence (§7, Q1 du 097) : attendus présents, seuls cités par une NOTICE.
+    // Fichiers sous une autre licence (§7, Q1 du 097) : attendus présents, seuls cités.
     const expected = embedded.filter((f) => f.library === `${group}:${artifact}`);
-    for (const n of notices.filter((x) => MPL_MENTION.test(x.text))) {
-      const listed = expected.some(
-        (f) => f.license === 'MPL-2.0' && dirOf(f.entry) === dirOf(n.entry),
-      );
-      if (!listed) errors.push(`${coord} : ${n.entry} cite la MPL, fichier non accepté au §7`);
-    }
+    errors.push(...scanDocuments(coord, [...notices, ...licenceFiles], expected));
     const entries = expected.length > 0 ? archives.flatMap(listing) : [];
     for (const f of expected.filter((x) => entries.includes(x.entry))) {
       seen.add(f);
       libraries.push({ name: `${group}:${artifact}/${f.entry}`, version, license: f.license });
       if (f.license === 'MPL-2.0') licences[f.license] = mplText;
     }
-    if (id === 'Apache-2.0' && licences[id] === undefined) {
-      const found = archives
-        .flatMap((a) => entriesMatching(a, LICENSE_ENTRY))
-        .find((t) => APACHE_TEXT.test(t.text));
-      if (found) licences[id] = found.text;
-    }
+    const apache = licenceFiles.find((t) => APACHE_TEXT.test(t.text));
+    if (id === 'Apache-2.0' && licences[id] === undefined && apache) licences[id] = apache.text;
     if (id === 'Android-SDK-License') licences[id] = sdkText;
     if (TEMPLATES[id]) licences[id] = TEMPLATES[id];
     libraries.push({
       name: `${group}:${artifact}`,
       version,
       license: id,
-      ...(info.holder ? { holder: info.holder } : {}),
+      ...(holder ? { holder } : {}),
       ...(notice ? { notice } : {}),
     });
   }
@@ -217,9 +200,6 @@ const buildNatives = ({ coords, repos, sdkText, mplText, embedded = EMBEDDED_FIL
   return { registry: { licences: sorted, libraries }, errors };
 };
 
-/** Contenu du fichier : comparé tel quel par --check. */
-const serialize = (registry) => `${JSON.stringify(registry, null, 2)}\n`;
-
 /** Dépôts : cache Gradle, puis dépôts Maven embarqués par les modules (node_modules). */
 const repositories = () => {
   const gradleHome = process.env.GRADLE_USER_HOME ?? join(homedir(), '.gradle');
@@ -237,6 +217,16 @@ const repositories = () => {
   return repos;
 };
 
+/** Texte de l'Android SDK License de la plateforme de compilation, ou l'erreur. */
+const sdkTextFor = (tree) => {
+  try {
+    const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
+    return { sdkText: sdkLicenceText(sdk, parseCompileSdk(tree)) };
+  } catch (error) {
+    return { sdkError: error.message };
+  }
+};
+
 const main = (check) => {
   const android = join(ROOT, 'android');
   const tree = execFileSync(
@@ -244,14 +234,16 @@ const main = (check) => {
     [':app:dependencies', '--configuration', 'releaseRuntimeClasspath', '--no-daemon', '-q'],
     { cwd: android, encoding: 'utf8', maxBuffer: 1 << 26 },
   );
-  const coords = parseDependencies(tree);
+  const parsed = parseDependencies(tree);
+  const { sdkText, sdkError } = sdkTextFor(tree);
   const { registry, errors } = buildNatives({
-    coords,
+    coords: parsed.coords,
     repos: repositories(),
-    sdkText: sdkLicenceText(),
-    mplText: mplLicenceText(),
+    sdkText,
+    mplText: mplLicenceText(ROOT),
   });
-  if (coords.length === 0) errors.push('arbre des dépendances vide');
+  errors.unshift(...parsed.errors, ...(sdkError ? [sdkError] : []));
+  if (parsed.coords.length === 0) errors.push('arbre des dépendances vide');
   if (errors.length > 0) {
     console.error(
       `Bibliothèques Android refusées ou incomplètes (CONFORMITE §7) : ${errors.length}`,
@@ -268,11 +260,11 @@ const main = (check) => {
       );
       return 1;
     }
-    console.log(`Registre des bibliothèques Android à jour : ${count} bibliothèques`);
+    console.log(`Registre des bibliothèques Android à jour : ${count} lignes`);
     return 0;
   }
   writeFileSync(OUTPUT, json);
-  console.log(`Registre des bibliothèques Android écrit : ${count} bibliothèques`);
+  console.log(`Registre des bibliothèques Android écrit : ${count} lignes`);
   return 0;
 };
 
@@ -280,4 +272,4 @@ if (require.main === module) {
   process.exitCode = main(process.argv.includes('--check'));
 }
 
-module.exports = { parseDependencies, licenceIdOf, buildNatives, serialize };
+module.exports = { buildNatives };

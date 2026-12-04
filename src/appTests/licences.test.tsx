@@ -109,6 +109,20 @@ describe('Licences embarquées (EX-42)', () => {
     expect(screen.queryByRole('header', { name: t.notice })).toBeNull();
   });
 
+  it('EX-42 texte de licence absent du registre Android : licence et titulaire, avec un message', async () => {
+    const library = natives.libraries.find((l) => l.license === 'MIT' && l.holder);
+    if (!library?.holder) throw new Error('Bibliothèque MIT attendue');
+    const texts: Record<string, string | undefined> = natives.licences;
+    const saved = texts.MIT;
+    delete texts.MIT; // registre modifié pour ce seul test, rétabli ensuite
+    try {
+      await open(`/licences/android-${natives.libraries.indexOf(library)}`);
+      expect(await screen.findByText(t.missingText('MIT', library.holder))).toBeTruthy();
+    } finally {
+      texts.MIT = saved;
+    }
+  });
+
   it.each([
     '999',
     '-1',
