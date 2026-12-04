@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** (données de test de la reprise, sauvegarde, Tout effacer, restauration) · Trivial : non
 
-Dépend de : 111, 111b · Lot : J6-7 · Fichiers touchés : `src/data/legacy/fixtures/presenceSmall.ts`, `src/data/legacy/fixtures/presenceEdgeCases.ts`, `src/data/legacy/fixtures/presenceVolume.ts`, `src/data/legacy/fixtures/presenceUnreadable.ts`, `src/data/legacy/presenceRoundTrip.test.ts`, `src/data/legacy/presenceStats.test.ts`, `src/data/legacy/presenceVolume.test.ts`, cette fiche — 8 fichiers.
+Dépend de : 111 à 111g · Lot : J6-7 · Fichiers touchés : `src/data/legacy/fixtures/presenceSmall.ts`, `src/data/legacy/fixtures/presenceEdgeCases.ts`, `src/data/legacy/fixtures/presenceVolume.ts`, `src/data/legacy/fixtures/presenceUnreadable.ts`, `src/data/legacy/presenceRoundTrip.test.ts`, `src/data/legacy/presenceStats.test.ts`, `src/data/legacy/presenceVolume.test.ts`, cette fiche — 8 fichiers.
 
 Exigences : EX-44, EX-20, EX-23 ; RM-01, RM-02 ; NF-08 ; critère du cadrage « sauvegarde → effacement → restauration identique ». Données **fictives** seulement.
 

@@ -76,3 +76,16 @@ La 2.0.0 lit l'ancienne base de `presence`, en garde une copie de secours un tem
 ## Reports du lot J6-5b (intégration du 2026-12-04)
 
 - README, tableau « Vos données » (100) : ajouter l'ancienne base `presence.db`, la copie de secours `presence-secours.db`, `jvp.preferences` et `presence-illisible.db`, dans le même lot que la politique (ABS-08, décision du porteur du 2026-12-04).
+
+## Décisions du porteur (2026-12-04, séance du lot J6-6)
+
+- Un seul ticket de 10 fichiers ; fusionné en dernier dans le lot J6-6 ; la PR du jalon vers `main` vérifie que les 111b à 111g sont fusionnés.
+- Politique : texte complet proposé par la pré-analyse (section « La mise à jour depuis l'ancienne version » après « Combien de temps », avec la règle d'effacement étendue ci-dessous) ; « En bref » et « Effacer » complétés ; phrase « aucune copie de ce qui est supprimé » avec l'exception de l'ancienne base mise de côté, effacée par Tout effacer. Relue mot à mot par le porteur dans la PR.
+- Section sur la 1.1.x pour iPhone **minimale**, sans fait technique ; rien sur iCloud avant le jalon 7.
+- Conditions : deux phrases (« Évolutions et arrêt », « En bref »). Notes de version proposées (environ 410 caractères, nom affiché « presence » confirmé). Play reste « aucune donnée collectée ni partagée » ; ligne au § 3 et ligne datée dans CONFORMITE. README : 4 lignes dans « Vos données ».
+
+## Décisions du porteur applicables (2026-12-04, séance du lot J6-6)
+
+- Copie de secours `presence-secours.db` (et ses annexes) et `jvp.preferences` (et `.crc`) effacées au premier de : première sauvegarde réussie ; toute suppression (membre, groupe, créneau, contact, saison, purge, retrait d'un membre d'un groupe, suppression d'une séance, modification d'un créneau qui efface des séances) ; toute modification d'un membre (nom, prénom, date de naissance) ou d'un contact (nom, prénom, téléphone) ; toute restauration ; Tout effacer. Pas le nom d'un groupe ni le commentaire de séance.
+- `jvp.preferences` est gardé tant qu'une ancienne base non reprise existe (`presence-illisible.db`, ou `presence.db` dans le cas `kept`) ; Tout effacer l'efface toujours.
+- Toujours une liste blanche de noms fixes dans `expoLegacyFiles.ts`, des erreurs sans chemin, un effacement après l'opération qui le déclenche, jamais pendant une reprise (verrou de `runUpgrade`) ni tant que le témoin existe.

@@ -2,11 +2,29 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** (Tout effacer, ABS-05 ; écran de récupération, EX-22) · Trivial : non
 
-Dépend de : 110, 105b (maquette validée) · Lot : J6-6 · Fichiers touchés : `src/hooks/useErase.ts`, `src/hooks/useEraseAll.test.tsx`, `src/hooks/useRecovery.ts`, `src/ui/Recovery.tsx`, `src/ui/recovery.test.tsx`, `src/app/reprise.tsx` (message de fin), `src/app/tout-effacer.tsx`, `src/config/libelles/reprise.ts`, `src/appTests/legacyUpgrade.test.tsx`, cette fiche — 10 fichiers.
+Dépend de : 110, 105b (maquette validée) · Lot : J6-6 · Fichiers touchés (avant découpage) : `src/hooks/useErase.ts`, `src/hooks/useEraseAll.test.tsx`, `src/hooks/useRecovery.ts`, `src/ui/Recovery.tsx`, `src/ui/recovery.test.tsx`, `src/app/reprise.tsx` (message de fin), `src/app/tout-effacer.tsx`, `src/config/libelles/reprise.ts`, `src/appTests/legacyUpgrade.test.tsx`, cette fiche — 10 fichiers.
 
 Exigences : EX-22, EX-23, EX-44 ; ABS-04, ABS-05 ; SEC-11 ; réponses du porteur du 2026-12-04 Q3 (a) (corrections comptées sans nom), Q4 (a).
 
 Créé le 2026-12-04 (découpage de la migration de `presence`, analyse § 5 ; découpé du 111 de l'analyse pour rester sous 10 fichiers).
+
+
+## Périmètre après découpage (décision du porteur du 2026-12-04)
+
+Le 111b ne garde que **les écrans de la reprise au démarrage** : « Reprise en cours » (`upgrading`) et « Reprise impossible » (`upgradeFailed`) avec « Réessayer » (`retryUpgrade`) et « Commencer sans les anciennes données », branchés dans `src/app/_layout.tsx`. Il débloque la piste interne. Le reste va aux tickets : « Restaurer » depuis l'échec au **111c** ; message de réussite, `kept` et « Reprendre les anciennes données » au **111d** ; Tout effacer au **111e**. Les sections ci-dessous qui en parlent ne valent plus pour ce ticket.
+
+- « Commencer sans » met l'ancienne base de côté (`presence.db` → `presence-illisible.db`, annexes d'abord, sans écrasement, SHA-256 identique), après l'effacement de l'import et du témoin ; renommage interrompu terminé au démarrage suivant. Une `kila.db` lisible existante est ouverte telle quelle, jamais effacée.
+- Décision du porteur : cause `too_large` : « Réessayer » masqué, 2e phrase « Vous pouvez restaurer une sauvegarde (de Ki&La ou de l'ancienne version), ou commencer sans les anciennes données. »
+- Décision du porteur : base abîmée juste après `done` : avant « Repartir de zéro », `presence-secours.db` est renommée en `presence-illisible.db` (reprenable au 111d, effacée seulement par Tout effacer).
+- La copie de secours suit la règle étendue (aucun effacement ici).
+- Écran de reprise seulement si une ancienne base existe ; retour Android sans effet pendant la reprise ; aucun code ni nom de fichier à l'écran.
+- Nouvelles actions dans des fichiers voisins (`useDatabase.ts` à 289 lignes, `Recovery.tsx` à 193).
+
+## Décisions du porteur applicables (2026-12-04, séance du lot J6-6)
+
+- Copie de secours `presence-secours.db` (et ses annexes) et `jvp.preferences` (et `.crc`) effacées au premier de : première sauvegarde réussie ; toute suppression (membre, groupe, créneau, contact, saison, purge, retrait d'un membre d'un groupe, suppression d'une séance, modification d'un créneau qui efface des séances) ; toute modification d'un membre (nom, prénom, date de naissance) ou d'un contact (nom, prénom, téléphone) ; toute restauration ; Tout effacer. Pas le nom d'un groupe ni le commentaire de séance.
+- `jvp.preferences` est gardé tant qu'une ancienne base non reprise existe (`presence-illisible.db`, ou `presence.db` dans le cas `kept`) ; Tout effacer l'efface toujours.
+- Toujours une liste blanche de noms fixes dans `expoLegacyFiles.ts`, des erreurs sans chemin, un effacement après l'opération qui le déclenche, jamais pendant une reprise (verrou de `runUpgrade`) ni tant que le témoin existe.
 
 ## But et contexte
 
