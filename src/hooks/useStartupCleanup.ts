@@ -4,8 +4,8 @@
 // d'expo-print, 040a), `DocumentPicker/`) ou, sur iOS, dans `tmp/<identifiant>-Inbox/`. Une fois par processus, sous le verrou commun :
 // jamais pendant une opération en cours, qui efface elle-même ses copies.
 // Ticket 111k (ADR-010 point 8) : une fois la base prête, nouvel essai de l'effacement de la copie
-// de secours si une sauvegarde a déjà été faite, branché ici pour ne toucher ni le layout ni
-// useDatabase.
+// de secours si la marque d'une sauvegarde faite dans Ki&La est posée, branché ici pour ne toucher
+// ni le layout ni useDatabase.
 import { useEffect, useState } from 'react';
 import type { Db } from '@/data/db';
 import { log } from '@/data/log';
@@ -18,22 +18,42 @@ import { useDatabase } from '@/hooks/useDatabase';
 let running: Promise<void> | null = null;
 let safetyRetried = false;
 
+/** Efface (file `exclusive`) ; la marque n'est retirée que si l'effacement a abouti. */
+const eraseMarkedSafetyCopy = async (db: Db): Promise<void> => {
+  const outcome = await eraseSafetyCopyLocked();
+  if (outcome !== 'erased' && outcome !== 'none') return;
+  await settingsRepo(db)
+    .clearSafetyErasePending()
+    .catch(() => log('LEGACY_SAFETY_PENDING_CLEAR_FAILED'));
+};
+
 /**
- * ADR-010 point 8 (111k) : si `last_backup_at` est posé, relance l'effacement de la copie de
- * secours (file `exclusive`, rien tant que le témoin existe), une fois par processus. Une sauvegarde
- * dont l'effacement a échoué ou a été interrompu est ainsi rattrapée. Ne rejette jamais.
+ * ADR-010 point 8 (111k) : après une sauvegarde faite dans Ki&La, date notée : marque posée, puis
+ * effacement. Une marque non posée n'empêche pas l'effacement. Ne rejette jamais.
+ */
+export const eraseSafetyCopyAfterBackup = async (db: Db): Promise<void> => {
+  await settingsRepo(db)
+    .setSafetyErasePending()
+    .catch(() => log('LEGACY_SAFETY_PENDING_SAVE_FAILED'));
+  await eraseMarkedSafetyCopy(db);
+};
+
+/**
+ * ADR-010 point 8 (111k) : si la marque est posée, relance l'effacement de la copie de secours,
+ * une fois par processus. `last_backup_at` n'y suffit pas : une restauration le ramène, sans la
+ * marque (décision du porteur du 2026-12-04). Ne rejette jamais.
  */
 export const retrySafetyEraseAtStartup = async (db: Db): Promise<void> => {
   if (safetyRetried) return;
   safetyRetried = true;
-  let lastBackup: string | null;
+  let pending: boolean;
   try {
-    lastBackup = await settingsRepo(db).lastBackupDate();
+    pending = await settingsRepo(db).safetyErasePending();
   } catch {
     log('LEGACY_SAFETY_RETRY_READ_FAILED');
     return;
   }
-  if (lastBackup !== null) await eraseSafetyCopyLocked();
+  if (pending) await eraseMarkedSafetyCopy(db);
 };
 
 /** Vide les dossiers temporaires ; un échec est écrit (code seul) et ne bloque rien. */

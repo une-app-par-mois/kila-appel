@@ -14,9 +14,9 @@ import { settingsRepo } from '@/data/settingsRepo';
 import { daysSince, toDisplayDate, toIsoDate } from '@/domain/formats';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
-import { eraseSafetyCopyLocked } from '@/hooks/startupUpgrade';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
+import { eraseSafetyCopyAfterBackup } from '@/hooks/useStartupCleanup';
 
 /** Date stockée de la dernière sauvegarde → ce que l'écran en dit, vu de `today`. */
 export const toLastBackup = (date: string | null, today: string): LastBackup =>
@@ -68,9 +68,10 @@ const exportOnce = async (db: Db, deps: BackupDeps): Promise<boolean> => {
     log('LAST_BACKUP_SAVE_FAILED');
   }
   // ADR-010 point 8 (ticket 111k) : copie de secours de l'ancienne version effacée seulement une
-  // fois la date notée ; sinon le nouvel essai du démarrage ne saurait pas qu'il doit la refaire.
-  // Ne rejette jamais, rien à l'écran : un code au journal.
-  if (dated) await eraseSafetyCopyLocked();
+  // fois la date notée, après la marque qui permet au démarrage de réessayer. Une feuille de
+  // partage fermée compte comme une sauvegarde réussie, comme pour la date (décision du porteur du
+  // 2026-12-04). Ne rejette jamais, rien à l'écran : un code au journal.
+  if (dated) await eraseSafetyCopyAfterBackup(db);
   return true;
 };
 

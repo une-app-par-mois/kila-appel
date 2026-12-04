@@ -229,8 +229,16 @@ export const eraseLegacyLocked = (): Promise<LegacyErase> =>
     },
   );
 
-/** Issue de l'effacement de la copie de secours (111k) ; `skipped` : le témoin existe. */
-export type SafetyErase = 'erased' | 'skipped' | 'failed';
+/**
+ * Issue de l'effacement de la copie de secours (111k) ; `skipped` : le témoin existe ; `none` :
+ * aucun fichier n'existait.
+ */
+export type SafetyErase = 'erased' | 'none' | 'skipped' | 'failed';
+const SAFETY_CODES = {
+  erased: 'LEGACY_SAFETY_ERASED',
+  none: 'LEGACY_SAFETY_NONE',
+  skipped: 'LEGACY_SAFETY_SKIPPED',
+} as const;
 
 /**
  * ADR-010 point 8 (ticket 111k) : copie de secours et `jvp.preferences` effacés sous le verrou,
@@ -241,7 +249,7 @@ export type SafetyErase = 'erased' | 'skipped' | 'failed';
 export const eraseSafetyCopyLocked = (): Promise<SafetyErase> =>
   exclusive(expoEraseSafetyCopy).then(
     (outcome): SafetyErase => {
-      log(outcome === 'erased' ? 'LEGACY_SAFETY_ERASED' : 'LEGACY_SAFETY_SKIPPED');
+      log(SAFETY_CODES[outcome]);
       return outcome;
     },
     (error: unknown): SafetyErase => {

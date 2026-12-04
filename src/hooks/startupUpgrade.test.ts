@@ -219,6 +219,12 @@ describe('ADR-010 point 8 copie de secours effacée sous le même verrou (ticket
     expect(log.mock.calls[0]).toEqual(['LEGACY_SAFETY_SKIPPED']);
   });
 
+  it('rien n’existait : `none` et LEGACY_SAFETY_NONE (contradicteur)', async () => {
+    expo.expoEraseSafetyCopy.mockResolvedValueOnce('none');
+    await expect(eraseSafetyCopyLocked()).resolves.toBe('none');
+    expect(log.mock.calls).toEqual([['LEGACY_SAFETY_NONE']]);
+  });
+
   it.each([0, 4, 5] as const)(
     'échec à l’étape %p : `failed`, `stepId` au journal',
     async (step) => {

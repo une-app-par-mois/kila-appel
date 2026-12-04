@@ -15,6 +15,12 @@ export const SETTING_KEYS = {
   alertThreshold: 'alert_threshold',
   reminderEnabled: 'reminder_enabled',
   reminderDelayMin: 'reminder_delay_min',
+  /**
+   * Ticket 111k (ADR-010 point 8, décision du porteur du 2026-12-04) : effacement de la copie de
+   * secours de l'ancienne version à refaire. Posée par une sauvegarde faite dans Ki&La, jamais
+   * copiée dans le fichier de sauvegarde (`exportBackup`) : une restauration ne la ramène pas.
+   */
+  safetyErasePending: 'legacy_safety_erase_pending',
 } as const;
 
 type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
@@ -76,6 +82,16 @@ export const settingsRepo = (db: Db) => ({
 
   setLastBackupDate: async (date: string): Promise<void> =>
     write(db, SETTING_KEYS.lastBackupAt, validateDate(date)),
+
+  /** 111k : l'effacement de la copie de secours est à refaire (marque posée par une sauvegarde). */
+  safetyErasePending: async (): Promise<boolean> =>
+    (await read(db, SETTING_KEYS.safetyErasePending)) === '1',
+
+  setSafetyErasePending: async (): Promise<void> => write(db, SETTING_KEYS.safetyErasePending, '1'),
+
+  clearSafetyErasePending: async (): Promise<void> => {
+    await db.execute('DELETE FROM settings WHERE key = ?', [SETTING_KEYS.safetyErasePending]);
+  },
 
   /** EX-21 : l'invitation à sauvegarder n'est montrée qu'une fois. */
   backupInviteSeen: async (): Promise<boolean> =>

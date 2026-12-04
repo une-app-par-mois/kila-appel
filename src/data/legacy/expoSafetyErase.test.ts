@@ -126,7 +126,9 @@ describe('ADR-010 point 8 expoEraseSafetyCopy (ticket 111k)', () => {
   it('jvp.preferences gardé tant que presence-illisible.db existe', async () => {
     rmSync(env.at('presence.db'), { recursive: true, force: true });
     writeFileSync(env.at('presence-illisible.db'), 'base fictive');
+    putSafetyCopy();
     await expect(expoEraseSafetyCopy()).resolves.toBe('erased');
+    expect(existsSync(env.at('presence-illisible.db'))).toBe(true);
     expect(existsSync(env.settingsPath) && existsSync(crc)).toBe(true);
   });
 
@@ -134,7 +136,66 @@ describe('ADR-010 point 8 expoEraseSafetyCopy (ticket 111k)', () => {
     rmSync(env.at('presence.db'), { recursive: true, force: true });
     await expect(expoEraseSafetyCopy()).resolves.toBe('erased');
     expect(existsSync(env.settingsPath) || existsSync(crc)).toBe(false);
+    expect(log).not.toHaveBeenCalled();
+    // Contradicteur : rien n'existait, un code distinct (comme `counting()` de legacyErase).
+    await expect(expoEraseSafetyCopy()).resolves.toBe('none');
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('seul un .crc des réglages existe : `erased`, le .crc compte', async () => {
+    rmSync(env.at('presence.db'), { recursive: true, force: true });
+    rmSync(env.settingsPath, { recursive: true, force: true });
     await expect(expoEraseSafetyCopy()).resolves.toBe('erased');
+    expect(existsSync(crc)).toBe(false);
+  });
+
+  it('jvp.preferences absent à l’étape 5 alors qu’il n’est pas gardé : un code sans chemin', async () => {
+    putSafetyCopy();
+    rmSync(env.at('presence.db'), { recursive: true, force: true });
+    rmSync(env.settingsPath, { recursive: true, force: true });
+    await expect(expoEraseSafetyCopy()).resolves.toBe('erased');
+    expect(log.mock.calls).toEqual([['LEGACY_SAFETY_SETTINGS_ABSENT']]);
+  });
+
+  it('jvp.preferences absent mais gardé (presence.db existe) : aucun code', async () => {
+    putSafetyCopy();
+    rmSync(env.settingsPath, { recursive: true, force: true });
+    await expect(expoEraseSafetyCopy()).resolves.toBe('erased');
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('M4 ordre : `.tmp` des annexes, `.tmp` de la base, annexes, base, puis réglages', async () => {
+    putSafetyCopy();
+    rmSync(env.at('presence.db'), { recursive: true, force: true });
+    const order: string[] = [];
+    const real = fs.File.prototype.delete;
+    jest.spyOn(fs.File.prototype, 'delete').mockImplementation(function (this: { uri: string }) {
+      order.push(this.uri.slice(this.uri.lastIndexOf('/') + 1));
+      return real.call(this);
+    });
+    await expect(expoEraseSafetyCopy()).resolves.toBe('erased');
+    const annexes = ['-journal', '-wal', '-shm'].map((x) => `presence-secours.db${x}`);
+    expect(order).toEqual([
+      ...annexes.map((name) => `${name}.tmp`),
+      'presence-secours.db.tmp',
+      ...annexes,
+      'presence-secours.db',
+      'jvp.preferences.crc',
+      'jvp.preferences',
+    ]);
+  });
+
+  it('M15 échec sur un `.tmp` : étape 4, pas `skipped`, rien d’autre effacé', async () => {
+    putSafetyCopy();
+    rmSync(env.at('presence.db'), { recursive: true, force: true });
+    jest.spyOn(fs.File.prototype, 'delete').mockImplementation(() => {
+      throw new Error(`EACCES ${env.dir}`);
+    });
+    const error = await errorOf(expoEraseSafetyCopy());
+    expect(error).toMatchObject({ step: 4 });
+    expect(String(error)).not.toMatch(/\//);
+    expect(existsSync(env.at('presence-secours.db'))).toBe(true);
+    expect(existsSync(env.settingsPath)).toBe(true);
   });
 
   it('témoin présent : `skipped`, rien n’est effacé, pas même les `.tmp`', async () => {

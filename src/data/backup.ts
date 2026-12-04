@@ -49,6 +49,11 @@ export const exportBackup = async (db: Db, path: string, today: string): Promise
       `INSERT INTO ${ALIAS}.settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
       [SETTING_KEYS.lastBackupAt, date],
     );
+    // Ticket 111k : la marque de l'effacement en attente reste sur l'appareil, jamais dans le
+    // fichier (décision du porteur du 2026-12-04) ; une restauration ne la ramène donc pas.
+    await db.execute(`DELETE FROM ${ALIAS}.settings WHERE key = ?`, [
+      SETTING_KEYS.safetyErasePending,
+    ]);
   } finally {
     await detach(db);
   }

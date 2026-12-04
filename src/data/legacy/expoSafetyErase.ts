@@ -7,6 +7,7 @@
 // `fileAt` et `guarded`, sans importer expo-file-system. Erreurs sans chemin.
 import { checkSystemPath } from '@/data/expoDb';
 import { refused } from '@/data/expoFiles';
+import { log } from '@/data/log';
 import { expoFolder, fileAt, guarded } from './expoLegacyFiles';
 import {
   type ErasableFiles,
@@ -56,22 +57,49 @@ export const expoSafetyEraseFiles = (dir: string, settingsPath: string): Erasabl
   };
 };
 
+/** `none` : aucun des fichiers n'existait (contradicteur du 111k). */
+export type SafetyCopyErase = SafetyEraseOutcome | 'none';
+
+/**
+ * `files` qui retient si un fichier présent a été effacé (comme `counting()` de legacyErase), et si
+ * `jvp.preferences` manquait quand l'étape 5 a voulu l'effacer (il n'était donc pas gardé).
+ */
+const watched = (files: ErasableFiles, settingsPath: string) => {
+  const seen = { erased: false, settingsAbsent: false };
+  const remove = async (path: string) => {
+    if (!(await files.exists(path))) {
+      if (path === settingsPath) seen.settingsAbsent = true;
+      return;
+    }
+    await files.remove(path);
+    seen.erased = true;
+  };
+  return { files: { exists: files.exists, remove }, seen };
+};
+
 /**
  * ADR-010 point 8 : rien tant que le témoin existe (`skipped`) ; sinon les `.tmp`, puis la copie de
  * secours (annexes, puis la base), puis `jvp.preferences`, gardé tant qu'une ancienne base existe.
- * Lève `LegacyEraseFailure` au premier échec : étape 0 (dossier des bases inconnu), 4 ou 5. Un
- * fichier absent n'est pas une erreur. L'appelant passe par la file `exclusive`.
+ * `none` si aucun fichier n'existait. Lève `LegacyEraseFailure` au premier échec : étape 0
+ * (dossier des bases inconnu), 4 ou 5. L'appelant passe par la file `exclusive`.
  */
-export const expoEraseSafetyCopy = async (): Promise<SafetyEraseOutcome> => {
+export const expoEraseSafetyCopy = async (): Promise<SafetyCopyErase> => {
   const folder = expoFolder();
   if (folder === null) throw new LegacyEraseFailure(0);
   const { dir, settingsPath } = folder;
-  const files = expoSafetyEraseFiles(dir, settingsPath);
+  const { files, seen } = watched(expoSafetyEraseFiles(dir, settingsPath), settingsPath);
   try {
     if (await files.exists(`${dir}/${MARKER}`)) return 'skipped';
     for (const name of SAFETY_TMP) await files.remove(`${dir}/${name}`);
   } catch {
     throw new LegacyEraseFailure(4);
   }
-  return eraseSafetyCopy(files, dir, settingsPath, { keepSettings: 'whileLegacyBase' });
+  const outcome = await eraseSafetyCopy(files, dir, settingsPath, {
+    keepSettings: 'whileLegacyBase',
+  });
+  if (outcome === 'skipped') return outcome;
+  if (!seen.erased) return 'none';
+  // Chemin des réglages à vérifier sur l'appareil (113), comme `LEGACY_ERASE_SETTINGS_ABSENT`.
+  if (seen.settingsAbsent) log('LEGACY_SAFETY_SETTINGS_ABSENT');
+  return 'erased';
 };

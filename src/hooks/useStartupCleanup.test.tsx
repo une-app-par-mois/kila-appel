@@ -11,13 +11,19 @@ import {
 } from '@/hooks/useStartupCleanup';
 
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
-// Ticket 111k : base prête et date de la dernière sauvegarde imitées ; l'effacement aussi (testé
-// dans startupUpgrade.test et expoSafetyErase.test).
+// Ticket 111k : base prête, marque de l'effacement en attente et date de la dernière sauvegarde
+// imitées ; l'effacement aussi (testé dans startupUpgrade.test et expoSafetyErase.test ; vraie
+// base dans useBackupExport.test).
 let mockDb: object | null = null;
-const mockLastBackup = jest.fn();
+const mockPending = jest.fn();
+const mockClearPending = jest.fn();
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
 jest.mock('@/data/settingsRepo', () => ({
-  settingsRepo: () => ({ lastBackupDate: () => mockLastBackup() }),
+  settingsRepo: () => ({
+    lastBackupDate: async () => '2026-11-30',
+    safetyErasePending: () => mockPending(),
+    clearSafetyErasePending: () => mockClearPending(),
+  }),
 }));
 jest.mock('@/hooks/startupUpgrade', () => ({ eraseSafetyCopyLocked: jest.fn() }));
 const { eraseSafetyCopyLocked: eraseSafety } = jest.requireMock('@/hooks/startupUpgrade') as {
@@ -151,33 +157,62 @@ describe('ADR-010 point 8 nouvel essai au démarrage de l’effacement de la cop
     resetStartupCleanupForTests();
     log.mockClear();
     mockDb = null;
-    mockLastBackup.mockReset();
+    mockPending.mockReset();
+    mockClearPending.mockReset();
+    mockClearPending.mockResolvedValue(undefined);
     eraseSafety.mockReset();
     eraseSafety.mockResolvedValue('erased');
   });
 
-  it('une sauvegarde déjà faite : effacement relancé, une fois par processus', async () => {
-    mockLastBackup.mockResolvedValue('2026-11-30');
+  it('marque posée : effacement relancé une fois par processus, marque retirée', async () => {
+    mockPending.mockResolvedValue(true);
     await retrySafetyEraseAtStartup(db as never);
     await retrySafetyEraseAtStartup(db as never);
     expect(eraseSafety).toHaveBeenCalledTimes(1);
+    expect(mockClearPending).toHaveBeenCalledTimes(1);
   });
 
-  it('aucune sauvegarde (`last_backup_at` absent) : rien n’est effacé', async () => {
-    mockLastBackup.mockResolvedValue(null);
+  it('marque absente, `last_backup_at` posé (sauvegarde restaurée) : rien n’est effacé', async () => {
+    mockPending.mockResolvedValue(false);
     await retrySafetyEraseAtStartup(db as never);
     expect(eraseSafety).not.toHaveBeenCalled();
   });
 
-  it('date illisible : rien n’est effacé, un code seul, ne rejette pas', async () => {
-    mockLastBackup.mockRejectedValue(new Error('/chemin/privé'));
+  it('effacement en échec : la marque reste', async () => {
+    mockPending.mockResolvedValue(true);
+    eraseSafety.mockResolvedValue('failed');
+    await retrySafetyEraseAtStartup(db as never);
+    expect(mockClearPending).not.toHaveBeenCalled();
+  });
+
+  it('marque non retirée : un code seul, ne rejette pas', async () => {
+    mockPending.mockResolvedValue(true);
+    mockClearPending.mockRejectedValue(new Error('/chemin/privé'));
+    await expect(retrySafetyEraseAtStartup(db as never)).resolves.toBeUndefined();
+    expect(log.mock.calls).toEqual([['LEGACY_SAFETY_PENDING_CLEAR_FAILED']]);
+  });
+
+  it('marque illisible : rien n’est effacé, un code seul, ne rejette pas', async () => {
+    mockPending.mockRejectedValue(new Error('/chemin/privé'));
     await expect(retrySafetyEraseAtStartup(db as never)).resolves.toBeUndefined();
     expect(eraseSafety).not.toHaveBeenCalled();
     expect(log.mock.calls).toEqual([['LEGACY_SAFETY_RETRY_READ_FAILED']]);
   });
 
+  it('base restaurée qui passe à `ready` dans le même processus, sans marque : rien', async () => {
+    mockPending.mockResolvedValue(false);
+    const hook = await renderHook(() => useStartupCleanup());
+    mockDb = { restored: true };
+    await hook.rerender(undefined);
+    await act(async () => undefined);
+    mockDb = { restoredAgain: true };
+    await hook.rerender(undefined);
+    await act(async () => undefined);
+    expect(eraseSafety).not.toHaveBeenCalled();
+  });
+
   it('useStartupCleanup : attend la base prête, puis relance l’effacement', async () => {
-    mockLastBackup.mockResolvedValue('2026-11-30');
+    mockPending.mockResolvedValue(true);
     const hook = await renderHook(() => useStartupCleanup());
     await act(async () => undefined);
     expect(eraseSafety).not.toHaveBeenCalled();
