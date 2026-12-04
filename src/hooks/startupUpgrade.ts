@@ -6,15 +6,25 @@
 // Ticket 111b (EX-22) : la mise de côté de l'ancienne base (« Commencer sans les anciennes
 // données ») et celle de la copie de secours passent par le même verrou, `exclusive` : une seule
 // opération sur les fichiers hérités à la fois, dans l'ordre des appels.
+// Ticket 111c (EX-22, EX-20) : la restauration depuis « Reprise impossible », une fois confirmée,
+// passe aussi par ce verrou (`restoreOverLegacyLocked`).
 
+import type { Db } from '@/data/db';
+import { deleteAppDatabase } from '@/data/expoDb';
 import {
   expoSetAsideLegacy,
   expoSetAsideSafety,
   expoUpgradePresence,
 } from '@/data/legacy/expoLegacyFiles';
+import {
+  expoAppPresent,
+  expoClearUpgradeFiles,
+  expoSetAsideRestored,
+} from '@/data/legacy/expoLegacyRestore';
 import type { LegacySetAsideOutcome } from '@/data/legacy/legacySetAside';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import { log } from '@/data/log';
+import { openAppDatabase } from '@/data/open';
 
 /** Issue de la reprise qui mène à l'ouverture de `kila.db` (tout sauf l'échec). */
 export type StartupUpgrade = Exclude<UpgradeResult, { status: 'failed' }>;
@@ -86,6 +96,65 @@ export const setAsideLegacyLocked = (): Promise<SetAsideChoice> =>
 /** Base abîmée juste après la reprise : copie de secours mise de côté. Ne rejette jamais. */
 export const setAsideSafetyCopy = (): Promise<SetAsideChoice> =>
   setAsideWith('LEGACY_SAFETY_ASIDE', expoSetAsideSafety);
+
+/** Issue de la restauration depuis « Reprise impossible » : base remplie, à publier, ou échec. */
+export type LegacyRestore = { status: 'restored'; db: Db } | { status: 'failed' };
+const RESTORE_FAILED: LegacyRestore = { status: 'failed' };
+
+/** Base vide créée par la restauration, effacée : « Réessayer » relance une vraie reprise. */
+const dropCreated = (created: boolean) =>
+  created ? deleteAppDatabase().catch(() => log('LEGACY_RESTORE_DROP_FAILED')) : undefined;
+
+/** Séquence de `restoreOverLegacyLocked`, sous le verrou. */
+const restoreSequence = async (
+  open: () => Promise<Db>,
+  fill: (db: Db) => Promise<void>,
+): Promise<LegacyRestore> => {
+  // ADR-010 point 4 : `kila.db` ne s'ouvre qu'une fois le témoin effacé.
+  if (!(await expoClearUpgradeFiles())) {
+    log('LEGACY_RESTORE_FAILED_BEFORE_MARKER');
+    return RESTORE_FAILED;
+  }
+  // Présence lue avant l'ouverture, qui crée le fichier au besoin ; inconnue : jamais effacée.
+  const created = !(await expoAppPresent().catch(() => true));
+  let db: Db;
+  try {
+    db = await openAppDatabase(open);
+  } catch {
+    log('LEGACY_RESTORE_OPEN_FAILED');
+    await dropCreated(created);
+    return RESTORE_FAILED;
+  }
+  try {
+    await fill(db);
+  } catch {
+    // Transaction annulée (restoreBackup) : une `kila.db` qui existait reste intacte.
+    log('LEGACY_RESTORE_FILL_FAILED');
+    await db.close().catch(() => undefined);
+    await dropCreated(created);
+    return RESTORE_FAILED;
+  }
+  // Données restaurées : un renommage en échec ne les retire pas, `presence.db` reste (`kept`).
+  const aside = await expoSetAsideRestored().catch((): SetAsideChoice => 'failed');
+  log(`LEGACY_RESTORE_ASIDE_${OUTCOME_CODES[aside]}`);
+  return { status: 'restored', db };
+};
+
+/**
+ * Restauration confirmée depuis « Reprise impossible » (111c, EX-22, EX-20), sous le verrou de la
+ * reprise : efface l'import, la copie de travail et le témoin (un échec n'ouvre rien), ouvre
+ * `kila.db` par `open` (créée au besoin), la remplit par `fill` en une transaction, puis met
+ * `presence.db` de côté. Après un échec, une base créée ici est fermée puis effacée. La base
+ * remplie n'est pas publiée : l'appelant le fait. Ne rejette jamais.
+ */
+export const restoreOverLegacyLocked = (
+  open: () => Promise<Db>,
+  fill: (db: Db) => Promise<void>,
+): Promise<LegacyRestore> =>
+  exclusive(() => restoreSequence(open, fill)).catch((): LegacyRestore => {
+    log('LEGACY_RESTORE_THREW');
+    return RESTORE_FAILED;
+  });
 
 /** Tests seulement : oublie la reprise retenue, celle en cours et le verrou. */
 export const resetUpgradeForTests = (): void => {

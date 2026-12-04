@@ -169,7 +169,7 @@ const databaseDir = (): string | null => {
 };
 
 /** Adaptateur et chemins du dossier des bases ; null si ce dossier est inconnu. */
-const expoFolder = () => {
+export const expoFolder = () => {
   const dir = databaseDir();
   if (dir === null) return null;
   const settingsPath = `${dir.slice(0, dir.lastIndexOf('/'))}/${SETTINGS}`;
