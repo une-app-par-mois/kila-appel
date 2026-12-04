@@ -27,6 +27,8 @@ const ecran = (id, lot, titre, exigences, onglet, corps) => ecrans.push({ id, lo
 const MODIFIES = ['parametres', 'creneaux', 'accueil'];
 // Écrans changés par les décisions du porteur du 2026-12-03 (ticket 079) : à revalider.
 const JALON_5B = ['accueil', 'accueil-complet', 'accueil-carte', 'accueil-brouillon', 'appel-libre', 'parametres', 'donnees', 'conservation', 'tout-effacer', 'purge', 'creneau', 'creneau-modif', 'creneau-ponctuel'];
+// Écrans changés par les décisions du porteur des 2026-12-03 et 2026-12-04 (ticket 093) : à revalider.
+const JALON_6 = ['parametres', 'confidentialite', 'conditions', 'mentions', 'licences'];
 
 const go = (id, txt, cls = 'btn-p') => `<button class="${cls}" data-go="${id}">${txt}</button>`;
 const section = (t) => `<h3 class="section">${t}</h3>`;
@@ -156,7 +158,8 @@ ${carte(`${ligne('Relance', 'Activée · 30 min', 'data-go="relance"')}${ligne("
 ${section('Données')}
 ${carte(`${ligne('Sauvegarde et restauration', 'Dernière : il y a 34 jours', 'data-go="donnees"')}${ligne('Conservation', '3 saisons', 'data-go="conservation"')}${ligne('Tout effacer', '', 'data-go="tout-effacer"')}`)}
 ${section('À propos')}
-${carte(`${ligne('Confidentialité', '', 'data-go="confidentialite"')}${ligne("Conditions d'utilisation", '', 'data-go="confidentialite"')}${ligne('Licences', '', 'data-go="licences"')}`)}
+${carte(`${ligne('Confidentialité', '', 'data-go="confidentialite"')}${ligne("Conditions d'utilisation", '', 'data-go="conditions"')}${ligne('Mentions légales', '', 'data-go="mentions"')}${ligne('Licences', '', 'data-go="licences"')}`)}
+<p class="note">Jalon 6 (décision du porteur du 2026-12-03, ticket 093) : quatre lignes dans « À propos », chacune vers son écran.</p>
 <p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 084) : « Conservation » ouvre la page <a class="lien" data-go="conservation">Conservation</a> ; « Tout effacer » reste l'entrée de « Tout effacer ? » (double confirmation, EX-23).</p>`);
 
 // 10 — Saisons (EX-01)
@@ -384,16 +387,28 @@ ${carte(`<p>Toutes les données de cet appareil seront effacées <b>définitivem
 <p class="note">Décisions automatiques, à relire (ticket 015f) : la ligne « Tout effacer » de Paramètres ouvre directement cet écran ; « Tout effacer » reste désactivé tant que le mot ne correspond pas, et pendant un export, une restauration ou une purge ; Entrée au clavier n'efface rien ; « Garder » et le retour ramènent à l'écran précédent ; un échec du vidage des copies est écrit au journal sans empêcher Bienvenue ; le champ montre « EFFACER » en gris tant qu'il est vide, comme la maquette.</p>
 <p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 084) : le bouton « Tout effacer… » de Sauvegarde est retiré ; cet écran s'ouvre depuis la ligne « Tout effacer » de Paramètres, comme avant, et garde sa confirmation (le mot à taper, puis le bouton rouge, EX-23) ; « Garder » et le retour ramènent à Paramètres.</p>`);
 
-ecran('confidentialite', 1, 'Page légale (confidentialité, conditions)', 'EX-40, EX-41', 'parametres', `
-${titre('Confidentialité', 'parametres')}
-<div class="l-sous sous-titre">Version du 26/11/2026 · aussi en ligne</div>
-${carte(`<h3 class="section">En bref</h3><p><b>Aucune donnée collectée.</b> Tout ce que vous saisissez reste sur cet appareil. L'appli n'envoie rien sur Internet.</p><h3 class="section">Vos membres</h3><p>Texte définitif au document de conformité.</p>`)}
-<p class="note">Même gabarit pour les conditions d'utilisation : texte long, titres de section, aucune action.</p>`);
+// Pages légales (EX-40, EX-41, EX-43) : date de version, texte long à titres de section, lien vers la
+// version en ligne qui ouvre le navigateur du système (décision datée du porteur du 2026-12-03, ABS-01).
+const pageLegale = (id, nom, exigences, sections, note) => ecran(id, 1, nom, exigences, 'parametres', `
+${titre(nom, 'parametres')}
+<div class="l-sous sous-titre">Version du 04/12/2026</div>
+${carte(sections.map(([t, p]) => `${section(t)}<p>${p}</p>`).join(''))}
+<a class="lien-ext" data-go="${id}" role="link" aria-label="Lire la version en ligne, s'ouvre dans le navigateur">Lire la version en ligne<span class="l-sous">S'ouvre dans le navigateur ↗</span></a>
+<p class="note">${note}</p>`);
+pageLegale('confidentialite', 'Confidentialité', 'EX-40', [['En bref', "<b>Aucune donnée collectée.</b> Tout ce que vous saisissez reste sur cet appareil. L'appli n'envoie rien sur Internet."], ['Vos membres', 'Texte définitif au ticket 094.']],
+  "Gabarit commun aux trois pages légales : titre, date de version, texte long à titres de section, lien « Lire la version en ligne » en bas (48 dp au moins, lu « s'ouvre dans le navigateur »). L'adresse de la version en ligne n'est pas affichée ; la date et le texte viennent du 094.");
+pageLegale('conditions', "Conditions d'utilisation", 'EX-41', [['Vos données', "Vos données ne vivent que sur cet appareil. La sauvegarde est le seul moyen de les retrouver."], ['Utilisation', 'Texte définitif au ticket 094.']],
+  'Même gabarit que la confidentialité ; écran à part (jalon 6, ticket 093).');
+pageLegale('mentions', 'Mentions légales', 'EX-43', [['Éditeur', 'Éditeur Exemple, entreprise individuelle<br>1 rue de l\'Exemple, 00000 Exempleville'], ['Contact', 'contact@exemple.invalid<br>00 00 00 00 00'], ['Directeur de la publication', 'Personne Exemple'], ['Hébergement', "L'appli n'héberge aucune donnée : tout reste sur l'appareil."]],
+  'Valeurs fictives : les vraies sont fournies par le porteur au ticket 094, jamais dans le dépôt avant. La version en ligne nomme en plus son hébergeur.');
 
 ecran('licences', 1, 'Licences tierces', 'EX-42', 'parametres', `
 ${titre('Licences', 'parametres')}
-${carte(`${ligne('IBM Plex Sans, IBM Plex Mono', 'SIL Open Font License 1.1')}${ligne('React Native', 'MIT')}${ligne('Expo', 'MIT')}${ligne('…', 'Liste générée depuis les dépendances réellement embarquées')}`)}
-<p class="note">Un appui ouvre le texte complet de la licence. Liste indicative : elle sera générée au build.</p>`);
+${section('Appli')}
+${carte(`${ligne('IBM Plex Sans, IBM Plex Mono', 'SIL Open Font License 1.1')}${ligne('React Native', 'MIT')}${ligne('Expo', 'MIT')}${ligne('…', 'Registre du bundle, des modules natifs liés et des polices')}`)}
+${section('Bibliothèques Android')}
+${carte(`${ligne('androidx.core:core', 'Apache License 2.0')}${ligne('org.jetbrains.kotlin:kotlin-stdlib', 'Apache License 2.0')}${ligne('…', 'Liste générée depuis les bibliothèques Gradle du binaire (ticket 097)')}`)}
+<p class="note">Un appui ouvre le texte complet de la licence, et sa NOTICE s'il y en a une. Listes indicatives : elles sont générées au build. Pas de version en ligne ni de date de version : la liste suit le binaire (jalon 6, ticket 093).</p>`);
 
 ecran('etats-vides', 1, 'États vides (une carte par liste)', 'P1, NF-06', null, `
 ${titre('États vides')}
@@ -722,7 +737,7 @@ nav.menu a.on{background:var(--encre);color:#fff}nav.menu a .v{float:right}nav.m
 .btn-appel{background:var(--encre);color:#fff;border:none;font-weight:600;padding:0 14px}
 .duo{display:flex;gap:10px}.duo .tiers{flex:1}.duo .deuxtiers{flex:2}.duo button{margin:12px 0 0}
 .badge{background:var(--encre);color:#fff;border-radius:10px;padding:3px 10px;font-size:13px;font-weight:600}
-.lien{color:var(--encre);font-weight:600;text-decoration:underline;cursor:pointer}.rouge{color:var(--marge);font-weight:600}.gris{color:var(--texte2);font-weight:600}
+.lien{color:var(--encre);font-weight:600;text-decoration:underline;cursor:pointer}.lien-ext{display:flex;flex-direction:column;justify-content:center;min-height:48px;margin:12px 0;color:var(--encre);font-weight:600;text-decoration:underline;cursor:pointer}.lien-ext .l-sous{text-decoration:none;font-weight:400}.rouge{color:var(--marge);font-weight:600}.gris{color:var(--texte2);font-weight:600}
 .entete.accueil{justify-content:space-between;align-items:flex-start}.btn-urgence{flex:none;font:inherit;font-weight:600;font-size:15px;height:${j.zoneAppuiMin}px;padding:0 14px;background:#fff;border:1.5px solid var(--marge);color:var(--marge);border-radius:${j.rayons.bouton}px;cursor:pointer}
 label{display:block;font-size:14px;color:var(--texte2);margin:12px 0 4px}.facultatif{font-style:italic}
 .champ{display:block;width:100%;background:#fff;border:1.5px solid var(--quad);border-radius:${j.rayons.champ}px;padding:11px 12px;font:inherit;font-size:16px;min-height:${j.zoneAppuiMin}px;margin:6px 0}
@@ -773,14 +788,14 @@ ${ecrans.map((e) => `<section class="ecran" id="e-${e.id}" hidden><div class="co
 <div class="verdicts" id="verdicts"><button data-v="ok">✓ Validé</button><button data-v="revoir">À revoir</button><button data-v="refuse">Refusé</button></div>
 <label for="r-com">Commentaire</label><textarea id="r-com" placeholder="Ce qui ne va pas, ce qui manque…"></textarea></aside>
 <script>
-const MODIFIES=${JSON.stringify(MODIFIES)}, JALON_5B=${JSON.stringify(JALON_5B)};
+const MODIFIES=${JSON.stringify(MODIFIES)}, JALON_5B=${JSON.stringify(JALON_5B)}, JALON_6=${JSON.stringify(JALON_6)};
 const ECRANS=${ecransJson}, MEMBRES=${membresJson}, ST=${statutsJson};
 const ONGLET=${JSON.stringify(Object.fromEntries(ecrans.map((e) => [e.id, e.onglet])))};
 const CLE='kila-maquettes-notes-v1';
 const notes=JSON.parse(localStorage.getItem(CLE)||'{}');
 const sauver=()=>localStorage.setItem(CLE,JSON.stringify(notes));
 let courant='accueil';
-function menu(){document.getElementById('menu').innerHTML=[1,2].map(l=>'<div class="lot">Lot '+l+'</div>'+ECRANS.filter(e=>e.lot===l).map(e=>{const v=(notes[e.id]||{}).verdict;return '<a data-go="'+e.id+'" class="'+(e.id===courant?'on':'')+'">'+e.titre+(JALON_5B.includes(e.id)?' <i>(jalon 5b)</i>':MODIFIES.includes(e.id)?' <i>(modifié lot 2)</i>':'')+'<span class="v">'+(v==='ok'?'✓':v==='revoir'?'!':v==='refuse'?'✕':'')+'</span></a>'}).join('')).join('')}
+function menu(){document.getElementById('menu').innerHTML=[1,2].map(l=>'<div class="lot">Lot '+l+'</div>'+ECRANS.filter(e=>e.lot===l).map(e=>{const v=(notes[e.id]||{}).verdict;return '<a data-go="'+e.id+'" class="'+(e.id===courant?'on':'')+'">'+e.titre+(JALON_6.includes(e.id)?' <i>(jalon 6)</i>':JALON_5B.includes(e.id)?' <i>(jalon 5b)</i>':MODIFIES.includes(e.id)?' <i>(modifié lot 2)</i>':'')+'<span class="v">'+(v==='ok'?'✓':v==='revoir'?'!':v==='refuse'?'✕':'')+'</span></a>'}).join('')).join('')}
 function aller(id){if(!document.getElementById('e-'+id))return;courant=id;document.querySelectorAll('.ecran').forEach(s=>s.hidden=s.id!=='e-'+id);
 document.querySelectorAll('.onglet').forEach(o=>o.classList.toggle('on',o.dataset.tab===ONGLET[id]));document.getElementById('onglets').style.display=ONGLET[id]?'flex':'none';
 const e=ECRANS.find(x=>x.id===id);document.getElementById('r-titre').textContent=e.titre;document.getElementById('r-ex').textContent='Couvre : '+e.exigences+' · lot '+e.lot;
