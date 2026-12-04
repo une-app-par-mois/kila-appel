@@ -1,5 +1,7 @@
 // Textes légaux (ticket 094, EX-40, EX-41, EX-43, CONFORMITE § 8) : source unique de l'appli et du
 // site. Les tests vérifient la forme des valeurs de l'éditeur, jamais leur valeur.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { familyNotice } from './familyNotice';
 import { legalNotice, publisher } from './legalNotice';
 import { privacy } from './privacy';
@@ -76,21 +78,22 @@ describe('EX-40 EX-43 adresse du site', () => {
 
 describe('ABS-03 la politique cite chaque donnée de la table « Données manipulées »', () => {
   const fields = [
-    'nom',
-    'prénom',
+    'nom et prénom',
     'date de naissance',
     "contacts d'urgence",
-    'téléphone',
+    'numéro de téléphone',
     'présences',
     'commentaire de séance',
     'alertes traitées',
     'saisons',
     'groupes',
     'créneaux',
-    "date d'effet",
-    'nombre de groupes',
+    "date d'effet de leur horaire",
+    "nombre de groupes d'une séance",
     'réglages',
-    'sauvegarde',
+    'date de la dernière sauvegarde',
+    'lieu et nom du créneau',
+    "l'appel en cours",
   ];
   it.each(fields)('« %s »', (field) => {
     expect(plain(privacy)).toContain(field);
@@ -165,5 +168,63 @@ describe('EX-43 mentions légales : forme des valeurs de l’éditeur', () => {
 describe('CONFORMITE § 2.2 modèle de mention pour les familles', () => {
   it('champs à remplir entre crochets', () => {
     expect(documentText(familyNotice)).toMatch(/\[[^\]]+\]/);
+  });
+});
+
+describe('Retours de la revue du ticket 094', () => {
+  it('la marque n’est écrite en dur que dans legalNotice.ts', () => {
+    const sources = readdirSync(__dirname).filter(
+      (f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'legalNotice.ts',
+    );
+    for (const file of sources) {
+      const source = readFileSync(join(__dirname, file), 'utf8');
+      expect([file, source.includes(publisher.brand) || /Jita ?Vision/.test(source)]).toEqual([
+        file,
+        false,
+      ]);
+    }
+    expect(documentText(terms)).toContain(publisher.brand);
+  });
+
+  it('les conditions disent qu’elles décrivent l’application Android', () => {
+    expect(plain(terms)).toContain("décrivent l'application android");
+  });
+
+  it('modèle pour les familles : base légale avec un exemple, purge proposée, alertes', () => {
+    const text = plain(familyNotice);
+    expect(text).toContain('[base légale, par exemple');
+    expect(text).toContain("l'application propose de les effacer");
+    expect(text).toContain('après confirmation');
+    expect(text).toContain("alertes d'absences répétées traitées");
+  });
+
+  it('trois permissions, dont la permission interne d’AndroidX', () => {
+    const permissions = privacy.sections.find((s) => s.title === 'Les permissions');
+    const items = permissions?.blocks.find((b) => b.kind === 'list');
+    expect(items?.kind === 'list' && items.items.length).toBe(3);
+    expect(plain(privacy)).toContain('niveau signature');
+  });
+
+  it('Tout effacer et la restauration portent sur les données de l’application', () => {
+    const text = plain(privacy);
+    expect(text).toContain("toutes les données de l'application");
+    expect(text).not.toContain("données de l'appareil");
+    expect(text).toContain('fichiers déjà exportés');
+  });
+
+  it('copies temporaires en clair dans le cache privé, et quand elles sont effacées', () => {
+    const text = plain(privacy);
+    expect(text).toContain('copies temporaires');
+    expect(text).toContain('au démarrage');
+  });
+
+  it('données d’organisation gardées jusqu’à leur suppression ou avec la saison purgée', () => {
+    expect(plain(privacy)).toContain('ou avec la saison purgée');
+  });
+
+  it('contenu de la copie des relances', () => {
+    expect(plain(privacy)).toContain(
+      'noms des groupes, heure de début, identifiant du créneau et date',
+    );
   });
 });

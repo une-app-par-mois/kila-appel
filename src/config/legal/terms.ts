@@ -1,6 +1,7 @@
 // Conditions d'utilisation (ticket 094, EX-41) : données sur l'appareil seulement, la sauvegarde est
 // le seul moyen de les retrouver ; appli gratuite, fournie telle quelle ; public de 16 ans et plus
 // (CONFORMITE § 3) ; droit français. Seule la version Android est décrite (iOS au jalon 7).
+import { publisher } from './legalNotice';
 import { type LegalDocument, list, paragraph } from './types';
 
 export const terms: LegalDocument = {
@@ -14,13 +15,14 @@ export const terms: LegalDocument = {
         paragraph(
           'L’application est gratuite, sans compte et sans serveur : vos données restent sur votre téléphone, et personne ne peut les retrouver à votre place, pas même l’éditeur. La sauvegarde que vous exportez est le seul moyen de les retrouver.',
         ),
+        paragraph('Ces conditions décrivent l’application Android.'),
       ],
     },
     {
       title: 'Ce que vous acceptez',
       blocks: [
         paragraph(
-          'Ces conditions règlent l’usage de Ki&La, application de relevé de présence éditée par Jita Vision. L’installer et s’en servir vaut acceptation. Si vous n’en acceptez pas les termes, n’utilisez pas l’application : la désinstaller efface les données qu’elle contient.',
+          `Ces conditions règlent l’usage de Ki&La, application de relevé de présence éditée par ${publisher.brand}. L’installer et s’en servir vaut acceptation. Si vous n’en acceptez pas les termes, n’utilisez pas l’application : la désinstaller efface les données qu’elle contient.`,
         ),
         paragraph(
           'L’application s’adresse aux encadrants de 16 ans et plus. Elle est fournie gratuitement : ni compte, ni abonnement, ni achat, ni publicité, et aucune donnée n’est vendue, puisque rien ne sort de votre appareil.',
@@ -62,7 +64,7 @@ export const terms: LegalDocument = {
           'Ce fichier est en clair : il n’est protégé par aucun mot de passe. Il contient les noms, les prénoms, les dates de naissance et les contacts d’urgence de vos membres, et toutes leurs présences ; toute personne qui l’obtient peut le lire. Sa garde vous revient entièrement.',
         ),
         paragraph(
-          'L’éditeur ne peut restaurer aucune donnée. Ce n’est pas une clause de style : personne chez Jita Vision n’en a les moyens techniques, et c’est précisément ce qui protège vos membres.',
+          `L’éditeur ne peut restaurer aucune donnée. Ce n’est pas une clause de style : personne chez ${publisher.brand} n’en a les moyens techniques, et c’est précisément ce qui protège vos membres.`,
         ),
       ],
     },

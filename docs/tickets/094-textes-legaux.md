@@ -57,23 +57,27 @@ EX-40 et EX-41 demandent le même texte dans l'appli et en ligne ; le CONFORMITE
 | --- | --- | --- | --- | --- |
 | Où vit la date de version | (a) dans chaque document (`version`, AAAA-MM-JJ) ; (b) une seule date dans `site.ts` | (a), les quatre au 2026-12-04 | Chaque texte se valide et change à son rythme ; le 095 et le 096 lisent la date du document | à relire |
 | Où écrire les valeurs de l'éditeur | (a) dans `legalNotice.ts` seulement, `privacy.ts` les importe (`publisher`) ; (b) recopiées dans `privacy.ts` | (a) | Une seule source, aucune copie ; les conditions renvoient aux mentions légales pour le contact | à relire |
-| Orthographe de la marque | (a) « Jita Vision », comme le CONFORMITE, le cadrage et les textes en ligne ; (b) « JitaVision », comme la page publique de mentions légales du site de l'éditeur | (a) | Documents validés ; facile à changer (une constante, `publisher.brand`) | en attente du porteur |
-| iPhone dans les textes | (a) Android seul ; (b) garder les passages iCloud | (a), chaque texte dit qu'il décrit l'application Android | Consigne du porteur : seul ce qui est vérifié pour Android ; iOS au jalon 7 | à relire |
+| Orthographe de la marque | (a) « Jita Vision », comme le CONFORMITE ; (b) « JitaVision », comme la page publique de mentions légales de l'éditeur | (b), `publisher.brand`, seule écriture en dur (test) | Réponse du porteur du 2026-12-04 | décidée par le porteur le 2026-12-04 |
+| iPhone dans les textes | (a) Android seul, dit dans chaque texte ; (b) garder les passages iCloud | (a) ; les conditions le disent aussi dans « En bref » | Consigne du porteur : seul ce qui est vérifié pour Android ; iOS au jalon 7 ; phrase absente des conditions (contradicteur) | changée après contradiction |
 | Propriété du code | (a) « code publié sous licence MIT » ; (b) reprendre « le code appartient à l'éditeur, n'en extrayez pas le code source » du texte en ligne | (a) | `LICENSE` MIT et dépôt public (cadrage) : le texte en ligne était faux | à relire |
-| Base légale dans le modèle pour les familles | (a) champ à remplir par le club ; (b) en proposer une (exécution de l'adhésion, intérêt légitime) | (a) | Le choix revient au responsable de traitement ; le CONFORMITE n'en fixe pas ; le modèle dit qu'il n'est pas un avis juridique | à relire |
+| Base légale dans le modèle pour les familles | (a) champ à remplir par le club ; (b) en imposer une ; (c) champ avec un exemple | (c) « [base légale, par exemple l'exécution de l'adhésion au club] » | Le club choisit, mais l'exemple l'aide à remplir le champ (contradicteur) | changée après contradiction |
 | Contact dans la politique | (a) courriel et téléphone en texte ; (b) bouton « Nous contacter » | (a) | Aucun `mailto` dans le code ; seul lien sortant prévu : la version en ligne (Q3) | à relire |
-| Liste des permissions dans la politique | (a) les deux permissions demandées (`POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`) ; (b) aussi la permission interne d'AndroidX | (a) | La permission interne est de niveau signature, sans boîte de dialogue, propre à l'appli (`config/permissions-attendues.txt`) ; le texte dit « aucune autre permission ne vous est demandée » | à relire |
+| Liste des permissions dans la politique | (a) les deux permissions demandées ; (b) les trois du binaire, avec la permission interne d'AndroidX | (b), libellé du README (niveau signature, aucune boîte de dialogue, aucun accès aux données) | La politique doit refléter le binaire audité (`config/permissions-attendues.txt`) (contradicteur) | changée après contradiction |
 | Lien vers la version en ligne décrit dès maintenant | (a) oui ; (b) au 095 | (a) | Décision datée du porteur (Q3 b) ; le 095 le fait dans le même jalon, avant toute publication | à relire |
+| Marque écrite en dur dans les conditions | (a) `publisher.brand` partout ; (b) en dur | (a), test : la marque n'est écrite qu'au `legalNotice.ts` | Une seule source (contradicteur) | changée après contradiction |
+| Contact publié | (a) alias propre à l'appli (Q2 a) ; (b) adresse de contact de l'éditeur | (b), adresse donnée par le porteur | Réponse du porteur du 2026-12-04, remplace Q2 (a) | décidée par le porteur le 2026-12-04 |
+| Hébergeur de la version en ligne | (a) GitHub Pages avec nom de domaine (Q5 c) ; (b) OVH | (b) OVH SAS, nommé dans les mentions légales | Réponse du porteur du 2026-12-04, remplace Q5 (c) | décidée par le porteur le 2026-12-04 |
+| Revue du code (2026-12-04) | — | Modèle des familles : purge proposée et non automatique, alertes traitées ajoutées ; politique : Tout effacer et restauration sur les données de l'application, fichiers exportés non effacés, copies temporaires du cache, conservation des données d'organisation, contenu exact de la copie des relances, liste complétée (lieu et nom du créneau, appel en cours, date de la dernière sauvegarde) ; tests sur des expressions entières | Faits vérifiés dans le code (`cacheCopies.ts`, `expoNotifications.ts`, `migrations.ts`) | à relire |
 
 ## Questions pour le porteur
 
 - **Validation de chaque texte (zone sensible, avant la fusion)** : politique de confidentialité, conditions d'utilisation, mentions légales, modèle d'information des familles, tous datés du 2026-12-04. Options : (a) valider tel quel, avec la date ; (b) corrections à faire sur ce ticket. Recommandation : (a) après lecture, en priorité des sections « Ce qui entre et ce qui sort », « Limites de responsabilité » et « Pourquoi » (modèle des familles).
-- **Orthographe de la marque** (file du porteur, appliquée) : « Jita Vision » ou « JitaVision » ? Recommandation : « Jita Vision », comme les documents validés.
 
 ## À reporter
 
 - CHANGELOG (Ajouté) : « Textes de la politique de confidentialité, des conditions d'utilisation, des mentions légales et du modèle d'information des familles (094). »
 - CONFORMITE : décision ABS-08 du ticket (aucun champ ni aucune collecte ajoutés, déclarations des stores inchangées : « aucune donnée collectée ») ; § 8, actions « Rédiger la politique et les conditions » et « modèle de mention » faites (publication au 096) ; § 1, § 2.2, § 3, § 4 et § 8 : remplacer « GitHub Pages » par le site `kila.jitavision.com`, hébergé chez OVH (réponse du porteur du 2026-12-04 ; à poser aussi pour l'intitulé du ticket 096, « site-github-pages », et la ligne Q5 de `docs/DECISIONS.md`).
+- Publication en ligne (096) : seulement après la fusion du 095, puisque la politique décrit déjà le lien vers la version en ligne.
 - Architecture : `src/config/legal/`, source unique des textes légaux de l'appli et du site (type `LegalDocument`, texte brut ; `site.ts` : adresse de base et chemins des pages).
 
 ## Actions du porteur hors du dépôt
@@ -83,7 +87,7 @@ EX-40 et EX-41 demandent le même texte dans l'appli et en ligne ; le CONFORMITE
 
 ## Résultats
 
-Tests : `src/config/legal/legal.test.ts` (37 cas), vu en échec (modules absents) puis vert ; `./scripts/test.sh` vert.
+Tests : `src/config/legal/legal.test.ts` (46 cas après la revue), vu en échec (modules absents) puis vert ; `./scripts/test.sh` vert.
 
 Textes et dates de version : politique de confidentialité, conditions d'utilisation, mentions légales, modèle d'information des familles, tous au 2026-12-04. **Validation du porteur : à faire** (date à noter ici).
 

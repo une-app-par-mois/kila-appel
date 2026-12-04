@@ -7,7 +7,7 @@ import type { LegalDocument } from './types';
 /** Éditeur de Ki&La, entrepreneur individuel (jalon 6, Q1 c) ; contact propre à l'appli (Q2 a). */
 export const publisher = {
   name: 'Dimitri Lefebvre',
-  brand: 'Jita Vision',
+  brand: 'JitaVision',
   siren: '941 666 836',
   address: '3 rue Saint-Fiacre, 60200 Compiègne, France',
   email: 'contact@jitavision.com',

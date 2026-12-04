@@ -35,6 +35,7 @@ export const familyNotice: LegalDocument = {
           'Sa date de naissance, si vous la donnez.',
           'Un ou plusieurs contacts à joindre en cas d’urgence pendant une séance : un nom et un numéro de téléphone, si vous les donnez.',
           'Ses présences à chaque séance : présent, absent, retard ou excusé.',
+          'Les alertes d’absences répétées traitées par l’encadrant : le nombre d’absences consécutives et la date.',
         ),
         paragraph('Aucune donnée de santé ni aucun commentaire sur le membre n’est enregistré.'),
       ],
@@ -43,7 +44,7 @@ export const familyNotice: LegalDocument = {
       title: 'Pourquoi',
       blocks: [
         paragraph(
-          'Pour savoir qui est présent à chaque séance, suivre l’assiduité, et pouvoir joindre rapidement un contact en cas d’urgence. Base légale : [base légale retenue par le club].',
+          'Pour savoir qui est présent à chaque séance, suivre l’assiduité, et pouvoir joindre rapidement un contact en cas d’urgence. Base légale : [base légale, par exemple l’exécution de l’adhésion au club].',
         ),
       ],
     },
@@ -59,7 +60,7 @@ export const familyNotice: LegalDocument = {
       title: 'Combien de temps',
       blocks: [
         paragraph(
-          'Les données sont gardées pendant les [nombre, de 1 à 3] dernières saisons, puis effacées.',
+          'Les données sont rangées par saison. Au-delà de [nombre, de 1 à 3] saisons, l’application propose de les effacer ; le club les efface après confirmation.',
         ),
       ],
     },

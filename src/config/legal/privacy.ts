@@ -41,7 +41,8 @@ export const privacy: LegalDocument = {
           'Présences : un statut par membre et par séance (présent, absent, retard, excusé).',
           'Commentaire de séance : une note sur la séance, jamais sur un membre.',
           'Alertes traitées : le membre, la longueur de sa série d’absences et la date où l’alerte a été traitée.',
-          'Données d’organisation : saisons, groupes, créneaux (créneaux ponctuels, créneaux à plusieurs groupes, date d’effet de leur horaire), séances (séances communes à plusieurs groupes, nombre de groupes d’une séance, séance préparée, annulée ou non planifiée) et réglages (durée de conservation, relance, alertes).',
+          'Données d’organisation : saisons, groupes, créneaux (créneaux ponctuels, créneaux à plusieurs groupes, date d’effet de leur horaire), séances (séances communes à plusieurs groupes, nombre de groupes d’une séance, séance préparée, annulée ou non planifiée), lieu et nom du créneau, et réglages (durée de conservation, relance, alertes, date de la dernière sauvegarde).',
+          'L’appel en cours : tant qu’un appel n’est pas enregistré, son brouillon (statuts et commentaire de séance) est gardé pour être retrouvé intact.',
         ),
         paragraph(
           'Rien d’autre. Aucune donnée de santé, d’origine, d’opinion ou de biométrie, aucun courriel, aucun commentaire libre sur un membre : un contact d’urgence se limite à un nom et un numéro. Les statistiques et le podium sont calculés à l’affichage, à partir des présences, et ne sont pas enregistrés.',
@@ -58,6 +59,9 @@ export const privacy: LegalDocument = {
           'L’application n’ajoute aucun chiffrement et ne demande pas de code à l’ouverture, pour ne pas ralentir un appel qui doit prendre trente secondes. C’est le verrouillage de votre téléphone qui protège ces données : quelqu’un qui a votre téléphone déverrouillé en main y a accès. Un téléphone sans code de verrouillage ne les protège pas.',
         ),
         paragraph(
+          'Pour préparer un export ou vérifier un fichier choisi, l’application écrit des copies temporaires, en clair, dans son cache privé : sauvegarde, export CSV, rapport PDF, fichier choisi pour une restauration ou un import. Elles sont effacées au démarrage de l’application et par « Tout effacer ».',
+        ),
+        paragraph(
           'La sauvegarde automatique d’Android est désactivée pour l’application : aucune copie de ces données ne part vers le compte Google du téléphone. Désinstaller l’application ou effacer ses données les supprime donc définitivement.',
         ),
       ],
@@ -69,7 +73,7 @@ export const privacy: LegalDocument = {
           'Vous réglez la durée de conservation de 1 à 3 saisons, 3 par défaut. Au-delà, l’application propose de purger les saisons trop anciennes ; la saison active n’est jamais purgée. La purge efface aussi les membres qui ne figurent plus dans aucune saison gardée, avec leurs présences.',
         ),
         paragraph(
-          'Les alertes traitées sont gardées jusqu’à la suppression du membre, purge comprise. Les données d’organisation sont gardées jusqu’à ce que vous les supprimiez.',
+          'Les alertes traitées sont gardées jusqu’à la suppression du membre, purge comprise. Les données d’organisation sont gardées jusqu’à ce que vous les supprimiez, ou avec la saison purgée.',
         ),
       ],
     },
@@ -79,7 +83,7 @@ export const privacy: LegalDocument = {
         list(
           '« Supprimer définitivement » un membre efface sa fiche, ses contacts d’urgence, ses présences et ses alertes traitées.',
           'Archiver un membre le retire des listes sans rien effacer ; supprimer et archiver sont deux opérations distinctes.',
-          '« Tout effacer », dans les Paramètres, efface toutes les données de l’appareil, après une double confirmation.',
+          '« Tout effacer », dans les Paramètres, efface toutes les données de l’application sur cet appareil, après une double confirmation. Les fichiers déjà exportés (sauvegarde, export CSV, rapport PDF) ne sont pas effacés : ils sont hors de l’application, sous votre garde.',
         ),
         paragraph(
           'Une suppression efface vraiment : les valeurs effacées sont aussi écrasées dans le fichier de la base. Sans sauvegarde, rien ne peut être retrouvé.',
@@ -96,7 +100,7 @@ export const privacy: LegalDocument = {
           'La notification nomme le groupe, jamais un membre. Le nom du groupe s’affiche sur l’écran verrouillé, parfois devant d’autres personnes ; l’écran Relance le rappelle.',
         ),
         paragraph(
-          'Pour les reprogrammer après un redémarrage, le système garde une copie des relances programmées dans l’espace privé de l’application : nom du groupe, identifiant du créneau et date, jamais un nom de membre. Cette copie est retirée par « Tout effacer » et par une restauration, et n’est pas incluse dans la sauvegarde automatique d’Android.',
+          'Pour les reprogrammer après un redémarrage, le système garde une copie des relances programmées dans l’espace privé de l’application : noms des groupes, heure de début, identifiant du créneau et date, jamais un nom de membre. Cette copie est retirée par « Tout effacer » et par une restauration, et n’est pas incluse dans la sauvegarde automatique d’Android.',
         ),
         paragraph(
           'La permission d’afficher des notifications n’est demandée qu’à l’activation de la relance. Vous désactivez la relance dans l’application, et retirez la permission à tout moment dans les réglages du téléphone.',
@@ -109,6 +113,7 @@ export const privacy: LegalDocument = {
         list(
           'Afficher des notifications (POST_NOTIFICATIONS) : pour la relance, demandée seulement quand vous l’activez.',
           'Démarrage de l’appareil (RECEIVE_BOOT_COMPLETED) : pour reprogrammer les relances après un redémarrage.',
+          'Permission interne d’AndroidX (DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) : ajoutée par AndroidX, de niveau signature : seule l’application l’utilise, pour ses récepteurs internes. Aucune boîte de dialogue, aucun accès à vos données.',
         ),
         paragraph(
           'Aucune autre permission ne vous est demandée : ni Internet, ni contacts, ni position, ni appareil photo, ni stockage partagé.',
@@ -124,7 +129,7 @@ export const privacy: LegalDocument = {
         list(
           'Import CSV : vous choisissez un fichier dans le sélecteur du système ; l’application y lit les membres, et ignore les colonnes qu’elle ne connaît pas.',
           'Export CSV des présences, rapport PDF et sauvegarde : l’application prépare le fichier, puis le partage du système vous laisse choisir sa destination, un dossier ou une autre application.',
-          'Restauration : vous choisissez une sauvegarde dans le sélecteur du système ; elle remplace toutes les données de l’appareil.',
+          'Restauration : vous choisissez une sauvegarde dans le sélecteur du système ; elle remplace toutes les données de l’application ; les fichiers déjà exportés ne sont pas touchés.',
         ),
         paragraph(
           'Ces fichiers sont en clair. Aucun n’est protégé par un mot de passe, la sauvegarde pas plus que les autres. La sauvegarde contient tout : noms, prénoms, dates de naissance, contacts d’urgence et toutes les présences. Toute personne qui obtient le fichier peut le lire.',
