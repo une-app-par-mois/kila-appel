@@ -55,7 +55,9 @@ Aucune.
 ## Résultats
 
 - Tests : `expoLegacyFiles.test.ts` (21 : liste blanche opération par opération avec leurres intacts, liste exacte des noms, réglages en lecture seule, `size` d'un absent, `move` sans écrasement, `digest`, `remove` d'un absent, disque plein `space`, erreurs sans chemin, place libre, ouverture d'une copie absente ou de l'ancienne base refusée, `APP` = base de l'appli, reprise complète, reprise interrompue puis `resumed`, disque plein à la reprise, dossier nul ou invalide, sans ancienne base) ; `useDatabaseLegacy.test.tsx` (16 : aucune ouverture avant la fin, `failed` sans ouverture, les cinq issues transmises, reprise par défaut, double démarrage, `retryUpgrade` répété, gardes de `retryDatabase`, `resetDatabase`, `replaceDamagedDatabase`, issue gardée après « Réessayer », vraie reprise : `kila.db` absente jusqu'au renommage, puis en place avant l'ouverture) ; `staticChecksFiles.test.ts` (troisième fichier, expo-file-system seul). Tous vus en échec avant le code.
-- `./scripts/test.sh` vert (couverture d'`expoLegacyFiles.ts` : 97 % des lignes, 89 % des branches).
+- `./scripts/test.sh` vert (couverture d'`expoLegacyFiles.ts` : 97 % des lignes, 89 % des branches), aussi après la fusion de la branche du jalon (ticket 100).
+- Émulateur seul (`emulator-5554`, `ro.kernel.qemu` = 1), sans ancienne base : APK de version construit depuis `7836eb5` (`expo prebuild` puis `assembleRelease`), SHA-256 `ce00fd529e4d564898467e37e327f57bcebb3612ea10f6f7ebe19d73036c4268`, audit « conforme (SEC-02) », pas d'INTERNET ; installé par `adb install -r` (données fictives gardées). Démarrage normal : issue `none` (aucun code `LEGACY_UPGRADE_*`), `DB_READY` version 3, accueil affiché avec les données fictives. `android/` effacé ensuite.
+- **Non vérifié** : reprise réelle d'une base 1.1.3 sur l'appareil (113) ; `File.digest`, `File.move` et le texte d'un disque plein réels ; chemin MMKV réel ; iOS ; présence de `presence.db` sur l'émulateur vérifiée seulement par l'absence de code au journal (APK non débogable, pas de `run-as`).
 
 ## Reports du lot J6-5 (intégration du 2026-12-04)
 
