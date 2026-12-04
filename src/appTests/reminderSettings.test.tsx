@@ -47,6 +47,7 @@ describe('Relance : réglage (ticket 029)', () => {
     mockDb = db;
     state.permission = { granted: false, canAskAgain: true, status: 'undetermined' };
     state.requests = [];
+    state.channels = [];
     state.fail.clear();
   });
   afterEach(async () => {
@@ -128,6 +129,18 @@ describe('Relance : réglage (ticket 029)', () => {
     const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
     await fireEvent.press(screen.getByRole('button', { name: r.openSettings }));
     expect(openSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('111 permission accordée, canal « relances » coupé : interrupteur activé et bandeau', async () => {
+    await setting('reminder_enabled', '1');
+    state.permission = GRANTED;
+    state.channels = [{ id: 'relances', channel: { importance: 2 } }];
+    await open('/parametres');
+    await fireEvent.press(await screen.findByRole('button', { name: settingsRow(r.rowDenied) }));
+    expect((await toggle()).props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByText(r.deniedTitle)).toBeTruthy();
+    expect(screen.getByRole('button', { name: r.openSettings })).toBeTruthy();
+    expect(state.requests).toEqual([]);
   });
 
   it('EX-29 retour des réglages du téléphone, permission accordée : le bandeau disparaît', async () => {
