@@ -9,7 +9,6 @@ import { log } from '@/data/log';
 import { LATEST_VERSION } from '@/data/migrations';
 import { prepareDatabase } from '@/data/open';
 import { MMKV_MAX_BYTES, readMmkv } from './mmkvRead';
-import type { Corrections } from './presenceClean';
 import { type ConvertCounts, convertPresence } from './presenceConvert';
 import { MAX_LEGACY_BYTES, readPresence } from './presenceRead';
 import { PRESENCE_SETTING_KEYS, type PresenceSettings, presenceSettings } from './presenceSettings';
@@ -21,38 +20,37 @@ import {
   failWith,
   IMPORT,
   inDir,
-  LEGACY_SOURCES,
   type LegacyFiles,
   type LegacySource,
   MARKER,
+  type Marker,
+  parseMarker,
   removeLeftovers,
-  SAFETY,
   SPACE_MARGIN,
   safetyCopy,
+  safetyMatches,
   totalSize,
   type UpgradeCause,
+  type UpgradeSummary,
   WORK,
   workCopy,
   writeMarker,
 } from './presenceUpgradeFiles';
 
-export type UpgradeSummary = {
-  counts: ConvertCounts;
-  corrections: Corrections;
-  settings: { corrections: number; unreadable: boolean };
-};
+export type { UpgradeSummary } from './presenceUpgradeFiles';
 
 /**
- * Issue de la reprise, rendue à l'appelant et jamais gardée sur le disque :
+ * Issue de la reprise, rendue à l'appelant (le résumé n'est sur le disque que dans le témoin,
+ * effacé à la fin) :
  * - `none` : pas d'ancienne base, rien à faire ;
  * - `kept` : `kila.db` sans témoin à côté de l'ancienne base, rien n'est touché (111b) ;
- * - `done` ou `empty` (ancienne base sans aucune ligne) : reprise faite, avec ses comptes ;
- * - `resumed` : reprise finie après une interruption, comptes perdus ;
+ * - `done` ou `empty` (ancienne base sans aucune ligne) : reprise faite, avec son résumé ;
+ * - `resumed` : reprise finie après une interruption, résumé relu dans le témoin ;
  * - `failed` : rien n'est effacé ; un nouvel essai reprend où il faut.
  */
 export type UpgradeResult =
-  | { status: 'none' | 'kept' | 'resumed' }
-  | { status: 'done' | 'empty'; summary: UpgradeSummary }
+  | { status: 'none' | 'kept' }
+  | { status: 'done' | 'empty' | 'resumed'; summary: UpgradeSummary }
   | { status: 'failed'; cause: UpgradeCause };
 
 export type UpgradeOptions = {
@@ -68,21 +66,33 @@ export type UpgradeOptions = {
   source?: LegacySource;
 };
 
-type Context = UpgradeOptions & { folder: Folder; source: LegacySource };
+type Context = UpgradeOptions & {
+  folder: Folder;
+  source: LegacySource;
+  /** Étape en cours (journal) ; `marked` : le témoin est (peut-être) là, rien n'est effacé. */
+  state: { step: number; marked: boolean };
+};
 
-/** Réglages du 108b : fichier absent, défauts de l'ancienne version ; trop gros, illisible. */
+/**
+ * Réglages du 108b. Fichier absent, trop gros ou qui ne se lit pas : défauts, `unreadable` ; la
+ * reprise des membres n'échoue jamais à cause de lui (changée après contradiction).
+ */
 const readSettings = async ({ files, settingsPath }: Context): Promise<PresenceSettings> => {
-  if (!(await files.exists(settingsPath))) return presenceSettings(new Map());
-  if ((await files.size(settingsPath)) > MMKV_MAX_BYTES) return presenceSettings(null);
-  return presenceSettings(readMmkv(await files.read(settingsPath), PRESENCE_SETTING_KEYS));
+  try {
+    if (!(await files.exists(settingsPath))) return presenceSettings(null);
+    if ((await files.size(settingsPath)) > MMKV_MAX_BYTES) return presenceSettings(null);
+    return presenceSettings(readMmkv(await files.read(settingsPath), PRESENCE_SETTING_KEYS));
+  } catch {
+    return presenceSettings(null);
+  }
 };
 
 /** Taille et place libre, contrôlées avant toute écriture. */
-const checkSource = async ({ files, folder, source }: Context) => {
+const checkSource = async ({ files, folder, source }: Context, safetyOk: boolean) => {
   const size = await files.size(folder.at(source));
   if (size === 0) failWith('invalid');
   if (size > MAX_LEGACY_BYTES) failWith('too_large');
-  const copies = (await folder.exists(SAFETY)) ? 2 : 3;
+  const copies = safetyOk ? 2 : 3;
   const needed = copies * (await totalSize(files, folder, source)) + SPACE_MARGIN;
   if ((await files.freeSpace()) < needed) failWith('space');
 };
@@ -110,7 +120,8 @@ const buildImport = async (ctx: Context, rows: PresenceRows, settings: PresenceS
   } finally {
     await db.close();
   }
-  if (!converted.ok) return failWith('invalid');
+  // `too_long` : un nouvel essai serait vain, comme pour `too_large` (en attente du porteur).
+  if (!converted.ok) return failWith(converted.reason === 'too_long' ? 'too_large' : 'invalid');
   if ((await ctx.folder.annexes(IMPORT)).length > 0) failWith('invalid');
   const { counts, corrections } = converted;
   return { counts, corrections, settings: converted.settings };
@@ -129,27 +140,47 @@ const checkApp = async ({ openDb, folder }: Context) => {
   }
 };
 
-/** Étapes 5 et 6, après le témoin : déplacement sans écrasement, vérification, effacements. */
-const install = async (ctx: Context, source: LegacySource) => {
-  const { files, folder } = ctx;
+/**
+ * Étapes 5 et 6, après le témoin : déplacement sans écrasement, puis `kila.db` doit être l'import
+ * du témoin (taille et empreinte) et se lire ; alors seulement l'ancienne base est effacée.
+ */
+const install = async (ctx: Context, marker: Marker) => {
+  const { files, folder, state } = ctx;
   if (await folder.exists(IMPORT)) {
-    // Témoin et kila-import.db présents : une kila.db est une copie partielle du déplacement.
+    // Témoin et kila-import.db présents : une kila.db (et ses annexes) est une copie partielle.
     await folder.removeAll(APP);
     await files.move(folder.at(IMPORT), folder.at(APP));
-  } else if (!(await folder.exists(APP))) {
+  }
+  const size = await files.size(folder.at(APP));
+  if (size !== marker.size || (await files.digest(folder.at(APP))) !== marker.digest) {
     failWith('invalid');
   }
   await checkApp(ctx);
+  state.step = 6;
   await folder.removeAll(WORK);
-  await folder.removeAll(source);
+  await folder.removeAll(marker.source);
+  log('LEGACY_UPGRADE_SOURCE_REMOVED', { stepId: 6 });
   await files.remove(folder.at(MARKER));
 };
 
-/** Le témoin porte le nom de l'ancienne base à effacer, contrôlé contre la liste fermée. */
-const markedSource = async ({ files, folder }: Context): Promise<LegacySource> => {
-  const text = new TextDecoder().decode(await files.read(folder.at(MARKER)));
-  const source = LEGACY_SOURCES.find((name) => name === text);
-  return source ?? failWith('invalid');
+/**
+ * Témoin présent. Lisible, avec l'import ou `kila.db` : reprise des étapes 5 et 6. Illisible, ou
+ * sans import ni `kila.db` : effacé, et la reprise repart de l'étape 1 (changée après
+ * contradiction) ; mais illisible à côté d'une `kila.db` : échec, rien n'est effacé.
+ */
+const resume = async (ctx: Context): Promise<UpgradeResult | null> => {
+  const { files, folder, state } = ctx;
+  const marker = parseMarker(await files.read(folder.at(MARKER)));
+  if (marker !== null && ((await folder.exists(IMPORT)) || (await folder.exists(APP)))) {
+    state.step = 5;
+    await install(ctx, marker);
+    log('LEGACY_UPGRADE_RESUMED');
+    return { status: 'resumed', summary: marker.summary };
+  }
+  if (await folder.exists(APP)) failWith('invalid');
+  await files.remove(folder.at(MARKER));
+  log('LEGACY_UPGRADE_MARKER_RESET');
+  return null;
 };
 
 const isEmpty = (counts: ConvertCounts) =>
@@ -164,18 +195,16 @@ export const upgradePresence = async (options: UpgradeOptions): Promise<UpgradeR
     ...options,
     folder: inDir(options.files, options.dir),
     source: options.source ?? 'presence.db',
+    // Constat 4 de la revue : rien n'est effacé tant que l'absence du témoin n'est pas constatée.
+    state: { step: 1, marked: true },
   };
-  const { files, folder, source } = ctx;
-  let step = 1;
-  let marked = false;
+  const { files, folder, source, state } = ctx;
   try {
     if (await folder.exists(MARKER)) {
-      marked = true;
-      step = 5;
-      await install(ctx, await markedSource(ctx));
-      log('LEGACY_UPGRADE_RESUMED');
-      return { status: 'resumed' };
+      const resumed = await resume(ctx);
+      if (resumed !== null) return resumed;
     }
+    state.marked = false;
     if (!(await folder.exists(source))) return { status: 'none' };
     if (await folder.exists(APP)) {
       log('LEGACY_UPGRADE_KEPT');
@@ -183,26 +212,30 @@ export const upgradePresence = async (options: UpgradeOptions): Promise<UpgradeR
     }
     log('LEGACY_UPGRADE_START');
     await removeLeftovers(files, folder);
-    await checkSource(ctx);
-    step = 2;
-    await safetyCopy(files, folder, source);
-    step = 3;
+    const safetyOk = await safetyMatches(files, folder, source);
+    await checkSource(ctx, safetyOk);
+    state.step = 2;
+    await safetyCopy(files, folder, source, safetyOk);
+    state.step = 3;
     const { rows, settings } = await readSource(ctx);
-    step = 4;
+    state.step = 4;
     const summary = await buildImport(ctx, rows, settings);
-    step = 5;
-    await writeMarker(files, folder, source);
-    marked = true;
-    await install(ctx, source);
+    state.step = 5;
+    const importPath = folder.at(IMPORT);
+    const size = await files.size(importPath);
+    const marker = { source, size, digest: await files.digest(importPath), summary };
+    await writeMarker(files, folder, marker);
+    state.marked = true;
+    await install(ctx, marker);
     const status = isEmpty(summary.counts) ? 'empty' : 'done';
     log(status === 'empty' ? 'LEGACY_UPGRADE_EMPTY' : 'LEGACY_UPGRADE_DONE');
     return { status, summary };
   } catch (error) {
     const cause = causeOf(error);
-    log(`LEGACY_UPGRADE_FAILED_${cause.toUpperCase()}`, { stepId: step });
-    // Avant le témoin (ou s'il n'a pas pu être écrit en entier), les restes sont effacés ; après
-    // lui, ils servent au nouvel essai.
-    if (!marked) {
+    log(`LEGACY_UPGRADE_FAILED_${cause.toUpperCase()}`, { stepId: state.step });
+    // Avant le témoin (ou s'il n'a pas pu être posé en entier), les restes sont effacés, témoin
+    // compris ; après lui, ils servent au nouvel essai.
+    if (!state.marked) {
       await files.remove(folder.at(MARKER)).catch(() => undefined);
       await removeLeftovers(files, folder).catch(() => undefined);
     }

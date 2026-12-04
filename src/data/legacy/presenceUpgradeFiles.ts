@@ -2,7 +2,9 @@
 // interface de l'adaptateur (node:fs dans les tests, expo-file-system au 110b), copies avec leurs
 // fichiers annexes, place libre, cause d'un échec. Aucun nom de fichier ni message ne va au
 // journal (ABS-04) : seulement des codes.
-import { sqliteCode } from './presenceConvert';
+import type { Corrections } from './presenceClean';
+import { type ConvertCounts, sqliteCode } from './presenceConvert';
+import { KILA_COLUMNS } from './presenceMap';
 
 /** Opérations sur les fichiers, par chemin absolu. */
 export interface LegacyFiles {
@@ -14,6 +16,8 @@ export interface LegacyFiles {
   copy(from: string, to: string): Promise<void>;
   /** Déplacement **sans écrasement** : lève si `to` existe. Pas forcément atomique (Android 7). */
   move(from: string, to: string): Promise<void>;
+  /** Empreinte du contenu (SHA-256 en hexadécimal dans les tests ; expo : `File.digest`). */
+  digest(path: string): Promise<string>;
   /** Efface ; un fichier absent n'est pas une erreur. */
   remove(path: string): Promise<void>;
   /** Place libre, en octets, sur le volume du dossier des bases. */
@@ -62,6 +66,57 @@ export const causeOf = (error: unknown): UpgradeCause => {
   return isSpaceError(error) ? 'space' : 'invalid';
 };
 
+/** Résumé de la reprise, sans aucun nom (ABS-04) : comptes, corrections, réglages. */
+export type UpgradeSummary = {
+  counts: ConvertCounts;
+  corrections: Corrections;
+  settings: { corrections: number; unreadable: boolean };
+};
+
+/**
+ * Contenu du témoin (décisions du porteur du 2026-12-04) : l'ancienne base à effacer, la taille et
+ * l'empreinte de `kila-import.db` (l'ancienne base n'est effacée que si `kila.db` est cet import),
+ * et le résumé rendu au nouvel essai.
+ */
+export type Marker = {
+  source: LegacySource;
+  size: number;
+  digest: string;
+  summary: UpgradeSummary;
+};
+
+const isCount = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+const countsOf = (value: unknown, keys: readonly string[]) =>
+  isRecord(value) && keys.every((key) => isCount(value[key]));
+
+const validSummary = (value: unknown): value is UpgradeSummary =>
+  isRecord(value) &&
+  countsOf(value.counts, Object.keys(KILA_COLUMNS)) &&
+  countsOf(value.corrections, ['date', 'fin', 'invisible']) &&
+  isRecord(value.settings) &&
+  isCount(value.settings.corrections) &&
+  typeof value.settings.unreadable === 'boolean';
+
+/** Témoin lu et contrôlé champ par champ ; null s'il est tronqué ou inconnu. */
+export const parseMarker = (bytes: Uint8Array): Marker | null => {
+  let value: unknown;
+  try {
+    value = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+  if (!isRecord(value)) return null;
+  const source = LEGACY_SOURCES.find((name) => name === value.source);
+  const { size, digest, summary } = value;
+  if (source === undefined || !isCount(size) || typeof digest !== 'string' || digest === '') {
+    return null;
+  }
+  if (!validSummary(summary)) return null;
+  return { source, size: size as number, digest, summary };
+};
+
 /** Fichiers d'un dossier, par nom. */
 export const inDir = (files: LegacyFiles, dir: string) => {
   const at = (name: string) => `${dir}/${name}`;
@@ -92,11 +147,33 @@ export const totalSize = async (files: LegacyFiles, folder: Folder, name: string
 };
 
 /**
- * Copie de secours, jamais écrasée : chaque fichier est copié en `.tmp`, puis les annexes sont
- * renommées, et la base en dernier. La base présente veut donc dire une copie complète.
+ * Copie de secours conforme à la source encore présente (jamais ouverte, elle fait foi) : mêmes
+ * fichiers annexes, mêmes tailles.
  */
-export const safetyCopy = async (files: LegacyFiles, folder: Folder, source: string) => {
-  if (await folder.exists(SAFETY)) return;
+export const safetyMatches = async (files: LegacyFiles, folder: Folder, source: string) => {
+  for (const suffix of ['', ...ANNEXES]) {
+    const there = await folder.exists(source + suffix);
+    if (there !== (await folder.exists(SAFETY + suffix))) return false;
+    if (!there) continue;
+    const size = await files.size(folder.at(source + suffix));
+    if (size !== (await files.size(folder.at(SAFETY + suffix)))) return false;
+  }
+  return true;
+};
+
+/**
+ * Copie de secours, jamais écrasée sauf si elle ne correspond pas à la source (décision du porteur
+ * du 2026-12-04) : chaque fichier est copié en `.tmp`, puis les annexes sont renommées, et la base
+ * en dernier.
+ */
+export const safetyCopy = async (
+  files: LegacyFiles,
+  folder: Folder,
+  source: string,
+  ok: boolean,
+) => {
+  if (ok) return;
+  await folder.removeAll(SAFETY);
   const suffixes = [...(await folder.annexes(source)), ''];
   for (const suffix of suffixes) {
     await files.copy(folder.at(source + suffix), folder.at(SAFETY + suffix + TMP));
@@ -106,12 +183,9 @@ export const safetyCopy = async (files: LegacyFiles, folder: Folder, source: str
   }
 };
 
-/**
- * Témoin écrit en `.tmp` puis renommé : jamais à moitié écrit sous son nom. Il porte le nom de
- * l'ancienne base à effacer.
- */
-export const writeMarker = async (files: LegacyFiles, folder: Folder, source: string) => {
-  await files.write(folder.at(MARKER + TMP), source);
+/** Témoin écrit en `.tmp` puis renommé : jamais à moitié écrit sous son nom (si possible). */
+export const writeMarker = async (files: LegacyFiles, folder: Folder, marker: Marker) => {
+  await files.write(folder.at(MARKER + TMP), JSON.stringify(marker));
   await files.move(folder.at(MARKER + TMP), folder.at(MARKER));
 };
 

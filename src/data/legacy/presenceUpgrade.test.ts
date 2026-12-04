@@ -5,16 +5,15 @@
 // lancement, sur node:fs et node:sqlite (ADR-008), bases `presence` fictives (SEC-13). L'ancienne
 // base n'est jamais ouverte par SQLite et n'est effacée qu'à la fin, après le témoin.
 import { copyFileSync, writeFileSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import {
   dumpKila,
+  freezeWriting,
   legacyDir,
   nodeLegacyFiles,
   recordingOpener,
   TODAY,
 } from '@/__fixtures__/legacyFiles';
 import {
-  buildPresenceDb,
   NO_ROWS,
   samplePresence,
   writeEmptyFile,
@@ -56,6 +55,12 @@ const run = (
 const codes = () =>
   consoles.flatMap((spy) => spy.mock.calls.map((call) => String(call[1] ?? call[0])));
 
+/** Jeu fictif dont le premier membre porte ce nom. */
+const named = (lastName: string) => {
+  const rows = samplePresence();
+  return { ...rows, members: rows.members.map((m) => (m.id === 1 ? { ...m, lastName } : m)) };
+};
+
 describe('EX-44 reprise des données de l’ancienne version', () => {
   it('EX-44 reprend le jeu fictif : kila.db créée, ancienne base effacée, copie de secours gardée', async () => {
     const original = env.sha('presence.db');
@@ -81,6 +86,12 @@ describe('EX-44 reprise des données de l’ancienne version', () => {
       expect.arrayContaining(['LEGACY_UPGRADE_START', 'LEGACY_UPGRADE_DONE']),
     );
     for (const code of codes()) expect(code).toMatch(/^(LEGACY_|\[kila\])/);
+    // Constat 7 de la revue : l'effacement de l'ancienne base est journalisé.
+    expect(consoles[0]?.mock.calls).toContainEqual([
+      '[kila]',
+      'LEGACY_UPGRADE_SOURCE_REMOVED',
+      { stepId: 6 },
+    ]);
     const text = JSON.stringify(consoles.flatMap((spy) => spy.mock.calls));
     for (const name of ['Fictif', 'Alix', 'Basile', 'Poussins', '0600000000', 'Martin']) {
       expect(text).not.toContain(name);
@@ -108,21 +119,10 @@ describe('EX-44 reprise des données de l’ancienne version', () => {
 
   it('EX-44 rejoue un -journal resté là dans la copie de travail seulement', async () => {
     // Transaction interrompue : les présences effacées sur le disque, le journal garde l'ancien état.
-    const live = new DatabaseSync(env.at('presence.db'));
-    live.exec('PRAGMA cache_size = 1');
-    live.exec('BEGIN');
-    live.exec('DELETE FROM presence');
-    live.exec("UPDATE seance SET commentaire = printf('%.5000c', 'x')");
-    const frozen = env.at('gel');
-    copyFileSync(env.at('presence.db'), `${frozen}.db`);
-    copyFileSync(env.at('presence.db-journal'), `${frozen}.db-journal`);
-    live.exec('ROLLBACK');
-    live.close();
-    copyFileSync(`${frozen}.db`, env.at('presence.db'));
-    copyFileSync(`${frozen}.db-journal`, env.at('presence.db-journal'));
-    const files = nodeLegacyFiles();
-    await files.remove(`${frozen}.db`);
-    await files.remove(`${frozen}.db-journal`);
+    freezeWriting(env.at('presence.db'), 'journal', [
+      'DELETE FROM presence',
+      "UPDATE seance SET commentaire = printf('%.5000c', 'x')",
+    ]);
     const shas = { db: env.sha('presence.db'), journal: env.sha('presence.db-journal') };
 
     const opened: string[] = [];
@@ -133,6 +133,15 @@ describe('EX-44 reprise des données de l’ancienne version', () => {
     expect(opened).toContain('presence-lecture.db');
     expect(opened).not.toContain('presence.db');
     expect(env.list()).toEqual(['kila.db', 'presence-secours.db', 'presence-secours.db-journal']);
+  });
+
+  it('EX-44 emporte un -wal avec la copie de travail : l’écriture validée est reprise', async () => {
+    freezeWriting(env.at('presence.db'), 'wal', ['DELETE FROM presence']);
+    await expect(run()).resolves.toMatchObject({
+      status: 'done',
+      summary: { counts: { attendances: 0, members: 3 } },
+    });
+    expect(env.list()).toContain('presence-secours.db-wal');
   });
 
   it('EX-44 ancienne base vide : reprise faite, issue empty', async () => {
@@ -162,14 +171,50 @@ describe('EX-44 reprise des données de l’ancienne version', () => {
   });
 
   it('EX-22 texte de plus de 64 Kio : too_large, rien n’est effacé', async () => {
-    const rows = samplePresence();
-    buildPresenceDb(env.at('presence-2.db'), {
-      rows: { ...rows, members: rows.members.map((m) => ({ ...m, lastName: 'x'.repeat(70000) })) },
-    });
-    copyFileSync(env.at('presence-2.db'), env.at('presence.db'));
-    await nodeLegacyFiles().remove(env.at('presence-2.db'));
+    env.remove();
+    env = legacyDir(named('x'.repeat(70000)));
     await expect(run()).resolves.toEqual({ status: 'failed', cause: 'too_large' });
     expect(env.list()).toEqual(['presence-secours.db', 'presence.db']);
+  });
+
+  it('EX-22 nom trop long pour Ki&La (too_long) : too_large, un nouvel essai serait vain', async () => {
+    env.remove();
+    env = legacyDir(named('x'.repeat(200)));
+    await expect(run()).resolves.toEqual({ status: 'failed', cause: 'too_large' });
+    expect(env.list()).toEqual(['presence-secours.db', 'presence.db']);
+  });
+
+  it('EX-22 vérification de la conversion en échec : invalid, jamais space', async () => {
+    // Une clé étrangère rompue à la vérification de convertPresence : refus `verification`.
+    const fkBroken = (tx: Db): Db => ({
+      ...tx,
+      query: (sql, p) =>
+        /foreign_key_check/.test(sql) ? Promise.resolve([{}] as never[]) : tx.query(sql, p),
+    });
+    const broken = (name: string, db: Db): Db =>
+      name === 'kila-import.db'
+        ? { ...db, transaction: (fn) => db.transaction((tx) => fn(fkBroken(tx))) }
+        : db;
+    await expect(run({ openDb: recordingOpener([], broken) })).resolves.toEqual({
+      status: 'failed',
+      cause: 'invalid',
+    });
+    expect(env.list()).toEqual(['presence-secours.db', 'presence.db']);
+  });
+
+  it.each([
+    [3, false],
+    [2, true],
+  ])('EX-22 place libre : %i copies + la marge, à l’octet près', async (copies, secours) => {
+    if (secours) copyFileSync(env.at('presence.db'), env.at('presence-secours.db'));
+    // Marge de 10 Mio écrite en clair : une mutation de SPACE_MARGIN se voit.
+    const needed =
+      copies * (await nodeLegacyFiles().size(env.at('presence.db'))) + 10 * 1024 * 1024;
+    const short = nodeLegacyFiles({ freeSpace: needed - 1 });
+    await expect(run({ files: short })).resolves.toEqual({ status: 'failed', cause: 'space' });
+    await expect(run({ files: nodeLegacyFiles({ freeSpace: needed }) })).resolves.toMatchObject({
+      status: 'done',
+    });
   });
 
   it('EX-22 place libre insuffisante : space, contrôlée avant toute écriture', async () => {
@@ -220,12 +265,21 @@ describe('EX-44 reprise des données de l’ancienne version', () => {
     expect(env.list()).toEqual(['kila.db', 'presence-secours.db']);
   });
 
-  it('EX-44 fichier MMKV absent : défauts de l’ancienne version, aucune correction', async () => {
-    await nodeLegacyFiles().remove(env.settingsPath);
-    await expect(run()).resolves.toMatchObject({
-      status: 'done',
-      summary: { settings: { corrections: 0, unreadable: false } },
+  it('EX-44 fichier MMKV absent ou qui ne se lit pas : défauts, illisible, reprise faite', async () => {
+    const failing = nodeLegacyFiles({
+      intercept: (op, name) => {
+        if (op === 'read' && name === 'jvp.preferences') throw new Error('lecture');
+        return undefined;
+      },
     });
+    await expect(run({ files: failing })).resolves.toMatchObject({
+      status: 'done',
+      summary: { settings: { corrections: 0, unreadable: true } },
+    });
+    env.remove();
+    env = legacyDir();
+    await nodeLegacyFiles().remove(env.settingsPath);
+    await expect(run()).resolves.toMatchObject({ summary: { settings: { unreadable: true } } });
   });
 
   it('EX-44 fichier MMKV de plus de 1 Mio : réglages illisibles, défauts appliqués', async () => {

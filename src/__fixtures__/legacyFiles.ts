@@ -1,6 +1,8 @@
 // Reprise des données de l'ancienne version sur node:fs (ticket 110a) : ce que fera l'adaptateur
 // expo du 110b. Dossier temporaire, bases `presence` et fichier MMKV fictifs (SEC-13), échecs et
 // arrêts brutaux injectés. Données fictives seulement.
+
+import { createHash } from 'node:crypto';
 import {
   copyFileSync,
   existsSync,
@@ -12,6 +14,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { tempDir } from '@/__fixtures__/backupFiles';
 import { PRESENCE_SETTINGS_FILE } from '@/__fixtures__/mmkvFiles';
 import { buildPresenceDb, samplePresence, sha256 } from '@/__fixtures__/presenceDb';
@@ -21,7 +24,7 @@ import type { PresenceRows } from '@/data/legacy/presenceTypes';
 import type { LegacyFiles } from '@/data/legacy/presenceUpgradeFiles';
 import { openNodeDb } from '@/data/nodeDb';
 
-export type FileOp = 'exists' | 'size' | 'read' | 'write' | 'copy' | 'move' | 'remove';
+export type FileOp = 'exists' | 'size' | 'read' | 'write' | 'copy' | 'move' | 'remove' | 'digest';
 
 /**
  * Appelé avant chaque opération : peut lever (échec), ou rendre une promesse jamais tenue (appli
@@ -79,6 +82,10 @@ export const nodeLegacyFiles = (options: NodeFilesOptions = {}): LegacyFiles => 
       await before('remove', path);
       rmSync(path, { recursive: true, force: true });
     },
+    digest: async (path) => {
+      await before('digest', path);
+      return createHash('sha256').update(readFileSync(path)).digest('hex');
+    },
     freeSpace: async () => options.freeSpace ?? 1024 * 1024 * 1024,
   };
 };
@@ -104,6 +111,24 @@ export const legacyDir = (rows: Partial<PresenceRows> = samplePresence()) => {
     sha: (name: string) => sha256(join(dir, name)),
     remove: tmp.remove,
   };
+};
+
+/**
+ * Fige une base au milieu d'une écriture (arrêt brutal) : `journal`, transaction ouverte, cache
+ * vidé sur le disque, l'ancien état dans le `-journal` ; `wal`, écriture validée restée dans le
+ * `-wal`.
+ */
+export const freezeWriting = (path: string, mode: 'journal' | 'wal', sql: readonly string[]) => {
+  const annex = `${path}-${mode}`;
+  const live = new DatabaseSync(path);
+  live.exec(mode === 'wal' ? 'PRAGMA journal_mode = WAL' : 'PRAGMA cache_size = 1');
+  if (mode === 'journal') live.exec('BEGIN');
+  for (const statement of sql) live.exec(statement);
+  const saved = [readFileSync(path), readFileSync(annex)] as const;
+  if (mode === 'journal') live.exec('ROLLBACK');
+  live.close();
+  writeFileSync(path, saved[0]);
+  writeFileSync(annex, saved[1]);
 };
 
 /** Ouvreur node:sqlite qui note chaque chemin ouvert ; `wrap` peut piéger une base ouverte. */

@@ -5,10 +5,11 @@
 // batterie) ou un échec, à chaque étape de 2 à 6. Les étapes se décident d'après les fichiers
 // présents ; le résultat est le même qu'une reprise sans interruption, et l'ancienne base reste
 // identique octet pour octet jusqu'à l'étape 6. node:fs et node:sqlite, données fictives.
-import { writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import {
   dumpKila,
   type FileOp,
+  freezeWriting,
   type Intercept,
   killed,
   legacyDir,
@@ -17,16 +18,19 @@ import {
   TODAY,
 } from '@/__fixtures__/legacyFiles';
 import type { Db } from '@/data/db';
+import { migrate } from '@/data/migrations';
+import { openNodeDb } from '@/data/nodeDb';
 import { upgradePresence } from './presenceUpgrade';
 
 let env: ReturnType<typeof legacyDir>;
 let reference: Awaited<ReturnType<typeof dumpKila>>;
+let referenceSummary: unknown;
 let consoles: jest.SpyInstance[];
 
 beforeAll(async () => {
   const quiet = jest.spyOn(console, 'log').mockImplementation(() => undefined);
   const ref = legacyDir();
-  await run(ref, nodeLegacyFiles());
+  referenceSummary = ((await run(ref, nodeLegacyFiles())) as { summary: unknown }).summary;
   reference = await dumpKila(ref.at('kila.db'));
   ref.remove();
   quiet.mockRestore();
@@ -97,9 +101,15 @@ const CASES: Case[] = [
 ];
 
 /** Nouvel essai sans échec : même kila.db qu'une reprise sans interruption, rien d'autre. */
-const retryGivesReference = async (after: 'done' | 'resumed', opened: string[] = []) => {
-  const retry = await run(env, nodeLegacyFiles(), recordingOpener(opened));
+const retryGivesReference = async (
+  after: 'done' | 'resumed',
+  opened: string[] = [],
+  wrap?: Parameters<typeof recordingOpener>[1],
+) => {
+  const retry = await run(env, nodeLegacyFiles(), recordingOpener(opened, wrap));
   expect(retry.status).toBe(after);
+  // Décision du porteur du 2026-12-04 : le résumé est gardé dans le témoin, rendu au nouvel essai.
+  expect(retry).toEqual({ status: after, summary: referenceSummary });
   expect(await dumpKila(env.at('kila.db'))).toEqual(reference);
   expect(env.list()).toEqual(['kila.db', 'presence-secours.db']);
   expect(opened).not.toContain('presence.db');
@@ -122,6 +132,7 @@ describe('EX-44 nouvel essai après un arrêt brutal', () => {
     const partialMove: Intercept = (op, name) => {
       if (op !== 'move' || name !== 'kila-import.db') return undefined;
       writeFileSync(env.at('kila.db'), 'SQLite format 3\0partiel');
+      writeFileSync(env.at('kila.db-journal'), 'annexe orpheline');
       return stop();
     };
     const original = env.sha('presence.db');
@@ -129,9 +140,19 @@ describe('EX-44 nouvel essai après un arrêt brutal', () => {
     await settle();
     expect(env.sha('presence.db')).toBe(original);
     expect(env.list()).toEqual(
-      expect.arrayContaining(['kila-import.db', 'kila.db', 'reprise-a-terminer']),
+      expect.arrayContaining([
+        'kila-import.db',
+        'kila.db',
+        'kila.db-journal',
+        'reprise-a-terminer',
+      ]),
     );
-    await retryGivesReference('resumed');
+    // Aucune annexe orpheline à côté de kila.db quand SQLite l'ouvre : elle y serait rejouée.
+    const noAnnex = (name: string, db: Db) => {
+      if (name === 'kila.db') expect(env.list()).not.toContain('kila.db-journal');
+      return db;
+    };
+    await retryGivesReference('resumed', [], noAnnex);
   });
 
   it('EX-44 arrêt à l’ouverture de kila-import.db (4) : mêmes lignes au nouvel essai', async () => {
@@ -148,8 +169,22 @@ describe('EX-44 nouvel essai après un arrêt brutal', () => {
   });
 });
 
+/** Arrêt juste avant le déplacement : témoin et kila-import.db présents. */
+const killBeforeMove = async () => {
+  void run(env, nodeLegacyFiles({ intercept: at('move', 'kila-import.db', stop) }));
+  await settle();
+};
+
+/** Le nouvel essai échoue (`invalid`) et l'ancienne base reste identique. */
+const failsAndKeeps = async (files = nodeLegacyFiles(), openDb = recordingOpener([])) => {
+  const original = env.sha('presence.db');
+  await expect(run(env, files, openDb)).resolves.toEqual({ status: 'failed', cause: 'invalid' });
+  expect(env.sha('presence.db')).toBe(original);
+};
+
 describe('EX-22 nouvel essai après un échec', () => {
-  it.each(CASES)(
+  // La lecture du fichier MMKV n'échoue jamais : défauts, voir presenceUpgrade.test.ts.
+  it.each(CASES.filter((c) => c[3] !== 'jvp.preferences'))(
     'EX-22 échec à l’étape %s (%i) : rien n’est effacé avant le témoin, puis mêmes lignes',
     async (_l, step, op, name, after) => {
       const original = env.sha('presence.db');
@@ -163,37 +198,99 @@ describe('EX-22 nouvel essai après un échec', () => {
     },
   );
 
-  it('ABS-05 témoin sans kila-import.db ni kila.db : échec, rien n’est effacé', async () => {
-    writeFileSync(env.at('reprise-a-terminer'), 'presence.db');
-    const original = env.sha('presence.db');
-    await expect(run(env, nodeLegacyFiles())).resolves.toEqual({
-      status: 'failed',
-      cause: 'invalid',
-    });
-    expect(env.sha('presence.db')).toBe(original);
-    expect(env.list()).toEqual(['presence.db', 'reprise-a-terminer']);
-  });
-
-  it('ABS-05 témoin au contenu inconnu : échec, rien n’est effacé', async () => {
-    void run(env, nodeLegacyFiles({ intercept: at('move', 'kila-import.db', stop) }));
-    await settle();
-    writeFileSync(env.at('reprise-a-terminer'), '../autre.db');
-    await expect(run(env, nodeLegacyFiles())).resolves.toEqual({
-      status: 'failed',
-      cause: 'invalid',
-    });
-    expect(env.list()).toContain('presence.db');
-  });
-
-  it('ABS-05 kila.db abîmée après le témoin : échec, presence.db gardée', async () => {
-    void run(env, nodeLegacyFiles({ intercept: at('move', 'kila-import.db', stop) }));
-    await settle();
+  it('ABS-05 témoin et kila.db valide qui n’est pas l’import (restauration) : rien n’est effacé', async () => {
+    await killBeforeMove();
     await nodeLegacyFiles().remove(env.at('kila-import.db'));
-    writeFileSync(env.at('kila.db'), 'pas une base');
-    await expect(run(env, nodeLegacyFiles())).resolves.toEqual({
-      status: 'failed',
-      cause: 'invalid',
+    const restored = openNodeDb(env.at('kila.db'));
+    await migrate(restored);
+    await restored.close();
+    await failsAndKeeps();
+    expect(env.list()).toContain('reprise-a-terminer');
+  });
+
+  it.each([
+    ['quick_check', { quick_check: 'page abîmée' }],
+    ['user_version', { user_version: 0 }],
+  ])('ABS-05 kila.db refusée par %s : rien n’est effacé', async (pragma, answer) => {
+    const lying = (name: string, db: Db): Db =>
+      name !== 'kila.db'
+        ? db
+        : {
+            ...db,
+            query: (sql, p) =>
+              sql === `PRAGMA ${pragma}` ? Promise.resolve([answer] as never[]) : db.query(sql, p),
+          };
+    await failsAndKeeps(undefined, recordingOpener([], lying));
+  });
+
+  /** Témoin réel, un champ changé (`source` : seule la liste fermée vaut). */
+  const markerWith = (change: Record<string, unknown>) =>
+    JSON.stringify({
+      ...JSON.parse(readFileSync(env.at('reprise-a-terminer'), 'utf8')),
+      ...change,
     });
-    expect(env.list()).toContain('presence.db');
+
+  it.each([
+    ['contenu tronqué', () => '{"source":"presence.db"'],
+    ['ancienne base inconnue', () => markerWith({ source: 'presence.db.bak' })],
+    ['résumé incomplet', () => markerWith({ summary: { counts: {} } })],
+  ])('EX-44 témoin illisible (%s) sans kila.db : effacé, reprise refaite', async (_w, text) => {
+    await killBeforeMove();
+    writeFileSync(env.at('reprise-a-terminer'), text());
+    await retryGivesReference('done');
+  });
+
+  it('ABS-05 témoin illisible avec kila.db : échec, rien n’est effacé', async () => {
+    await killBeforeMove();
+    copyFileSync(env.at('kila-import.db'), env.at('kila.db'));
+    writeFileSync(env.at('reprise-a-terminer'), markerWith({ source: 'xpresence.db' }));
+    await failsAndKeeps();
+  });
+
+  it('ABS-05 constat 4 : une erreur passagère sur le témoin n’efface rien', async () => {
+    await killBeforeMove();
+    const flaky = nodeLegacyFiles({ intercept: at('exists', 'reprise-a-terminer', fail) });
+    await failsAndKeeps(flaky);
+    expect(env.list()).toContain('kila-import.db');
+    await retryGivesReference('resumed');
+  });
+
+  it('ABS-05 témoin posé puis déplacement en échec : le témoin est effacé, reprise refaite', async () => {
+    const landed: Intercept = (op, name) => {
+      if (op !== 'move' || name !== 'reprise-a-terminer.tmp') return undefined;
+      copyFileSync(env.at('reprise-a-terminer.tmp'), env.at('reprise-a-terminer'));
+      throw new Error('effacement du .tmp impossible');
+    };
+    await failsAndKeeps(nodeLegacyFiles({ intercept: landed }));
+    expect(env.list()).toEqual(['presence-secours.db', 'presence.db']);
+    await retryGivesReference('done');
+  });
+
+  it('EX-44 copie de secours partielle : refaite d’après la source', async () => {
+    const partial: Intercept = (op, name) => {
+      if (op !== 'move' || name !== 'presence-secours.db.tmp') return undefined;
+      writeFileSync(env.at('presence-secours.db'), 'SQLite format 3\0partiel');
+      return stop();
+    };
+    const original = env.sha('presence.db');
+    void run(env, nodeLegacyFiles({ intercept: partial }));
+    await settle();
+    await retryGivesReference('done');
+    expect(env.sha('presence-secours.db')).toBe(original);
+  });
+
+  it('EX-44 copie de secours : annexes renommées avant la base', async () => {
+    freezeWriting(env.at('presence.db'), 'journal', ['DELETE FROM presence']);
+    const journal = env.sha('presence.db-journal');
+    void run(
+      env,
+      nodeLegacyFiles({ intercept: at('move', 'presence-secours.db-journal.tmp', stop) }),
+    );
+    await settle();
+    expect(env.list()).not.toContain('presence-secours.db');
+    await expect(run(env, nodeLegacyFiles())).resolves.toMatchObject({
+      summary: { counts: { attendances: 4 } },
+    });
+    expect(env.sha('presence-secours.db-journal')).toBe(journal);
   });
 });
