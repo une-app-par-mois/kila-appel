@@ -2,6 +2,8 @@
 # lisibles hors ligne ; chacune affiche sa date de version et, en bas, le lien vers sa version en
 # ligne. Le lien n’est jamais ouvert ici (navigateur hors de l’appli) : vérifié à la main sur l’A55.
 # Titres de section en capitales et adresse lue dans le lien : non cherchés par leur texte.
+# Le lien est en bas de pages longues (Confidentialité : environ 12 ko de texte) : 20 s de
+# défilement, le délai par défaut, ne suffisent pas sur l'émulateur ; 60 s (ticket 107d).
 appId: com.jitavision.presence
 ---
 - launchApp:
@@ -20,6 +22,7 @@ appId: com.jitavision.presence
     timeout: 5000
 - scrollUntilVisible:
     element: 'Lire la version en ligne, s’ouvre dans le navigateur'
+    timeout: 60000
 - back
 
 # Conditions d'utilisation (EX-41).
@@ -31,6 +34,7 @@ appId: com.jitavision.presence
     timeout: 5000
 - scrollUntilVisible:
     element: 'Lire la version en ligne, s’ouvre dans le navigateur'
+    timeout: 60000
 - back
 
 # Mentions légales (EX-43).
@@ -43,5 +47,6 @@ appId: com.jitavision.presence
 - assertVisible: '.*entrepreneur individuel.*'
 - scrollUntilVisible:
     element: 'Lire la version en ligne, s’ouvre dans le navigateur'
+    timeout: 60000
 - back
 - assertVisible: 'Licences'

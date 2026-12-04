@@ -10,6 +10,7 @@ import { restoreBackup } from '@/data/backup';
 import { draftGroupName } from '@/data/draftGroupName';
 import type { RestoreDeps } from '@/data/expoFiles';
 import { cancelAllReminders, dismissAllReminders } from '@/data/expoNotifications';
+import { currentSettings } from '@/data/legacy/presenceBackup';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
 import { type Outcome, type RestoreState, restoreOnce } from '@/hooks/restoreFlow';
@@ -80,6 +81,8 @@ export const useRestore = (deps: RestoreDeps, nav: RestoreNav) => {
         decide,
         // EX-14 : seule lecture de l'appel en cours par la restauration.
         draft: () => draftGroupName(db),
+        // Ticket 116 : une sauvegarde de l'ancienne version garde les 4 réglages actuels.
+        settings: () => currentSettings(db),
         apply: async (backup, notice) => {
           // EX-20 : une seule transaction ; un échec laisse la base intacte (RESTORE_FAILED).
           await restoreBackup(db, backup);

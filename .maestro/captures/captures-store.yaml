@@ -1,0 +1,96 @@
+# Captures de la fiche Google Play (ticket 101), lancées par scripts/store-android.sh seulement :
+# hors de la campagne (config.yaml ne lance que les parcours de .maestro/, pas ce dossier).
+# Données fictives seulement : la sauvegarde des captures (scripts/e2e/sauvegarde-captures.mjs),
+# trois groupes neutres et 26 membres, que le script dépose dans Téléchargements. PREFIXE :
+# « telephone » ou « tablette » ; le numéro donne l'ordre des captures sur la fiche.
+# La restauration est écrite ici, sans le sous-parcours `restaurer` : à 731 ou 822 dp de haut, son
+# appui sur « Sauvegarde et restauration » tombe sur l'onglet « Nouvel appel » (ETAT.md) ; la ligne
+# est d'abord amenée au milieu de l'écran.
+appId: com.jitavision.presence
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Bienvenue'
+    timeout: 15000
+
+# Sauvegarde : l'avertissement « en clair » en entier (ABS-06), puis la restauration.
+- tapOn: 'Paramètres'
+- scrollUntilVisible:
+    element: 'Sauvegarde et restauration, .*'
+    centerElement: true
+- tapOn: 'Sauvegarde et restauration, .*'
+- extendedWaitUntil:
+    visible: 'Ce fichier n’est pas protégé'
+    timeout: 5000
+- waitForAnimationToEnd
+- takeScreenshot: ${PREFIXE}-5-sauvegarde
+- scrollUntilVisible:
+    element: 'Choisir un fichier…'
+    centerElement: true
+- tapOn: 'Choisir un fichier…'
+- runFlow:
+    file: ../sous-parcours/selecteur-telechargements.yaml
+    env:
+      FICHIER: 'kila-e2e-captures.db'
+- extendedWaitUntil:
+    visible: 'Restaurer \?'
+    timeout: 20000
+- assertVisible: '26 membres · 3 groupes · \d+ séances'
+- tapOn: 'Remplacer mes données'
+- extendedWaitUntil:
+    notVisible: 'Restaurer \?'
+    timeout: 30000
+
+# Accueil : la séance en cours du groupe du jour et la frise des séances.
+- extendedWaitUntil:
+    visible: 'Faire l’appel'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${PREFIXE}-1-accueil
+
+# Appel, en haut de la liste (triée par nom) : chaque appui passe au statut suivant. Inès Démo
+# à Absent, Adam Essai à Excusé, Noa Essai à Retard.
+- tapOn: 'Faire l’appel'
+- extendedWaitUntil:
+    visible: 'Inès Démo, Présent'
+    timeout: 5000
+- tapOn: 'Inès Démo, Présent'
+- tapOn: 'Adam Essai, Présent'
+- tapOn: 'Adam Essai, Absent'
+- tapOn: 'Adam Essai, Retard'
+- tapOn: 'Noa Essai, Présent'
+- tapOn: 'Noa Essai, Absent'
+- extendedWaitUntil:
+    visible: 'Noa Essai, Retard'
+    timeout: 5000
+- assertVisible: 'Inès Démo, Absent'
+- assertVisible: 'Adam Essai, Excusé'
+- waitForAnimationToEnd
+- takeScreenshot: ${PREFIXE}-2-appel
+- scrollUntilVisible:
+    element: 'Enregistrer l’appel'
+- tapOn: 'Enregistrer l’appel'
+- extendedWaitUntil:
+    visible: 'Appel enregistré'
+    timeout: 5000
+
+# Historique des appels.
+- tapOn: 'Historique'
+- extendedWaitUntil:
+    visible: 'Groupe du .*'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${PREFIXE}-3-historique
+
+# Statistiques de la saison.
+- tapOn: 'Stats'
+- extendedWaitUntil:
+    visible: 'Saison'
+    timeout: 10000
+- tapOn: 'Saison'
+- extendedWaitUntil:
+    visible: 'Du \d\d/\d\d/\d{4} au \d\d/\d\d/\d{4}'
+    timeout: 5000
+- waitForAnimationToEnd
+- takeScreenshot: ${PREFIXE}-4-statistiques

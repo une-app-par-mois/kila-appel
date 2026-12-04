@@ -1,5 +1,5 @@
-// Textes des écrans Sauvegarde et Restauration (tickets 014b et 014e, EX-19, EX-20, EX-21, SEC-09,
-// ABS-06).
+// Textes des écrans Sauvegarde et Restauration (tickets 014b, 014e et 116, EX-19, EX-20, EX-21,
+// EX-45, SEC-09, ABS-06).
 import { plural } from './outils';
 
 /** Dernière sauvegarde : jours écoulés et date affichée (JJ/MM/AAAA), ou null si aucune. */
@@ -70,5 +70,29 @@ export const donnees = {
       'Cette sauvegarde vient d’une version plus récente de l’appli : mettez l’appli à jour',
     failed: 'La restauration n’a pas abouti',
     nothingChanged: 'Rien n’a été modifié. Choisissez un autre fichier.',
+    /** Sauvegarde de l'ancienne version (ticket 116, maquette `restauration-ancienne`, EX-45). */
+    legacy: {
+      title: 'Sauvegarde de l’ancienne version',
+      /** Suivi de la date (JJ/MM/AAAA), en chiffres. */
+      lastSession: 'Dernière séance : ',
+      /** Seules les sortes qui ont eu lieu, chacune avec son nombre ; null sans correction. */
+      corrections: ({ date, fin, invisible }: { date: number; fin: number; invisible: number }) => {
+        const done = [
+          date > 0 && plural(date, 'date invalide vidée', 'dates invalides vidées'),
+          fin > 0 &&
+            plural(
+              fin,
+              'fin d’inscription ramenée à son début',
+              'fins d’inscription ramenées à leur début',
+            ),
+          invisible > 0 &&
+            plural(invisible, 'caractère invisible retiré', 'caractères invisibles retirés'),
+        ].filter((part): part is string => part !== false);
+        return done.length === 0 ? null : `Corrections qui seront faites : ${done.join(', ')}.`;
+      },
+      notKept: 'Le lieu et le nom de chaque séance n’ont pas été repris.',
+      /** Fichier reconnu (version de l'ancienne version) mais impossible à reprendre. */
+      refused: 'Cette sauvegarde de l’ancienne version ne peut pas être reprise',
+    },
   },
 };

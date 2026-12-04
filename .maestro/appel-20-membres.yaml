@@ -1,7 +1,8 @@
 # Appel de 20 membres chronométré (ticket 016, NF-01, EX-39) : Nouvel appel par un créneau
 # ponctuel du jour (ticket 085), dans la saison créée par Bienvenue. Durée mesurée de l'ouverture
-# du formulaire jusqu'à « Appel enregistré », affichée, en échec au-delà de 30 s. Sur l'émulateur,
-# c'est un garde-fou : Maestro est bien plus lent qu'un doigt ; NF-01 se mesure sur le téléphone.
+# du formulaire jusqu'à l'invitation « Premier appel enregistré », affichée, en échec au-delà de
+# 30 s. Sur l'émulateur, c'est un garde-fou : Maestro est bien plus lent qu'un doigt ; NF-01 se
+# mesure sur le téléphone.
 appId: com.jitavision.presence
 ---
 - runFlow: sous-parcours/groupe-20-membres.yaml
@@ -34,18 +35,21 @@ appId: com.jitavision.presence
 - scrollUntilVisible:
     element: 'Enregistrer l’appel'
 - tapOn: 'Enregistrer l’appel'
+# « Appel enregistré » ne reste que 1,2 s (useSavedReturn) : une lecture de l'écran par Maestro
+# peut durer plus longtemps sur un émulateur chargé, et le message disparaît avant d'être vu
+# (campagne du lot J6-4, ticket 107d). Il est couvert par Jest (rollCall.test.tsx, « EX-13 EX-15
+# enregistrer » ; backupReminder.test.tsx, « EX-21 »). Le chronomètre s'arrête sur l'écran stable
+# qui suit : l'invitation à sauvegarder du premier appel (EX-21), ouverte après l'enregistrement
+# par-dessus l'Historique. Les 1,2 s sont comptées dans les 30 s : la mesure est plus stricte.
 - extendedWaitUntil:
-    visible: 'Appel enregistré'
+    visible: 'Premier appel enregistré'
     timeout: 5000
 - evalScript: ${output.seconds = (Date.now() - output.start) / 1000}
 - evalScript: "${console.log('Durée de l’appel de 20 membres : ' + output.seconds + ' s')}"
 - assertTrue:
     condition: ${output.seconds <= 30}
     label: NF-01 appel de 20 membres en 30 s au plus
-# Retour à l'Historique, où la séance apparaît (ticket 013), puis l'invitation à sauvegarder.
-- extendedWaitUntil:
-    visible: 'Premier appel enregistré'
-    timeout: 5000
+# Sous l'invitation, l'Historique, où la séance apparaît (ticket 013).
 - back
 - extendedWaitUntil:
     visible: 'Groupe E2E, .* 17/20 présents'
