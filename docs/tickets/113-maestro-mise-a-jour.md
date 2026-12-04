@@ -83,3 +83,7 @@ Les tests Jest prouvent la logique ; seule une vraie mise à jour Android prouve
 - **110a** : vérifier sur une vraie 1.1.3 si `jvp.preferences` existe quand les réglages n'ont jamais été changés (absent : défauts sans `unreadable`) ; rejeu d'un `-journal` ou `-wal` par expo-sqlite ; vrai `File.move` et `File.digest`.
 - **116** : une vraie `.jvpresence` faite par la 1.1.3 ; tables des versions 4 à 7 de l'ancienne version (4 tables exigées : `membre`, `groupe`, `seance`, `presence`).
 - **101** : la garde de `store-android.sh` n'a jamais tourné sur un appareil réel, et ne doit pas.
+
+## Reports du lot J6-5b (intégration du 2026-12-04)
+
+- Sur une vraie 1.1.3 et sur l'appareil : chemin MMKV (`files/mmkv/jvp.preferences` ; un code `LEGACY_SETTINGS_ABSENT` au journal signale un chemin faux), `File.digest` réel, `File.move` sans écrasement, texte réel d'un disque plein (Android et iOS).

@@ -86,3 +86,11 @@ Ce que l'utilisateur voit de la reprise, et ce que « Tout effacer » efface en 
 - **Contrat** (décision du porteur du 2026-12-04, 110a) : « Restaurer une sauvegarde » et « Commencer sans les anciennes données » effacent d'abord `kila-import.db`, puis le témoin, et seulement ensuite font leur action ; le renommage de `presence.db` en `presence-illisible.db` emporte ses annexes. Un échec après le témoin à côté d'une `kila.db` se répète à chaque lancement sans rien effacer : ces deux choix en sont la sortie.
 - **110a** : `resumed` rend le résumé gardé dans le témoin ; une ancienne base avec une saison seule donne `done` avec « 0 membres · 0 groupes · 0 séances » : décider de l'affichage ; causes `space`, `too_large` (texte trop long compris, en attente du porteur), `invalid`.
 - **116** (contradicteur) : sur « reprise impossible », `useRecovery` fournit `settings()` depuis le lecteur MMKV du 108b quand le fichier se lit, sinon les valeurs par défaut de Ki&La (relance de l'ancienne version non coupée sans prévenir).
+
+## Reports du lot J6-5b (intégration du 2026-12-04)
+
+- `upgradeFailed` et `retryUpgrade()` (`useDatabase`) ne sont pas encore affichés : le layout montre la vue neutre de démarrage, sans bouton ; à brancher sur l'écran « Reprise impossible » (Réessayer, Restaurer, Commencer sans). `ready.upgrade` porte `none`, `kept`, `done`, `empty` ou `resumed` (message de la reprise).
+- « Reprendre les anciennes données » passe par `runUpgrade` (`src/hooks/startupUpgrade.ts`), donc par le même verrou ; jamais d'appel direct à `upgradePresence`.
+- Après `done`, si `openAppDatabase` donne `damaged`, « Repartir de zéro » efface la `kila.db` tout juste importée (ancienne base déjà effacée, il reste `presence-secours.db`) : prévoir un chemin.
+- `useDatabase.ts` fait 289 lignes : ajouter les nouvelles actions dans `startupUpgrade.ts` ou un fichier voisin.
+- Décision du porteur du 2026-12-04 : `kept` ouvre `kila.db` ; le signaler (message ou réglage) ici.

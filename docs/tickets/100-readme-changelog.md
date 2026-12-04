@@ -1,6 +1,6 @@
 # 100 — README et CHANGELOG de la version 1.0.0
 
-Statut : à faire · Jalon : 6 · Zone sensible : non · Trivial : non
+Statut : fait · Jalon : 6 · Zone sensible : non · Trivial : non
 
 Dépend de : 099 (§ Installer et vérification) · Lot : J6-5b (avec le 110b ; décidé à l’intégration du lot J6-4) · Fichiers touchés : `README.md`, `CHANGELOG.md`, cette fiche — 3 fichiers.
 

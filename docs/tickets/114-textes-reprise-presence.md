@@ -72,3 +72,7 @@ La 2.0.0 lit l'ancienne base de `presence`, en garde une copie de secours un tem
 ## Reports du lot J6-4 (intégration du 2026-12-04)
 
 - **Dépend du 110b** (découpage du 110).
+
+## Reports du lot J6-5b (intégration du 2026-12-04)
+
+- README, tableau « Vos données » (100) : ajouter l'ancienne base `presence.db`, la copie de secours `presence-secours.db`, `jvp.preferences` et `presence-illisible.db`, dans le même lot que la politique (ABS-08, décision du porteur du 2026-12-04).

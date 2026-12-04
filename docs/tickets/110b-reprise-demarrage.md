@@ -1,6 +1,6 @@
 # 110b — Reprise au premier lancement (2/2) : adaptateur expo, chemins, démarrage
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (ouverture de la base au démarrage, fichiers de l'ancienne version, ABS-01, SEC-11) · Trivial : non
+Statut : fait · Jalon : 6 · Zone sensible : **oui** (ouverture de la base au démarrage, fichiers de l'ancienne version, ABS-01, SEC-11) · Trivial : non
 
 Dépend de : 110a · Lot : J6-5b · Fichiers touchés (prévus) : `src/data/legacy/expoLegacyFiles.ts`, `src/data/legacy/expoLegacyFiles.test.ts`, `src/staticChecksFiles.test.ts`, `src/__fixtures__/expoModules.ts` (`File.move`, `Paths.availableDiskSpace`), `src/hooks/useDatabase.ts`, `src/hooks/useDatabaseLegacy.test.tsx`, cette fiche — 7 fichiers.
 
