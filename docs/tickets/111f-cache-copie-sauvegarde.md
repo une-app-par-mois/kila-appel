@@ -1,6 +1,6 @@
 # 111f — Cache laissé par l'ancienne version
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#289) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111e · Lot : J6-6c · Fichiers touchés (estimation) : `src/data/legacy/expoLegacyFiles.ts` (ou un adaptateur voisin) et son test, `src/hooks/cacheCopies.ts` et son test, `src/config/legal/privacy.ts`, `src/config/legal/legalReprise.test.ts`, `docs/adr/ADR-010-reprise-presence.md` (motifs), cette fiche — 10 fichiers au plus
 

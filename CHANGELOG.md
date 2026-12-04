@@ -129,6 +129,7 @@ Ki&La remplace `presence` 1.1.3 par une mise à jour de la même appli sur Googl
 - Socle Expo SDK 58 (React Native 0.88.1, Expo Router) et outillage de test : Biome 2.6.9, TypeScript 6.0.3, Jest (jest-expo) — ticket 001.
 - Dépendances : liste et versions exactes dans `docs/ARCHITECTURE.md` §2.
 - Reprise : restaurer une sauvegarde (Ki&La ou ancienne version) depuis « Reprise impossible », partie données : effacement avant le témoin, restauration en une transaction (par `kila-import.db` quand `kila.db` manque), ancienne base mise de côté intacte (111c ; l'écran viendra au 111j).
+- Reprise : « Restaurer une sauvegarde » sur l'écran « Reprise impossible » (Ki&La ou ancienne version) : vérification et confirmation sur l'écran, « remplacées » et « Remplacer mes données » quand l'appareil a déjà des données (111j).
 
 ### Modifié
 
@@ -163,6 +164,8 @@ Ki&La remplace `presence` 1.1.3 par une mise à jour de la même appli sur Googl
 - Plan : jalon 5 fait (PR #213), 18 tickets ; réponses du porteur à la file de questions (textes et rendus gardés, seuils NF-08 gardés, émulateur de référence à 411x914, dessins du podium gardés) ; section « Résultats » des fiches autorisée aux agents de code (`CLAUDE.md`) ; aucun changement de l'appli (clôture du jalon 5).
 - Tout effacer efface aussi les fichiers de l'ancienne version (ancienne base, copie de secours, fichiers de travail, réglages, ancienne base mise de côté) ; une annexe en double ne bloque plus la mise de côté de l'ancienne base (111e).
 - Tout effacer : les fichiers de l'ancienne version sont effacés d'abord ; l'écran le dit quand il en reste ; un échec dit « L'effacement n'a pas abouti. Réessayez. » sans toucher aux données de Ki&La (111i).
+- Cache : les fichiers laissés par l'ancienne version à la racine du cache (sauvegardes `.jvpresence`, exports CSV et PDF) sont effacés au démarrage et par Tout effacer ; la politique de confidentialité le dit (111f).
+- La copie de secours de l'ancienne version et ses réglages sont effacés après chaque sauvegarde réussie, avec un nouvel essai au démarrage tant que cet effacement n'a pas abouti (111k).
 
 ### Sécurité
 
