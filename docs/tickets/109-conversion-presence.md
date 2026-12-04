@@ -69,3 +69,8 @@ Transformer les lignes lues au 108 (et les réglages du 108b) en une base kila c
 - Aucune.
 
 ## Résultats
+
+## Reports du lot J6-3 (intégration du 2026-12-04)
+
+- **Lignes orphelines** (contradicteur du 108) : si `presence` ne mettait pas `PRAGMA foreign_keys = ON`, de vraies bases pourraient avoir des lignes orphelines, et le refus `reference` bloquerait leur reprise. À confirmer au 113 ; le 108 laisse `foreign_key_check` à ce ticket.
+- **Entrée** : `readPresence` (108) rend des lignes typées, textes de 64 Kio au plus, base de 50 Mo au plus.

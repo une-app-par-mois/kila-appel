@@ -61,3 +61,8 @@ Un utilisateur qui a changé de téléphone n'a que son fichier `kila-AAAAMMJJ-H
 - Valider le plan. Sur l'A55, à la piste interne : restaurer une `.jvpresence` fictive faite avec la 1.1.3.
 
 ## Résultats
+
+## Reports du lot J6-3 (intégration du 2026-12-04)
+
+- **Libellés** (105b, maquette validée le 2026-12-04) : écran `restauration-ancienne` repris mot pour mot, avec ses comptes (membres · groupes · séances), « Dernière séance », les corrections par sorte et la phrase « Le lieu et le nom de chaque séance n'ont pas été repris. ».
+- **« Dernière séance »** : lue dans les données converties.

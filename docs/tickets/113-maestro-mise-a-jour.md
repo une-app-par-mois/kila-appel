@@ -64,3 +64,10 @@ Les tests Jest prouvent la logique ; seule une vraie mise à jour Android prouve
 - Après la fusion et le 099 : **piste de test interne** de Play sur l'A55 (Q6 a). Sur un téléphone de test, installer `presence` 1.1.3 depuis Play, saisir des **données fictives**, puis recevoir la 2.0.0 par la piste interne ; vérifier le message de reprise, les membres, les séances, les statistiques, la relance. Si l'A55 porte de vraies données de `presence`, faire d'abord une sauvegarde `.jvpresence` et la garder hors du téléphone.
 
 ## Résultats
+
+## Reports du lot J6-3 (intégration du 2026-12-04)
+
+- **Vraie base 1.1.3** (108) : confirmer la conformité du schéma et la présence éventuelle de `sqlite_stat1` ; vérifier `foreign_keys` et les lignes orphelines (`foreign_key_check`), pour le refus `reference` du 109.
+- **Vrai `jvp.preferences`** (108b) : varint de tête, booléens, doubles, sur Android ; le format iOS n'est pas vérifié.
+- **Relances** (revue de sécurité du 106) : vérifier sur l'émulateur si les alarmes de la 1.1.3 survivent à la mise à jour du paquet.
+- Rappel : aucun APK de test `com.jitavision.presence` sur l'A55 ; seule la piste interne de Play le met à jour.
