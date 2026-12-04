@@ -21,7 +21,7 @@ import {
   resetUpgradeForTests,
   runUpgrade,
   type StartupUpgrade,
-  startWithoutLegacy as setAsideLegacy,
+  setAsideLegacyLocked,
   setAsideSafetyCopy,
   setUpgrader,
   type Upgrade,
@@ -124,14 +124,18 @@ export const retryUpgrade = (): void => {
 
 /**
  * « Commencer sans les anciennes données » (EX-22) : met l'ancienne base de côté (sous le verrou
- * de la reprise), puis ouvre `kila.db` telle quelle, ou une base neuve. Même si la mise de côté
- * échoue : sans témoin, l'ancienne base n'est jamais effacée (issue `kept` ensuite).
+ * de la reprise), puis ouvre `kila.db` telle quelle, ou une base neuve. `kila.db` ne s'ouvre qu'une
+ * fois le témoin disparu (ADR-010 point 4, décision du porteur du 2026-12-04) : un échec avant
+ * garde l'écran, choix de nouveau possible ; un échec au renommage ouvre (issue `kept` ensuite).
  */
 export const startWithoutLegacy = async (): Promise<void> => {
   const failed = idleUpgradeFailure();
   if (failed === null) return;
   setState({ ...failed, pending: true });
-  await setAsideLegacy();
+  if ((await setAsideLegacyLocked()) === 'failedBeforeMarker') {
+    setState({ ...failed, pending: false });
+    return;
+  }
   await openNow();
 };
 

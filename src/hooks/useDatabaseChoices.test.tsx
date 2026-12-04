@@ -119,7 +119,7 @@ describe('EX-22 « Commencer sans les anciennes données » (ticket 111h)', () =
   });
 
   it.each(['kept', 'none', 'failed'])(
-    'mise de côté `%s` : kila.db ouverte quand même',
+    'mise de côté `%s` (témoin disparu) : kila.db ouverte quand même',
     async (outcome) => {
       if (outcome === 'failed') legacy.expoSetAsideLegacy.mockRejectedValue(new Error('panne'));
       else legacy.expoSetAsideLegacy.mockResolvedValue(outcome);
@@ -129,6 +129,22 @@ describe('EX-22 « Commencer sans les anciennes données » (ticket 111h)', () =
       expect(state.result.current).toEqual({ status: 'ready', db: fakeDb });
     },
   );
+
+  it('échec avant la disparition du témoin : kila.db jamais ouverte, choix de nouveau possible', async () => {
+    legacy.expoSetAsideLegacy.mockResolvedValueOnce('failedBeforeMarker');
+    const state = await renderHook(() => useDatabaseState(open, failed));
+    await waitFor(() => expect(state.result.current.status).toBe('upgradeFailed'));
+    await act(async () => startWithoutLegacy());
+    expect(state.result.current).toEqual({
+      status: 'upgradeFailed',
+      cause: 'invalid',
+      pending: false,
+    });
+    expect(openAppDatabase).not.toHaveBeenCalled();
+    await act(async () => startWithoutLegacy());
+    expect(legacy.expoSetAsideLegacy).toHaveBeenCalledTimes(2);
+    expect(state.result.current).toEqual({ status: 'ready', db: fakeDb });
+  });
 
   it('hors de l’échec de la reprise : rien', async () => {
     const state = await renderHook(() => useDatabaseState(open, async () => ({ status: 'none' })));

@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   next: { marginTop: theme.spacing * 2 },
   sub: {
     fontFamily: theme.fonts.text,
-    fontSize: 15,
+    fontSize: 14,
     color: theme.colors.texteSecondaire,
     marginTop: theme.spacing * 2,
   },

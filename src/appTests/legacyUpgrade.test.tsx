@@ -161,17 +161,48 @@ describe('EX-22 « Reprise impossible » (ticket 111h)', () => {
     expect(await screen.findByText('pile fictive')).toBeTruthy();
   });
 
-  it('« Commencer sans » : mise de côté une fois, boutons désactivés, puis une base neuve', async () => {
+  it('« Commencer sans » : mise de côté une fois, boutons et retour bloqués, puis une base neuve', async () => {
+    // Écouteurs encore actifs ; ceux d'avant l'appui (navigation) ne comptent pas.
+    const handlers = new Set<() => boolean | null | undefined>();
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, handler) => {
+      const listener = handler as () => boolean;
+      handlers.add(listener);
+      return { remove: () => handlers.delete(listener) };
+    });
     let finish: (value: string) => void = () => undefined;
     setAside.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
     await failWith('invalid');
+    const before = new Set(handlers);
     await fireEvent.press(screen.getByRole('button', { name: t.startWithout }));
     await fireEvent.press(screen.getByRole('button', { name: t.startWithout }));
     expect(screen.getByRole('button', { name: t.retry })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.startWithout })).toBeDisabled();
+    const added = [...handlers].filter((handler) => !before.has(handler));
+    expect(added.map((handler) => handler())).toEqual([true]);
     expect(mockOpened).not.toHaveBeenCalled();
     await act(async () => finish('done'));
     expect(await screen.findByText('pile fictive')).toBeTruthy();
     expect(setAside).toHaveBeenCalledTimes(1);
+    expect(mockOpened).toHaveBeenCalledTimes(1);
+  });
+
+  it('échec avant la disparition du témoin : l’écran reste, boutons réactivés, rien d’ouvert', async () => {
+    setAside.mockResolvedValueOnce('failedBeforeMarker');
+    await failWith('invalid');
+    await fireEvent.press(screen.getByRole('button', { name: t.startWithout }));
+    await act(async () => undefined);
+    expect(screen.getByRole('header', { name: t.failedTitle })).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.startWithout })).toBeEnabled();
+    expect(screen.getByRole('button', { name: t.retry })).toBeEnabled();
+    nothingElse();
+    expect(mockOpened).not.toHaveBeenCalled();
+  });
+
+  it('échec au renommage seulement (témoin disparu, cas `kept`) : kila.db s’ouvre', async () => {
+    setAside.mockRejectedValueOnce(new Error('panne fictive'));
+    await failWith('invalid');
+    await fireEvent.press(screen.getByRole('button', { name: t.startWithout }));
+    expect(await screen.findByText('pile fictive')).toBeTruthy();
     expect(mockOpened).toHaveBeenCalledTimes(1);
   });
 
