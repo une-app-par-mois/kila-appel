@@ -77,7 +77,8 @@ declare module 'node:child_process' {
   export function spawnSync(
     command: string,
     args: string[],
-    options: { encoding: 'utf8' },
+    // env : fuseau horaire d'un Jest enfant (ticket 109).
+    options: { encoding: 'utf8'; env?: Record<string, string | undefined> },
   ): { status: number | null; stdout: string; stderr: string };
 }
 
