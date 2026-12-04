@@ -263,16 +263,34 @@ export const expoSetAsideLegacy = inExpoFolder(setAsideLegacy);
 /** Copie de secours mise de côté, base abîmée juste après la reprise (111b). */
 export const expoSetAsideSafety = inExpoFolder(setAsideSafety);
 
+/** Dossier des bases et adaptateur de l'effacement ; lève sans chemin si le dossier est inconnu. */
+const eraseFolder = () => {
+  const folder = expoFolder();
+  if (folder === null) throw new Error('Dossier des bases inconnu');
+  const { dir, settingsPath } = folder;
+  return { dir, settingsPath, files: expoEraseFiles(dir, settingsPath) };
+};
+
 /**
  * Tout effacer (111e, EX-23) : fichiers de l'ancienne version, `kila.db` exceptée. Lève sans chemin
  * au premier échec, ou si le dossier des bases est inconnu (décision du porteur du 2026-12-04).
  */
 export const expoEraseLegacy = async (): Promise<void> => {
-  const folder = expoFolder();
-  if (folder === null) throw new Error('Dossier des bases inconnu');
-  await eraseLegacy(
-    expoEraseFiles(folder.dir, folder.settingsPath),
-    folder.dir,
-    folder.settingsPath,
-  );
+  const { dir, settingsPath, files } = eraseFolder();
+  await eraseLegacy(files, dir, settingsPath);
+};
+
+/**
+ * Un fichier de l'ancienne version existe-t-il (phrase de Tout effacer, 111i) ? Lève sans chemin si
+ * le dossier des bases est inconnu ou si un test échoue.
+ */
+export const expoLegacyFilesPresent = async (): Promise<boolean> => {
+  const { dir, settingsPath, files } = eraseFolder();
+  const paths = [
+    ...[...ERASABLE].map((name) => `${dir}/${name}`),
+    settingsPath,
+    `${settingsPath}.crc`,
+  ];
+  for (const path of paths) if (await files.exists(path)) return true;
+  return false;
 };

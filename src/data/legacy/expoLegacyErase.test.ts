@@ -5,11 +5,17 @@
 // l'adaptateur expo (zone sensible). expo-file-system et expo-sqlite sont imités sur node:fs
 // (ADR-008). Liste blanche sans `kila.db`, second dossier limité aux deux fichiers MMKV, erreurs
 // sans chemin, leurres intacts (SHA-256). Fichiers fictifs (SEC-13).
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { legacyDir } from '@/__fixtures__/legacyFiles';
 import { sha256 } from '@/__fixtures__/presenceDb';
-import { ERASABLE, expoEraseFiles, expoEraseLegacy, LEGACY_NAMES } from './expoLegacyFiles';
+import {
+  ERASABLE,
+  expoEraseFiles,
+  expoEraseLegacy,
+  expoLegacyFilesPresent,
+  LEGACY_NAMES,
+} from './expoLegacyFiles';
 
 let mockDir: unknown = null;
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
@@ -154,5 +160,37 @@ describe('EX-23 expoEraseLegacy (ticket 111e)', () => {
     expect(env.sha('presence.db')).toBe(base);
     expect(existsSync(env.settingsPath)).toBe(true);
     expect(log).not.toHaveBeenCalled();
+  });
+});
+
+describe('EX-23 fichiers hérités présents, pour la phrase de Tout effacer (ticket 111e)', () => {
+  const clear = () => {
+    rmSync(env.at('presence.db'), { recursive: true, force: true });
+    rmSync(env.settingsPath, { recursive: true, force: true });
+  };
+
+  it('ancienne base présente : vrai', async () => {
+    await expect(expoLegacyFilesPresent()).resolves.toBe(true);
+  });
+
+  it('aucun fichier hérité, seulement kila.db et des leurres : faux', async () => {
+    clear();
+    decoys();
+    await expect(expoLegacyFilesPresent()).resolves.toBe(false);
+  });
+
+  it.each([...ERASABLE, 'jvp.preferences', 'jvp.preferences.crc'])(
+    '%s seul : vrai',
+    async (name) => {
+      clear();
+      writeFileSync(name.startsWith('jvp.') ? join(mmkv, name) : env.at(name), 'fictif');
+      await expect(expoLegacyFilesPresent()).resolves.toBe(true);
+    },
+  );
+
+  it('dossier des bases inconnu : rejet sans chemin', async () => {
+    mockDir = null;
+    const error = await errorOf(expoLegacyFilesPresent());
+    expect(String(error)).not.toMatch(/\//);
   });
 });
