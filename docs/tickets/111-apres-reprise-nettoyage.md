@@ -61,20 +61,42 @@ Après une reprise réussie (110) restent : des relances programmées par la 1.1
 
 ## Décisions
 
-| Question | Options | Choix | Raison | État |
-| --- | --- | --- | --- | --- |
+| date | ticket | question | options | choix | raison | état |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | 111 | Quel état rend un canal `relances` coupé, permission accordée ? | « blocked » ; « denied » | « blocked » | Les deux affichent le bandeau existant ; avec « denied », activer l'interrupteur passerait par l'écran « Autoriser les notifications ? » puis une demande du système sans effet (la permission est déjà accordée) ; seuls les réglages du téléphone rallument le canal, comme un refus définitif | à relire |
+| 2026-12-04 | 111 | Lecture du canal en échec ? | la permission seule compte (code `REMINDER_CHANNEL_READ_FAILED`) ; « unknown » | la permission seule compte | « unknown » éteindrait l'interrupteur d'une relance qui marche peut-être ; l'échec est journalisé par un code seul (ABS-04) | à relire |
+| 2026-12-04 | 111 | Quand lire le canal ? | seulement permission accordée ; toujours | seulement permission accordée | Permission refusée : le bandeau s'affiche déjà ; un appel natif de moins | à relire |
+| 2026-12-04 | 111 | Le test SEC-03 « une notification qui n'est pas une relance n'est jamais annulée » (`useRemindersGuards.test.tsx`) contredit le périmètre validé | annulation de tout ce qui sort du plan, avec garde-fou ; garder l'annulation des seules `relance-…` | annulation de tout ce qui sort du plan, avec garde-fou : le test est remplacé par les tests des relances UUID, et un test (`expoNotificationsLegacy.test.ts`) exige que `scheduleNotificationAsync` ne soit appelée que par `scheduleReminders`, avec `reminderIdOf` | Seule la 1.1.3 a laissé d'autres identifiants ; un futur type de notification fait échouer le garde-fou | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 111 | Où mettre l'imitation de `getNotificationChannelAsync`, `src/__fixtures__/expoModules.ts` étant à 300 lignes ? | sortir l'imitation d'expo-notifications dans `src/__fixtures__/expoNotificationsFake.ts`, réexportée par `expoModules.ts` ; tasser le fichier | fichier voisin réexporté | Aucun des 8 fichiers de test qui l'importent ne change ; code déplacé tel quel, plus `NONE` et la lecture du canal | à relire |
+| 2026-12-04 | 111 | Où tester la passe de `sync` sur les relances UUID ? | `useRemindersGuards.test.tsx` (déjà touché par le test remplacé) ; `useReminders.test.tsx` | `useRemindersGuards.test.tsx` | Tient le ticket à 10 fichiers | à relire |
+| 2026-12-04 | 111 | Retirer les relances de la 1.1.3 déjà affichées dans la barre de notifications ? | non (hors périmètre) ; oui | non | Le périmètre validé ne le demande pas ; touchées, elles n'ouvrent rien (testé) ; `dismissStaleReminders` ne retire que les notifications dont la cible se lit | à relire |
+| 2026-12-04 | 111 | Journal des annulations en échec ? | une ligne par passe (`REMINDER_CANCEL_FAILED`, `failedCount`), écrite par `sync` ; une ligne par échec dans `cancelReminder` | une ligne par passe | Demandé à la revue ; `cancelReminder` ne journalise plus, son seul appelant compte les échecs ; un échec n'arrête pas les autres annulations | à relire |
+| 2026-12-04 | 111 | Test de l'appui sur une notification de la 1.1.3 dans `reminderTap.test.tsx` ou seulement dans l'adaptateur ? | adaptateur seul (`lastReminderTarget` pour le démarrage à froid, `onReminderTarget` pour l'appli ouverte) ; les deux | adaptateur seul | Le garde-fou et `useReminders.ts` (identifiant par `reminderIdOf`) font passer le ticket à 11 fichiers ; `useReminderTap` n'agit que sur une cible non nulle, donc le test de l'adaptateur couvre les deux chemins ; à remettre sur un ticket si le porteur veut le test de bout en bout | à relire |
+| 2026-12-04 | 111 | Comment tester le bandeau d'un canal coupé, jest-expo simulant iOS ? | Android posé juste avant le retour au premier plan ; Android dès l'ouverture | juste avant le retour au premier plan | L'imitation de React Native rend sous Android un interrupteur sans rôle `switch` ; le test suit le vrai parcours (l'encadrant revient des réglages du téléphone) | à relire |
+| 2026-12-04 | 111 | La fausse expo-notifications, à la recréation d'un canal ? | garder l'importance existante si elle est plus basse ; écraser | garder la plus basse | Comme Android : l'appli ne relève pas une importance baissée par l'encadrant ; testé (canal coupé puis recréé par la passe : toujours « blocked ») | à relire |
 
 ## Questions pour le porteur
 
+Aucune.
+
 ## À reporter
 
-- CHANGELOG (Ajouté) : « Après la reprise : anciennes relances remplacées, fichiers temporaires de l'ancienne version effacés, copie de secours effacée à la première sauvegarde (111). »
+- CHANGELOG (Ajouté) : « Après la reprise : relances programmées par l'ancienne version annulées, relances de Ki&La reprogrammées si elles étaient activées ; un appui sur une ancienne notification n'ouvre rien ; canal de notifications « Relances » coupé : bandeau de permission refusée (111). »
+- ARCHITECTURE (couche données) : « `src/data/reminderRules.ts` : règles pures de l'adaptateur des relances (cible validée d'une notification, identifiant `relance-…`, état de la permission avec le canal `relances`), sans import d'expo-notifications. `getNotificationChannelAsync` entre dans la liste fermée de `expoNotifications.ts` (porteur, 2026-12-04). `scheduledReminderIds` rend tous les identifiants programmés : `useReminders` annule à chaque passe tout ce qui n'est pas gardé, relances UUID de la 1.1.3 comprises, avec un garde-fou : `scheduleNotificationAsync` n'est appelée que par `scheduleReminders`, avec `reminderIdOf` (porteur, 2026-12-04). Les échecs d'annulation d'une passe sont journalisés en une ligne (`failedCount`). Le canal n'est lu que sur Android. Imitation de test : `src/__fixtures__/expoNotificationsFake.ts`. »
+- SECURITE.md, SEC-03 : « `getNotificationChannelAsync` entre dans la liste fermée d'expo-notifications ; `targetOfResponse` devient `targetOfTapped` (`src/data/reminderRules.ts`) ; l'annulation porte désormais sur toute notification programmée hors du plan, relances de la 1.1.3 comprises, avec un garde-fou : seule `scheduleReminders` programme, avec `reminderIdOf` (111). »
+- DECISIONS.md : la ligne 028b (« n'annuler que les relances qui ne sont plus prévues », identifiants `relance-…`) est ajustée : toute notification programmée hors du plan est annulée, avec garde-fou (porteur, 2026-12-04, 111).
 
 ## Actions du porteur hors du dépôt
 
 - Valider le plan.
 
 ## Résultats
+
+- Périmètre après découpage seulement (relances de la 1.1.3, appui, canal). 10 fichiers, `reminderTap.test.tsx` non touché après la revue (voir Décisions).
+- Tests vus en échec d'abord : relances UUID annulées à chaque passe (activée, désactivée, permission refusée, annulation en échec rejouée, sans `cancelAll` ni demande de permission) ; canal coupé (adaptateur et bandeau du réglage). Appui sur une notification de la 1.1.3 (à froid et appli ouverte, aucun nom au journal) : déjà refusé, tests ajoutés seulement (adaptateur).
+- Corrections de la revue (tests d'abord) : garde-fou de `scheduleNotificationAsync` ; canal en MIN, LOW, DEFAULT ou HIGH : « granted » ; canal non lu si la permission est refusée, ni sur iOS ; un échec d'annulation n'arrête pas les autres, une ligne de journal par passe ; `useReminders` utilise `reminderIdOf`. Mutations tuées : `importance !== HIGH`, `break` après un échec, lecture du canal sans `Platform.OS`, lecture du canal permission refusée, identifiant écrit à la main dans `scheduleReminders`.
+- `./scripts/test.sh` vert : 281 suites, 5612 tests (après les corrections de la revue).
+- Non vérifié : sur un vrai Android, l'importance rendue pour un canal coupé (`NONE` d'après le code natif d'expo-notifications 58.1.10) ; la survie des relances de la 1.1.3 à la mise à jour (113, émulateur).
 
 ## Reports du lot J6-2 (intégration du 2026-12-04)
 

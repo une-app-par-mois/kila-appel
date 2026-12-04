@@ -11,6 +11,7 @@ import { checkSystemPath, openExpoCopy } from '@/data/expoDb';
 import { pathToUri, refused } from '@/data/expoFiles';
 import { log } from '@/data/log';
 import { toIsoDate } from '@/domain/formats';
+import { finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
 import { sqliteCode } from './presenceConvert';
 import { type UpgradeResult, upgradePresence } from './presenceUpgrade';
 import {
@@ -167,22 +168,62 @@ const databaseDir = (): string | null => {
   }
 };
 
+/** Adaptateur et chemins du dossier des bases ; null si ce dossier est inconnu. */
+const expoFolder = () => {
+  const dir = databaseDir();
+  if (dir === null) return null;
+  const settingsPath = `${dir.slice(0, dir.lastIndexOf('/'))}/${SETTINGS}`;
+  return { dir, settingsPath, files: expoLegacyFiles(dir, settingsPath) };
+};
+
 /**
- * Reprise de `presence.db` au démarrage, avant toute ouverture de `kila.db` (110b). Ne lève pas :
- * un dossier des bases inconnu donne `failed`/`invalid`, et rien n'est ouvert.
+ * Reprise de `presence.db` au démarrage, avant toute ouverture de `kila.db` (110b). Une mise de
+ * côté interrompue est d'abord terminée (111b). Ne lève pas : un dossier des bases inconnu, ou une
+ * mise de côté qui ne se termine pas, donne `failed`/`invalid`, et rien n'est ouvert.
  */
 export const expoUpgradePresence = async (): Promise<UpgradeResult> => {
-  const dir = databaseDir();
-  if (dir === null) {
+  const folder = expoFolder();
+  if (folder === null) {
     log('LEGACY_UPGRADE_FAILED_INVALID', { stepId: 1 });
     return { status: 'failed', cause: 'invalid' };
   }
-  const settingsPath = `${dir.slice(0, dir.lastIndexOf('/'))}/${SETTINGS}`;
+  const { dir, settingsPath, files } = folder;
+  try {
+    if (await finishSetAside(files, dir)) log('LEGACY_SET_ASIDE_FINISHED');
+  } catch {
+    log('LEGACY_SET_ASIDE_FINISH_FAILED');
+    return { status: 'failed', cause: 'invalid' };
+  }
   return upgradePresence({
-    files: expoLegacyFiles(dir, settingsPath),
+    files,
     openDb: expoLegacyOpener(dir),
     dir,
     settingsPath,
     today: toIsoDate(new Date()),
   });
 };
+
+/**
+ * Ancienne base présente (`presence.db`) : l'écran « Reprise en cours » peut s'afficher (111b).
+ * Faux si le dossier est inconnu ou si la lecture échoue.
+ */
+export const expoLegacyPresent = async (): Promise<boolean> => {
+  const folder = expoFolder();
+  if (folder === null) return false;
+  return folder.files.exists(`${folder.dir}/${LEGACY_SOURCES[0]}`).catch(() => false);
+};
+
+/** Mise de côté dans le dossier des bases d'expo ; lève sans chemin si ce dossier est inconnu. */
+const inExpoFolder =
+  <T>(act: (files: LegacyFiles, dir: string) => Promise<T>) =>
+  async (): Promise<T> => {
+    const folder = expoFolder();
+    if (folder === null) throw new Error('Dossier des bases inconnu');
+    return act(folder.files, folder.dir);
+  };
+
+/** « Commencer sans les anciennes données » (111b) ; l'appelant tient le verrou de la reprise. */
+export const expoSetAsideLegacy = inExpoFolder(setAsideLegacy);
+
+/** Copie de secours mise de côté, base abîmée juste après la reprise (111b). */
+export const expoSetAsideSafety = inExpoFolder(setAsideSafety);

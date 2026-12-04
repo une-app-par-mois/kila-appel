@@ -8,12 +8,15 @@ import {
   acceptEmptyDatabase,
   resetDatabase,
   retryDatabase,
+  retryUpgrade,
+  startWithoutLegacy,
   useDatabaseState,
 } from '@/hooks/useDatabase';
 import { useRecovery } from '@/hooks/useRecovery';
 import { useReminders } from '@/hooks/useReminders';
 import { useReminderTap } from '@/hooks/useReminderTap';
 import { useStartupCleanup } from '@/hooks/useStartupCleanup';
+import { LegacyUpgradeFailed, LegacyUpgradeRunning } from '@/ui/LegacyUpgrade';
 import { Recovery } from '@/ui/Recovery';
 
 // Navigation racine (Expo Router). Les onglets sont dans `(tabs)/_layout.tsx`, le reste s'ouvre
@@ -27,6 +30,8 @@ import { Recovery } from '@/ui/Recovery';
 // Racine des gestes : la poignée ≡ des contacts d'urgence (008b). Appui sur une relance (028c) :
 // l'appel s'ouvre une fois la pile montée, jamais depuis l'écran de récupération.
 // Clavier (087) : `KeyboardProvider` suit le clavier pour tous les écrans, `Modal` comprises.
+// Reprise de l'ancienne version (111h, EX-22, EX-44) : « Reprise en cours » (seulement si une
+// ancienne base existe, sinon la vue neutre) et « Reprise impossible », à la place de la pile.
 export default function RootLayout() {
   const database = useDatabaseState();
   const cleaned = useStartupCleanup();
@@ -40,6 +45,17 @@ export default function RootLayout() {
   const ready = database.status === 'ready' && cleaned;
   useReminderTap(showRecovery ? 'recovery' : ready ? 'ready' : 'starting');
   const content = () => {
+    if (database.status === 'upgrading') return <LegacyUpgradeRunning />;
+    if (database.status === 'upgradeFailed') {
+      return (
+        <LegacyUpgradeFailed
+          cause={database.cause}
+          pending={database.pending}
+          onRetry={retryUpgrade}
+          onStartWithout={() => void startWithoutLegacy()}
+        />
+      );
+    }
     if (showRecovery) {
       return (
         <Recovery
