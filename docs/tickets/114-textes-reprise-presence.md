@@ -1,6 +1,6 @@
 # 114 — Textes légaux et notes de version de la 2.0.0 (reprise de `presence`)
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
+Statut : en attente du porteur (relecture mot à mot des textes dans la PR ; une question ci-dessous) · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
 
 Dépend de : 094, 096, 105, 110 · Lot : J6-6 · Fichiers touchés : `src/config/legal/privacy.ts`, `src/config/legal/terms.ts`, `src/config/legal/legal.test.ts`, `site/privacy-policy/index.html`, `site/terms-of-use/index.html` (régénérés par `scripts/site.mjs`), `docs/CONFORMITE.md`, `store/android/fr-FR/release-notes.txt` (« Quoi de neuf », 500 caractères au plus), cette fiche — 8 fichiers.
 
@@ -48,20 +48,36 @@ La 2.0.0 lit l'ancienne base de `presence`, en garde une copie de secours un tem
 
 ## Décisions
 
-| Question | Options | Choix | Raison | État |
-| --- | --- | --- | --- | --- |
+| Date | Ticket | Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | 114 | Écriture du nom de l'ancienne application dans les textes légaux | « presence » entre guillemets ; presence sans guillemets ; `presence` (impossible : texte brut sans balise) | « presence » entre guillemets | texte brut affiché dans l'appli et sur le site ; sans guillemets, le nom se lit comme une faute pour « présence » | à relire |
+| 2026-12-04 | 114 | Titre et place de la section sur l'iPhone | « L'ancienne version sur iPhone », juste après la section de la reprise ; section en fin de politique | juste après la reprise | « En bref » l'annonce ; elle complète la reprise, qu'elle suit logiquement | à relire |
+| 2026-12-04 | 114 | Rédaction de l'ajout à « Tout effacer » (liste « Effacer ») | phrase ajoutée à l'élément existant ; nouvel élément de liste | « …après une double confirmation, y compris l'ancienne base de l'ancienne version, sa copie de secours, ses réglages et l'ancienne base mise de côté. » | garde l'élément unique de Tout effacer et le test « toutes les données de l'application » | à relire |
+| 2026-12-04 | 114 | Place de la phrase sur la 2.0.0 dans « Évolutions et arrêt » | après « Une mise à jour garde les données déjà enregistrées sur l'appareil. » ; nouveau paragraphe | après cette phrase, même paragraphe | elle précise la mise à jour de la 2.0.0 | à relire |
+| 2026-12-04 | 114 | Libellé « Sauvegarde et restauration » des notes de version | libellé de la consigne ; autre libellé | celui de la consigne, identique à `commun.settings.backup` | vérifié dans le code ; un test lie les notes de version au libellé de Paramètres | à relire |
+| 2026-12-04 | 114 | Liste des formules interdites par Play (« nouveau »…) appliquée aux notes de version | non ; oui | non | la règle de Play vise le titre, l'icône et le nom du développeur ; le texte décidé dit « nouveau nom » ; le test des notes refuse seulement tout mot en « chiffr » et les émojis | à relire |
+| 2026-12-04 | 114 | Accord et précision des lignes du README | « Effacée » partout ; accord par ligne et mention de la restauration pour la base mise de côté | accord par ligne (« Effacés » pour les réglages) ; base mise de côté « après Commencer sans les anciennes données, ou une restauration à la place de la reprise » | même fait que la politique, mots du tableau existant | à relire |
 
 ## Questions pour le porteur
+
+- **Phrase M1 de « Effacer » et restauration à la place de la reprise** (texte légal, réservé). Le texte décidé dit : « L'application ne garde aucune copie de ce qui est supprimé, hors l'ancienne base mise de côté par « Commencer sans les anciennes données », effacée par « Tout effacer ». » Or la section de la reprise dit que l'ancienne base est aussi mise de côté quand on restaure une sauvegarde à la place. Options : (a) **« …hors l'ancienne base mise de côté (« Commencer sans les anciennes données » ou restauration à la place de la reprise), effacée par « Tout effacer ». »** (recommandé : exact dans les deux cas) ; (b) « …hors l'ancienne base mise de côté, effacée par « Tout effacer ». » (plus court) ; (c) garder le texte décidé (appliqué dans la branche, test M1 à l'identique).
 
 ## À reporter
 
 - CHANGELOG (Modifié) : « Politique de confidentialité et conditions : reprise des données de l'ancienne version ; notes de version 2.0.0 (114). »
+- ARCHITECTURE : aucune ligne (textes seulement, aucune couche ni aucun fichier de code nouveau).
+- DECISIONS : les 7 lignes de « Décisions » ci-dessus.
 
 ## Actions du porteur hors du dépôt
 
 - Valider chaque texte. Téléverser `site/` chez OVH le jour de la mise en production (096). Coller les notes de version dans la Play Console.
 
 ## Résultats
+
+- Tests d'abord, vus en échec (6) : `legal.test.ts` (section de la reprise après « Combien de temps », phrases de la reprise, section iPhone, rien sur iCloud, Tout effacer, conditions, refus de « chiffrée », « sauvegarde chiffrée », « chiffrement de la sauvegarde », phrase M1 ajustée) ; `store-android.test.js` (notes de version : 500 caractères au plus comptés par `[...s].length`, « Ki&La », « sauvegarde », libellé de Paramètres).
+- Notes de version : 408 caractères.
+- `node scripts/site.mjs` puis `--check` verts ; `./scripts/test.sh` vert.
+- Non vérifié : les faits de la 1.1.3 et de la reprise sont ceux des textes du porteur et des tickets 110 et 111 (les libellés « Reprendre les anciennes données » et « Commencer sans les anciennes données » viennent de la maquette 105b, pas encore du code de cette branche) ; « modification d'un créneau qui efface des séances » n'est pas nommée à part : le texte la couvre par « une suppression (… séance …) ».
 
 ## Reports du lot J6-2 (intégration du 2026-12-04)
 

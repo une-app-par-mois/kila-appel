@@ -125,8 +125,50 @@ describe('ABS-06 sauvegarde et exports en clair, sans atténuation', () => {
     expect(plain(privacy)).not.toContain('chiffrée');
   });
 
-  it('aucun document ne parle de base chiffrée', () => {
-    for (const doc of documents) expect(plain(doc)).not.toContain('chiffrée');
+  it('114 aucun document ne promet un chiffrement de la base ni de la sauvegarde', () => {
+    const words = ['chiffrée', 'sauvegarde chiffrée', 'chiffrement de la sauvegarde'];
+    for (const doc of documents) for (const w of words) expect(plain(doc)).not.toContain(w);
+  });
+});
+
+describe('114 ABS-08 EX-44 EX-45 reprise de l’ancienne version (porteur, 2026-12-04)', () => {
+  it('section après « Combien de temps » : ancienne base, copie de secours, effacements', () => {
+    const titles = privacy.sections.map((s) => s.title);
+    const index = titles.indexOf('La mise à jour depuis l’ancienne version');
+    expect(index).toBe(titles.indexOf('Combien de temps') + 1);
+    for (const sentence of [
+      "l'ancienne base est effacée dès que la reprise est vérifiée",
+      "une copie de secours de l'ancienne base dans son espace privé",
+      'le lieu et le nom de chaque séance',
+      'au premier de ces événements : votre première sauvegarde réussie dans ki&la',
+      "retrait d'un membre d'un groupe",
+      "une modification d'un membre ou d'un contact d'urgence ; une restauration",
+      "elle est mise de côté, intacte, dans l'espace privé de l'application",
+      '« reprendre les anciennes données », dans les paramètres',
+      '(fichier .jvpresence) peut être restaurée dans ki&la',
+      "une section dit ce qui vaut pour l'ancienne version encore installée sur iphone",
+      "jusqu'à la version iphone de ki&la",
+      'aucune donnée collectée',
+    ]) {
+      expect(plain(privacy)).toContain(sentence);
+    }
+    for (const doc of documents) expect(plain(doc)).not.toContain('icloud');
+  });
+
+  it('Tout effacer cite l’ancienne base, sa copie, ses réglages et la base mise de côté', () => {
+    const items = privacy.sections.find((s) => s.title === 'Effacer')?.blocks[0];
+    const all = items?.kind === 'list' ? items.items.join(' ').replace(/’/g, "'") : '';
+    const words = ['ancienne base', 'copie de secours', 'réglages', 'mise de côté'];
+    for (const word of words) expect(all).toContain(word);
+  });
+
+  it('conditions : reprise par la 2.0.0, version 1.1.x encore installée sur iPhone', () => {
+    for (const sentence of [
+      "la version 2.0.0 reprend sur l'appareil les données de l'ancienne version",
+      "l'ancienne version 1.1.x encore installée sur iphone suit ces mêmes conditions",
+    ]) {
+      expect(plain(terms)).toContain(sentence);
+    }
   });
 });
 
@@ -251,6 +293,8 @@ describe('Revue de sécurité du ticket 094 (décisions du porteur du 2026-12-04
   it('M1 : aucune phrase qui promet qu’une suppression est irrécupérable partout', () => {
     const text = plain(privacy);
     expect(text).not.toContain('sans sauvegarde, rien ne peut être retrouvé');
-    expect(text).toContain("l'application ne garde aucune copie de ce qui est supprimé");
+    expect(text).toContain(
+      "l'application ne garde aucune copie de ce qui est supprimé, hors l'ancienne base mise de côté par « commencer sans les anciennes données », effacée par « tout effacer ».",
+    );
   });
 });
