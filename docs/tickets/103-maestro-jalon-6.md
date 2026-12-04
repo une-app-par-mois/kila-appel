@@ -2,13 +2,13 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : non · Trivial : non
 
-Dépend de : 095, 097, 098 (et tous les tickets qui touchent l'appli) · Lot : J6-4 · Fichiers touchés : cette fiche (résultats) — 1 fichier ; un parcours en échec devient un ticket.
+Dépend de : 095, 097, 098, 106 à 116 (et tous les tickets qui touchent l'appli) · Lot : J6-9 · Fichiers touchés : cette fiche (résultats) — 1 fichier ; un parcours en échec devient un ticket.
 
-Créé à la séance de découpage du jalon 6 (2026-12-03).
+Créé à la séance de découpage du jalon 6 (2026-12-03). Repris le 2026-12-04 (ticket 105, ADR-010) : paquet `com.jitavision.presence`, version 2.0.0.
 
 ## Contexte
 
-Comme aux jalons 5 et 5b (071, 077) : campagne complète sur l'APK de la CI de la branche du jalon, émulateur seul à 411x914, pages légales comprises (095). En plus : audit SEC-02 du binaire de version (AAB du 098, construit en local avec la clé jetable) pour vérifier qu'il a les mêmes permissions que l'APK de la CI.
+Comme aux jalons 5 et 5b (071, 077) : campagne complète sur l'APK `com.jitavision.presence` de la CI de la branche du jalon (parcours renommés par les 107a à 107c, parcours de mise à jour du 113 compris), émulateur seul à 411x914, pages légales comprises (095). En plus : audit SEC-02 du binaire de version (AAB du 098, construit en local avec la clé jetable) pour vérifier qu'il a les mêmes permissions que l'APK de la CI.
 
 ## À lire
 
@@ -32,7 +32,7 @@ Comme aux jalons 5 et 5b (071, 077) : campagne complète sur l'APK de la CI de l
 
 ## Hors périmètre
 
-- Prétest sur l'A55 (porteur).
+- Prétest sur l'A55 (porteur), par la piste interne de Play seulement : aucun APK de test de `com.jitavision.presence` sur l'A55 (l'ancienne version y tient de vraies données, décision du porteur du 2026-12-04).
 
 ## Questions prévues
 

@@ -11,3 +11,4 @@ Un fichier par décision structurante : contexte, décision, options écartées,
 - [ADR-007](ADR-007-notifications-locales.md) — Relance par notifications locales, sans jeton push
 - [ADR-008](ADR-008-tests-donnees-node-sqlite.md) — Tests de la couche données avec node:sqlite
 - [ADR-009](ADR-009-builds-github-actions.md) — Binaires construits sur GitHub Actions uniquement
+- [ADR-010](ADR-010-reprise-presence.md) — Ki&La 2.0.0 met à jour `com.jitavision.presence` et reprend ses données (accepté le 2026-12-04, ticket 105)

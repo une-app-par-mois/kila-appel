@@ -1,10 +1,10 @@
-# 104 — Audit adverse avant la version 1.0.0
+# 104 — Audit adverse avant la version 2.0.0
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** (sécurité : lecture du porteur, acceptation de tout problème non corrigé) · Trivial : non
 
-Dépend de : 093 à 101 fusionnés dans le groupe (commit figé) · Lot : J6-4 · Fichiers touchés : `AUDIT.md`, cette fiche — 2 fichiers ; chaque problème devient un ticket, numéroté après le dernier existant (117 et suivants).
+Dépend de : 093 à 102 et 105 à 116 fusionnés dans le groupe (commit figé) · Lot : J6-9 · Fichiers touchés : `AUDIT.md`, cette fiche — 2 fichiers ; chaque problème devient un ticket, numéroté le jour de l'audit après le dernier existant.
 
-Créé à la séance de découpage du jalon 6 (2026-12-03).
+Créé à la séance de découpage du jalon 6 (2026-12-03). Repris le 2026-12-04 (ticket 105, ADR-010) : version 2.0.0, mise à jour de `com.jitavision.presence` avec reprise de ses données ; périmètre étendu par le 115.
 
 ## Contexte
 
@@ -18,8 +18,8 @@ Critère de sortie du jalon 6 : audit adverse sans problème critique ou élevé
 ## Ce qui change
 
 - Un agent relecteur **neuf** (aucun contexte des tickets) reçoit le prompt de `AUDIT.md` et le commit figé ; il ne corrige rien.
-- `AUDIT.md` rempli : en-tête (Ki&La (appel) v1.0.0, date, commit), problèmes (ID, gravité, OWASP, fichier, scénario, statut), résultats des outils (Semgrep, CodeQL, gitleaks, `npm audit` de la PR du jalon), ce que seul l'humain a vu, test hors ligne.
-- Points demandés en plus du prompt : lien vers le navigateur (095, décision du porteur au titre d'ABS-01), `release.yml` et secrets (099), workflow `pages.yml` (096), site généré (échappement).
+- `AUDIT.md` rempli : en-tête (Ki&La (appel) v2.0.0, date, commit), problèmes (ID, gravité, OWASP, fichier, scénario, statut), résultats des outils (Semgrep, CodeQL, gitleaks, `npm audit` de la PR du jalon), ce que seul l'humain a vu, test hors ligne.
+- Points demandés en plus du prompt : lien vers le navigateur (095, décision du porteur au titre d'ABS-01), `release.yml` et secrets (099), site généré pour OVH (096, échappement), et la reprise des anciennes données (`src/data/legacy/`, lecture d'un fichier extérieur, effacement, sauvegardes `.jvpresence` ; périmètre précisé par le 115).
 
 ## Critères d'acceptation
 
@@ -33,7 +33,7 @@ Critère de sortie du jalon 6 : audit adverse sans problème critique ou élevé
 
 ## Hors périmètre
 
-- Les corrections (tickets 105+).
+- Les corrections (un ticket par problème).
 
 ## Questions prévues
 
