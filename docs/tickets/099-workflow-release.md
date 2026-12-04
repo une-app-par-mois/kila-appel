@@ -1,6 +1,6 @@
 # 099 — Workflow `release.yml` : AAB signé par la CI sur tag
 
-Statut : en attente du porteur (empreinte de la clé à fournir avant fusion) · Jalon : 6 · Zone sensible : **oui** (secrets, workflow de publication, chaîne de build ; `/security-review` et relecture du porteur) · Trivial : non
+Statut : fusion validée par le porteur le 2026-12-04 ; empreinte à remplir avant le tag `v2.0.0` (marqueur `A_REMPLIR`, publication bloquée) · Jalon : 6 · Zone sensible : **oui** (secrets, workflow de publication, chaîne de build ; `/security-review` et relecture du porteur) · Trivial : non
 
 Dépend de : 098 · Lot : J6-2 · Fichiers touchés : `.github/workflows/release.yml`, `docs/adr/ADR-009-builds-github-actions.md` (conséquences), `docs/SECURITE.md` (vérification de l'exigence de signature), cette fiche — 4 fichiers.
 
@@ -62,12 +62,12 @@ Créé à la séance de découpage du jalon 6 (2026-12-03). Réponses du porteur
 | Décodage de la clé sans `printf` d'un secret (revue M1) | (a) chaîne en entrée (`base64 --decode <<<"$…"`) ; (b) `printf` dans un tube | (a) | Permet d'interdire tout `printf` ou `echo` d'une variable de secret dans le workflow ; la chaîne passe par un tube (Bash 5.1+, moins de 64 Kio) | à relire |
 | Tag déplacé pendant le workflow (revue M2) | (a) SHA du tag relu par `gh api` et comparé à `$GITHUB_SHA` avant `gh release create` ; (b) rien | (a) | Demandé par la revue | à relire |
 | Durée de l'artefact (revue F2) | (a) 1 jour ; (b) 7 jours | (a) | Dépôt public ; l'artefact ne sert qu'à la tâche suivante | à relire |
-| Risque accepté de l'approbateur unique (`docs/SECURITE.md` §5) | (a) l'accepter, complété des précisions de la revue M3 ; (b) un second approbateur | (a) proposé | Projet à une personne | en attente du porteur (risque réservé, réponse à la fusion) |
+| Risque accepté de l'approbateur unique (`docs/SECURITE.md` §5) | (a) l'accepter, complété des précisions de la revue M3 ; (b) un second approbateur | (a) | Projet à une personne | décidée par le porteur le 2026-12-04 |
 | Fichiers touchés | 4 prévus | 10 après les corrections (+ `scripts/release-workflow-steps.test.js`) ; `release.yml`, `scripts/upload-cert.js` et son test, `scripts/release-workflow.test.js`, `config/upload-cert-sha256.txt`, `scripts/build.sh`, `docs/SECURITE.md`, ADR-009, cette fiche | Épinglage de l'empreinte et tests demandés au plan validé ; sous la limite de 10 | à relire |
 
 ## Questions pour le porteur
 
-- **Empreinte de la Console à fournir avant fusion** (ticket en attente). `config/upload-cert-sha256.txt` contient le marqueur `A_REMPLIR` : `build.sh` refuse de construire tant qu'il y est. Options : (a) **recommandé** : le porteur donne l'empreinte SHA-256 du certificat de la clé d'importation, lue dans la Play Console (« Intégrité de l'application » → « Signature d'application »), et l'IA la recopie dans ce fichier sur ce ticket avant la fusion ; (b) fusionner avec le marqueur et la remplir dans un ticket avant le tag `v2.0.0` (le premier tag échouerait sinon). Une empreinte de certificat est publique : elle peut être collée dans la conversation.
+- **Empreinte de la Console** : réponse du porteur du 2026-12-04, (b) fusionner avec le marqueur et la remplir avant le tag `v2.0.0`. `config/upload-cert-sha256.txt` contient le marqueur `A_REMPLIR` : `build.sh` refuse de construire tant qu'il y est. Options : (a) **recommandé** : le porteur donne l'empreinte SHA-256 du certificat de la clé d'importation, lue dans la Play Console (« Intégrité de l'application » → « Signature d'application »), et l'IA la recopie dans ce fichier sur ce ticket avant la fusion ; (b) fusionner avec le marqueur et la remplir dans un ticket avant le tag `v2.0.0` (le premier tag échouerait sinon). Une empreinte de certificat est publique : elle peut être collée dans la conversation.
 
 ## À reporter
 
