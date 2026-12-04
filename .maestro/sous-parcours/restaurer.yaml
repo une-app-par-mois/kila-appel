@@ -2,7 +2,7 @@
 # fictive que scripts/e2e.sh a déposée dans Téléchargements (EX-20). Paramètres (runFlow, env) :
 # FICHIER, nom du fichier ; RESUME, résumé attendu avant de remplacer (expression régulière).
 # Finit sur l'accueil, données restaurées.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - launchApp:
     clearState: true

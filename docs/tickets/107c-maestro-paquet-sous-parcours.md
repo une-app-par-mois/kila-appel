@@ -24,11 +24,11 @@ Les sous-parcours appelés par les parcours portent aussi un `appId`. Remplaceme
 
 - [ ] `git diff` ne montre que la ligne `appId` de chaque fichier.
 - [ ] Après la fusion des 107a, 107b et 107c : `git grep -n "com.jitavision.kila" -- .maestro scripts/e2e.sh` ne trouve rien.
-- [ ] Au moins un parcours qui appelle chaque sous-parcours passe sur l'émulateur avec l'APK construit après le 106.
+- [ ] Au moins un parcours qui appelle chaque sous-parcours passe sur l'émulateur avec l'APK construit après le 106. Joué par une seule campagne à l'intégration, après la fusion du 107c (décision du porteur du 2026-12-04).
 
 ## Tests attendus
 
-- Parcours appelants joués sur l'émulateur. La campagne complète est jouée au 113 puis au 103.
+- Parcours appelants joués sur l'émulateur, dans la campagne unique de l'intégration après la fusion du 107c. La campagne complète est jouée au 113 puis au 103.
 
 ## Hors périmètre
 
@@ -42,15 +42,23 @@ Les sous-parcours appelés par les parcours portent aussi un `appId`. Remplaceme
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Quand jouer les critères Maestro du 107b et du 107c | A. une seule campagne à l'intégration, après la fusion du 107c ; B. une campagne par ticket | A | Décision du porteur du 2026-12-04 : aucune commande `adb` ni `maestro` dans les agents de code | décision du porteur |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG : ligne commune avec le 107a.
+- Architecture : rien.
+- Intégration : après les fusions des 107a, 107b et 107c, `git grep com.jitavision.kila -- .maestro scripts/e2e.sh` doit être vide (`pages-legales.yaml` est porté par le 107b). À vérifier à l'intégration.
+- Intégration : campagne Maestro unique après la fusion du 107c, avec au moins un parcours appelant chaque sous-parcours.
 
 ## Actions du porteur hors du dépôt
 
 - Aucune.
 
 ## Résultats
+
+- 6 fichiers `.maestro/sous-parcours/` : seule la ligne `appId` change (`git diff -U0` vérifié : 6 insertions, 6 suppressions, une par fichier).
+- `./scripts/test.sh` vert.
+- Non vérifié : aucun parcours joué (pas d'`adb`, pas de `maestro`, sur consigne) ; le `git grep` vide dépend des fusions des 107a et 107b.
