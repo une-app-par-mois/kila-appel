@@ -41,8 +41,34 @@ const folderOf = (files: ErasableFiles, dir: string) => {
 };
 
 /**
+ * Étape de l'effacement, notée au journal (`stepId`, contradicteur du 111e) : 0 dossier des bases
+ * inconnu, 1 fichiers de travail, 2 témoin, 3 anciennes bases, 4 copie de secours, 5 réglages.
+ */
+export type EraseStep = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** Échec de l'effacement, sans chemin (ABS-04) : l'étape, et si un fichier a déjà été effacé. */
+export class LegacyEraseFailure extends Error {
+  constructor(
+    readonly step: EraseStep,
+    readonly erased = false,
+  ) {
+    super(`Effacement interrompu à l'étape ${step}`);
+  }
+}
+
+/** Lance `work` ; une erreur devient l'échec de l'étape `step`, sauf si c'en est déjà un. */
+const stepped = async (step: EraseStep, work: () => Promise<void>) => {
+  try {
+    await work();
+  } catch (error) {
+    throw error instanceof LegacyEraseFailure ? error : new LegacyEraseFailure(step);
+  }
+};
+
+/**
  * ADR-010 point 8 : efface la copie de secours (annexes, puis la base), puis `jvp.preferences.crc`
- * et `jvp.preferences`. Rien tant que le témoin existe. Lève au premier échec.
+ * et `jvp.preferences`. Rien tant que le témoin existe. Lève au premier échec
+ * (`LegacyEraseFailure`, étape 4 ou 5).
  */
 export const eraseSafetyCopy = async (
   files: ErasableFiles,
@@ -51,36 +77,66 @@ export const eraseSafetyCopy = async (
   { keepSettings }: { keepSettings: KeepSettings },
 ): Promise<SafetyEraseOutcome> => {
   const folder = folderOf(files, dir);
-  if (await folder.exists(MARKER)) return 'skipped';
-  await folder.removeAll(SAFETY);
-  if (keepSettings === 'whileLegacyBase') {
-    for (const source of LEGACY_SOURCES) if (await folder.exists(source)) return 'erased';
-  }
-  await files.remove(`${settingsPath}.crc`);
-  await files.remove(settingsPath);
+  let skipped = false;
+  await stepped(4, async () => {
+    skipped = await folder.exists(MARKER);
+    if (!skipped) await folder.removeAll(SAFETY);
+  });
+  if (skipped) return 'skipped';
+  await stepped(5, async () => {
+    if (keepSettings === 'whileLegacyBase') {
+      for (const source of LEGACY_SOURCES) if (await folder.exists(source)) return;
+    }
+    await files.remove(`${settingsPath}.crc`);
+    await files.remove(settingsPath);
+  });
   return 'erased';
+};
+
+/** `files` qui retient si un fichier présent a été effacé (pour le texte d'un échec, 111i). */
+const counting = (files: ErasableFiles) => {
+  let erased = false;
+  const remove = async (path: string) => {
+    if (!(await files.exists(path))) return;
+    await files.remove(path);
+    erased = true;
+  };
+  return { files: { exists: files.exists, remove }, erased: () => erased };
 };
 
 /**
  * EX-23 : efface tous les fichiers de l'ancienne version et de la reprise, `kila.db` exceptée.
- * Lève au premier échec : l'appelant n'efface alors pas la base de Ki&La (décision du porteur du
- * 2026-12-04).
+ * Rend `erased` vrai si au moins un fichier a été effacé. Lève `LegacyEraseFailure` au premier
+ * échec : l'appelant n'efface alors pas la base de Ki&La (décision du porteur du 2026-12-04).
  */
 export const eraseLegacy = async (
   files: ErasableFiles,
   dir: string,
   settingsPath: string,
-): Promise<void> => {
-  const folder = folderOf(files, dir);
-  // (a) Fichiers de travail de la reprise.
-  await folder.removeAll(IMPORT);
-  await folder.removeAll(WORK);
-  for (const suffix of [...ANNEXES, '']) await folder.remove(SAFETY + suffix + TMP);
-  await folder.remove(MARKER + TMP);
-  // (b) Le témoin, (c) les anciennes bases, (d) la copie de secours et les réglages.
-  await folder.remove(MARKER);
-  for (const source of LEGACY_SOURCES) await folder.removeAll(source);
-  const outcome = await eraseSafetyCopy(files, dir, settingsPath, { keepSettings: 'never' });
-  // Défense : le témoin vient d'être effacé ; s'il est encore là, rien n'est fini.
-  if (outcome !== 'erased') throw new Error('Témoin encore présent');
+): Promise<{ erased: boolean }> => {
+  const counted = counting(files);
+  const folder = folderOf(counted.files, dir);
+  try {
+    // (a) Fichiers de travail de la reprise.
+    await stepped(1, async () => {
+      await folder.removeAll(IMPORT);
+      await folder.removeAll(WORK);
+      for (const suffix of [...ANNEXES, '']) await folder.remove(SAFETY + suffix + TMP);
+      await folder.remove(MARKER + TMP);
+    });
+    // (b) Le témoin, (c) les anciennes bases, (d) la copie de secours et les réglages.
+    await stepped(2, () => folder.remove(MARKER));
+    await stepped(3, async () => {
+      for (const source of LEGACY_SOURCES) await folder.removeAll(source);
+    });
+    const outcome = await eraseSafetyCopy(counted.files, dir, settingsPath, {
+      keepSettings: 'never',
+    });
+    // Défense : le témoin vient d'être effacé ; s'il est encore là, rien n'est fini.
+    if (outcome !== 'erased') throw new LegacyEraseFailure(2);
+  } catch (error) {
+    const step = error instanceof LegacyEraseFailure ? error.step : 1;
+    throw new LegacyEraseFailure(step, counted.erased());
+  }
+  return { erased: counted.erased() };
 };

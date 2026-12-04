@@ -34,15 +34,25 @@ export type LegacySetAsideOutcome = SetAsideOutcome | 'failedBeforeMarker';
  * Renomme `source` en `presence-illisible.db` : annexes présentes, puis la base. Une annexe déjà
  * mise de côté alors que celle de la source existe encore vient d'un déplacement interrompu
  * pendant sa copie : celle de la source fait foi, l'autre est effacée et le déplacement rejoué
- * (décision du porteur du 2026-12-04, 111e).
+ * (décision du porteur du 2026-12-04, 111e). Seulement si la source est la seule candidate : avec
+ * `presence.db` et la copie de secours toutes deux présentes, l'annexe peut venir de l'autre, et
+ * c'est un échec sans rien effacer ni déplacer (revue de sécurité du 111e, constat 4).
  */
 const moveAside = async (files: LegacyFiles, dir: string, source: string) => {
   const folder = inDir(files, dir);
+  const present: string[] = [];
+  let doubled = false;
   for (const suffix of ANNEXES) {
-    if (await folder.exists(source + suffix)) {
-      if (await folder.exists(ASIDE + suffix)) await files.remove(folder.at(ASIDE + suffix));
-      await files.move(folder.at(source + suffix), folder.at(ASIDE + suffix));
-    }
+    if (!(await folder.exists(source + suffix))) continue;
+    present.push(suffix);
+    doubled = doubled || (await folder.exists(ASIDE + suffix));
+  }
+  if (doubled && (await folder.exists(LEGACY)) && (await folder.exists(SAFETY))) {
+    throw new Error('Annexe en double, source incertaine');
+  }
+  for (const suffix of present) {
+    if (await folder.exists(ASIDE + suffix)) await files.remove(folder.at(ASIDE + suffix));
+    await files.move(folder.at(source + suffix), folder.at(ASIDE + suffix));
   }
   await files.move(folder.at(source), folder.at(ASIDE));
 };

@@ -14,8 +14,8 @@ import {
   expoEraseFiles,
   expoEraseLegacy,
   expoLegacyFilesPresent,
-  LEGACY_NAMES,
-} from './expoLegacyFiles';
+} from './expoLegacyErase';
+import { LEGACY_NAMES } from './expoLegacyFiles';
 
 let mockDir: unknown = null;
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
@@ -122,7 +122,7 @@ describe('EX-23 expoEraseLegacy (ticket 111e)', () => {
     for (const name of ERASABLE) writeFileSync(env.at(name), 'fictif');
     writeFileSync(crc, 'crc fictif');
     const kept = decoys();
-    await expoEraseLegacy();
+    await expect(expoEraseLegacy()).resolves.toEqual({ erased: true });
     expect(env.list()).toEqual(
       [
         'Presence.db',
@@ -140,7 +140,7 @@ describe('EX-23 expoEraseLegacy (ticket 111e)', () => {
     async (dir) => {
       mockDir = dir;
       const error = await errorOf(expoEraseLegacy());
-      expect(error).toBeInstanceOf(Error);
+      expect(error).toMatchObject({ step: 0, erased: false });
       expect(String(error)).not.toMatch(/\//);
       expect(env.list()).toEqual(['presence.db']);
       expect(existsSync(env.settingsPath)).toBe(true);
@@ -156,10 +156,17 @@ describe('EX-23 expoEraseLegacy (ticket 111e)', () => {
       return real.call(this);
     });
     const error = await errorOf(expoEraseLegacy());
+    expect(error).toMatchObject({ step: 2 });
     expect(String(error)).not.toMatch(/\//);
     expect(env.sha('presence.db')).toBe(base);
     expect(existsSync(env.settingsPath)).toBe(true);
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it('jvp.preferences absent au moment de l’effacement : un code sans chemin (113)', async () => {
+    rmSync(env.settingsPath, { recursive: true, force: true });
+    await expect(expoEraseLegacy()).resolves.toEqual({ erased: true });
+    expect(log.mock.calls).toEqual([['LEGACY_ERASE_SETTINGS_ABSENT']]);
   });
 });
 

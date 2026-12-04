@@ -9,7 +9,7 @@ import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { at, type FileOp, fail, legacyDir, nodeLegacyFiles } from '@/__fixtures__/legacyFiles';
 import { sha256 } from '@/__fixtures__/presenceDb';
-import { eraseLegacy, eraseSafetyCopy } from './legacyErase';
+import { eraseLegacy, eraseSafetyCopy, LegacyEraseFailure } from './legacyErase';
 
 let env: ReturnType<typeof legacyDir>;
 let mmkv: string;
@@ -62,7 +62,9 @@ const removals = (calls: string[]) => ({
 describe('EX-23 Tout effacer : fichiers de l’ancienne version (ticket 111e)', () => {
   it('dossier complet : plus aucun fichier hérité, kila.db et leurres intacts (SHA-256)', async () => {
     const kept = fullDir();
-    await eraseLegacy(nodeLegacyFiles(), env.dir, env.settingsPath);
+    await expect(eraseLegacy(nodeLegacyFiles(), env.dir, env.settingsPath)).resolves.toEqual({
+      erased: true,
+    });
     expect(env.list()).toEqual([...DECOYS].sort());
     expect(readdirSync(mmkv).sort()).toEqual([...MMKV_DECOYS].sort());
     expectIntact(kept);
@@ -75,20 +77,25 @@ describe('EX-23 Tout effacer : fichiers de l’ancienne version (ticket 111e)', 
     expect(calls).toEqual(ORDER);
   });
 
-  it('sans fichier hérité : rien d’autre n’est touché, aucune erreur', async () => {
+  it('sans fichier hérité : rien d’autre n’est touché, aucune erreur, `erased` faux', async () => {
     rmSync(env.at('presence.db'), { recursive: true, force: true });
     rmSync(env.settingsPath, { recursive: true, force: true });
     writeFileSync(env.at('kila.db'), 'kila fictive');
     const kila = env.sha('kila.db');
-    await expect(eraseLegacy(nodeLegacyFiles(), env.dir, env.settingsPath)).resolves.toBe(
-      undefined,
-    );
+    await expect(eraseLegacy(nodeLegacyFiles(), env.dir, env.settingsPath)).resolves.toEqual({
+      erased: false,
+    });
     expect(env.list()).toEqual(['kila.db']);
     expect(env.sha('kila.db')).toBe(kila);
   });
 
+  /** Étape de chaque fichier (stepId du journal) : 1 travail, 2 témoin, 3 bases, 4 copie, 5 réglages. */
+  const stepOf = (index: number) => {
+    const ends = [13, 14, 22, 26, 28];
+    return ends.findIndex((end) => index < end) + 1;
+  };
   it.each(ORDER.map((name, index) => [name, index] as const))(
-    'effacement de %s en échec : arrêt, rien d’effacé après lui',
+    'effacement de %s en échec : arrêt, rien d’effacé après lui, étape et `erased` rendus',
     async (name, index) => {
       const kept = fullDir();
       const calls: string[] = [];
@@ -96,7 +103,10 @@ describe('EX-23 Tout effacer : fichiers de l’ancienne version (ticket 111e)', 
       const files = nodeLegacyFiles({
         intercept: (op, n, to) => record(op, n) ?? at('remove', name, fail)(op, n, to),
       });
-      await expect(eraseLegacy(files, env.dir, env.settingsPath)).rejects.toThrow();
+      const error = await eraseLegacy(files, env.dir, env.settingsPath).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(LegacyEraseFailure);
+      expect(error).toMatchObject({ step: stepOf(index), erased: index > 0 });
+      expect(String(error)).not.toMatch(/\//);
       expect(calls).toEqual(ORDER.slice(0, index + 1));
       for (const later of ORDER.slice(index)) {
         const path = later.startsWith('jvp.') ? join(mmkv, later) : env.at(later);
@@ -105,6 +115,24 @@ describe('EX-23 Tout effacer : fichiers de l’ancienne version (ticket 111e)', 
       expectIntact(kept);
     },
   );
+});
+
+describe('EX-23 défense : témoin encore présent après son effacement (revue, constat 3)', () => {
+  it('rejet à l’étape du témoin, jvp.preferences gardé, kila.db intacte', async () => {
+    writeFileSync(env.at('reprise-a-terminer'), 'témoin fictif');
+    writeFileSync(env.at('kila.db'), 'kila fictive');
+    const kila = env.sha('kila.db');
+    const real = nodeLegacyFiles();
+    const files = {
+      exists: async (path: string) =>
+        path.endsWith('/reprise-a-terminer') ? true : real.exists(path),
+      remove: real.remove,
+    };
+    const error = await eraseLegacy(files, env.dir, env.settingsPath).catch((e: unknown) => e);
+    expect(error).toMatchObject({ step: 2, erased: true });
+    expect(existsSync(env.settingsPath)).toBe(true);
+    expect(env.sha('kila.db')).toBe(kila);
+  });
 });
 
 describe('ADR-010 point 8 : effaceur de la copie de secours et de jvp.preferences (ticket 111e)', () => {
