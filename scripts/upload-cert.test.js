@@ -5,7 +5,14 @@
 // (`config/upload-cert-sha256.txt`) ; build.sh refuse un magasin dont l'empreinte diffère.
 // Clés fictives jetables, créées dans un dossier temporaire du test.
 const { execFileSync } = require('node:child_process');
-const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
+const {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { checkUploadCert, parsePinned, PLACEHOLDER } = require('./upload-cert');
@@ -49,9 +56,55 @@ describe('SEC-15 lecture de l’empreinte épinglée', () => {
 describe('SEC-15 contrôle appelé par build.sh', () => {
   it('SEC-15 build.sh compare la clé d’envoi à l’empreinte épinglée avant de construire', () => {
     const build = readFileSync(join(__dirname, 'build.sh'), 'utf8');
-    const check = build.indexOf('node scripts/upload-cert.js "$upload_sha256"');
+    const call =
+      /^node scripts\/upload-cert\.js "\$upload_sha256" \|\|\n {2}fail "SEC-15 : [^"\n]+"$/m;
+    expect(build).toMatch(call);
+    const check = build.search(call);
     expect(check).toBeGreaterThan(build.indexOf('upload_sha256="$('));
     expect(check).toBeLessThan(build.indexOf('expo prebuild'));
+    expect(build.match(/upload-cert\.js/g)).toHaveLength(1);
+  });
+});
+
+// Le script est exécuté tel quel, copié avec un fichier d'empreinte fictif dans un dossier
+// temporaire (même arborescence scripts/ et config/) : seul son code de sortie compte.
+describe('SEC-15 code de sortie de scripts/upload-cert.js', () => {
+  let work;
+  beforeEach(() => {
+    work = mkdtempSync(join(tmpdir(), 'kila-cert-cli-'));
+    mkdirSync(join(work, 'scripts'));
+    mkdirSync(join(work, 'config'));
+    copyFileSync(join(__dirname, 'upload-cert.js'), join(work, 'scripts', 'upload-cert.js'));
+  });
+  afterEach(() => rmSync(work, { recursive: true, force: true }));
+
+  /** Code de sortie du script, avec `pinned` comme contenu du fichier épinglé. */
+  const exitCode = (pinned, ...args) => {
+    writeFileSync(join(work, 'config', 'upload-cert-sha256.txt'), pinned);
+    try {
+      execFileSync('node', [join(work, 'scripts', 'upload-cert.js'), ...args], { stdio: 'pipe' });
+      return 0;
+    } catch (error) {
+      return error.status;
+    }
+  };
+
+  it('SEC-15 sort en 1 sur le marqueur A_REMPLIR, en 1 sur une autre empreinte', () => {
+    expect(exitCode(`# fictif\n${PLACEHOLDER}\n`, A)).toBe(1);
+    expect(exitCode(`${B}\n`, A)).toBe(1);
+    expect(exitCode(`${A}\n`)).toBe(1);
+  });
+
+  it('SEC-15 sort en 0 sur l’empreinte épinglée', () => {
+    expect(exitCode(`${A}\n`, A)).toBe(0);
+    expect(exitCode(`${A.toLowerCase()}\n`, A)).toBe(0);
+  });
+
+  it('SEC-15 (C1) --check-file valide le seul fichier : marqueur et mauvais format en 1', () => {
+    expect(exitCode(`${PLACEHOLDER}\n`, '--check-file')).toBe(1);
+    expect(exitCode('AB:CD\n', '--check-file')).toBe(1);
+    expect(exitCode(`${A}\n`, '--check-file')).toBe(0);
+    expect(exitCode(`${A}\n`, '--check-file', A)).toBe(1);
   });
 });
 

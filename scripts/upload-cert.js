@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // SEC-15 (ticket 099) : le certificat de la clé d'envoi est épinglé dans le dépôt.
-// Usage : node scripts/upload-cert.js <empreinte SHA-256 lue par keytool> ; échoue (code 1) si
+// Usage : node scripts/upload-cert.js <empreinte SHA-256 lue par keytool> (build.sh), ou
+// node scripts/upload-cert.js --check-file (fichier seul) ; échoue (code 1) si
 // `config/upload-cert-sha256.txt` est à remplir, mal formé, ou désigne une autre clé.
 // Une empreinte de certificat est publique : elle n'est pas un secret (SEC-13).
 const { readFileSync } = require('node:fs');
@@ -38,9 +39,13 @@ const checkUploadCert = (actual, pinned) => {
   }
 };
 
-const main = (actual) => {
+/** `--check-file` : valide le seul fichier épinglé (tâche checks, sans secret, C1). */
+const main = (args) => {
   try {
-    checkUploadCert(actual, parsePinned(readFileSync(PINNED_FILE, 'utf8')));
+    const pinned = parsePinned(readFileSync(PINNED_FILE, 'utf8'));
+    if (args.length === 1 && args[0] === '--check-file') return 0;
+    if (args.length !== 1) throw new Error('Usage : node scripts/upload-cert.js <empreinte>');
+    checkUploadCert(args[0], pinned);
     return 0;
   } catch (error) {
     console.error(error.message);
@@ -49,7 +54,7 @@ const main = (actual) => {
 };
 
 if (require.main === module) {
-  process.exitCode = main(process.argv[2]);
+  process.exitCode = main(process.argv.slice(2));
 }
 
 module.exports = { checkUploadCert, parsePinned, PLACEHOLDER };

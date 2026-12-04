@@ -4,7 +4,8 @@
 # puis publie la release après le passage à 100 %.
 # Déclenché par un tag vX.Y.Z poussé par le porteur, sur un commit de main. Un échec se corrige
 # par un nouveau tag (v2.0.1), jamais en déplaçant le tag.
-# Invariants vérifiés par scripts/release-workflow.test.js : à garder à jour ensemble.
+# Invariants vérifiés par scripts/release-workflow.test.js et scripts/release-workflow-steps.test.js
+# (étapes comparées par égalité exacte) : à garder à jour ensemble.
 name: Release
 
 on:
@@ -19,7 +20,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Contrôles (origine du tag, version, tests)
+    name: Contrôles (origine du tag, version, empreinte, tests)
     if: github.repository == 'une-app-par-mois/kila-appel'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -40,14 +41,19 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
+          package-manager-cache: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
       # Q8 : tag bien formé et égal à la version d'app.json, avant toute installation.
-      - name: Tag égal à la version d'app.json
+      - name: Tag égal à la version d’app.json
         run: node scripts/version-code.js "$GITHUB_REF_NAME"
-      - run: npm ci
+      # C1 : un fichier encore à remplir ou mal formé arrête tout avant l'approbation.
+      - name: Empreinte de la clé d’envoi épinglée
+        run: node scripts/upload-cert.js --check-file
+      - name: Installation
+        run: npm ci
       - name: Tests
         run: ./scripts/test.sh
 
@@ -68,11 +74,13 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
+          package-manager-cache: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
-      - run: npm ci
+      - name: Installation
+        run: npm ci
       # Seule étape qui lit des secrets. Aucune trace du shell, aucun affichage de variable.
       # build.sh contrôle la clé (SEC-14, empreinte épinglée SEC-15), puis l'AAB (SEC-02).
       - name: Build
@@ -84,7 +92,7 @@ jobs:
         run: |
           umask 077
           store="$RUNNER_TEMP/kila-upload.keystore"
-          printf '%s' "$KILA_UPLOAD_STORE_BASE64" | base64 --decode > "$store"
+          base64 --decode <<<"$KILA_UPLOAD_STORE_BASE64" > "$store"
           unset KILA_UPLOAD_STORE_BASE64
           export KILA_UPLOAD_STORE_FILE="$store"
           ./scripts/build.sh "$GITHUB_REF_NAME"
@@ -97,14 +105,16 @@ jobs:
           cd dist
           sha256sum -- "kila-$version.aab" > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # Dépôt public : l'artefact n'est gardé que le temps de la tâche suivante (F2).
+      - name: Artefact de l’AAB
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kila-aab
           path: |
             dist/kila-*.aab
             dist/SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
   publish:
     name: Attestation et release en brouillon
@@ -117,7 +127,8 @@ jobs:
       id-token: write # attestation de provenance
       attestations: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Téléchargement de l’artefact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: kila-aab
           path: dist
@@ -138,13 +149,20 @@ jobs:
           fi
           cd dist
           sha256sum --strict --check SHA256SUMS.txt
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - name: Attestation de provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: "dist/kila-*.aab"
+      # M2 : un tag déplacé pendant le workflow ne reçoit pas l'AAB construit sur l'ancien commit.
       - name: Release en brouillon
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)"
+          if [ "$tag_sha" != "$GITHUB_SHA" ]; then
+            echo "::error::Le tag ne désigne plus le commit construit : release refusée."
+            exit 1
+          fi
           version="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" "dist/kila-$version.aab" dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \

@@ -65,8 +65,48 @@ describe('SEC-15 déclenchement et permissions du workflow de publication', () =
     for (const u of uses) expect(u).toMatch(/^uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
   });
 
-  it('SEC-04 ne garde aucun cache (npm, Gradle, android/) d’une exécution à l’autre', () => {
-    expect(raw).not.toMatch(/cache:|actions\/cache|\.gradle/);
+  it('SEC-04 (C2) ne garde aucun cache : setup-node le désactive, aucun autre cache', () => {
+    const setupNodes = raw.split(/^ {6}- /m).filter((s) => s.includes('actions/setup-node@'));
+    expect(setupNodes.length).toBe(2);
+    for (const s of setupNodes) expect(s).toMatch(/^ {10}package-manager-cache: false$/m);
+    const others = raw.replaceAll('\n          package-manager-cache: false\n', '\n');
+    expect(others).not.toMatch(/cache|\.gradle/i);
+  });
+
+  it('SEC-04 (C2) package.json n’a pas de champ packageManager (cache automatique de setup-node)', () => {
+    const pkg = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));
+    expect(Object.hasOwn(pkg, 'packageManager')).toBe(false);
+    expect(Object.hasOwn(pkg.devEngines ?? {}, 'packageManager')).toBe(false);
+  });
+
+  it('SEC-15 enchaîne exactement ces étapes, dans cet ordre', () => {
+    const first = (job) => steps(job).map((s) => s.slice(0, s.indexOf('\n')));
+    expect(first('checks')).toEqual([
+      'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
+      'name: Le commit du tag est sur main',
+      'uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
+      'uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880',
+      'name: Tag égal à la version d’app.json',
+      'name: Empreinte de la clé d’envoi épinglée',
+      'name: Installation',
+      'name: Tests',
+    ]);
+    expect(first('build')).toEqual([
+      'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
+      'uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
+      'uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880',
+      'name: Installation',
+      'name: Build',
+      'name: Effacer la clé d’envoi',
+      'name: Empreintes SHA-256',
+      'name: Artefact de l’AAB',
+    ]);
+    expect(first('publish')).toEqual([
+      'name: Téléchargement de l’artefact',
+      'name: Contenu de la release',
+      'name: Attestation de provenance',
+      'name: Release en brouillon',
+    ]);
   });
 });
 
@@ -109,6 +149,12 @@ describe('SEC-15 secrets et clé d’envoi', () => {
     for (const line of raw.split('\n').filter((l) => /\becho\b/.test(l))) {
       expect(line).not.toMatch(/\$/);
     }
+    expect(raw).not.toMatch(/\b(printf|echo|cat)\b[^\n]*(KILA_|secrets\.)/);
+  });
+
+  it('SEC-15 n’écrit jamais dans GITHUB_ENV, GITHUB_OUTPUT ou GITHUB_PATH, n’ignore aucun échec', () => {
+    expect(raw).not.toMatch(/GITHUB_ENV|GITHUB_OUTPUT|GITHUB_PATH|GITHUB_STATE/);
+    expect(raw).not.toMatch(/\|\| *true|\|\| *:|continue-on-error|set \+e/);
   });
 
   it('SEC-15 n’écrit d’expression que dans une valeur d’env (jamais dans run, ni ref_name)', () => {
