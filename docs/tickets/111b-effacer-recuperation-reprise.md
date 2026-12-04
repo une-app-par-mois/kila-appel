@@ -1,6 +1,6 @@
 # 111b — Tout effacer, écran de récupération et message de la reprise
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (Tout effacer, ABS-05 ; écran de récupération, EX-22) · Trivial : non
+Statut : fait · Jalon : 6 · Zone sensible : **oui** (Tout effacer, ABS-05 ; écran de récupération, EX-22) · Trivial : non
 
 Dépend de : 110, 105b (maquette validée) · Lot : J6-6 · Fichiers touchés (avant découpage) : `src/hooks/useErase.ts`, `src/hooks/useEraseAll.test.tsx`, `src/hooks/useRecovery.ts`, `src/ui/Recovery.tsx`, `src/ui/recovery.test.tsx`, `src/app/reprise.tsx` (message de fin), `src/app/tout-effacer.tsx`, `src/config/libelles/reprise.ts`, `src/appTests/legacyUpgrade.test.tsx`, cette fiche — 10 fichiers.
 

@@ -1,6 +1,6 @@
 # 114 — Textes légaux et notes de version de la 2.0.0 (reprise de `presence`)
 
-Statut : prêt, fusion après 111, 111b, 111h · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
+Statut : fait · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
 
 Dépend de : 094, 096, 105, 110 · Lot : J6-6 · Fichiers touchés : `src/config/legal/privacy.ts`, `src/config/legal/terms.ts`, `src/config/legal/legal.test.ts`, `src/config/legal/legalReprise.test.ts` (nouveau, revue de sécurité C1), `site/privacy-policy/index.html`, `site/terms-of-use/index.html` (régénérés par `scripts/site.mjs`), `docs/CONFORMITE.md`, `store/android/fr-FR/release-notes.txt` (« Quoi de neuf », 500 caractères au plus), `scripts/store-android.test.js`, `README.md`, cette fiche — 11 fichiers.
 

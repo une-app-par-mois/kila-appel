@@ -31,3 +31,7 @@ Les fichiers laissés par la 1.1.3 à la racine du cache (`.jvpresence`, `.csv`,
 ## À reporter
 
 ## Résultats
+
+## Reports du lot J6-6 (intégration du 2026-12-04)
+
+- « Repartir de zéro » dans le cas `kept` laisse `presence-secours.db` comme seule trace des données reprises : la protéger de l'effacement automatique.
