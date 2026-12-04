@@ -1,8 +1,8 @@
-# 111d — Message de reprise réussie, cas `kept`, « Reprendre les anciennes données »
+# 111d — Message « Vos données ont été reprises »
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
-Dépend de : 111b, 111c, 111j · Lot : J6-6d · Fichiers touchés (estimation) : `src/app/reprise.tsx`, `src/app/reprendre-anciennes.tsx`, `src/app/(tabs)/parametres.tsx`, `src/hooks/useLegacyResume.ts`, libellés, tests — 10 fichiers au plus
+Dépend de : 111b, 111c, 111j · Lot : J6-6d · Fichiers touchés (estimation) : `src/app/reprise.tsx` (nouveau), `src/app/_layout.tsx`, `src/config/libelles/reprise.ts`, `src/hooks/useDatabase.ts` ou un module voisin (drapeau en mémoire), tests, fiche — environ 6 fichiers
 
 Exigences : EX-44, EX-22, EX-45 ; ADR-010.
 
@@ -10,13 +10,13 @@ Créé le 2026-12-04 (découpage des 111 et 111b décidé par le porteur à la s
 
 ## But
 
-Le message « Vos données ont été reprises » (une seule fois, `done` et `resumed`), la ligne « Reprendre les anciennes données » des Paramètres et son écran « Reprendre ? ».
+Le message « Vos données ont été reprises » (une seule fois, `done` et `resumed`), avec ses comptes. La séquence de « Reprendre les anciennes données » est au 111m, son écran et la ligne des Paramètres au 111n (découpage du porteur du 2026-12-04).
 
 ## Critères d'acceptation
 
-- Message affiché une seule fois, comptes accordés, lisibles par TalkBack ; `empty` : aucun message.
-- Décision du porteur : la ligne « Reprendre les anciennes données » apparaît quand `presence-illisible.db` existe, et aussi dans le cas `kept` (`presence.db` à côté de `kila.db`) ; aucun message nouveau.
-- Décision du porteur : « Reprendre » suit la chaîne du 116 : vérification d'une copie de l'ancienne base (réglages par le lecteur MMKV), puis restauration en une transaction sous le verrou commun ; refus si une reprise du démarrage tourne ; le code du 110a ne change pas. Après réussite, l'ancienne base est effacée.
+- Message affiché une seule fois, comptes accordés (singulier et pluriel), lisibles d'un bloc par TalkBack ; `empty` : aucun message.
+- Maquette de la reprise réussie respectée (« Continuer », « Faire une sauvegarde »).
+- Aucun réglage écrit pour retenir l'affichage (ABS-03).
 
 ## Décisions du porteur applicables (2026-12-04, séance du lot J6-6)
 
@@ -43,3 +43,7 @@ Le message « Vos données ont été reprises » (une seule fois, `done` et `res
 ## Reports du lot J6-6c (intégration du 2026-12-04)
 
 - Précaution de la revue de sécurité du 111k : retirer la marque `legacy_safety_erase_pending` (`settingsRepo(db).clearSafetyErasePending()`) au début de toute reprise (« Reprendre les anciennes données »), pour qu'une marque restée après un effacement en échec n'efface pas la nouvelle copie de secours avant toute sauvegarde des données reprises.
+
+## Décisions du porteur (2026-12-04, séance du lot J6-6d)
+
+- Le 111d est découpé en trois tickets : 111d (message), 111m (séquence de « Reprendre »), 111n (écran « Reprendre ? » et ligne des Paramètres).

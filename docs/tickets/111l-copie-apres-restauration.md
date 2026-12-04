@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
-Dépend de : 111k, 111j · Lot : J6-6d · Fichiers touchés (estimation) : `src/hooks/useRestore.ts`, `src/hooks/useRecovery.ts`, `src/hooks/upgradeChoices.ts`, `src/hooks/startupUpgrade.ts`, `src/hooks/useDatabase.ts` (ou un module voisin), `src/config/legal/privacy.ts` et `legalReprise.test.ts`, tests, cette fiche — 10 fichiers au plus
+Dépend de : 111k, 111j · Lot : J6-6d · Fichiers touchés (estimation) : `src/hooks/startupUpgrade.ts`, `upgradeChoices.ts`, `useRestore.ts`, `useDatabase.ts`, `useRecovery.ts` si besoin, `src/config/legal/privacy.ts`, `legalReprise.test.ts`, `site/privacy-policy/index.html`, tests, fiche — 12 à 13 fichiers (accepté par le porteur)
 
 Exigences : EX-44, EX-20, ABS-05, ABS-08 ; ADR-010.
 
@@ -43,3 +43,12 @@ Après toute restauration réussie (écran Restauration, écran de récupératio
 - Les restaurations ne comptent plus sur le nouvel essai au démarrage (la marque `legacy_safety_erase_pending` ne revient pas d'un fichier) : chaque restauration efface ou met de côté la copie elle-même.
 - Sans le 111l, la sauvegarde qui suit un « Repartir de zéro » ou une restauration efface encore la copie quand elle est la dernière trace : **le 111k ne sort pas en version sans le 111l**.
 - Écran du 111j : sa carte affirme « Vos anciennes données restent sur l'appareil » ; la mise de côté de la dernière copie la garde vraie.
+
+## Décisions du porteur (2026-12-04, séance du lot J6-6d)
+
+- Plan de zone sensible validé (pré-analyse du lot J6-6d).
+- Récupération d'une base abîmée : la copie de secours est mise de côté **avant d'effacer `kila.db`**, dans `replaceDamagedDatabase` comme dans `resetDatabase`, à chaque passage, si elle existe et qu'aucune base n'est mise de côté ; aucun effacement de la copie après une recopie réussie depuis cet écran. Ferme « Repartir de zéro » après une recopie en échec (`acceptEmptyDatabase`) et « Réessayer » après `erased`. Écart accepté : une restauration depuis cet écran garde la copie de côté au lieu de l'effacer.
+- « Repartir de zéro » (ou récupération) quand une ancienne base est déjà mise de côté : la copie de secours est effacée (doublon du même ancien `presence.db`), puis on repart de zéro. Remplace le refus décidé au lot J6-6c pour ce cas.
+- Politique de confidentialité (ABS-08), phrase des cas de mise de côté : « L'ancienne base est mise de côté, intacte, dans l'espace privé de l'application, dans ces cas : elle ne peut pas être reprise et vous choisissez « Commencer sans les anciennes données » ; elle ne peut pas être reprise et vous restaurez une sauvegarde à la place ; la base de Ki&La est abîmée et vous choisissez « Repartir de zéro » ou restaurez une sauvegarde : c'est alors la copie de secours qui est mise de côté. La copie de secours est aussi mise de côté, au lieu d'être effacée, après une restauration depuis l'écran « Reprise impossible » si l'ancienne base a déjà disparu. » Texte montré de nouveau avant la fusion.
+- Un seul ticket, 12 à 13 fichiers acceptés (le texte légal sort avec le comportement).
+- Restauration depuis l'écran Restauration : effacement de la copie après réussite (`eraseSafetyCopyLocked`), jamais de mise de côté. « Reprise impossible » : mise de côté dans `restoreSequence` (appel direct, la file n'est pas réentrante) si `presence.db` et `presence-illisible.db` sont absentes, sinon effacement après publication.
