@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Parcours de bout en bout Maestro (docs/CONVENTIONS.md §5.2, campagne de fin de jalon, tickets 016,
-# 030, 042 et 061).
+# 030, 042, 061 et 107a).
 #   ./scripts/e2e.sh [--appareil-reel] <fichier.apk>
 # EFFACE LES DONNÉES DE L'APPLI SUR L'APPAREIL : désinstallation, puis réinstallation de l'APK.
 # Par défaut, seul un émulateur est accepté ; un téléphone branché est refusé, sauf
 # `--appareil-reel` (décision du porteur du 2026-11-27).
+# Le paquet est celui de l'appli publiée (ticket 106) : avant toute désinstallation, le script
+# s'arrête si l'appli est installée autrement que par adb (store, gestionnaire de fichiers…), et,
+# avec `--appareil-reel`, dès qu'elle est installée (ticket 107a, décision du porteur du 2026-12-04).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-readonly PACKAGE="com.jitavision.kila"
+readonly PACKAGE="com.jitavision.presence"
 readonly BACKUP_PREFIX="kila-e2e-"
 readonly DOWNLOADS="/sdcard/Download"
 
@@ -85,6 +88,42 @@ if [[ ! "$sdk" =~ ^[0-9]+$ ]] || [ "$sdk" -lt 33 ]; then
   echo "::error::Android API 33 ou plus nécessaire (appareil : « $sdk »)." >&2
   exit 1
 fi
+
+# Garde du ticket 107a (ABS-05, données personnelles) : la désinstallation qui suit effacerait les
+# données d'une appli installée depuis un store. Liste blanche, lue pour chaque utilisateur Android
+# (le Dossier sécurisé Samsung en est un) : le script ne continue que si le paquet est absent, ou
+# installé par adb (installateur « null »). Avec --appareil-reel, tout paquet installé l'arrête.
+# Tout autre cas l'arrête aussi : autre installateur, sortie vide ou illisible, échec de pm.
+echo "== Appli déjà installée"
+guard_stop() {
+  echo "::error::$1. Arrêt avant toute désinstallation : rien n'est effacé." >&2
+  echo "Si l'appli de cet appareil ne porte que des données de test, la désinstaller à la main, puis relancer." >&2
+  exit 1
+}
+if ! users_out="$(adb_ shell pm list users | tr -d '\r')"; then
+  guard_stop "Liste des utilisateurs Android illisible (échec de pm)"
+fi
+mapfile -t user_ids < <(grep -oE 'UserInfo\{[0-9]+:' <<<"$users_out" | grep -oE '[0-9]+')
+[ "${#user_ids[@]}" -gt 0 ] || guard_stop "Liste des utilisateurs Android illisible"
+for user in "${user_ids[@]}"; do
+  if ! packages="$(adb_ shell pm list packages -i --user "$user" | tr -d '\r')"; then
+    guard_stop "Liste des paquets de l'utilisateur Android $user illisible (échec de pm)"
+  fi
+  grep -q '^package:' <<<"$packages" ||
+    guard_stop "Liste des paquets de l'utilisateur Android $user vide ou illisible"
+  # Ligne du paquet exact (pas d'un paquet voisin) ; code 1 si le paquet est absent.
+  installer="$(awk -v p="package:$PACKAGE" '$1 == p {
+    found = 1; value = ""
+    for (i = 2; i <= NF; i++) if ($i ~ /^installer=/) value = substr($i, 11)
+    print value
+  } END { exit !found }' <<<"$packages")" || continue
+  if [ "$real_device" -eq 1 ]; then
+    guard_stop "$PACKAGE est installé (utilisateur Android $user) et --appareil-reel est demandé"
+  fi
+  if [ "$installer" != "null" ]; then
+    guard_stop "$PACKAGE est installé par « ${installer:-inconnu} » (utilisateur Android $user), pas par adb"
+  fi
+done
 
 echo "== Installation (efface les données de l'appli)"
 adb_ uninstall "$PACKAGE" >/dev/null 2>&1 || true

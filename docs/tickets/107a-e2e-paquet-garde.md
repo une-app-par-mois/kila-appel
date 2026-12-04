@@ -24,14 +24,14 @@ Après le 106, l'APK de test porte le paquet de l'appli publiée. `scripts/e2e.s
 
 ## Critères d'acceptation
 
-- [ ] Sur l'émulateur, avec une installation de test (adb) : le script installe et joue les parcours comme avant.
+- [ ] Sur l'émulateur, avec une installation de test (adb) : le script installe et joue les parcours comme avant. Joué par **une seule campagne à l'intégration, après la fusion du 107c** (décision du porteur du 2026-12-04), pas dans ce ticket.
 - [ ] Sur l'émulateur, avec le paquet installé en simulant un installateur store (`adb install -i com.android.vending`) : arrêt avant toute désinstallation, appli et données intactes.
 - [ ] `git grep -n "com.jitavision.kila" -- scripts/e2e.sh .maestro/` ne trouve plus que les fichiers des 107b et 107c.
 
 ## Tests attendus (test d'abord)
 
 - Essai de la garde vu en échec d'abord (script actuel : désinstalle), puis vert, sur l'émulateur, avec un APK de test et des données fictives.
-- Les 7 parcours joués sur l'émulateur à 411x914 avec l'APK construit après le 106 (verrou de l'émulateur de `ETAT.md`).
+- Les 7 parcours joués sur l'émulateur à 411x914 avec l'APK construit après le 106 (verrou de l'émulateur de `ETAT.md`) : dans la campagne unique de l'intégration, après la fusion du 107c (décision du porteur du 2026-12-04).
 
 ## Hors périmètre
 
@@ -45,18 +45,33 @@ Après le 106, l'APK de test porte le paquet de l'appli publiée. `scripts/e2e.s
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Quel installateur vaut « installé par adb » ? | `null` seul ; `null` et `com.android.shell` | `null` seul | Liste blanche la plus étroite ; l’émulateur (API 33 et plus) rend `installer=null` pour `adb install`, pas `com.android.shell` : rien à ajouter. | à relire |
+| `e2e.sh` doit-il encore toucher l'ancien paquet `com.jitavision.kila` (le désinstaller aussi) ? | Non ; oui | Non | Le script ne vise qu'un paquet ; l'ancien n'est plus construit depuis le 106. Test « ne touche plus à l'ancien paquet ». | à relire |
+| Commentaire d'en-tête de `e2e.sh` | Le compléter ; le laisser | Complété | Il dit ce que fait la garde et cite le 107a et la décision du porteur du 2026-12-04. | à relire |
+| Critères Maestro de la fiche (parcours joués sur l'émulateur) | Dans ce ticket ; une seule campagne à l'intégration après la fusion du 107c | Campagne unique à l'intégration | Décision du porteur (séance de lancement J6-4) ; critère et test attendu corrigés en conséquence. | décidé par le porteur |
+| Sortie de `pm list users` sans aucun utilisateur lisible | Arrêt ; supposer l'utilisateur 0 | Arrêt | Liste blanche du plan : tout ce qui n'est pas lisible arrête. | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG (Modifié) : « Tests de bout en bout : nouveau paquet, refus de désinstaller une appli installée depuis un store (107a). »
+- ARCHITECTURE (journal) : « 2026-12-04 (ticket 107a) : `scripts/e2e.sh` vise `com.jitavision.presence` ; garde avant toute désinstallation, lue pour chaque utilisateur Android (`pm list users`, puis `pm list packages -i --user <id>`) : le script ne continue que si le paquet est absent ou installé par adb (`installer=null`), et s'arrête dans tous les autres cas (store, autre installateur, sortie illisible, échec de `pm`) ; avec `--appareil-reel`, il s'arrête dès que le paquet est installé. Test `scripts/e2e-garde.test.js` (faux `adb` et `maestro`). Sept parcours passés à `appId: com.jitavision.presence`. » ; et dans la ligne « Bout en bout » du tableau des tests : « `e2e.sh` refuse une appli installée autrement que par adb (107a) ».
+- `docs/IDEES.md` ou ticket 113 : un `maestro test .maestro` lancé directement sur un téléphone ferait `clearState` (`pm clear`) sur `presence` et effacerait ses données. La garde ne couvre que `e2e.sh`.
 
 ## Actions du porteur hors du dépôt
 
 - Aucune. Rappel : ne jamais lancer `e2e.sh --appareil-reel` sur un téléphone qui porte de vraies données de `presence`.
 
 ## Résultats
+
+- **Test d'abord** : `scripts/e2e-garde.test.js` (10 cas, faux `adb` et `maestro` en tête du PATH, `ANDROID_SERIAL` sur un appareil inexistant par sécurité). Sur le script d'avant : 8 cas en échec (`uninstall` puis `install` appelés malgré un installateur store, une sortie illisible, `--appareil-reel`…). Avec la garde : 10 sur 10. Le test est ramassé par Jest (`jest --listTests`) et tourne dans `./scripts/test.sh` (263 suites, 5260 tests, vert).
+- **Essai sur l'émulateur seul** (2026-12-04, sous le verrou, 411x914 inchangé, propriété qemu vérifiée à 1, sans Maestro) : APK construit en local (`expo prebuild`, `assembleRelease`, paquet `com.jitavision.presence`).
+  - `adb install` sans `-i` : `installer=null`.
+  - `adb install -i com.android.vending` : accepté, `installer=com.android.vending` (pas besoin de `pm set-installer`).
+  - `e2e.sh` : arrêt à « Appli déjà installée » avec le message attendu, code 1, ni désinstallation ni installation ni envoi de fichier ; dates d'installation inchangées, paquet toujours là avec le même installateur.
+  - Nettoyage : désinstallé à la main sur l'émulateur, `android/` supprimé. Une installation de test de `presence` par adb était déjà sur l'émulateur avant l'essai : elle a été désinstallée (émulateur seulement).
+- **Non vérifié** : le parcours complet `e2e.sh` avec une installation par adb (campagne unique à l'intégration, après le 107c) ; un vrai téléphone avec Dossier sécurisé Samsung (simulé par le test seulement) ; `shellcheck` (absent du poste).
 
 ## Reports du lot J6-3 (intégration du 2026-12-04)
 
