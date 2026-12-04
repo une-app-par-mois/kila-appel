@@ -12,12 +12,19 @@ import { buildPresenceDb, damageLastPage, samplePresence } from '@/__fixtures__/
 import { backupFile, dump } from '@/__fixtures__/restoreFiles';
 import { seed } from '@/__fixtures__/seed';
 import { restoreBackup } from '@/data/backup';
+import type { BackupFiles, OpenDb } from '@/data/backupCheck';
 import { migrate } from '@/data/migrations';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import { settingsRepo } from '@/data/settingsRepo';
-import { currentSettings, KILA_DEFAULT_SETTINGS, verifyLegacyBackup } from './presenceBackup';
+import {
+  currentSettings,
+  KILA_DEFAULT_SETTINGS,
+  VERIFIED_COPY_FAILED,
+  verifyLegacyBackup,
+} from './presenceBackup';
 import { convertPresence } from './presenceConvert';
+import type { PresenceSettings } from './presenceSettings';
 import type { PresenceRows } from './presenceTypes';
 
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
@@ -28,6 +35,7 @@ const SETTINGS = { ...KILA_DEFAULT_SETTINGS, alertThreshold: 5 };
 // Noms et valeurs du jeu fictif qui ne doivent jamais sortir de l'écran (ABS-04).
 const SECRETS = ['Fictif', 'Alix', 'Imaginaire', 'Basile', 'Gymnase', '0600000001', '2014-03-02'];
 const CONSOLE = ['log', 'info', 'warn', 'error', 'debug'] as const;
+type Options = { files: BackupFiles; open: OpenDb; settings: () => Promise<PresenceSettings> };
 
 /** `.jvpresence` fictive : base de l'ancienne version, puis sa copie par `VACUUM INTO`. */
 const jvpresence = (path: string, rows: PresenceRows = samplePresence(), version?: number) => {
@@ -56,13 +64,12 @@ const converted = async (rows: PresenceRows) => {
 describe('EX-45 verifyLegacyBackup (ticket 116)', () => {
   let dir: ReturnType<typeof tempDir>;
   let consoles: jest.SpyInstance[];
-  const check = (picked: string, files = nodeFiles) =>
-    verifyLegacyBackup(picked, dir.path(''), {
-      files,
-      open: openNode,
-      today: TODAY,
-      settings: SETTINGS,
-    });
+  // La copie du fichier choisi, faite par verifyBackup dans le sous-dossier de la restauration.
+  const copyPath = () => dir.path('restauration.db');
+  const check = (
+    copy: string,
+    { files = nodeFiles, open = openNode, settings = async () => SETTINGS }: Partial<Options> = {},
+  ) => verifyLegacyBackup(copy, dir.path(''), { files, open, today: TODAY, settings });
 
   beforeEach(() => {
     dir = tempDir();
@@ -78,7 +85,7 @@ describe('EX-45 verifyLegacyBackup (ticket 116)', () => {
   });
 
   it('EX-45 restaurée : mêmes lignes qu’une conversion du même jeu', async () => {
-    const result = await check(jvpresence(dir.path('kila.jvpresence')));
+    const result = await check(jvpresence(copyPath()));
     if (result.kind !== 'ok') throw new Error(`refusée : ${result.kind}`);
     expect(result.backup.summary).toEqual({
       members: 3,
@@ -103,18 +110,21 @@ describe('EX-45 verifyLegacyBackup (ticket 116)', () => {
     const [first] = rows.members;
     if (first === undefined) throw new Error('jeu vide');
     rows.members[0] = { ...first, birthDate: '2014-02-31' };
-    const result = await check(jvpresence(dir.path('kila.jvpresence'), rows));
+    const result = await check(jvpresence(copyPath(), rows));
     expect(result).toMatchObject({ kind: 'ok', legacy: { corrections: { date: 1 } } });
   });
 
   it('EX-45 aucune séance enregistrée : pas de « Dernière séance »', async () => {
     const rows = { ...samplePresence(), sessions: [], sessionGroups: [], attendances: [] };
-    const result = await check(jvpresence(dir.path('kila.jvpresence'), rows));
+    const result = await check(jvpresence(copyPath(), rows));
     expect(result).toMatchObject({ kind: 'ok', legacy: { lastSession: null } });
   });
 
   it.each([
-    ['base de l’ancienne version en version 9', (p: string) => jvpresence(p, undefined, 9)],
+    [
+      'sauvegarde Ki&La forcée en version 8',
+      (p: string) => backupFile(p, (db) => db.execute('PRAGMA user_version = 8')),
+    ],
     ['sauvegarde Ki&La', (p: string) => backupFile(p)],
     [
       'base SQLite étrangère',
@@ -126,16 +136,23 @@ describe('EX-45 verifyLegacyBackup (ticket 116)', () => {
       },
     ],
     ['fichier trop court', (p: string) => writeFileSync(p, 'SQLite format 3')],
-  ])('%s : pas reconnue, le message de Ki&La reste', async (_, write) => {
-    const picked = dir.path('choisi.db');
-    await write(picked);
-    expect(await check(picked)).toEqual({ kind: 'unknown' });
+  ])('%s : pas reconnue, rien demandé, le message de Ki&La reste', async (_, write) => {
+    await write(copyPath());
+    // Revue, constat 2 : les réglages ne sont demandés qu'une fois l'ancienne version reconnue.
+    const settings = jest.fn(() => Promise.reject(new Error('réglages')));
+    expect(await check(copyPath(), { settings })).toEqual({ kind: 'unknown' });
+    expect(settings).not.toHaveBeenCalled();
+  });
+
+  // Décision du porteur du 2026-12-04 : reconnue à ses tables, quelle que soit sa version.
+  it.each([7, 9])('EX-45 ancienne version en version %i : reconnue, refusée', async (version) => {
+    expect(await check(jvpresence(copyPath(), undefined, version))).toEqual({ kind: 'rejected' });
   });
 
   it('EX-45 base illisible (quick_check) : reconnue, refusée', async () => {
-    const picked = jvpresence(dir.path('kila.jvpresence'));
-    damageLastPage(picked);
-    expect(await check(picked)).toEqual({ kind: 'rejected' });
+    const copy = jvpresence(copyPath());
+    damageLastPage(copy);
+    expect(await check(copy)).toEqual({ kind: 'rejected' });
   });
 
   it('EX-45 nom d’un membre de 101 caractères : reconnue, refusée (rien n’est tronqué)', async () => {
@@ -143,15 +160,45 @@ describe('EX-45 verifyLegacyBackup (ticket 116)', () => {
     const [first] = rows.members;
     if (first === undefined) throw new Error('jeu vide');
     rows.members[0] = { ...first, lastName: 'N'.repeat(101) };
-    expect(await check(jvpresence(dir.path('kila.jvpresence'), rows))).toEqual({
-      kind: 'rejected',
-    });
+    expect(await check(jvpresence(copyPath(), rows))).toEqual({ kind: 'rejected' });
   });
 
-  it('copie impossible (disque plein) : l’erreur remonte (état « n’a pas abouti »)', async () => {
-    const picked = jvpresence(dir.path('kila.jvpresence'));
+  it('M7 base convertie refusée par verifyBackup : refusée', async () => {
+    const copy = jvpresence(copyPath());
+    // L'en-tête de la base convertie se lit comme celui d'un fichier étranger.
+    const files: BackupFiles = {
+      ...nodeFiles,
+      readHead: async (path, length) =>
+        path.endsWith('conversion.db') ? new Uint8Array(length) : nodeFiles.readHead(path, length),
+    };
+    expect(await check(copy, { files })).toEqual({ kind: 'rejected' });
+  });
+
+  it('copie vers la copie vérifiée impossible (disque plein) : erreur, pas un refus', async () => {
+    const copy = jvpresence(copyPath());
     const files = { ...nodeFiles, copy: () => Promise.reject(new Error('disque plein')) };
-    await expect(check(picked, files)).rejects.toThrow('disque plein');
+    await expect(check(copy, { files })).rejects.toThrow(VERIFIED_COPY_FAILED);
+  });
+
+  it('M17 M18 M25 seules les copies du sous-dossier sont ouvertes, et toutes refermées', async () => {
+    const copy = jvpresence(copyPath());
+    const opened: string[] = [];
+    let closed = 0;
+    const open: OpenDb = async (path) => {
+      if (path !== ':memory:' && !path.startsWith(`${dir.path('')}/`)) {
+        throw new Error('chemin hors du sous-dossier');
+      }
+      opened.push(path);
+      const db = await openNode(path);
+      const close = async () => {
+        await db.close();
+        closed += 1;
+      };
+      return { ...db, close };
+    };
+    expect(await check(copy, { open })).toMatchObject({ kind: 'ok' });
+    expect(opened).toEqual(expect.arrayContaining([copy, dir.path('conversion.db')]));
+    expect(closed).toBe(opened.length);
   });
 });
 

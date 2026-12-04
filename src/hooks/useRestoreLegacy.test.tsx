@@ -128,7 +128,13 @@ describe('EX-45 useRestore, sauvegarde de l’ancienne version (ticket 116)', ()
   it.each([
     ['base illisible', 'LEGACY_REFUSED', (p: string) => damageLastPage(jvpresence(p))],
     ['nom de 101 caractères', 'LEGACY_REFUSED', (p: string) => jvpresence(p, longName())],
-    ['version 9', 'NEWER_VERSION', (p: string) => jvpresence(p, undefined, 9)],
+    ['version 7', 'LEGACY_REFUSED', (p: string) => jvpresence(p, undefined, 7)],
+    ['version 9', 'LEGACY_REFUSED', (p: string) => jvpresence(p, undefined, 9)],
+    [
+      'sauvegarde Ki&La en version 8',
+      'NEWER_VERSION',
+      (p: string) => backupFile(p, (other) => other.execute('PRAGMA user_version = 8')),
+    ],
     [
       'fichier étranger',
       'NOT_A_BACKUP',
@@ -140,7 +146,7 @@ describe('EX-45 useRestore, sauvegarde de l’ancienne version (ticket 116)', ()
     ],
   ])('%s : refus %s, données en place intactes', async (_, reason, write) => {
     picker.next = dir.path('choisi.jvpresence');
-    write(picker.next);
+    await write(picker.next);
     const before = await dump(db);
     const { result } = await start();
     await waitFor(() => expect(result.current.state).toEqual({ step: 'rejected', reason }));
@@ -148,14 +154,13 @@ describe('EX-45 useRestore, sauvegarde de l’ancienne version (ticket 116)', ()
     noCopyLeft();
   });
 
-  it('copie impossible (disque plein) : « n’a pas abouti », données intactes', async () => {
+  it('copie de la base convertie impossible (disque plein) : « n’a pas abouti »', async () => {
     picker.next = jvpresence(dir.path('kila.jvpresence'));
     const files = deps.files;
-    // La première copie (vérification de Ki&La) passe ; celle de l'ancienne version échoue.
     deps.files = {
       ...files,
       copy: (from, to) =>
-        to.endsWith('ancienne.db')
+        to.endsWith('verifiee.db')
           ? Promise.reject(new Error('disque plein'))
           : files.copy(from, to),
     };
@@ -164,6 +169,41 @@ describe('EX-45 useRestore, sauvegarde de l’ancienne version (ticket 116)', ()
     await waitFor(() => expect(result.current.state).toEqual({ step: 'failed' }));
     expect(await dump(db)).toEqual(before);
     noCopyLeft();
+  });
+
+  // Revue, constat 2 : un fichier étranger n'aboutit jamais à « n'a pas abouti ».
+  it('fichier étranger, réglages illisibles : NOT_A_BACKUP, sans copie de plus', async () => {
+    picker.next = dir.path('notes.db');
+    const other = new DatabaseSync(picker.next);
+    other.exec('CREATE TABLE notes (id INTEGER PRIMARY KEY, texte TEXT)');
+    other.close();
+    const copy = jest.fn(deps.files.copy);
+    deps.files = { ...deps.files, copy };
+    const outcome = await restoreOnce(deps, {
+      show: () => undefined,
+      decide: async () => true,
+      draft: async () => null,
+      apply: async () => ({ step: 'failed' }),
+      settings: () => Promise.reject(new Error('réglages')),
+    });
+    expect(outcome).toEqual({ kind: 'show', state: { step: 'rejected', reason: 'NOT_A_BACKUP' } });
+    expect(copy).toHaveBeenCalledTimes(1);
+    noCopyLeft();
+  });
+
+  it('M17 le fichier choisi n’est jamais ouvert comme base, seulement sa copie', async () => {
+    picker.next = jvpresence(dir.path('kila.jvpresence'));
+    const opened: string[] = [];
+    deps.open = (path) => {
+      opened.push(path);
+      return openNode(path);
+    };
+    const { result } = await start();
+    await waitFor(() => expect(result.current.state.step).toBe('confirm'));
+    const restoreDir = `${dir.path('restauration')}/`;
+    expect(opened.length).toBeGreaterThan(0);
+    for (const path of opened)
+      expect(path === ':memory:' || path.startsWith(restoreDir)).toBe(true);
   });
 
   it('sauvegarde Ki&La : carte d’avant, sans les lignes de l’ancienne version', async () => {

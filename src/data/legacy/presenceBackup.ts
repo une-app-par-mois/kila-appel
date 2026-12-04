@@ -1,7 +1,7 @@
 // Restauration d'une sauvegarde `.jvpresence` de l'ancienne version (ticket 116, EX-45, EX-20,
-// EX-22, SEC-10 ; zone sensible : fichier venu de l'extérieur, données de mineurs). Le fichier
-// choisi est copié sous un nom fixe dans le sous-dossier de la restauration ; seule la copie est
-// lue (108), convertie (109) dans une base Ki&La vide et migrée, puis cette base passe par
+// EX-22, SEC-10 ; zone sensible : fichier venu de l'extérieur, données de mineurs). La copie du
+// fichier choisi faite par verifyBackup, dans le sous-dossier de la restauration, est reconnue à
+// ses tables, puis lue (108), convertie (109) dans une base Ki&La vide et migrée, puis cette base passe par
 // verifyBackup comme toute sauvegarde : aucun contrôle n'est affaibli, et seule verifyBackup pose
 // la marque d'une copie vérifiée. L'appelant efface le sous-dossier dans tous les cas.
 // ABS-04, SEC-12 : le journal ne reçoit que des codes et des comptes ; aucune valeur lue.
@@ -22,9 +22,8 @@ import {
 } from '@/data/settingsRepo';
 import type { Corrections } from './presenceClean';
 import { convertPresence } from './presenceConvert';
-import { MAX_LEGACY_BYTES, readPresence } from './presenceRead';
+import { readPresence } from './presenceRead';
 import type { PresenceSettings } from './presenceSettings';
-import { PRESENCE_VERSION } from './presenceTypes';
 
 /** Ce que la carte « Sauvegarde de l'ancienne version » annonce en plus des comptes. */
 export type LegacyNotice = {
@@ -47,20 +46,25 @@ export type LegacyDeps = {
   open: OpenDb;
   /** Jour de la restauration, AAAA-MM-JJ. */
   today: string;
-  /** Réglages écrits dans la base convertie : ceux de Ki&La, un `.jvpresence` n'en porte pas. */
-  settings: PresenceSettings;
+  /**
+   * Réglages écrits dans la base convertie : ceux de Ki&La, un `.jvpresence` n'en porte pas.
+   * Demandés seulement une fois l'ancienne version reconnue.
+   */
+  settings(): Promise<PresenceSettings>;
 };
 
 // Noms fixes dans le sous-dossier de la restauration (jamais `presence.db`, refusé par le 108).
-const COPY = 'ancienne.db';
 const CONVERTED = 'conversion.db';
 const VERIFIED = 'verifiee.db';
 
-// En-tête d'un fichier SQLite : « SQLite format 3 » et un octet nul, puis `user_version` sur
-// 4 octets gros-boutiens à l'octet 60 (format de fichier de SQLite).
-const SQLITE_HEADER = 'SQLite format 3\u0000';
-const VERSION_OFFSET = 60;
-const HEAD_BYTES = VERSION_OFFSET + 4;
+/**
+ * Tables qui font reconnaître une base de l'ancienne version, quelle que soit sa version
+ * (décision du porteur du 2026-12-04) : noms propres à l'ancienne version, absents de Ki&La.
+ */
+const LEGACY_TABLES = ['membre', 'groupe', 'seance', 'presence'];
+
+/** Erreur de la copie vers `verifiee.db` (place, droits) : « n'a pas abouti », pas un refus. */
+export const VERIFIED_COPY_FAILED = 'Copie de la base convertie impossible';
 
 /** Réglages d'une base Ki&La sans réglage écrit (valeurs lues par settingsRepo). */
 export const KILA_DEFAULT_SETTINGS: PresenceSettings = {
@@ -87,16 +91,31 @@ export const currentSettings = async (db: Db): Promise<PresenceSettings> => {
 };
 
 /**
- * Vrai si la copie porte l'en-tête SQLite et la version de l'ancienne version, lue dans l'en-tête
- * sans ouvrir la base : c'est le contrôle de version du 108, fait avant lui.
+ * Vrai si la copie porte les tables de l'ancienne version. Lecture des seuls noms dans
+ * `sqlite_master`, sans écrire, sans fonction du schéma ni CHECK évalués (mêmes réglages que le
+ * 108). Une copie qui ne s'ouvre pas ou ne se lit pas n'est pas reconnue.
  */
-const isPresenceVersion = async (files: BackupFiles, path: string) => {
-  if ((await files.size(path)) > MAX_LEGACY_BYTES) return false;
-  const head = await files.readHead(path, HEAD_BYTES);
-  if (head.length < HEAD_BYTES) return false;
-  if (String.fromCharCode(...head.slice(0, SQLITE_HEADER.length)) !== SQLITE_HEADER) return false;
-  const view = new DataView(head.buffer, head.byteOffset, head.length);
-  return view.getInt32(VERSION_OFFSET) === PRESENCE_VERSION;
+const hasLegacyTables = async (open: OpenDb, path: string) => {
+  let db: Db;
+  try {
+    db = await open(path);
+  } catch {
+    return false;
+  }
+  try {
+    await db.query('PRAGMA query_only = ON');
+    await db.query('PRAGMA trusted_schema = OFF');
+    await db.query('PRAGMA ignore_check_constraints = ON');
+    const rows = await db.query<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    );
+    const names = new Set(rows.map((row) => row.name));
+    return LEGACY_TABLES.every((name) => names.has(name));
+  } catch {
+    return false;
+  } finally {
+    await db.close().catch(() => undefined);
+  }
 };
 
 const lastRecorded = async (db: Db) =>
@@ -117,37 +136,49 @@ const rejected = (): LegacyCheck => {
 };
 
 /**
- * Essaie le fichier choisi `picked` comme sauvegarde de l'ancienne version, dans le sous-dossier
- * `dir` de la restauration. Une erreur de fichier ou de SQLite (disque plein) remonte : l'appelant
- * montre « La restauration n'a pas abouti ». Ni le fichier choisi ni la base de l'appareil ne sont
- * ouverts en écriture.
+ * Essaie `copy`, copie du fichier choisi déjà faite par verifyBackup dans le sous-dossier `dir` de
+ * la restauration, comme sauvegarde de l'ancienne version. Rien n'est copié ni demandé avant que
+ * ses tables la fassent reconnaître. Une erreur de fichier ou de SQLite (disque plein) remonte :
+ * l'appelant montre « La restauration n'a pas abouti ». Ni le fichier choisi ni la base de
+ * l'appareil ne sont ouverts.
  */
 export const verifyLegacyBackup = async (
-  picked: string,
+  copy: string,
   dir: string,
   { files, open, today, settings }: LegacyDeps,
 ): Promise<LegacyCheck> => {
-  const copy = `${dir}/${COPY}`;
-  await files.copy(picked, copy);
-  if (!(await isPresenceVersion(files, copy))) return unknown();
+  if (!(await hasLegacyTables(open, copy))) return unknown();
+  // Reconnue : toute autre version que 8 est refusée par le 108 (cause `version`).
   const read = await readPresence(open, copy);
-  if (!read.ok) return read.reason === 'version' ? unknown() : rejected();
+  if (!read.ok) return rejected();
+  const current = await settings();
   const target = await open(`${dir}/${CONVERTED}`);
   let legacy: LegacyNotice;
   try {
     await migrate(target);
-    const result = await convertPresence(target, read.rows, settings, { today });
+    const result = await convertPresence(target, read.rows, current, { today });
     if (!result.ok) return rejected();
     legacy = { lastSession: await lastRecorded(target), corrections: result.corrections };
   } finally {
     // Une fermeture qui échoue ne change pas le résultat.
     await target.close().catch(() => undefined);
   }
+  let copyFailed = false;
+  const watched: BackupFiles = {
+    ...files,
+    copy: (from, to) =>
+      files.copy(from, to).catch((error: unknown) => {
+        copyFailed = true;
+        throw error;
+      }),
+  };
   const check = await verifyBackup(`${dir}/${CONVERTED}`, `${dir}/${VERIFIED}`, {
-    files,
+    files: watched,
     open,
     today,
   });
+  // verifyBackup rapporte une copie impossible comme un fichier abîmé : ici, c'est la place.
+  if (!check.ok && copyFailed) throw new Error(VERIFIED_COPY_FAILED);
   if (!check.ok) return rejected();
   log('RESTORE_LEGACY_VERIFIED');
   return { kind: 'ok', backup: check.backup, legacy };

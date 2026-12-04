@@ -65,8 +65,8 @@ export type RestoreSteps<Final = RestoreState> = {
   settings?(): Promise<PresenceSettings>;
 };
 
-// Causes après lesquelles le fichier est essayé comme sauvegarde de l'ancienne version : un
-// `.jvpresence` porte `user_version` 8, pris par verifyBackup pour une version plus récente.
+// Causes après lesquelles la copie est essayée comme sauvegarde de l'ancienne version : un
+// `.jvpresence` porte `user_version` 4 à 8, pris par verifyBackup pour une version plus récente.
 const LEGACY_CANDIDATES: ReadonlySet<RejectReason> = new Set(['NOT_A_BACKUP', 'NEWER_VERSION']);
 
 type Checked =
@@ -74,8 +74,8 @@ type Checked =
   | { ok: false; reason: RefusalReason };
 
 /**
- * Vérification de Ki&La, puis, si le fichier n'en est pas une, celle de l'ancienne version, sur
- * des copies du sous-dossier `dir` ; le fichier choisi est encore là pour la seconde.
+ * Vérification de Ki&La, puis, si le fichier n'en est pas une, celle de l'ancienne version sur la
+ * même copie, dans le sous-dossier `dir`.
  */
 const check = async <Final>(
   picked: string,
@@ -84,11 +84,14 @@ const check = async <Final>(
   steps: RestoreSteps<Final>,
 ): Promise<Checked> => {
   const today = toIsoDate(new Date());
-  const kila = await verifyBackup(picked, `${dir}/restauration.db`, { ...deps, today });
+  const copy = `${dir}/restauration.db`;
+  const kila = await verifyBackup(picked, copy, { ...deps, today });
   if (kila.ok) return { ok: true, backup: kila.backup, summary: kila.backup.summary };
   if (!LEGACY_CANDIDATES.has(kila.reason)) return kila;
-  const settings = steps.settings === undefined ? KILA_DEFAULT_SETTINGS : await steps.settings();
-  const legacy = await verifyLegacyBackup(picked, dir, { ...deps, today, settings });
+  // La copie refusée n'a pas été migrée (refus avant toute écriture) : relue, pas recopiée.
+  const settings = async () =>
+    steps.settings === undefined ? KILA_DEFAULT_SETTINGS : steps.settings();
+  const legacy = await verifyLegacyBackup(copy, dir, { ...deps, today, settings });
   if (legacy.kind === 'unknown') return kila;
   if (legacy.kind === 'rejected') return { ok: false, reason: 'LEGACY_REFUSED' };
   const summary = { ...legacy.backup.summary, legacy: legacy.legacy };
