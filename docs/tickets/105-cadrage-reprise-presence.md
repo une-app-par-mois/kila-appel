@@ -1,6 +1,6 @@
 # 105 — Cadrage, PRD, ADR-010 et plan : Ki&La 2.0.0 reprend `com.jitavision.presence` et ses données
 
-Statut : à faire · Jalon : 6 · Zone sensible : non, mais **contredit des documents validés** (cadrage, plan) : relu et validé par le porteur avant la fusion · Trivial : non
+Statut : validé par le porteur le 2026-12-04 · Jalon : 6 · Zone sensible : non, mais **contredit des documents validés** (cadrage, plan) : relu et validé par le porteur avant la fusion · Trivial : non
 
 Dépend de : aucun · Lot : J6-2 · Fichiers touchés : `docs/CADRAGE.md`, `docs/PRD.md`, `docs/PLAN.md`, `docs/adr/ADR-010-reprise-presence.md` (nouveau), `docs/adr/README.md`, `docs/tickets/101-fiche-play.md`, `docs/tickets/102-checklist-release-android.md`, `docs/tickets/103-maestro-jalon-6.md`, `docs/tickets/104-audit-adverse.md`, cette fiche — 10 fichiers.
 
@@ -66,16 +66,54 @@ Ce ticket met ces documents d'accord avec la décision, **sans code**. Le porteu
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Termes du glossaire | (a) « ancienne appli » ; (b) « ancienne version » | (b) : « ancienne version » (`legacy`, `src/data/legacy/`), « ancienne appli » aux mots à éviter ; « reprise des anciennes données » (`legacyImport`), « copie de secours » (`legacySafetyCopy`) ; « reprise » jamais seul ; l'autre sens est écrit « nouvel essai après interruption » | Contradicteur : « ancienne version » est déjà le mot du cadrage l. 11 et des fiches 108b, 111 et 114 (d'abord (a)) | changée après contradiction |
+| Cadrage l. 11 | (a) ajouter à la phrase ; (b) la réécrire | (b) : « L'ancienne version (Expo, `com.jitavision.presence` 1.1.3, en production sur Google Play depuis le 2026-09-24) sert de référence fonctionnelle ; aucun code n'en est repris, ses données le sont (EX-44). », puis le renvoi à l'ADR-010 | Contradicteur : « publiée en test » était faux (d'abord (a)) | changée après contradiction |
+| Ligne des données manipulées | (a) une ligne pour l'ancienne base, la copie de secours, les réglages MMKV et la base mise de côté ; (b) une ligne par fichier | (a), avec le contenu en plus des données de Ki&La (lieu et nom de séance, couleur, actif, horodatages, réglages dont l'URI du dernier dossier) et la durée de chacun | Même nature (données de l'ancienne version, jamais exportées) ; réglages : voir Q1 | à relire |
+| Critère de réussite ajouté | — | « La 2.0.0 reprend toutes les données que Ki&La affiche (membres, séances, présences, contacts, taux de présence) ; le lieu et le nom de séance ne sont pas repris (Q2 a) » ; « mêmes statistiques » retiré | Contradicteur : les séries d'absences peuvent différer (RM-02), et le lieu et le nom de séance ne sont pas repris | changée après contradiction |
+| Risque ajouté | — | « Perte à la reprise des anciennes données », ses parades, et l'interdiction d'un APK de test de `com.jitavision.presence` sur l'A55 | Décision automatique prévue ; réponse du porteur (A55) | à relire |
+| Statut de l'ADR-010 | (a) « proposé », accepté à la validation du porteur ; (b) « accepté » | (a) | Le ticket contredit des documents validés : rien n'est acquis avant la relecture | à relire |
+| Contenu de l'ADR-010 | — | Schéma décrit en prose (aucun SQL recopié) ; étapes de la reprise des tickets 110 et 111b ; correspondance résumée (analyse § 3) ; retour en arrière = arrêt du déploiement puis 2.0.x ; options écartées : réinitialisation de la clé par Google, build EAS, autres options Q2 à Q4, avec une raison de Q4 c qui ne contredit plus l'exception de `presence-illisible.db` (point 5) ; ADR-009 inchangé | Décisions automatiques prévues ; contradicteur (raison de Q4 c) | changée après contradiction |
+| Total du plan | — | 152 tickets, environ 170 h (5b : 18 tickets faits, ses 22 h prévues gardées ; jalon 6 : 29 × 1,6 = 46 h) ; ligne du jalon 6 non touchée | Décision automatique prévue ; le 5b n'a pas été recalé à sa clôture, je n'invente pas ses heures | à relire |
+| Plan § 4 | — | Clé téléchargée depuis EAS ; fiche Play existante mise à jour ; ligne « nom de paquet » complétée ; nouvelle ligne : aucun APK de test de `com.jitavision.presence` sur l'A55 | Décisions automatiques prévues ; réponse du porteur (A55) | à relire |
+| Palier du déploiement progressif (plan § 5) | (a) 7 jours à 10 % sans signalement ni alerte Android Vitals ; (b) 7 jours à 10 % sans signalement d'utilisateur, la piste interne étant la vraie garantie | (b) : « avec peu d'utilisateurs, Android Vitals n'affiche rien : la vraie garantie est la piste interne (mise à jour réelle sur l'A55) » | Contradicteur : Android Vitals ne montre rien sous un seuil d'utilisateurs ; reste à confirmer à la séance de clôture | changée après contradiction ; décidée par le porteur le 2026-12-04 (7 jours) |
+| Plan § 5, critères de publication | (a) dans le § 5 ; (b) dans la ligne du jalon 6 | (a) : reprise vérifiée (112, 113, piste interne) et ticket 114 fusionné avant toute publication (ABS-08 au niveau du jalon) | La ligne du jalon 6 ne devait pas être touchée | à relire |
+| Critères mesurables d'EX-44 et EX-45 | — | EX-44 : comptes par table égaux, taux par membre et par groupe identiques (RM-01), SHA-256 de l'ancienne base identique jusqu'à la vérification, interruption puis nouvel essai = même résultat ; EX-45 : mêmes comptes que la reprise de la même base, fichier étranger refusé sans toucher la base | Critère d'acceptation du ticket (« chacune a un critère mesurable ») ; mesures déjà prévues aux 110, 112, 116 | à relire |
+| EX-22 et EX-23 | — | EX-22 : trois choix, dont « Commencer sans les anciennes données » (réponse du porteur) ; EX-23 : tous les fichiers de l'ancienne version et de la reprise effacés, sans nommer de fichier | Textes de la maquette laissés au 105b | à relire |
+| Contact d'EX-43 | — | Adresse de contact de l'éditeur | Décision du porteur du 2026-12-04 | décidée par le porteur le 2026-12-04 |
+| Fiches 101 à 104 | — | Lots alignés sur `docs/tickets/README.md` (101 J6-5, 102 J6-7, 103 et 104 J6-9) ; 103 dépend aussi des 106 à 116 ; 104 dépend des 093 à 102 et 105 à 116, aucun numéro réservé aux corrections ; 102 : URL de la politique sur `kila.jitavision.com` (OVH, décision du 2026-12-04) | Décisions automatiques prévues | à relire |
+| Fiches 099 et 100 | (a) dans ce ticket ; (b) dans « À reporter » | (b) | Limite de 10 fichiers ; pour le 099, l'agent de ce ticket corrige lui-même ses « Actions du porteur » dans le même lot | contestée, maintenue : l'agent du 099 corrige sa fiche dans le même lot, et ce ticket n'a pas de place |
+| Effacement de la copie de secours et de `jvp.preferences` (Q1) | — | Effacés ensemble au premier de ces événements : première sauvegarde ; toute suppression (membre, groupe, créneau, contact d'urgence, saison, purge) ; toute correction d'un nom ou d'un téléphone ; Tout effacer ; cadrage, EX-44 et ADR-010 (point 8) à jour | Réponse du porteur : Q1 (a), étendue à toute suppression et à toute correction d'un nom ou d'un téléphone | décidée par le porteur le 2026-12-04 |
+| `presence-illisible.db` gardée jusqu'à Tout effacer | — | Exception écrite dans l'ADR-010 (point 5) et le cadrage : choix explicite de l'utilisateur, base qui ne peut pas être lue pour être triée | Réponse du porteur | décidée par le porteur le 2026-12-04 |
+| Réessayer la reprise des anciennes données depuis l'ancienne base mise de côté | — | Tant que `presence-illisible.db` existe, une ligne « Reprendre les anciennes données » apparaît dans Paramètres et permet de réessayer la reprise des anciennes données depuis cette base ; écrit dans EX-22 et l'ADR-010 | Réponse du porteur | décidée par le porteur le 2026-12-04 |
+| Mot pour l'autre sens de « reprise » | (a) « relance après interruption », « relancer la reprise » ; (b) « nouvel essai après interruption », « réessayer la reprise des anciennes données » | (b), dans le cadrage, EX-22, EX-44 et l'ADR-010 | « Relance » est réservé à la notification (glossaire, `Reminder`) ; même mot que le bouton « Réessayer » d'EX-22 (d'abord (a), consigne de l'intégration) | changée après contradiction (relance réservée à la notification) |
 
 ## Questions pour le porteur
+
+- Aucune question ouverte. Q1 (fichier MMKV `jvp.preferences`) : répondue par le porteur le 2026-12-04, (a), effacé avec la copie de secours (voir « Décisions »).
 
 ## À reporter
 
 - CHANGELOG (Modifié) : « Cadrage : Ki&La 2.0.0 reprend l'appli `presence` et ses données ; EX-44, EX-45 ; ADR-010 (105). »
-- Architecture : renvoi vers ADR-010 (module `src/data/legacy/`).
+- Architecture : « Ancienne version : `src/data/legacy/` seul connaît `com.jitavision.presence` ; reprise des anciennes données au premier lancement, avant toute ouverture de `kila.db` (ADR-010). »
+- `docs/adr/ADR-010-reprise-presence.md` : statut « accepté le … » après la validation du porteur.
+- **Règle d'effacement de la copie de secours et de `jvp.preferences`** (décision du porteur du 2026-12-04, ABS-05 entière) : au premier de ces événements : première sauvegarde ; toute suppression (membre, groupe, créneau, contact d'urgence, saison, purge) ; toute correction d'un nom ou d'un téléphone ; Tout effacer. À reprendre dans les fiches **105b** (texte de la maquette), **110** (l. 7 et l. 30), **111** (titre, « Ce qui change », critères, ligne du CHANGELOG) et **114** (texte de la politique, ABS-08). `presence-illisible.db` reste une exception, jusqu'à Tout effacer.
+- **Reprendre les anciennes données** (décision du porteur du 2026-12-04, EX-22) : tant que `presence-illisible.db` existe, une ligne « Reprendre les anciennes données » dans Paramètres permet de réessayer la reprise des anciennes données depuis cette base. Ajout à la maquette du **105b**, code au **111b**.
+- **Fiche 115** l. 28 : « 7 jours » au lieu de « quelques jours » (palier du `docs/PLAN.md` § 5).
+- **Ticket 099** (contestée, maintenue : l'agent du 099 corrige lui-même ses « Actions du porteur » dans son ticket, dans le même lot), « Actions du porteur hors du dépôt » : remplacer « appli `com.jitavision.kila` créée, signature par Google Play activée » et « créer la clé d'envoi (`keytool`) » par : clé d'envoi de `com.jitavision.presence` **téléchargée depuis EAS** (profil production), copie EAS gardée jusqu'à l'acceptation de la 2.0.0 ; **empreinte SHA-256 du certificat de la clé d'importation** de la Console (Intégrité de l'appli) à donner, pour la comparer à la clé et au signataire de l'AAB ; « Tests attendus » : essai réel au tag **`v2.0.0`** (au lieu de `v1.0.0`).
+- **Ticket 100** : lot **J6-6** (au lieu de J6-3) ; titre et texte « version 1.0.0 » à passer en **2.0.0** ; installation par la mise à jour de la fiche Play existante.
+- `docs/tickets/README.md` : lignes 099 à 104 (titres « 1.0.0 » du 100 et du 104 en 2.0.0 ; lots 100 J6-6, 101 J6-5, 102 J6-7, 103 et 104 J6-9) ; 105 en attente du porteur.
+- `docs/DECISIONS.md` : lignes de la section « Décisions » ci-dessus (palier en attente du porteur).
+- **Ticket 114** : section sur la 1.1.x dans la politique de la 2.0.0 (décision du porteur du 2026-12-04, déjà dans sa fiche) ; politique et déclarations mises à jour avant toute publication (ABS-08 tenue au niveau du jalon).
+- **Tickets 105b et 111b** : libellé du troisième bouton fixé par le porteur le 2026-12-04 : « Commencer sans les anciennes données » (EX-22).
+- PR du jalon 6 vers `main` : vérifier que le 114 est fusionné (ABS-08, décision du porteur du 2026-12-04).
 
 ## Actions du porteur hors du dépôt
 
 - Relire et valider le cadrage, le PRD, l'ADR-010 et le plan avant la fusion.
 
 ## Résultats
+
+- 10 fichiers : `docs/CADRAGE.md`, `docs/PRD.md`, `docs/PLAN.md`, `docs/adr/ADR-010-reprise-presence.md` (nouveau), `docs/adr/README.md`, fiches 101 à 104, cette fiche.
+- La recherche de « n'en reprend pas » dans le dépôt ne trouve plus que cette fiche (citation de l'ancien texte).
+- Faits de l'ancienne version revus dans son dépôt (lecture seule, `33e19ac`) : `presence.db`, version 1.1.3, paquet `com.jitavision.presence`, `eas.json` (`appVersionSource: remote`, `autoIncrement`, aucune `credentialsSource: local`).
+- Non vérifié : public déclaré sur la fiche Play actuelle ; présence du keystore dans EAS ; dernier `versionCode` de Play (vérifié par le porteur, pas par l'IA). Cadrage l. 11 corrigé après contradiction (« en production sur Google Play depuis le 2026-09-24 »).
