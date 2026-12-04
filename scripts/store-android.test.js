@@ -96,6 +96,10 @@ describe('114 notes de version (Quoi de neuf)', () => {
     expect(notes).toContain('Ki&La');
     expect(notes).toContain('sauvegarde');
     expect(notes).not.toMatch(/chiffr|\p{Extended_Pictographic}/iu);
+    // Texte exact, relu mot à mot par le porteur : tout changement se relit (revue du 114).
+    expect(notes).toBe(
+      '« presence » devient Ki&La : même application, nouveau nom, nouvel écran d’appel. Vos données sont reprises automatiquement au premier lancement, sur le téléphone, sans rien envoyer. Après la mise à jour, faites une sauvegarde dans Ki&La (Paramètres, « Sauvegarde et restauration ») et rangez-la en lieu sûr. Les sauvegardes de l’ancienne version se restaurent dans Ki&La. Toujours 100 % hors ligne, sans compte.',
+    );
   });
 
   it('114 le chemin cité est le vrai libellé de Paramètres', () => {

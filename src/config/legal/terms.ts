@@ -17,7 +17,7 @@ export const terms: LegalDocument = {
           'L’application est gratuite, sans compte et sans serveur : vos données restent sur votre téléphone, et personne ne peut les retrouver à votre place, pas même l’éditeur. La sauvegarde que vous exportez est le seul moyen que l’application fournit pour les retrouver ; l’outil de transfert d’Android peut aussi copier les données vers un nouveau téléphone.',
         ),
         paragraph(
-          'Ces conditions décrivent l’application Android. L’ancienne version 1.1.x encore installée sur iPhone suit ces mêmes conditions jusqu’à la version iPhone de Ki&La.',
+          'Ces conditions décrivent l’application Android. L’ancienne version 1.1.x encore installée sur iPhone suit ces mêmes conditions jusqu’à la version iPhone de Ki&La, sauf les passages propres à Android.',
         ),
       ],
     },
