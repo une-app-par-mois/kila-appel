@@ -1,55 +1,66 @@
-# [Nom de l'app]
+# Ki&La (appel)
 
-> [Une phrase : ce qu'elle fait, pour qui.]
+> Le relevé de présence en moins de 30 secondes, pour tout encadrant d'un groupe (club de sport d'abord), 100 % hors ligne.
 
-**App n°[N] de la série [« Une app par mois »](https://github.com/une-app-par-mois)** · 100 % locale · Auditée · Licence MIT
+**App n°1 de la série [« Une app par mois »](https://github.com/une-app-par-mois)** · 100 % locale · Auditée · Licence MIT
 
-[Capture d'écran ou GIF de démo — données fictives]
+![Accueil de Ki&La sur un téléphone (données fictives)](store/android/captures/telephone-1-accueil.png)
 
 ## À quoi ça sert
 
-[Le problème, en deux ou trois lignes simples. Ce que l'app change.]
+L'encadrant arrive en salle, ouvre l'appli et fait l'appel debout, d'une main, dans le bruit. Fini la feuille papier ou le tableur qu'on ne remplit pas : Ki&La garde l'historique des séances, signale les membres qui décrochent et donne le taux de présence de chacun.
 
 ## 100 % locale
 
 - Aucun serveur, aucun compte, aucune publicité, aucune télémétrie.
-- Vos données restent sur votre appareil : [où exactement, ex. stockage du navigateur, dossier de l'app].
-- L'app fonctionne sans connexion Internet. Chaque version est testée sur une machine déconnectée.
+- Vos données restent sur votre appareil, dans une base rangée dans l'espace privé de l'appli.
+- L'appli n'émet aucune requête réseau : permission INTERNET absente du binaire, vérifiée à chaque build par `scripts/audit-apk.js`.
 
 ## Installer
 
-1. Ouvrez la page [Releases](../../releases/latest).
-2. Téléchargez [le fichier pour votre système] et `SHA256SUMS.txt`.
-3. Vérifiez le téléchargement (voir ci-dessous).
-4. [Étapes d'installation, une par ligne.]
+Ki&La s'installe depuis Google Play : [fiche de l'appli](https://play.google.com/store/apps/details?id=com.jitavision.presence).
 
-[Si l'exécutable n'est pas signé : expliquer l'alerte Windows SmartScreen ou macOS Gatekeeper, et comment la passer en connaissance de cause.]
+- **Vous avez déjà `presence`** (version 1.1.3) : Ki&La arrive comme une mise à jour de cette appli. Au premier lancement, elle reprend les données qui sont sur le téléphone. Une fois la reprise faite, faites une sauvegarde dans Ki&La (Paramètres, « Sauvegarde et restauration »).
+- **iPhone et iPad** : Ki&La n'est publiée que sur Android pour l'instant. La version 1.1.3 de `presence` reste en place sur l'App Store jusqu'au jalon 7 ; ses sauvegardes se restaurent dans Ki&La sur Android.
 
-### Vérifier le téléchargement
+### Vérifier le binaire de la release
 
-Linux / macOS :
+Chaque release GitHub contient l'AAB signé envoyé à Google Play, `SHA256SUMS.txt` et une attestation de provenance. Un AAB ne s'installe pas sur un téléphone : il sert à vérifier que le binaire publié est bien celui construit par la CI à partir de ce dépôt.
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
+gh attestation verify dist/kila-*.aab --owner une-app-par-mois
 ```
 
-Windows (PowerShell) :
-
-```powershell
-Get-FileHash .\[fichier] -Algorithm SHA256
-```
-
-L'empreinte affichée doit être identique à celle de `SHA256SUMS.txt`. Chaque fichier est aussi accompagné d'une attestation de provenance GitHub : `gh attestation verify [fichier] --owner une-app-par-mois`.
+L'empreinte calculée doit être identique à celle de `SHA256SUMS.txt`, et l'attestation doit être reconnue.
 
 ## Utiliser
 
-[Le parcours principal en 3 à 5 étapes.]
+1. Dans Paramètres, créez la saison, puis les groupes, les membres et leurs créneaux (ou importez une liste de membres depuis un fichier CSV).
+2. À l'heure de la séance, touchez « Faire l'appel » sur l'accueil : tout le monde est à Présent au départ.
+3. Touchez les absents, les retards et les excusés, puis « Enregistrer l'appel ». Un appel interrompu est gardé en brouillon, même si l'appli est fermée.
+4. Suivez l'assiduité : alertes sur l'accueil, Historique des appels, onglet Stats (taux de présence, export CSV, rapport PDF).
+5. Faites régulièrement une sauvegarde (Paramètres, « Sauvegarde et restauration ») et rangez-la en lieu sûr.
 
 ## Vos données
 
+Tout est enregistré sur l'appareil, dans l'espace privé de l'appli ; l'éditeur ne reçoit rien. Le détail est dans la [politique de confidentialité](https://kila.jitavision.com/privacy-policy/).
+
 | Donnée | Où | Combien de temps | Comment l'effacer |
 | --- | --- | --- | --- |
-| [ ] | [ ] | [ ] | [ ] |
+| Membres : nom et prénom, date de naissance (facultative) ; contacts d'urgence : nom et numéro | Base de l'appli | Jusqu'à leur suppression, ou la purge des saisons où ils ne figurent plus | « Supprimer définitivement » le membre ; purge ; Tout effacer |
+| Présences : un statut par membre et par séance | Base de l'appli | Durée de conservation réglable, 1 à 3 saisons (3 par défaut) ; la saison active n'est jamais purgée | Supprimer le membre ; purge ; Tout effacer |
+| Commentaire de séance (jamais sur un membre) | Base de l'appli | Comme les présences | Purge ; Tout effacer |
+| Alertes traitées : le membre, la longueur de sa série d'absences, la date du traitement | Base de l'appli | Jusqu'à la suppression du membre, purge comprise | Supprimer le membre ; purge ; Tout effacer |
+| Organisation : saisons, groupes, créneaux, séances, lieu et nom du créneau ; réglages | Base de l'appli | Jusqu'à leur suppression, ou avec la saison purgée | Les supprimer ; purge ; Tout effacer |
+| Brouillon de l'appel en cours : statuts et commentaire de séance | Base de l'appli | Jusqu'à l'enregistrement de l'appel | Abandonner l'appel ; Tout effacer |
+| Copies temporaires, en clair : sauvegarde, export CSV, rapport PDF, fichier choisi pour une restauration ou un import | Cache privé de l'appli | Jusqu'au prochain démarrage de l'appli | Effacées au démarrage et par Tout effacer |
+| Relances programmées : noms des groupes, heure de début, identifiant du créneau et date, jamais un nom de membre | Espace privé de l'appli (copie gardée par le système) | Tant que la relance est programmée | Tout effacer ; restauration |
+| Fichiers exportés, en clair : sauvegarde, export CSV, rapport PDF | Là où vous les avez enregistrés ou partagés | Sous votre garde | Vous les effacez vous-même ; Tout effacer ne les touche pas |
+
+Désinstaller l'appli ou effacer ses données dans les réglages du téléphone supprime définitivement tout ce qui est dans l'appli. La sauvegarde d'Android vers le compte Google est désactivée.
+
+Pages légales en ligne : [politique de confidentialité](https://kila.jitavision.com/privacy-policy/), [conditions d'utilisation](https://kila.jitavision.com/terms-of-use/), [mentions légales](https://kila.jitavision.com/legal-notice/), [modèle d'information des familles](https://kila.jitavision.com/family-notice/). Les mêmes textes se lisent hors ligne dans l'appli (Paramètres, « À propos »).
 
 ## Permissions demandées
 
@@ -68,16 +79,14 @@ Ce sont les seules permissions du binaire Android, relevées par `aapt2 dump per
 
 ## Comment elle a été construite
 
-Codée avec Claude et Claude Code, en [X] heures, ticket par ticket. Cadrage dans [`docs/CADRAGE.md`](docs/CADRAGE.md), tickets dans [`docs/tickets/`](docs/tickets/), prompts clés dans [`PROMPTS.md`](PROMPTS.md), charte et maquettes dans [`design/`](design/).
-
-[Idée proposée par @auteur, merci !]
+Codée avec Claude et Claude Code, ticket par ticket. Cadrage dans [`docs/CADRAGE.md`](docs/CADRAGE.md), tickets dans [`docs/tickets/`](docs/tickets/), prompts clés dans [`PROMPTS.md`](PROMPTS.md), charte et maquettes dans [`design/`](design/).
 
 ## Développer
 
 ```bash
-[installer]
+npm ci                     # Node 22
 ./scripts/setup-hooks.sh   # une fois par poste : hooks Git (gitleaks requis)
-[lancer]
+npx expo start
 ./scripts/test.sh
 ```
 
