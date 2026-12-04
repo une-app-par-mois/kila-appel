@@ -91,13 +91,30 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const countsOf = (value: unknown, keys: readonly string[]) =>
   isRecord(value) && keys.every((key) => isCount(value[key]));
 
-const validSummary = (value: unknown): value is UpgradeSummary =>
-  isRecord(value) &&
-  countsOf(value.counts, Object.keys(KILA_COLUMNS)) &&
-  countsOf(value.corrections, ['date', 'fin', 'invisible']) &&
-  isRecord(value.settings) &&
-  isCount(value.settings.corrections) &&
-  typeof value.settings.unreadable === 'boolean';
+const COUNT_KEYS = Object.keys(KILA_COLUMNS);
+const CORRECTION_KEYS = ['date', 'fin', 'invisible'];
+/** Copie des seules clés attendues : une clé inconnue du témoin n'en sort jamais (revue, C). */
+const pick = (value: Record<string, unknown>, keys: readonly string[]) =>
+  Object.fromEntries(keys.map((key) => [key, value[key]]));
+
+/** Résumé reconstruit clé par clé ; null si une valeur manque ou est mal typée. */
+const readSummary = (value: unknown): UpgradeSummary | null => {
+  if (!isRecord(value) || !isRecord(value.counts) || !isRecord(value.corrections)) return null;
+  const { settings } = value;
+  if (!countsOf(value.counts, COUNT_KEYS) || !countsOf(value.corrections, CORRECTION_KEYS)) {
+    return null;
+  }
+  if (!isRecord(settings) || !isCount(settings.corrections)) return null;
+  if (typeof settings.unreadable !== 'boolean') return null;
+  return {
+    counts: pick(value.counts, COUNT_KEYS) as ConvertCounts,
+    corrections: pick(value.corrections, CORRECTION_KEYS) as Corrections,
+    settings: { corrections: settings.corrections as number, unreadable: settings.unreadable },
+  };
+};
+
+/** Empreinte SHA-256 en hexadécimal minuscule (node:crypto ; `File.digest` d'expo, Android et iOS). */
+const DIGEST = /^[0-9a-f]{64}$/;
 
 /** Témoin lu et contrôlé champ par champ ; null s'il est tronqué ou inconnu. */
 export const parseMarker = (bytes: Uint8Array): Marker | null => {
@@ -110,11 +127,10 @@ export const parseMarker = (bytes: Uint8Array): Marker | null => {
   if (!isRecord(value)) return null;
   const source = LEGACY_SOURCES.find((name) => name === value.source);
   const { size, digest, summary } = value;
-  if (source === undefined || !isCount(size) || typeof digest !== 'string' || digest === '') {
-    return null;
-  }
-  if (!validSummary(summary)) return null;
-  return { source, size: size as number, digest, summary };
+  if (source === undefined || !isCount(size) || typeof digest !== 'string') return null;
+  const read = readSummary(summary);
+  if (!DIGEST.test(digest) || read === null) return null;
+  return { source, size: size as number, digest, summary: read };
 };
 
 /** Fichiers d'un dossier, par nom. */

@@ -265,7 +265,7 @@ describe('EX-44 reprise des données de l’ancienne version', () => {
     expect(env.list()).toEqual(['kila.db', 'presence-secours.db']);
   });
 
-  it('EX-44 fichier MMKV absent ou qui ne se lit pas : défauts, illisible, reprise faite', async () => {
+  it('EX-44 fichier MMKV qui ne se lit pas : défauts, illisible, reprise faite', async () => {
     const failing = nodeLegacyFiles({
       intercept: (op, name) => {
         if (op === 'read' && name === 'jvp.preferences') throw new Error('lecture');
@@ -276,10 +276,18 @@ describe('EX-44 reprise des données de l’ancienne version', () => {
       status: 'done',
       summary: { settings: { corrections: 0, unreadable: true } },
     });
-    env.remove();
-    env = legacyDir();
+  });
+
+  it('EX-44 fichier MMKV absent : défauts de l’ancienne version, pas illisible', async () => {
     await nodeLegacyFiles().remove(env.settingsPath);
-    await expect(run()).resolves.toMatchObject({ summary: { settings: { unreadable: true } } });
+    await expect(run()).resolves.toMatchObject({ summary: { settings: { unreadable: false } } });
+  });
+
+  it('EX-44 copie de secours avec un -journal que la source n’a pas : refaite sans annexe', async () => {
+    copyFileSync(env.at('presence.db'), env.at('presence-secours.db'));
+    writeFileSync(env.at('presence-secours.db-journal'), 'annexe en trop');
+    await expect(run()).resolves.toMatchObject({ status: 'done' });
+    expect(env.list()).toEqual(['kila.db', 'presence-secours.db']);
   });
 
   it('EX-44 fichier MMKV de plus de 1 Mio : réglages illisibles, défauts appliqués', async () => {

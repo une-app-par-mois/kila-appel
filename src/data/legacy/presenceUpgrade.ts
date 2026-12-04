@@ -74,12 +74,13 @@ type Context = UpgradeOptions & {
 };
 
 /**
- * Réglages du 108b. Fichier absent, trop gros ou qui ne se lit pas : défauts, `unreadable` ; la
- * reprise des membres n'échoue jamais à cause de lui (changée après contradiction).
+ * Réglages du 108b. Fichier trop gros ou qui ne se lit pas : défauts, `unreadable` ; la reprise
+ * des membres n'échoue jamais à cause de lui (changée après contradiction).
  */
 const readSettings = async ({ files, settingsPath }: Context): Promise<PresenceSettings> => {
   try {
-    if (!(await files.exists(settingsPath))) return presenceSettings(null);
+    // Absent : défauts de l'ancienne version, pas illisible (décision du porteur du 2026-12-04).
+    if (!(await files.exists(settingsPath))) return presenceSettings(new Map());
     if ((await files.size(settingsPath)) > MMKV_MAX_BYTES) return presenceSettings(null);
     return presenceSettings(readMmkv(await files.read(settingsPath), PRESENCE_SETTING_KEYS));
   } catch {
@@ -127,16 +128,23 @@ const buildImport = async (ctx: Context, rows: PresenceRows, settings: PresenceS
   return { counts, corrections, settings: converted.settings };
 };
 
-/** `kila.db` lisible et à la dernière version, avant d'effacer l'ancienne base. */
-const checkApp = async ({ openDb, folder }: Context) => {
-  const db = await openDb(folder.at(APP));
+/** `kila.db` lisible (`quick_check`) et à la dernière version ; toute erreur de SQLite : non. */
+const appReadable = async ({ openDb, folder }: Context): Promise<boolean> => {
+  let db: Awaited<ReturnType<OpenDb>>;
+  try {
+    db = await openDb(folder.at(APP));
+  } catch {
+    return false;
+  }
   try {
     const check = await db.query<{ quick_check: string }>('PRAGMA quick_check');
     const [version] = await db.query<{ user_version: number }>('PRAGMA user_version');
     const ok = check.length === 1 && check[0]?.quick_check === 'ok';
-    if (!ok || version?.user_version !== LATEST_VERSION) failWith('invalid');
+    return ok && version?.user_version === LATEST_VERSION;
+  } catch {
+    return false;
   } finally {
-    await db.close();
+    await db.close().catch(() => undefined);
   }
 };
 
@@ -147,7 +155,10 @@ const checkApp = async ({ openDb, folder }: Context) => {
 const install = async (ctx: Context, marker: Marker) => {
   const { files, folder, state } = ctx;
   if (await folder.exists(IMPORT)) {
-    // Témoin et kila-import.db présents : une kila.db (et ses annexes) est une copie partielle.
+    // Témoin et kila-import.db présents. Une kila.db lisible n'est jamais effacée (contrat A,
+    // décision du porteur du 2026-12-04 : saisie après « Commencer sans ») ; une kila.db illisible
+    // est une copie partielle du déplacement, effacée avec ses annexes.
+    if ((await folder.exists(APP)) && (await appReadable(ctx))) failWith('invalid');
     await folder.removeAll(APP);
     await files.move(folder.at(IMPORT), folder.at(APP));
   }
@@ -155,7 +166,7 @@ const install = async (ctx: Context, marker: Marker) => {
   if (size !== marker.size || (await files.digest(folder.at(APP))) !== marker.digest) {
     failWith('invalid');
   }
-  await checkApp(ctx);
+  if (!(await appReadable(ctx))) failWith('invalid');
   state.step = 6;
   await folder.removeAll(WORK);
   await folder.removeAll(marker.source);

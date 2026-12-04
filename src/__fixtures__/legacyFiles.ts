@@ -35,6 +35,31 @@ export type Intercept = (op: FileOp, name: string, to?: string) => undefined | P
 /** Arrêt brutal simulé : la reprise attend pour toujours, rien d'autre ne s'exécute. */
 export const killed = (): Promise<never> => new Promise<never>(() => undefined);
 
+/** Arrêt attendu par le test : `stop` arrête la reprise, `reached` est tenu quand c'est fait. */
+export const stopper = () => {
+  let hit: () => void = () => undefined;
+  const reached = new Promise<void>((resolve) => {
+    hit = resolve;
+  });
+  const stop = (): Promise<never> => {
+    hit();
+    return killed();
+  };
+  return { reached, stop };
+};
+
+/** Intercepte la première opération `op` sur `name` (vers `to`, si donné). */
+export const at =
+  (op: FileOp, name: string, act: () => Promise<never>, to?: string): Intercept =>
+  (o, n, t) => {
+    if (o === op && n === name && (to === undefined || t === to)) return act();
+    return undefined;
+  };
+
+export const fail = (): Promise<never> => {
+  throw new Error('échec injecté');
+};
+
 type NodeFilesOptions = {
   /** Place libre rendue (défaut : 1 Go). */
   freeSpace?: number;
@@ -130,6 +155,13 @@ export const freezeWriting = (path: string, mode: 'journal' | 'wal', sql: readon
   writeFileSync(path, saved[0]);
   writeFileSync(annex, saved[1]);
 };
+
+/** Témoin réel de `dir`, un champ changé (texte JSON à réécrire). */
+export const changedMarker = (dir: string, change: Record<string, unknown>) =>
+  JSON.stringify({
+    ...JSON.parse(readFileSync(join(dir, 'reprise-a-terminer'), 'utf8')),
+    ...change,
+  });
 
 /** Ouvreur node:sqlite qui note chaque chemin ouvert ; `wrap` peut piéger une base ouverte. */
 export const recordingOpener = (
