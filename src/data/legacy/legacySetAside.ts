@@ -67,23 +67,33 @@ const setAside = async (files: LegacyFiles, dir: string, source: string) => {
 };
 
 /**
- * « Commencer sans les anciennes données » (contrat du 110a) : efface `kila-import.db`, la copie de
- * travail (décision du porteur du 2026-12-04) et leurs annexes, puis le témoin, et seulement
- * ensuite met `presence.db` de côté. `kila.db` n'est jamais touchée. Un effacement en échec rend
- * `failedBeforeMarker` ; un renommage en échec lève.
+ * Contrat du 110a : efface `kila-import.db`, la copie de travail (décision du porteur du
+ * 2026-12-04) et leurs annexes, puis le témoin ; ensuite seulement `kila.db` peut s'ouvrir
+ * (ADR-010 point 4). Faux si un effacement échoue. Partagé par « Commencer sans » et la
+ * restauration depuis « Reprise impossible » (111c).
  */
-export const setAsideLegacy = async (
-  files: LegacyFiles,
-  dir: string,
-): Promise<LegacySetAsideOutcome> => {
+export const clearUpgradeFiles = async (files: LegacyFiles, dir: string): Promise<boolean> => {
   const folder = inDir(files, dir);
   try {
     await folder.removeAll(IMPORT);
     await folder.removeAll(WORK);
     await files.remove(folder.at(MARKER));
   } catch {
-    return 'failedBeforeMarker';
+    return false;
   }
+  return true;
+};
+
+/**
+ * « Commencer sans les anciennes données » : `clearUpgradeFiles`, et seulement ensuite met
+ * `presence.db` de côté. `kila.db` n'est jamais touchée. Un effacement en échec rend
+ * `failedBeforeMarker` ; un renommage en échec lève.
+ */
+export const setAsideLegacy = async (
+  files: LegacyFiles,
+  dir: string,
+): Promise<LegacySetAsideOutcome> => {
+  if (!(await clearUpgradeFiles(files, dir))) return 'failedBeforeMarker';
   return setAside(files, dir, LEGACY);
 };
 

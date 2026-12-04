@@ -10,6 +10,7 @@
 // EX-22 (ticket 111h) : « Reprise en cours » seulement si une ancienne base existe ; « Commencer
 // sans les anciennes données » (startWithoutLegacy) ; copie de secours mise de côté avant
 // « Repartir de zéro » juste après une reprise (décision du porteur du 2026-12-04).
+// Ticket 111c : les choix de « Reprise impossible » vivent dans upgradeChoices.ts.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Db } from '@/data/db';
 import { deleteAppDatabase, openExpoDb } from '@/data/expoDb';
@@ -21,11 +22,11 @@ import {
   resetUpgradeForTests,
   runUpgrade,
   type StartupUpgrade,
-  setAsideLegacyLocked,
   setAsideSafetyCopy,
   setUpgrader,
   type Upgrade,
 } from '@/hooks/startupUpgrade';
+import { upgradeChoices } from '@/hooks/upgradeChoices';
 
 export type { DatabaseState, ErasedBy, ReplaceResult } from '@/hooks/databaseState';
 export type { StartupUpgrade } from '@/hooks/startupUpgrade';
@@ -112,32 +113,17 @@ const start = (open: () => Promise<Db>, upgrade: Upgrade) => {
   void upgradeThenOpen(false);
 };
 
-/** Échec de la reprise sans choix en cours, ou null. */
-const idleUpgradeFailure = () =>
-  state.status === 'upgradeFailed' && !state.pending ? state : null;
-
-/** Nouvel essai de la reprise après un échec, une fois même après plusieurs appuis. */
-export const retryUpgrade = (): void => {
-  if (idleUpgradeFailure() === null) return;
-  void upgradeThenOpen(true);
-};
-
 /**
- * « Commencer sans les anciennes données » (EX-22) : met l'ancienne base de côté (sous le verrou
- * de la reprise), puis ouvre `kila.db` telle quelle, ou une base neuve. `kila.db` ne s'ouvre qu'une
- * fois le témoin disparu (ADR-010 point 4, décision du porteur du 2026-12-04) : un échec avant
- * garde l'écran, choix de nouveau possible ; un échec au renommage ouvre (issue `kept` ensuite).
+ * Choix de « Reprise impossible » (src/hooks/upgradeChoices.ts, ticket 111c) : « Réessayer »,
+ * « Commencer sans les anciennes données », « Restaurer une sauvegarde ».
  */
-export const startWithoutLegacy = async (): Promise<void> => {
-  const failed = idleUpgradeFailure();
-  if (failed === null) return;
-  setState({ ...failed, pending: true });
-  if ((await setAsideLegacyLocked()) === 'failedBeforeMarker') {
-    setState({ ...failed, pending: false });
-    return;
-  }
-  await openNow();
-};
+export const { retryUpgrade, startWithoutLegacy, restoreOverLegacy } = upgradeChoices({
+  state: getState,
+  setState,
+  openNow: () => openNow(),
+  upgradeThenOpen,
+  open: () => (opener ?? openExpoDb)(),
+});
 
 /** Juste après une reprise, l'ancienne base est effacée : seule reste sa copie de secours. */
 const justUpgraded = () =>
@@ -264,6 +250,9 @@ export const acceptEmptyDatabase = (): void => {
   if (state.status !== 'restoreFailed' || state.pending) return;
   setState({ status: 'ready', db: state.db });
 };
+
+/** Tests seulement : état courant, lu hors de React (ordre des publications, 111c). */
+export const databaseStateForTests = (): DatabaseState => state;
 
 /** Tests seulement : oublie l'ouverture partagée. */
 export const resetDatabaseForTests = (): void => {

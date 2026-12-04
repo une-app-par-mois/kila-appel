@@ -6,17 +6,30 @@
 // Ticket 111b (EX-22) : la mise de côté de l'ancienne base (« Commencer sans les anciennes
 // données ») et celle de la copie de secours passent par le même verrou, `exclusive` : une seule
 // opération sur les fichiers hérités à la fois, dans l'ordre des appels.
+// Ticket 111c (EX-22, EX-20) : la restauration depuis « Reprise impossible », une fois confirmée,
+// passe aussi par ce verrou (`restoreOverLegacyLocked`).
 
+import type { Db } from '@/data/db';
+import { deleteAppDatabase } from '@/data/expoDb';
 import { expoEraseLegacy } from '@/data/legacy/expoLegacyErase';
 import {
   expoSetAsideLegacy,
   expoSetAsideSafety,
   expoUpgradePresence,
 } from '@/data/legacy/expoLegacyFiles';
+import {
+  expoAppPresent,
+  expoClearUpgradeFiles,
+  expoDropImport,
+  expoOpenImport,
+  expoPublishImport,
+  expoSetAsideRestored,
+} from '@/data/legacy/expoLegacyRestore';
 import { LegacyEraseFailure } from '@/data/legacy/legacyErase';
 import type { LegacySetAsideOutcome } from '@/data/legacy/legacySetAside';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import { log } from '@/data/log';
+import { openAppDatabase } from '@/data/open';
 
 /** Issue de la reprise qui mène à l'ouverture de `kila.db` (tout sauf l'échec). */
 export type StartupUpgrade = Exclude<UpgradeResult, { status: 'failed' }>;
@@ -88,6 +101,105 @@ export const setAsideLegacyLocked = (): Promise<SetAsideChoice> =>
 /** Base abîmée juste après la reprise : copie de secours mise de côté. Ne rejette jamais. */
 export const setAsideSafetyCopy = (): Promise<SetAsideChoice> =>
   setAsideWith('LEGACY_SAFETY_ASIDE', expoSetAsideSafety);
+
+/** Issue de la restauration depuis « Reprise impossible » : base remplie, à publier, ou échec. */
+export type LegacyRestore = { status: 'restored'; db: Db } | { status: 'failed' };
+const RESTORE_FAILED: LegacyRestore = { status: 'failed' };
+
+type Fill = (db: Db) => Promise<void>;
+
+// Base créée par la restauration, effacée après un échec : « Réessayer » relance une vraie reprise.
+const dropImport = () => expoDropImport().catch(() => log('LEGACY_RESTORE_DROP_FAILED'));
+const dropApp = () => deleteAppDatabase().catch(() => log('LEGACY_RESTORE_DROP_FAILED'));
+const keep = async () => undefined;
+
+/**
+ * Ouvre par `openDb` et remplit par `fill` (une transaction, annulée en entier par restoreBackup).
+ * Après un échec : base fermée, puis `drop` ; null.
+ */
+const openAndFill = async (
+  openDb: () => Promise<Db>,
+  fill: Fill,
+  drop: () => Promise<unknown>,
+): Promise<Db | null> => {
+  let db: Db;
+  try {
+    db = await openDb();
+  } catch {
+    log('LEGACY_RESTORE_OPEN_FAILED');
+    await drop();
+    return null;
+  }
+  try {
+    await fill(db);
+  } catch {
+    log('LEGACY_RESTORE_FILL_FAILED');
+    await db.close().catch(() => undefined);
+    await drop();
+    return null;
+  }
+  return db;
+};
+
+/**
+ * Sans `kila.db` (constat 1 de la revue de sécurité) : recopie dans `kila-import.db`, que la reprise
+ * suivante efface s'il reste après un arrêt brutal ; une fois la transaction validée, l'import est
+ * fermé, renommé en `kila.db` sans écrasement, puis ouvert par l'ouverture normale.
+ */
+const fillThroughImport = async (open: () => Promise<Db>, fill: Fill): Promise<Db | null> => {
+  const db = await openAndFill(expoOpenImport, fill, dropImport);
+  if (db === null) return null;
+  try {
+    await db.close();
+    await expoPublishImport();
+  } catch {
+    log('LEGACY_RESTORE_RENAME_FAILED');
+    await dropImport();
+    return null;
+  }
+  try {
+    return await openAppDatabase(open);
+  } catch {
+    log('LEGACY_RESTORE_OPEN_FAILED');
+    await dropApp();
+    return null;
+  }
+};
+
+/** Séquence de `restoreOverLegacyLocked`, sous le verrou. */
+const restoreSequence = async (open: () => Promise<Db>, fill: Fill): Promise<LegacyRestore> => {
+  // ADR-010 point 4 : `kila.db` ne s'ouvre qu'une fois le témoin effacé.
+  if (!(await expoClearUpgradeFiles())) {
+    log('LEGACY_RESTORE_FAILED_BEFORE_MARKER');
+    return RESTORE_FAILED;
+  }
+  // Présence inconnue : comptée présente, remplie en place, jamais effacée.
+  const present = await expoAppPresent().catch(() => true);
+  const db = present
+    ? await openAndFill(() => openAppDatabase(open), fill, keep)
+    : await fillThroughImport(open, fill);
+  if (db === null) return RESTORE_FAILED;
+  // Données restaurées : un renommage en échec ne les retire pas, `presence.db` reste (`kept`).
+  const aside = await expoSetAsideRestored().catch((): SetAsideChoice => 'failed');
+  log(`LEGACY_RESTORE_ASIDE_${OUTCOME_CODES[aside]}`);
+  return { status: 'restored', db };
+};
+
+/**
+ * Restauration confirmée depuis « Reprise impossible » (111c, EX-22, EX-20), sous le verrou de la
+ * reprise : efface l'import, la copie de travail et le témoin (un échec n'ouvre rien), remplit
+ * `kila.db` par `fill` en une transaction (en place si elle existe, sinon par `kila-import.db`),
+ * puis met `presence.db` de côté. Après un échec, une base créée ici est fermée puis effacée. La
+ * base remplie n'est pas publiée : l'appelant le fait. Ne rejette jamais.
+ */
+export const restoreOverLegacyLocked = (
+  open: () => Promise<Db>,
+  fill: Fill,
+): Promise<LegacyRestore> =>
+  exclusive(() => restoreSequence(open, fill)).catch((): LegacyRestore => {
+    log('LEGACY_RESTORE_THREW');
+    return RESTORE_FAILED;
+  });
 
 /**
  * Issue de l'effacement des fichiers hérités par Tout effacer (111e) ; `erased` : un fichier a été
