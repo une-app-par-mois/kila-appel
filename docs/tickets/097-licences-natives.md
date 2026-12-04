@@ -96,6 +96,7 @@ Lancé le 2026-12-04 sur le poste (`expo prebuild --platform android`, `gradlew 
 - Apache-2.0 : 115 ; MIT : 53 ; BSD-3-Clause : 2 (`datastore-preferences-external-protobuf` 1.1.7, `bolts-tasks` 1.4.0) ; Android SDK License : 8, exactement les 8 du §7.
 - Comparaison au §8 : les 33 bibliothèques des inventaires des tickets 026, 038 et 087 sont présentes, avec la même version et la même licence. Aucun écart.
 - NOTICE trouvées (3) : `commons-codec` 1.10, `commons-io` 2.6 (Apache Software Foundation), `okhttp` 4.9.2 (Public Suffix List, MPL-2.0 : Q1). Aucune NOTICE dans le `classes.jar` imbriqué des AAR du cache (vérifié à part, non lu par le script).
+- Vérification par mutation (2026-12-04, demandée après les tests de `licences-natives-regles.js` jamais vus en échec) : 21 mutations, toutes tuées après ajout de trois tests. Survivaient d'abord : le retrait de 8 des 11 motifs de `REFUSED` (ajout d'un test par licence copyleft), l'exception MPL étendue à tout fichier d'okhttp (test d'un second fichier MPL chez okhttp), les entrées « - » dans les LICENSE (entrée `-y/COPYING` ajoutée au test).
 - Paquets Apache-2.0 sans NOTICE (112) :
   - `androidx.activity` : activity 1.8.1, activity-ktx 1.8.1
   - `androidx.annotation` : annotation-experimental 1.4.1, annotation-jvm 1.9.1

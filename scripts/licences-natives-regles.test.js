@@ -84,6 +84,23 @@ describe('CONFORMITE §7 plusieurs licences dans un POM', () => {
     expect(decide('o:a:1', [l('MIT'), l('Apache-2.0')])).toEqual({ id: 'MIT' });
   });
 
+  it.each([
+    'GNU General Public License',
+    'GPL-3.0',
+    'AGPL-3.0',
+    'LGPL-2.1',
+    'SSPL-1.0',
+    'MPL-2.0',
+    'Mozilla Public License',
+    'EPL-2.0',
+    'Eclipse Public License',
+    'CDDL-1.1',
+    'EUPL-1.2',
+    'CC-BY-SA-4.0',
+  ])('licence copyleft refusée (%s), et pas seulement inconnue', (name) => {
+    expect(decide('o:a:1', [l(name)]).error).toMatch(/o:a:1 : refusée/);
+  });
+
   it('une licence refusée ou inconnue à côté d’une acceptée : erreur', () => {
     expect(decide('o:a:1', [l('GPL-2.0'), l('MIT')]).error).toMatch(/o:a:1 : refusée/);
     expect(decide('o:a:1', [l('MIT'), l('Licence maison')]).error).toMatch(/inconnue/);

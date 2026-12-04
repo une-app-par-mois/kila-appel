@@ -226,9 +226,10 @@ describe('EX-42 textes de licence et NOTICE', () => {
     inCache(
       'org.example:tiret:1.0',
       { licences: [['MIT']], organization: 'Ex' },
-      { '-x/NOTICE': 'Non' },
+      { '-x/NOTICE': 'Non', '-y/COPYING': 'GPL-3.0' },
     );
-    expect(build(['org.example:tiret:1.0']).registry.libraries[0].notice).toBeUndefined();
+    const { registry, errors } = build(['org.example:tiret:1.0']);
+    expect([registry.libraries[0].notice, errors]).toEqual([undefined, []]);
   });
 });
 
@@ -270,16 +271,15 @@ describe('CONFORMITE §7 MPL-2.0 : publicsuffixes.gz d’okhttp seul (porteur, 2
     expect(errors).toContainEqual(expect.stringMatching(/org\.example:autre:1\.0.*MPL/));
   });
 
-  it('un fichier LICENSE qui cite la MPL ou une licence refusée : erreur', () => {
+  it('un LICENSE qui cite la MPL (même chez okhttp, hors du dossier accepté) ou une licence refusée : erreur', () => {
     inCache('org.example:lic:1.0', apache, {
       'META-INF/LICENSE': APACHE,
       'lib/COPYING': 'GNU GPL',
     });
-    inCache('org.example:mpl:1.0', apache, { 'a/LICENSE.txt': 'Mozilla Public License 2.0' });
-    expect(build(['org.example:lic:1.0', 'org.example:mpl:1.0'], EMBEDDED).errors).toEqual([
+    inCache(OKHTTP, apache, { ...archive, 'a/LICENSE.txt': 'Mozilla Public License 2.0' });
+    expect(build(['org.example:lic:1.0', OKHTTP], EMBEDDED).errors).toEqual([
       expect.stringMatching(/org\.example:lic:1\.0 : lib\/COPYING cite une licence refusée/),
-      expect.stringMatching(/org\.example:mpl:1\.0 : a\/LICENSE\.txt cite la MPL/),
-      expect.stringMatching(/publicsuffixes\.gz.*absent/),
+      expect.stringMatching(/okhttp:4\.9\.2 : a\/LICENSE\.txt cite la MPL/),
     ]);
   });
 
