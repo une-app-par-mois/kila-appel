@@ -53,14 +53,19 @@ class FakeFile {
   async write(content: string | Uint8Array) {
     writeFileSync(pathOf(this.uri), content);
   }
-  async copy(destination: FakeFile) {
-    if (existsSync(pathOf(destination.uri))) throw new Error('DestinationAlreadyExists');
+  // `overwrite` (ticket 110b) : comme le module natif, la cible existante n'est remplacée qu'avec lui.
+  async copy(destination: FakeFile, options?: { overwrite?: boolean }) {
+    if (existsSync(pathOf(destination.uri)) && options?.overwrite !== true) {
+      throw new Error('DestinationAlreadyExists');
+    }
     copyFileSync(pathOf(this.uri), pathOf(destination.uri));
   }
   // Ticket 040a : déplacement (copie puis effacement : node.d.ts ne déclare que ces deux-là),
   // jamais par-dessus un fichier existant ; `uri` suit le fichier.
-  async move(destination: FakeFile) {
-    if (existsSync(pathOf(destination.uri))) throw new Error('DestinationAlreadyExists');
+  async move(destination: FakeFile, options?: { overwrite?: boolean }) {
+    if (existsSync(pathOf(destination.uri)) && options?.overwrite !== true) {
+      throw new Error('DestinationAlreadyExists');
+    }
     copyFileSync(pathOf(this.uri), pathOf(destination.uri));
     rmSync(pathOf(this.uri), { recursive: true });
     this.uri = destination.uri;

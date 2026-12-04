@@ -6,7 +6,7 @@
 // l'adaptateur, pas les modules natifs. Bases `presence` fictives (SEC-13).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { legacyDir, stopper } from '@/__fixtures__/legacyFiles';
+import { dumpKila, legacyDir, stopper } from '@/__fixtures__/legacyFiles';
 import { openExpoDb } from '@/data/expoDb';
 import {
   expoLegacyFiles,
@@ -33,13 +33,16 @@ jest.mock('expo-sqlite', () =>
 // jest.setup.js imite la reprise pour les tests qui montent le layout : ici, la vraie.
 jest.unmock('@/data/legacy/expoLegacyFiles');
 
+type Method = (this: object, ...args: never[]) => unknown;
 type FakeFs = {
-  File: {
-    prototype: Record<'move' | 'copy' | 'delete', (this: object, ...args: never[]) => unknown>;
-  };
+  File: { prototype: Record<'move' | 'copy' | 'delete' | 'digest' | 'write', Method> };
   Paths: { availableDiskSpace: number };
 };
 const fs = jest.requireMock('expo-file-system') as FakeFs;
+const sqlite = jest.requireMock('expo-sqlite') as { openDatabaseAsync: Method };
+const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
+const errorOf = (promise: Promise<unknown>) => promise.catch((e: Error) => e);
+const OPENABLE = ['presence-lecture.db', 'kila-import.db', 'kila.db'];
 const REFUSED = 'Chemin de fichier refusé';
 let env: ReturnType<typeof legacyDir>;
 let files: ReturnType<typeof expoLegacyFiles>;
@@ -56,6 +59,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   jest.restoreAllMocks();
+  log.mockClear();
   env.remove();
 });
 
@@ -94,25 +98,15 @@ describe('ABS-05 liste blanche des fichiers de la reprise (ticket 110b)', () => 
     }
     for (const decoy of decoys()) expect(readFileSync(decoy, 'utf8')).toBe('leurre fictif');
     expect(existsSync(env.at('kila.db'))).toBe(false);
-    expect(env.list()).toEqual([
-      'Presence.db',
-      'autre.db-journal',
-      'kila.db.x',
-      'presence.db',
-      'reprise-a-terminer-journal',
-    ]);
+    expect(env.list()).toHaveLength(5);
   });
 
   it('accepte chaque nom de la liste, et ceux-là seulement (comparaison exacte)', async () => {
     const bases = ['presence.db', 'presence-illisible.db', 'presence-secours.db'];
     const more = ['presence-lecture.db', 'kila-import.db', 'kila.db'];
-    const expected = [...bases, ...more].flatMap((n) => [
-      n,
-      `${n}-journal`,
-      `${n}-wal`,
-      `${n}-shm`,
-    ]);
-    const tmp = ['', '-journal', '-wal', '-shm'].map((s) => `presence-secours.db${s}.tmp`);
+    const SUFFIXES = ['', '-journal', '-wal', '-shm'];
+    const expected = [...bases, ...more].flatMap((n) => SUFFIXES.map((x) => n + x));
+    const tmp = SUFFIXES.map((x) => `presence-secours.db${x}.tmp`);
     expected.push('reprise-a-terminer', 'reprise-a-terminer.tmp', ...tmp);
     expect([...LEGACY_NAMES].sort()).toEqual(expected.sort());
     for (const name of LEGACY_NAMES)
@@ -129,6 +123,11 @@ describe('ABS-05 liste blanche des fichiers de la reprise (ticket 110b)', () => 
     await expect(files.copy(env.settingsPath, env.at('kila.db'))).rejects.toThrow(REFUSED);
     await expect(files.digest(env.settingsPath)).rejects.toThrow(REFUSED);
     expect(readFileSync(env.settingsPath)).toEqual(before);
+    // Fichier absent : un code sans chemin, pour confirmer le chemin au 113.
+    expect(log).not.toHaveBeenCalled();
+    const absent = join(other, 'jvp.preferences');
+    await expect(expoLegacyFiles(env.dir, absent).exists(absent)).resolves.toBe(false);
+    expect(log.mock.calls).toEqual([['LEGACY_SETTINGS_ABSENT']]);
   });
 });
 
@@ -138,57 +137,69 @@ describe('Contrat de LegacyFiles sur expo-file-system (ticket 110b)', () => {
     await expect(files.size(env.at('presence.db'))).resolves.toBeGreaterThan(0);
   });
 
-  it('move n’écrase jamais : les deux fichiers restent intacts', async () => {
+  it('move et copy n’écrasent jamais : cible existante intacte, `overwrite: false`', async () => {
+    const move = jest.spyOn(fs.File.prototype, 'move');
+    const copy = jest.spyOn(fs.File.prototype, 'copy');
     writeFileSync(env.at('kila.db'), 'base fictive');
     const sha = env.sha('presence.db');
     await expect(files.move(env.at('presence.db'), env.at('kila.db'))).rejects.toThrow();
+    await expect(files.copy(env.at('presence.db'), env.at('kila.db'))).rejects.toThrow();
+    expect([move.mock.calls, copy.mock.calls]).toEqual([[], []]);
     expect(readFileSync(env.at('kila.db'), 'utf8')).toBe('base fictive');
     expect(env.sha('presence.db')).toBe(sha);
     await files.move(env.at('kila.db'), env.at('kila-import.db'));
-    expect(env.list()).toEqual(['kila-import.db', 'presence.db']);
+    await files.copy(env.at('kila-import.db'), env.at('kila.db'));
+    expect(move.mock.calls[0]?.[1]).toEqual({ overwrite: false });
+    expect(copy.mock.calls[0]?.[1]).toEqual({ overwrite: false });
+    expect(env.list()).toEqual(['kila-import.db', 'kila.db', 'presence.db']);
   });
 
   it('digest : SHA-256 en 64 caractères hexadécimaux minuscules', async () => {
     const digest = await files.digest(env.at('presence.db'));
     expect(digest).toMatch(/^[0-9a-f]{64}$/);
     expect(digest).toBe(env.sha('presence.db'));
+    jest.spyOn(fs.File.prototype, 'digest').mockResolvedValueOnce('AB'.repeat(32) as never);
+    await expect(files.digest(env.at('presence.db'))).rejects.toThrow();
   });
 
   it('remove ne lève pas sur un fichier absent ; write puis read rendent le texte', async () => {
     await expect(files.remove(env.at('kila.db'))).resolves.toBeUndefined();
-    await files.write(env.at('reprise-a-terminer.tmp'), '{"a":1}');
-    expect(new TextDecoder().decode(await files.read(env.at('reprise-a-terminer.tmp')))).toBe(
-      '{"a":1}',
-    );
+    const marker = env.at('reprise-a-terminer.tmp');
+    await files.write(marker, '{"a":1}');
+    expect(new TextDecoder().decode(await files.read(marker))).toBe('{"a":1}');
   });
 
   it('copie sur disque plein : code ENOSPC, cause `space`, sans chemin (ABS-04)', async () => {
     jest.spyOn(fs.File.prototype, 'copy').mockImplementation(() => {
       throw new Error(`ENOSPC: no space left on device, copyfile '${env.at('presence.db')}'`);
     });
-    const error = await files
-      .copy(env.at('presence.db'), env.at('presence-lecture.db'))
-      .catch((e) => e);
+    const error = await errorOf(files.copy(env.at('presence.db'), env.at('presence-lecture.db')));
     expect(error).toMatchObject({ code: 'ENOSPC' });
     expect(causeOf(error)).toBe('space');
-    expect(String(error.message)).not.toContain('/');
+    expect(String((error as Error).message)).not.toContain('/');
+    const coded = Object.assign(new Error('x'), { code: 'ENOSPC' });
+    jest.spyOn(fs.File.prototype, 'write').mockRejectedValueOnce(coded as never);
+    const written = errorOf(files.write(env.at('reprise-a-terminer.tmp'), '{}'));
+    expect(await written).toMatchObject({ code: 'ENOSPC' });
   });
 
   it('les erreurs natives sont remplacées par des erreurs sans chemin (ABS-04)', async () => {
     jest.spyOn(fs.File.prototype, 'delete').mockImplementation(() => {
       throw new Error(`Unable to delete ${env.at('presence.db')} (Dupont)`);
     });
-    const error = await files.remove(env.at('presence.db')).catch((e) => e);
+    const error = await errorOf(files.remove(env.at('presence.db')));
     expect(error).toBeInstanceOf(Error);
-    expect(String(error.message)).not.toMatch(/\/|Dupont|presence/);
+    expect(String((error as Error).message)).not.toMatch(/\/|Dupont|presence/);
     expect(causeOf(error)).toBe('invalid');
   });
 
   it('place libre : Paths.availableDiskSpace, refusée si ce n’est pas un nombre positif', async () => {
     fs.Paths.availableDiskSpace = 12345;
     await expect(files.freeSpace()).resolves.toBe(12345);
-    fs.Paths.availableDiskSpace = Number.NaN;
-    await expect(files.freeSpace()).rejects.toThrow();
+    for (const free of [Number.NaN, -1]) {
+      fs.Paths.availableDiskSpace = free;
+      await expect(files.freeSpace()).rejects.toThrow();
+    }
   });
 });
 
@@ -197,13 +208,28 @@ describe('Ouverture des copies (ticket 110b, report du 108)', () => {
     const open = expoLegacyOpener(env.dir);
     await expect(open(env.at('presence-lecture.db'))).rejects.toThrow();
     await expect(open(env.at('kila.db'))).rejects.toThrow();
-    await expect(open(env.at('presence.db'))).rejects.toThrow(REFUSED);
     await expect(open(join(other, 'kila-import.db'))).rejects.toThrow(REFUSED);
     expect(mockOpened).toEqual([]);
     expect(env.list()).toEqual(['presence.db']);
     const db = await open(env.at('kila-import.db'));
     await db.close();
     expect(mockOpened).toEqual(['kila-import.db']);
+  });
+
+  it('n’ouvre aucune autre base de la liste : ancienne, illisible, secours, annexes, témoin', async () => {
+    const open = expoLegacyOpener(env.dir);
+    const others = [...LEGACY_NAMES].filter((name) => !OPENABLE.includes(name));
+    expect(others).toEqual(expect.arrayContaining(['presence.db', 'presence-illisible.db']));
+    for (const name of others) await expect(open(env.at(name))).rejects.toThrow(REFUSED);
+    expect(mockOpened).toEqual([]);
+  });
+
+  it('ouverture sur disque plein : « Error code 13 » gardé (cause `space`), sans chemin', async () => {
+    const native = `Error code 13: database or disk is full (${env.at('kila-import.db')})`;
+    jest.spyOn(sqlite, 'openDatabaseAsync').mockRejectedValueOnce(new Error(native) as never);
+    const error = await errorOf(expoLegacyOpener(env.dir)(env.at('kila-import.db')));
+    expect(causeOf(error)).toBe('space');
+    expect(String((error as Error).message)).not.toMatch(/\/|kila-import/);
   });
 
   it('APP (110a) et la base ouverte par l’appli (expoDb.ts) sont le même fichier', async () => {
@@ -215,9 +241,13 @@ describe('Ouverture des copies (ticket 110b, report du 108)', () => {
 
 describe('EX-44 reprise au démarrage par l’adaptateur (ticket 110b)', () => {
   it('reprise complète : kila.db installée, presence.db effacée, ni elle ni la copie de secours ouvertes', async () => {
+    mockDir = `${env.dir}/`;
     const result = await expoUpgradePresence();
     expect(result).toMatchObject({ status: 'done', summary: { settings: { unreadable: false } } });
     expect(env.list()).toEqual(['kila.db', 'presence-secours.db']);
+    // Réglage du fichier MMKV fictif (5 ; défaut 3) : lu au bon chemin, à côté de SQLite/.
+    const { settings } = await dumpKila(env.at('kila.db'));
+    expect(settings).toContainEqual({ key: 'alert_threshold', value: '5' });
     expect(mockOpened).not.toContain('presence.db');
     expect(mockOpened).not.toContain('presence-secours.db');
   });

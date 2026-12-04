@@ -11,10 +11,18 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Db } from '@/data/db';
 import { deleteAppDatabase, openExpoDb } from '@/data/expoDb';
 import { expoUpgradePresence } from '@/data/legacy/expoLegacyFiles';
-import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import type { UpgradeCause } from '@/data/legacy/presenceUpgradeFiles';
 import { log } from '@/data/log';
 import { classifyOpenError, type OpenFailure, openAppDatabase } from '@/data/open';
+import {
+  resetUpgradeForTests,
+  runUpgrade,
+  type StartupUpgrade,
+  setUpgrader,
+  type Upgrade,
+} from '@/hooks/startupUpgrade';
+
+export type { StartupUpgrade } from '@/hooks/startupUpgrade';
 
 /**
  * Ouverture en cours, base prête, ou échec et sa cause (`pending` : nouvel essai en cours ;
@@ -42,10 +50,6 @@ export type DatabaseState =
 
 export type ErasedBy = 'startOver' | 'restore';
 
-/** Issue de la reprise qui mène à l'ouverture de `kila.db` (tout sauf l'échec). */
-export type StartupUpgrade = Exclude<UpgradeResult, { status: 'failed' }>;
-type Upgrade = () => Promise<UpgradeResult>;
-
 /**
  * Issue de `replaceDamagedDatabase` ; `filled` : base remplie, à publier par
  * `publishRestoredDatabase` ; `ignored` : rien n'a été fait (garde).
@@ -63,9 +67,7 @@ const FAILURE_CODES: Record<OpenFailure, string> = {
 const OPENING: DatabaseState = { status: 'opening' };
 let state: DatabaseState = OPENING;
 let opener: (() => Promise<Db>) | null = null;
-let upgrader: Upgrade | null = null;
 let upgraded: StartupUpgrade | undefined;
-let running: Promise<UpgradeResult> | null = null;
 // Base restaurée, pas encore publiée (ticket 014f) : l'appelant efface d'abord ses copies.
 let filled: Db | null = null;
 const listeners = new Set<() => void>();
@@ -112,18 +114,6 @@ const openNow = async (erasedBy?: ErasedBy): Promise<void> => {
   }
 };
 
-/** La reprise (un seul appel à la fois), qui ne lève pas ; une erreur inattendue : `invalid`. */
-const runUpgrade = (): Promise<UpgradeResult> => {
-  if (running === null) {
-    running = (upgrader ?? expoUpgradePresence)()
-      .catch((): UpgradeResult => ({ status: 'failed', cause: 'invalid' }))
-      .finally(() => {
-        running = null;
-      });
-  }
-  return running;
-};
-
 /** Reprise, puis ouverture de `kila.db` ; un échec de la reprise n'ouvre rien. */
 const upgradeThenOpen = async (): Promise<void> => {
   setState({ status: 'upgrading' });
@@ -140,7 +130,7 @@ const upgradeThenOpen = async (): Promise<void> => {
 const start = (open: () => Promise<Db>, upgrade: Upgrade) => {
   if (opener !== null) return;
   opener = open;
-  upgrader = upgrade;
+  setUpgrader(upgrade);
   void upgradeThenOpen();
 };
 
@@ -272,9 +262,8 @@ export const acceptEmptyDatabase = (): void => {
 /** Tests seulement : oublie l'ouverture partagée. */
 export const resetDatabaseForTests = (): void => {
   opener = null;
-  upgrader = null;
   upgraded = undefined;
-  running = null;
+  resetUpgradeForTests();
   filled = null;
   state = OPENING;
 };

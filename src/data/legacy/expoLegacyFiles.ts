@@ -71,6 +71,7 @@ const nameIn = (dir: string, path: string): string => {
 };
 
 const fileAt = (path: string) => new File(pathToUri(path));
+const NO_OVERWRITE = { overwrite: false };
 
 /**
  * `LegacyFiles` sur expo-file-system, limité au dossier `dir` et à la liste blanche ;
@@ -82,10 +83,21 @@ export const expoLegacyFiles = (dir: string, settingsPath: string): LegacyFiles 
     return fileAt(path);
   };
   const readable = (path: string) => (path === settingsPath ? fileAt(path) : allowed(path));
+  /** Copie ou déplacement, jamais par-dessus un fichier existant (vérifié, puis `overwrite: false`). */
+  const relocate = async (from: string, to: string, act: (s: File, t: File) => Promise<void>) => {
+    const [source, target] = [allowed(from), allowed(to)];
+    await guarded(() => {
+      if (target.exists) throw new Error('présent');
+      return act(source, target);
+    });
+  };
   return {
     exists: async (path) => {
       const file = readable(path);
-      return guarded(() => file.exists);
+      const there = await guarded(() => file.exists);
+      // Réglages absents : un code sans chemin, pour confirmer leur chemin sur l'appareil (113).
+      if (!there && path === settingsPath) log('LEGACY_SETTINGS_ABSENT');
+      return there;
     },
     size: async (path) => {
       const file = readable(path);
@@ -103,17 +115,8 @@ export const expoLegacyFiles = (dir: string, settingsPath: string): LegacyFiles 
       const file = allowed(path);
       await guarded(() => file.write(text));
     },
-    copy: async (from, to) => {
-      const [source, target] = [allowed(from), allowed(to)];
-      await guarded(() => source.copy(target));
-    },
-    move: async (from, to) => {
-      const [source, target] = [allowed(from), allowed(to)];
-      await guarded(() => {
-        if (target.exists) throw new Error('présent');
-        return source.move(target, { overwrite: false });
-      });
-    },
+    copy: (from, to) => relocate(from, to, (source, target) => source.copy(target, NO_OVERWRITE)),
+    move: (from, to) => relocate(from, to, (source, target) => source.move(target, NO_OVERWRITE)),
     digest: async (path) => {
       const file = allowed(path);
       const digest = await guarded(() => file.digest('SHA-256'));
