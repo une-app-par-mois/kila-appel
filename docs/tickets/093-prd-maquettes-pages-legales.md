@@ -1,6 +1,6 @@
 # 093 — PRD EX-43 et maquettes des pages légales
 
-Statut : en attente du porteur (PRD et maquette validés le 2026-12-04 ; trois retouches après contradiction à lui montrer avant la fusion) · Jalon : 6 · Zone sensible : non (document validé : PRD et maquette relus et validés par le porteur avant le 095) · Trivial : non
+Statut : fusionné dans le groupe (PR #247) · Jalon : 6 · Zone sensible : non (document validé : PRD et maquette relus et validés par le porteur avant le 095) · Trivial : non
 
 Dépend de : aucun · Lot : J6-1 · Fichiers touchés : `docs/PRD.md` (EX-43, EX-40 précisée), `scripts/maquettes.mjs`, `design/maquettes/index.html` (régénéré), cette fiche — 4 fichiers.
 

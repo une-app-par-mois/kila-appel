@@ -6,6 +6,10 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Pages légales : EX-43 au PRD, maquettes des écrans Confidentialité, Conditions d’utilisation, Mentions légales et Licences — ticket 093 (PR #247).
+- Textes de la politique de confidentialité, des conditions d’utilisation, des mentions légales et du modèle d’information des familles — ticket 094 (PR #248).
+- Licences : bibliothèques Android du binaire, avec leurs mentions obligatoires — ticket 097 (PR #250).
+- Build de version : AAB signé par la clé d’envoi, numéro de version tiré du tag, audit des permissions sur l’AAB ; version 2.0.0 — ticket 098 (PR #249).
 - Icône de l'appli : le cahier Ki&La sur fond Papier, icône adaptative et à thème sur Android, écran de démarrage d'Android 12+ sur fond Papier — ticket 082 (PR #218).
 - Tests : campagne Maestro du jalon 5 (podium des statistiques, noms de séance du 066 dans les parcours du calendrier) — ticket 071 (PR #206).
 - Statistiques d'un groupe : podium des membres par taux de présence sur la période, ex æquo sur la même marche, 3 noms au plus puis « + N » ; lu d'un bloc par le lecteur d'écran (F-14, EX-37) — ticket 070 (PR #193).

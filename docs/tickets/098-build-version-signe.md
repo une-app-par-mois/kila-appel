@@ -1,6 +1,6 @@
 # 098 — Build de version : AAB signé, `versionCode`, audit sur l'AAB
 
-Statut : en revue · Jalon : 6 · Zone sensible : **oui** (chaîne de build, signature, SEC-02, SEC-13 ; plan validé par le porteur) · Trivial : non
+Statut : fusionné dans le groupe (PR #249) · Jalon : 6 · Zone sensible : **oui** (chaîne de build, signature, SEC-02, SEC-13 ; plan validé par le porteur) · Trivial : non
 
 Dépend de : aucun · Lot : J6-1 · Fichiers touchés : `scripts/build.sh`, `plugins/withReleaseSigning.js`, `plugins/withReleaseSigning.test.js`, `scripts/version-code.js` (et son test dans le même fichier de test que le plugin si possible), `app.json`, `package.json`, `scripts/audit-apk.js`, `scripts/audit-apk.test.js`, `docs/SECURITE.md`, cette fiche — 10 fichiers.
 

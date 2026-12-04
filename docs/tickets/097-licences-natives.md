@@ -1,6 +1,6 @@
 # 097 — Licences des bibliothèques natives dans l'écran Licences (EX-42 complet)
 
-Statut : fait, en revue (Q1 à Q3 décidées par le porteur le 2026-12-04) · Jalon : 6 · Zone sensible : **oui, légère** (licences, conformité ; modification de `builds.yml`, accord du porteur du 2026-12-03) · Trivial : non
+Statut : fusionné dans le groupe (PR #250) · Jalon : 6 · Zone sensible : **oui, légère** (licences, conformité ; modification de `builds.yml`, accord du porteur du 2026-12-03) · Trivial : non
 
 Dépend de : aucun · Lot : J6-1 · Fichiers touchés : `scripts/licences-natives.js`, `scripts/licences-natives.test.js` (ou test Jest), `src/config/licences-natives.json` (généré), `src/app/licences/index.tsx`, `src/app/licences/[index].tsx`, `src/config/libelles/commun.ts`, `.github/workflows/builds.yml`, cette fiche — 8 fichiers (`docs/CONFORMITE.md` § 8 par « À reporter »). Réalisé : 11 fichiers, avec `scripts/licences-natives-regles.js`, son test et `src/appTests/licences.test.tsx` (décision D10).
 
