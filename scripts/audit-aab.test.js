@@ -132,8 +132,9 @@ describe('SEC-02 audit d’un AAB fictif', () => {
       return ['package: com.jitavision.kila', ...lines].join('\n');
     };
   const audit = (permissions) =>
-    withAuditable(fakeBundle(), (apk) => auditBinary(apk, fakeAapt2(permissions), (f) => lists[f]))
-      .problems;
+    withAuditable(fakeBundle(), (apk) =>
+      auditBinary(apk, fakeAapt2(permissions), (f) => lists[f], 'com.jitavision.kila'),
+    ).problems;
 
   it('ABS-01 refuse un AAB dont le manifeste déclare INTERNET', () => {
     expect(audit(['android.permission.INTERNET'])).toContain('INTERNET interdite (ABS-01)');

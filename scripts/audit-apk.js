@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Audit du binaire Android construit, pas du manifeste source (SEC-02, ABS-01, ABS-07).
 // Usage : node scripts/audit-apk.js <fichier.apk|fichier.aab> (AAB : scripts/audit-aab.js, 098)
-// Compare `aapt2 dump permissions` à config/permissions-attendues.txt et vérifie le manifeste
+// Compare `aapt2 dump permissions` à config/permissions-attendues.txt, son paquet à celui de
+// app.json (EX-44, ticket 106b), et vérifie le manifeste
 // compilé (allowBackup=false, aucun lien profond, aucun composant Firebase ni datatransport,
 // composants gms limités à config/composants-google-attendus.txt, méta-données de la WebView).
 // Échoue (code 1) au moindre écart.
@@ -20,9 +21,12 @@ const parseExpected = (text) =>
     .map((line) => line.trim())
     .filter((line) => line !== '' && !line.startsWith('#'));
 
+/** Noms lus sur les lignes `package:` de `aapt2 dump permissions` (une seule attendue). */
+const packageLines = (dump) => [...dump.matchAll(/^package: ?(.*)$/gm)].map((m) => m[1].trim());
+
 /** Écarts entre les permissions du binaire et la liste attendue. */
 const auditPermissions = (dump, expected) => {
-  if (!/^package: /m.test(dump)) return ['Sortie aapt2 illisible'];
+  if (packageLines(dump).length === 0) return ['Sortie aapt2 illisible'];
   const actual = [...dump.matchAll(/^uses-permission(?:-sdk-23)?: name='([^']+)'/gm)].map(
     (m) => m[1],
   );
@@ -31,6 +35,25 @@ const auditPermissions = (dump, expected) => {
     ...actual.filter((p) => !expected.includes(p)).map((p) => `Permission non attendue : ${p}`),
     ...expected.filter((p) => !actual.includes(p)).map((p) => `Permission attendue absente : ${p}`),
   ];
+};
+
+/** Paquet attendu : `expo.android.package` de app.json, jamais une valeur en dur (EX-44). */
+const expectedPackage = () =>
+  JSON.parse(readFileSync(join(__dirname, '..', 'app.json'), 'utf8')).expo.android.package;
+
+/**
+ * EX-44 : le paquet du binaire (ligne `package:` de `aapt2 dump permissions`) doit être le
+ * paquet attendu, sinon le binaire ne met pas à jour l'appli publiée. Échec fermé.
+ */
+const auditPackage = (dump, expected) => {
+  if (!expected) return ['Paquet attendu absent (expo.android.package de app.json)'];
+  const lines = packageLines(dump);
+  if (lines.length > 1) return ['Plusieurs lignes package dans la sortie aapt2'];
+  const actual = lines[0];
+  if (!actual) return ['Paquet du binaire absent'];
+  return actual === expected
+    ? []
+    : [`Paquet du binaire différent de app.json : ${actual} (attendu ${expected})`];
 };
 
 // ABS-01 : composants refusés dans le binaire (décision datée du porteur du 2026-11-27,
@@ -221,13 +244,15 @@ const findAapt2 = () => {
 };
 
 /**
- * Écarts d'un APK lu par `run` (aapt2) ; `readList` donne une liste figée de config/.
- * Renvoie aussi la sortie des permissions, affichée par le journal du build.
+ * Écarts d'un APK lu par `run` (aapt2) ; `readList` donne une liste figée de config/,
+ * `packageName` le paquet attendu (app.json par défaut). Renvoie aussi la sortie des
+ * permissions, affichée par le journal du build.
  */
-const auditBinary = (apk, run, readList) => {
+const auditBinary = (apk, run, readList, packageName = expectedPackage()) => {
   const dump = run('dump', 'permissions', apk);
   const xmltree = run('dump', 'xmltree', '--file', 'AndroidManifest.xml', apk);
   const problems = [
+    ...auditPackage(dump, packageName),
     ...auditPermissions(dump, readList('permissions-attendues.txt')),
     ...auditManifest(xmltree, readList('composants-google-attendus.txt')),
     ...auditWebViewMetadata(xmltree),
@@ -263,8 +288,10 @@ if (require.main === module) {
 module.exports = {
   auditBinary,
   auditManifest,
+  auditPackage,
   auditPermissions,
   auditWebViewMetadata,
+  expectedPackage,
   latestVersion,
   parseExpected,
 };
