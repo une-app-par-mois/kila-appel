@@ -21,8 +21,8 @@ const backups = join(cache, 'sauvegardes');
 describe('EX-19 chemins : URI d’expo-file-system et chemins du système (sans file://)', () => {
   it.each([
     [
-      'file:///data/user/0/com.jitavision.kila/cache/sauvegardes/',
-      '/data/user/0/com.jitavision.kila/cache/sauvegardes',
+      'file:///data/user/0/com.jitavision.presence/cache/sauvegardes/',
+      '/data/user/0/com.jitavision.presence/cache/sauvegardes',
     ],
     [
       'file:///var/mobile/Caches/a%20b/kila-sauvegarde-2026-11-27.db',
