@@ -251,6 +251,9 @@ export const acceptEmptyDatabase = (): void => {
   setState({ status: 'ready', db: state.db });
 };
 
+/** Tests seulement : état courant, lu hors de React (ordre des publications, 111c). */
+export const databaseStateForTests = (): DatabaseState => state;
+
 /** Tests seulement : oublie l'ouverture partagée. */
 export const resetDatabaseForTests = (): void => {
   opener = null;

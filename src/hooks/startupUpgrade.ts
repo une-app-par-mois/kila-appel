@@ -19,6 +19,9 @@ import {
 import {
   expoAppPresent,
   expoClearUpgradeFiles,
+  expoDropImport,
+  expoOpenImport,
+  expoPublishImport,
   expoSetAsideRestored,
 } from '@/data/legacy/expoLegacyRestore';
 import type { LegacySetAsideOutcome } from '@/data/legacy/legacySetAside';
@@ -101,39 +104,79 @@ export const setAsideSafetyCopy = (): Promise<SetAsideChoice> =>
 export type LegacyRestore = { status: 'restored'; db: Db } | { status: 'failed' };
 const RESTORE_FAILED: LegacyRestore = { status: 'failed' };
 
-/** Base vide créée par la restauration, effacée : « Réessayer » relance une vraie reprise. */
-const dropCreated = (created: boolean) =>
-  created ? deleteAppDatabase().catch(() => log('LEGACY_RESTORE_DROP_FAILED')) : undefined;
+type Fill = (db: Db) => Promise<void>;
+
+// Base créée par la restauration, effacée après un échec : « Réessayer » relance une vraie reprise.
+const dropImport = () => expoDropImport().catch(() => log('LEGACY_RESTORE_DROP_FAILED'));
+const dropApp = () => deleteAppDatabase().catch(() => log('LEGACY_RESTORE_DROP_FAILED'));
+const keep = async () => undefined;
+
+/**
+ * Ouvre par `openDb` et remplit par `fill` (une transaction, annulée en entier par restoreBackup).
+ * Après un échec : base fermée, puis `drop` ; null.
+ */
+const openAndFill = async (
+  openDb: () => Promise<Db>,
+  fill: Fill,
+  drop: () => Promise<unknown>,
+): Promise<Db | null> => {
+  let db: Db;
+  try {
+    db = await openDb();
+  } catch {
+    log('LEGACY_RESTORE_OPEN_FAILED');
+    await drop();
+    return null;
+  }
+  try {
+    await fill(db);
+  } catch {
+    log('LEGACY_RESTORE_FILL_FAILED');
+    await db.close().catch(() => undefined);
+    await drop();
+    return null;
+  }
+  return db;
+};
+
+/**
+ * Sans `kila.db` (constat 1 de la revue de sécurité) : recopie dans `kila-import.db`, que la reprise
+ * suivante efface s'il reste après un arrêt brutal ; une fois la transaction validée, l'import est
+ * fermé, renommé en `kila.db` sans écrasement, puis ouvert par l'ouverture normale.
+ */
+const fillThroughImport = async (open: () => Promise<Db>, fill: Fill): Promise<Db | null> => {
+  const db = await openAndFill(expoOpenImport, fill, dropImport);
+  if (db === null) return null;
+  try {
+    await db.close();
+    await expoPublishImport();
+  } catch {
+    log('LEGACY_RESTORE_RENAME_FAILED');
+    await dropImport();
+    return null;
+  }
+  try {
+    return await openAppDatabase(open);
+  } catch {
+    log('LEGACY_RESTORE_OPEN_FAILED');
+    await dropApp();
+    return null;
+  }
+};
 
 /** Séquence de `restoreOverLegacyLocked`, sous le verrou. */
-const restoreSequence = async (
-  open: () => Promise<Db>,
-  fill: (db: Db) => Promise<void>,
-): Promise<LegacyRestore> => {
+const restoreSequence = async (open: () => Promise<Db>, fill: Fill): Promise<LegacyRestore> => {
   // ADR-010 point 4 : `kila.db` ne s'ouvre qu'une fois le témoin effacé.
   if (!(await expoClearUpgradeFiles())) {
     log('LEGACY_RESTORE_FAILED_BEFORE_MARKER');
     return RESTORE_FAILED;
   }
-  // Présence lue avant l'ouverture, qui crée le fichier au besoin ; inconnue : jamais effacée.
-  const created = !(await expoAppPresent().catch(() => true));
-  let db: Db;
-  try {
-    db = await openAppDatabase(open);
-  } catch {
-    log('LEGACY_RESTORE_OPEN_FAILED');
-    await dropCreated(created);
-    return RESTORE_FAILED;
-  }
-  try {
-    await fill(db);
-  } catch {
-    // Transaction annulée (restoreBackup) : une `kila.db` qui existait reste intacte.
-    log('LEGACY_RESTORE_FILL_FAILED');
-    await db.close().catch(() => undefined);
-    await dropCreated(created);
-    return RESTORE_FAILED;
-  }
+  // Présence inconnue : comptée présente, remplie en place, jamais effacée.
+  const present = await expoAppPresent().catch(() => true);
+  const db = present
+    ? await openAndFill(() => openAppDatabase(open), fill, keep)
+    : await fillThroughImport(open, fill);
+  if (db === null) return RESTORE_FAILED;
   // Données restaurées : un renommage en échec ne les retire pas, `presence.db` reste (`kept`).
   const aside = await expoSetAsideRestored().catch((): SetAsideChoice => 'failed');
   log(`LEGACY_RESTORE_ASIDE_${OUTCOME_CODES[aside]}`);
@@ -142,14 +185,14 @@ const restoreSequence = async (
 
 /**
  * Restauration confirmée depuis « Reprise impossible » (111c, EX-22, EX-20), sous le verrou de la
- * reprise : efface l'import, la copie de travail et le témoin (un échec n'ouvre rien), ouvre
- * `kila.db` par `open` (créée au besoin), la remplit par `fill` en une transaction, puis met
- * `presence.db` de côté. Après un échec, une base créée ici est fermée puis effacée. La base
- * remplie n'est pas publiée : l'appelant le fait. Ne rejette jamais.
+ * reprise : efface l'import, la copie de travail et le témoin (un échec n'ouvre rien), remplit
+ * `kila.db` par `fill` en une transaction (en place si elle existe, sinon par `kila-import.db`),
+ * puis met `presence.db` de côté. Après un échec, une base créée ici est fermée puis effacée. La
+ * base remplie n'est pas publiée : l'appelant le fait. Ne rejette jamais.
  */
 export const restoreOverLegacyLocked = (
   open: () => Promise<Db>,
-  fill: (db: Db) => Promise<void>,
+  fill: Fill,
 ): Promise<LegacyRestore> =>
   exclusive(() => restoreSequence(open, fill)).catch((): LegacyRestore => {
     log('LEGACY_RESTORE_THREW');

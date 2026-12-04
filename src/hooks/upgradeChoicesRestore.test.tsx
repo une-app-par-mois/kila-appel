@@ -4,16 +4,19 @@
 // Ticket 111c, EX-22, EX-20, EX-45, SEC-10, ABS-04, ABS-05 (zone sensible) : « Restaurer une
 // sauvegarde » depuis « Reprise impossible », au niveau de l'action (l'écran viendra au 111j).
 // Rien n'est touché avant la confirmation ; `kila.db` ne s'ouvre qu'une fois le témoin effacé ;
-// l'ancienne base est mise de côté intacte. Fichiers et bases fictifs sur node:fs et node:sqlite.
+// sans `kila.db`, la recopie se fait dans `kila-import.db`, renommé une fois la transaction validée
+// (constat 1 de la revue de sécurité) ; l'ancienne base est mise de côté intacte. Les gardes sont
+// dans upgradeChoicesGuards.test.tsx. Fichiers et bases fictifs sur node:fs et node:sqlite.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { openNode } from '@/__fixtures__/backupFiles';
-import { legacyDir } from '@/__fixtures__/legacyFiles';
+import { legacyDir, stopper } from '@/__fixtures__/legacyFiles';
 import { env, unchangedSince } from '@/__fixtures__/recoveryEnv';
 import { backupFile, refusedFiles, rowCounts } from '@/__fixtures__/restoreFiles';
 import type { Db } from '@/data/db';
 import type { RestoreDeps } from '@/data/expoFiles';
+import type * as LegacyFilesModule from '@/data/legacy/expoLegacyFiles';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
@@ -24,6 +27,8 @@ import { resetDatabaseForTests, restoreOverLegacy, useDatabaseState } from '@/ho
 import { resetStartupCleanupForTests } from '@/hooks/useStartupCleanup';
 
 let mockDir: unknown = null;
+// Base `kila-import.db` : ouverture ou recopie en échec, et fermetures notées.
+const mockImport = { openFails: false, fillFails: false, events: [] as string[] };
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
@@ -35,10 +40,28 @@ jest.mock('expo-sqlite', () =>
     { get: () => mockDir },
   ),
 );
-jest.mock('@/data/expoDb', () => ({
-  ...jest.requireActual('@/data/expoDb'),
-  ...require('@/__fixtures__/recoveryEnv').fakeExpoDb(),
-}));
+jest.mock('@/data/expoDb', () => {
+  const actual = jest.requireActual('@/data/expoDb');
+  return {
+    ...actual,
+    ...require('@/__fixtures__/recoveryEnv').fakeExpoDb(),
+    openExpoCopy: async (path: string) => {
+      if (mockImport.openFails) throw new Error('Unable to open the database file');
+      const db = await actual.openExpoCopy(path);
+      return {
+        ...db,
+        execute: (sql: string, params?: never[]) =>
+          mockImport.fillFails && /^ATTACH/.test(sql)
+            ? Promise.reject(new Error('disque plein'))
+            : db.execute(sql, params),
+        close: () => {
+          mockImport.events.push('fermeture');
+          return db.close();
+        },
+      };
+    },
+  };
+});
 jest.mock('@/data/expoFiles', () => ({
   ...jest.requireActual('@/data/expoFiles'),
   ...require('@/__fixtures__/recoveryEnv').fakeExpoFiles(),
@@ -48,7 +71,7 @@ jest.mock('@/data/expoNotifications', () => ({
   dismissAllReminders: jest.fn(async () => {}),
 }));
 
-type Method = (this: object, ...args: never[]) => unknown;
+type Method = (this: { uri: string }, ...args: never[]) => unknown;
 const fs = jest.requireMock('expo-file-system') as {
   File: { prototype: Record<'delete' | 'move', Method> };
 };
@@ -56,7 +79,8 @@ const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 const { openExpoDb } = jest.requireMock('@/data/expoDb') as { openExpoDb: () => Promise<Db> };
 const notifications = jest.requireMock('@/data/expoNotifications') as Record<string, jest.Mock>;
 const ASIDE = 'presence-illisible.db';
-const LEFTOVERS = ['kila-import.db', 'presence-lecture.db', 'reprise-a-terminer'];
+const IMPORT = 'kila-import.db';
+const LEFTOVERS = [IMPORT, 'presence-lecture.db', 'reprise-a-terminer'];
 const failedUpgrade = async (): Promise<UpgradeResult> => ({ status: 'failed', cause: 'invalid' });
 const IDLE_FAILURE = { status: 'upgradeFailed', cause: 'invalid', pending: false };
 const FAILED = { kind: 'show', state: { step: 'failed' } };
@@ -101,6 +125,7 @@ beforeEach(() => {
   env.reset(dirname(legacy.dir));
   env.file = legacy.at('kila.db');
   for (const name of LEFTOVERS) writeFileSync(legacy.at(name), 'fictif');
+  Object.assign(mockImport, { openFails: false, fillFails: false, events: [] });
   markerAtOpen = [];
   resetDatabaseForTests();
   resetStartupCleanupForTests();
@@ -111,7 +136,7 @@ afterEach(async () => {
   const logged = JSON.stringify(log.mock.calls);
   // ABS-04 : ni chemin ni nom de fichier ni valeur au journal.
   expect(logged).not.toContain(legacy.dir);
-  expect(logged).not.toMatch(/presence\.db|kila\.db|Fictif|Alix/);
+  expect(logged).not.toMatch(/presence\.db|kila\.db|kila-import|Fictif|Alix/);
   log.mockClear();
   jest.restoreAllMocks();
   jest.useRealTimers();
@@ -148,50 +173,20 @@ describe('EX-22 restauration depuis « Reprise impossible » (ticket 111c)', () 
     expect(log.mock.calls).toContainEqual(['LEGACY_RESTORE_ASIDE_DONE']);
   });
 
-  it('kila.db présente : annoncée « remplacées », jamais ouverte avant la confirmation', async () => {
-    await writeKila();
-    await pickBackup();
-    await mount();
-    const steps = ui(true);
-    const decide = async () => {
-      expect(markerAtOpen).toEqual([]);
-      return true;
-    };
-    await run({ ...steps, decide });
-    expect(steps.shown.find((s) => s.step === 'confirm')).toMatchObject({ replaces: true });
-    expect(markerAtOpen).toEqual([false]);
-  });
-
-  it('présence de kila.db inconnue : annoncée « remplacées » par prudence', async () => {
-    await pickBackup();
-    await mount();
-    mockDir = undefined;
-    const steps = ui(false);
-    await run(steps);
-    expect(steps.shown.find((s) => s.step === 'confirm')).toMatchObject({ replaces: true });
-  });
-
-  it('Annuler : tout reste intact, rien n’est ouvert', async () => {
+  it('Annuler, puis fichier refusé : tout reste intact, rien n’est ouvert', async () => {
     await pickBackup();
     const sha = legacy.sha('presence.db');
     const hook = await mount();
     const before = legacy.list();
     expect(await run(ui(false))).toEqual({ kind: 'declined' });
+    env.picker.next = join(dirname(legacy.dir), 'texte.db');
+    await refusedFiles['fichier texte'].write(env.picker.next);
+    const outcome = await run();
+    expect(outcome).toEqual({ kind: 'show', state: { step: 'rejected', reason: 'NOT_SQLITE' } });
     expect(legacy.list()).toEqual(before);
     expect(legacy.sha('presence.db')).toBe(sha);
     expect(markerAtOpen).toEqual([]);
     expect(hook.result.current).toEqual(IDLE_FAILURE);
-  });
-
-  it('fichier refusé : tout reste intact, rien n’est ouvert', async () => {
-    env.picker.next = join(dirname(legacy.dir), 'texte.db');
-    await refusedFiles['fichier texte'].write(env.picker.next);
-    await mount();
-    const before = legacy.list();
-    const outcome = await run();
-    expect(outcome).toEqual({ kind: 'show', state: { step: 'rejected', reason: 'NOT_SQLITE' } });
-    expect(legacy.list()).toEqual(before);
-    expect(markerAtOpen).toEqual([]);
   });
 
   it('effacement en échec : échec, kila.db jamais ouverte, témoin et ancienne base gardés', async () => {
@@ -207,20 +202,31 @@ describe('EX-22 restauration depuis « Reprise impossible » (ticket 111c)', () 
     expect(hook.result.current).toEqual(IDLE_FAILURE);
     expect(log.mock.calls).toContainEqual(['LEGACY_RESTORE_FAILED_BEFORE_MARKER']);
   });
+});
 
-  it('restauration en échec sans kila.db : base vide fermée puis effacée, ancienne base en place', async () => {
+describe('EX-22 recopie en échec : rien n’est modifié (ticket 111c)', () => {
+  it('sans kila.db : import fermé puis effacé, aucune kila.db créée', async () => {
     await pickBackup();
     const hook = await mount();
-    env.attachFails = 1;
+    mockImport.fillFails = true;
+    const original = fs.File.prototype.delete;
+    jest.spyOn(fs.File.prototype, 'delete').mockImplementation(function (this: { uri: string }) {
+      if (this.uri.endsWith(IMPORT)) mockImport.events.push('effacement');
+      return original.call(this);
+    });
     expect(await run()).toEqual(FAILED);
-    expect(env.deletes).toBe(1);
-    expect(existsSync(env.file)).toBe(false);
+    expect(mockImport.events.slice(mockImport.events.indexOf('fermeture'))).toEqual([
+      'fermeture',
+      'effacement',
+    ]);
     expect(legacy.list()).toEqual(['presence.db']);
+    expect(env.deletes).toBe(0);
+    expect(markerAtOpen).toEqual([]);
     expect(hook.result.current).toEqual(IDLE_FAILURE);
     expect(log.mock.calls).toContainEqual(['LEGACY_RESTORE_FILL_FAILED']);
   });
 
-  it('restauration en échec avec kila.db : elle reste intacte, jamais effacée', async () => {
+  it('avec kila.db : elle reste intacte, jamais effacée', async () => {
     await writeKila();
     const bytes = readFileSync(env.file);
     await pickBackup();
@@ -232,59 +238,58 @@ describe('EX-22 restauration depuis « Reprise impossible » (ticket 111c)', () 
     expect(existsSync(legacy.at('presence.db'))).toBe(true);
   });
 
-  it('ouverture en échec sans kila.db : échec, base créée effacée', async () => {
+  it('import qui ne s’ouvre pas : échec, rien de créé', async () => {
     await pickBackup();
     await mount();
-    env.openFails = 1;
+    mockImport.openFails = true;
     expect(await run()).toEqual(FAILED);
-    expect(env.deletes).toBe(1);
+    expect(legacy.list()).toEqual(['presence.db']);
     expect(log.mock.calls).toContainEqual(['LEGACY_RESTORE_OPEN_FAILED']);
   });
 
-  it('base créée qui ne s’efface pas : échec quand même, un code au journal', async () => {
-    await pickBackup();
-    const hook = await mount();
-    env.attachFails = 1;
-    env.deleteFails = 1;
-    expect(await run()).toEqual(FAILED);
-    expect(hook.result.current).toEqual(IDLE_FAILURE);
-    expect(log.mock.calls).toContainEqual(['LEGACY_RESTORE_DROP_FAILED']);
-  });
-
-  it('renommage en échec après la restauration : données publiées, presence.db en place', async () => {
+  it('renommage de l’import en échec : échec sans perte, import effacé', async () => {
     await pickBackup();
     const sha = legacy.sha('presence.db');
     const hook = await mount();
     jest.spyOn(fs.File.prototype, 'move').mockImplementation(() => {
       throw new Error('panne fictive');
     });
-    await run();
-    expect(hook.result.current.status).toBe('ready');
+    expect(await run()).toEqual(FAILED);
+    expect(legacy.list()).toEqual(['presence.db']);
     expect(legacy.sha('presence.db')).toBe(sha);
-    expect(existsSync(legacy.at(ASIDE))).toBe(false);
-    expect(log.mock.calls).toContainEqual(['LEGACY_RESTORE_ASIDE_FAILED']);
+    expect(hook.result.current).toEqual(IDLE_FAILURE);
+    expect(log.mock.calls).toContainEqual(['LEGACY_RESTORE_RENAME_FAILED']);
   });
 
-  it('double appel : un seul sélecteur, une seule restauration', async () => {
+  it('kila.db renommée qui ne s’ouvre pas : effacée ; effacement en échec : un code', async () => {
     await pickBackup();
     await mount();
-    const pick = jest.fn(() => env.pick());
-    let second: unknown;
-    await act(async () => {
-      const first = restoreOverLegacy({ ...deps(), pick }, ui(true));
-      second = await restoreOverLegacy({ ...deps(), pick }, ui(true));
-      await first;
-    });
-    expect(second).toEqual({ kind: 'ignored' });
-    expect(pick).toHaveBeenCalledTimes(1);
-    expect(markerAtOpen).toEqual([false]);
+    env.openFails = 1;
+    expect(await run()).toEqual(FAILED);
+    expect(env.deletes).toBe(1);
+    expect(legacy.list()).toEqual(['presence.db']);
+    env.openFails = 1;
+    env.deleteFails = 1;
+    for (const name of LEFTOVERS) writeFileSync(legacy.at(name), 'fictif');
+    expect(await run()).toEqual(FAILED);
+    expect(log.mock.calls).toContainEqual(['LEGACY_RESTORE_DROP_FAILED']);
   });
 
-  it('hors de « Reprise impossible » : rien n’est fait', async () => {
-    const pick = jest.fn(() => env.pick());
-    const hook = await renderHook(() => useDatabaseState(open, async () => ({ status: 'none' })));
-    await waitFor(() => expect(hook.result.current.status).toBe('ready'));
-    expect(await run(ui(true), { ...deps(), pick })).toEqual({ kind: 'ignored' });
-    expect(pick).not.toHaveBeenCalled();
+  it('arrêt brutal avant le renommage : import effacé au démarrage suivant, vraie reprise', async () => {
+    await pickBackup();
+    await mount();
+    const stop = stopper();
+    jest.spyOn(fs.File.prototype, 'move').mockImplementation(() => stop.stop());
+    await act(async () => {
+      void restoreOverLegacy(deps(), ui(true));
+      await stop.reached;
+    });
+    expect(legacy.list()).toEqual([IMPORT, 'presence.db']);
+    // Appli tuée : le verrou et le module repartent de zéro au lancement suivant.
+    jest.restoreAllMocks();
+    fileLock.release('restore');
+    const actual = jest.requireActual<typeof LegacyFilesModule>('@/data/legacy/expoLegacyFiles');
+    await expect(actual.expoUpgradePresence()).resolves.toMatchObject({ status: 'done' });
+    expect(existsSync(legacy.at(IMPORT))).toBe(false);
   });
 });

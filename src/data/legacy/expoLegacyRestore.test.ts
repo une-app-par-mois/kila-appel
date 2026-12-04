@@ -7,14 +7,15 @@
 // côté intacte (SHA-256), réglages lus dans `jvp.preferences`. Bases et réglages fictifs (SEC-13).
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { freezeWriting, legacyDir } from '@/__fixtures__/legacyFiles';
-import { PRESENCE_SETTINGS_FILE } from '@/__fixtures__/mmkvFiles';
 import {
   expoAppPresent,
   expoClearUpgradeFiles,
   expoLegacySettings,
   expoSetAsideRestored,
 } from './expoLegacyRestore';
+import { MMKV_MAX_BYTES } from './mmkvRead';
 import { KILA_DEFAULT_SETTINGS } from './presenceBackup';
+import { presenceSettings } from './presenceSettings';
 
 let mockDir: unknown = null;
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
@@ -137,12 +138,20 @@ describe('EX-45 réglages d’une sauvegarde de l’ancienne version (ticket 111
     });
   });
 
-  it('fichier absent, illisible ou dossier inconnu : valeurs par défaut de Ki&La', async () => {
+  // Contradicteur du 111c : même lecture que la reprise du démarrage (`readSettings`).
+  it('fichier absent : défauts de l’ancienne version, comme la reprise', async () => {
     rmSync(env.settingsPath, { recursive: true, force: true });
-    await expect(expoLegacySettings()).resolves.toEqual(KILA_DEFAULT_SETTINGS);
+    await expect(expoLegacySettings()).resolves.toEqual(presenceSettings(new Map()));
+  });
+
+  it('fichier illisible ou trop gros : défauts de l’ancienne version, marqués illisibles', async () => {
     writeFileSync(env.settingsPath, Uint8Array.of(0xff, 0xff, 0xff, 0xff, 1));
-    await expect(expoLegacySettings()).resolves.toEqual(KILA_DEFAULT_SETTINGS);
-    writeFileSync(env.settingsPath, PRESENCE_SETTINGS_FILE());
+    await expect(expoLegacySettings()).resolves.toEqual(presenceSettings(null));
+    writeFileSync(env.settingsPath, new Uint8Array(MMKV_MAX_BYTES + 1));
+    await expect(expoLegacySettings()).resolves.toEqual(presenceSettings(null));
+  });
+
+  it('dossier des bases inconnu : valeurs par défaut de Ki&La', async () => {
     mockDir = undefined;
     await expect(expoLegacySettings()).resolves.toEqual(KILA_DEFAULT_SETTINGS);
   });
