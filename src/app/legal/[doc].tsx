@@ -5,7 +5,7 @@
 // d'information des familles n'a pas de page dans l'appli (CONFORMITE) ; un paramètre inconnu
 // affiche « introuvable », comme licences/[index].tsx.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { legalNotice } from '@/config/legal/legalNotice';
 import { privacy } from '@/config/legal/privacy';
@@ -35,9 +35,15 @@ export default function LegalPage() {
   const param = useLocalSearchParams<{ doc: string }>().doc;
   const page = param === undefined ? undefined : PAGES.get(param);
   const [openFailed, setOpenFailed] = useState(false);
+  // F6 (revue du 095) : un appui est ignoré tant que le précédent n'a pas eu de réponse.
+  const opening = useRef(false);
   const openOnline = async (document: LegalDocument) => {
+    if (opening.current) return;
+    opening.current = true;
     setOpenFailed(false);
-    setOpenFailed(!(await openOnlinePage(document.id)));
+    const opened = await openOnlinePage(document.id);
+    opening.current = false;
+    setOpenFailed(!opened);
   };
   return (
     <Screen
@@ -63,12 +69,11 @@ export default function LegalPage() {
           >
             <Text style={styles.linkText}>{l.onlineLink}</Text>
             <Text style={styles.hint}>{l.opensInBrowser}</Text>
-            <Text style={styles.address}>
-              {pageUrl(page.document.id).replace(/^https:\/\//, '')}
-            </Text>
           </Pressable>
+          {/* F1 (revue du 095) : hors du lien, lue seule par TalkBack ; même rendu qu'avant. */}
+          <Text style={styles.address}>{pageUrl(page.document.id).replace(/^https:\/\//, '')}</Text>
           {openFailed && (
-            <Text accessibilityLiveRegion="polite" style={styles.failed}>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.failed}>
               {l.openFailed}
             </Text>
           )}
@@ -88,7 +93,7 @@ const styles = StyleSheet.create({
   link: {
     minHeight: theme.minTouchTarget,
     justifyContent: 'center',
-    marginVertical: theme.spacing * 3,
+    marginTop: theme.spacing * 3,
   },
   linkText: {
     fontFamily: theme.fonts.textSemi,
@@ -97,6 +102,11 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   hint: { fontFamily: theme.fonts.text, fontSize: 14, color: theme.colors.texteSecondaire },
-  address: { fontFamily: theme.fonts.digits, fontSize: 14, color: theme.colors.texteSecondaire },
+  address: {
+    fontFamily: theme.fonts.digits,
+    fontSize: 14,
+    color: theme.colors.texteSecondaire,
+    marginBottom: theme.spacing * 3,
+  },
   failed: { fontFamily: theme.fonts.textSemi, fontSize: 14, color: theme.colors.marge },
 });

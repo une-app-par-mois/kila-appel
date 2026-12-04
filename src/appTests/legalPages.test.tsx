@@ -1,7 +1,7 @@
 // Pages légales lisibles hors ligne (ticket 095, EX-40, EX-41, EX-43) : Paramètres › À propos,
 // une page par document, et le lien « Lire la version en ligne » qui ouvre le navigateur du système
 // par Linking.openURL(pageUrl(id)) seulement (décision datée du porteur du 2026-12-03, ABS-01).
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 import LegalPage from '@/app/legal/[doc]';
 import { tabRoutes } from '@/appTests/tabRoutes';
@@ -67,8 +67,11 @@ describe('EX-40 EX-41 EX-43 contenu de chaque page, lisible hors ligne', () => {
       const firstText = first?.kind === 'paragraph' ? first.text : first?.items[0];
       expect(screen.getByText(firstText ?? '', { exact: false })).toBeTruthy();
       // Adresse en clair, sans « https:// », pour la noter hors ligne (décision du 093).
-      expect(screen.getByText(pageUrl(id).replace(siteBaseUrl, siteBaseUrl.slice(8)))).toBeTruthy();
+      const address = pageUrl(id).replace(siteBaseUrl, siteBaseUrl.slice(8));
+      expect(screen.getByText(address)).toBeTruthy();
       expect(screen.queryByText(pageUrl(id))).toBeNull();
+      // F1 (revue) : hors de l'élément lien, pour que TalkBack la lise seule.
+      expect(within(screen.getByRole('link')).queryByText(address)).toBeNull();
     },
   );
 
@@ -108,7 +111,10 @@ describe('ABS-01 lien « Lire la version en ligne »', () => {
     const router = await open('/legal/terms');
     const link = await screen.findByRole('link', { name: l.linkAccessibility });
     await fireEvent.press(link);
-    expect(await screen.findByText(l.openFailed)).toBeTruthy();
+    const message = await screen.findByText(l.openFailed);
+    // F2 (revue) : annoncé par TalkBack.
+    expect(message.props.accessibilityRole).toBe('alert');
+    expect(message.props.accessibilityLiveRegion).toBe('polite');
     expect(router.getPathname()).toBe('/legal/terms');
     expect(log).toHaveBeenCalledWith('LINK_OPEN_FAILED', { pageId: 1 });
     expect(JSON.stringify(jest.mocked(log).mock.calls)).not.toMatch(/https?:|jitavision|\//);
@@ -116,5 +122,27 @@ describe('ABS-01 lien « Lire la version en ligne »', () => {
     await fireEvent.press(link);
     await waitFor(() => expect(screen.queryByText(l.openFailed)).toBeNull());
     expect(openURL).toHaveBeenCalledTimes(2);
+  });
+
+  it('F6 : message effacé avant la réponse ; appui ignoré tant que le précédent attend', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('NO_BROWSER'));
+    await open('/legal/privacy');
+    const link = await screen.findByRole('link', { name: l.linkAccessibility });
+    await fireEvent.press(link);
+    expect(await screen.findByText(l.openFailed)).toBeTruthy();
+    let answer: (value: undefined) => void = () => {};
+    openURL.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    // Appui en attente : fireEvent attendrait la réponse, il n'est donc pas attendu ici.
+    const pending = fireEvent.press(link);
+    await waitFor(() => expect(screen.queryByText(l.openFailed)).toBeNull());
+    expect(openURL).toHaveBeenCalledTimes(2);
+    fireEvent.press(link);
+    expect(openURL).toHaveBeenCalledTimes(2);
+    answer(undefined);
+    await pending;
+    expect(screen.queryByText(l.openFailed)).toBeNull();
+    openURL.mockResolvedValueOnce(undefined);
+    await fireEvent.press(link);
+    expect(openURL).toHaveBeenCalledTimes(3);
   });
 });

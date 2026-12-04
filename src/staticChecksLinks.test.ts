@@ -2,14 +2,13 @@
  * @jest-environment node
  */
 // ABS-01, SEC-01 (ticket 095, réponse du porteur Q1 (a) du 2026-12-04) : `Linking` de react-native
-// seulement dans une liste fermée : openLink.ts, `Linking.openURL(pageUrl(id))` (pageUrl de
-// site.ts) ; urgence.tsx, `Linking.openURL` sur un gabarit qui commence par `tel:` ; relance.tsx,
-// `Linking.openSettings()`. Partout ailleurs, tests compris : ni import de `Linking`, ni `.openURL`
-// ou `.openSettings`, ni `canOpenURL`, `sendIntent`, expo-linking, `obj['openURL']`. Seule
-// tolérance des tests (question au porteur, fiche 095) : `jest.spyOn(Linking, 'openURL' |
-// 'openSettings')`, qui n'ouvre rien. Arbre syntaxique de TypeScript ; staticChecks.test.ts
-// inchangé. Limite : un nom calculé (`open${'URL'}`) et une adresse externe passée à expo-router
-// (`<Link href>`, `router.push`) ne sont pas vus ; la revue complète.
+// seulement dans une liste fermée : openLink.ts, `Linking.openURL(pageUrl(id))` ; urgence.tsx,
+// `Linking.openURL` sur un gabarit qui commence par `tel:` ; relance.tsx, `Linking.openSettings()`.
+// Partout ailleurs, tests compris : ni import de `Linking`, ni `.openURL` ou `.openSettings`, ni
+// `canOpenURL`, `sendIntent`, `IntentAndroid`, `LinkingManager`, expo-linking, `obj['openURL']`.
+// Tests : `jest.spyOn(Linking, 'openURL' | 'openSettings')` seulement (Q-095-1 (a), porteur,
+// 2026-12-04). Adresses externes (expo-router) et origine de `pageUrl` :
+// staticChecksExternalUrls.test.ts. Limite : un nom calculé (`open${'URL'}`) n'est pas vu.
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
@@ -19,7 +18,6 @@ import { TEST_FILE, walkSources } from '@/__fixtures__/sourceFiles';
 const OPEN_LINK = 'src/data/openLink.ts';
 const EMERGENCY = 'src/app/urgence.tsx';
 const REMINDER = 'src/app/relance.tsx';
-const SITE = '@/config/legal/site';
 
 type Allowed = { method: string; args: (args: ts.NodeArray<ts.Expression>) => boolean };
 const ALLOWED: Record<string, Allowed> = {
@@ -46,8 +44,8 @@ const ALLOWED: Record<string, Allowed> = {
 };
 /** Méthodes de `Linking` qu'une liste permet, ou qu'un test peut simuler. */
 const METHODS = new Set(['openURL', 'openSettings']);
-/** Refusés partout, comme identifiant ou comme chaîne. */
-const REFUSED = new Set(['canOpenURL', 'sendIntent']);
+/** Refusés partout, comme identifiant ou chaîne (modules natifs : revue de sécurité du 095). */
+const REFUSED = new Set(['canOpenURL', 'sendIntent', 'IntentAndroid', 'LinkingManager']);
 /** Noms refusés entre crochets (`obj['openURL']`). */
 const BRACKETED = new Set([...METHODS, ...REFUSED, 'Linking']);
 /** expo-linking et tout sous-chemin qui nomme Linking (react-native/Libraries/Linking/…). */
@@ -99,7 +97,7 @@ const importOk = (file: string, specifier: ts.ImportSpecifier): boolean => {
   );
 };
 
-/** `import { <name> } from '<module>'` sans alias (pageUrl de site.ts, Linking de react-native). */
+/** `import { <name> } from '<module>'` sans alias (test « exactement trois fichiers »). */
 const importsName = (tree: ts.SourceFile, module: string, name: string): boolean =>
   tree.statements.some((st) => {
     const bindings = ts.isImportDeclaration(st) ? st.importClause?.namedBindings : undefined;
@@ -144,8 +142,6 @@ const check = (file: string, source: string): string[] => {
     ts.forEachChild(node, visit);
   };
   visit(tree);
-  if (file === OPEN_LINK && !importsName(tree, SITE, 'pageUrl'))
-    found.push('ABS-01 pageUrl hors de site.ts');
   return found;
 };
 
@@ -161,12 +157,11 @@ const isReference = (node: ts.Identifier): boolean => {
   const parent = node.parent;
   if (ts.isPropertyAccessExpression(parent) && parent.name === node) return false;
   if (ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent)) return false;
-  if (ts.isBindingElement(parent)) return false;
   return !(ts.isPropertyAssignment(parent) && parent.name === node);
 };
 
 const IMPORT = "import { Linking } from 'react-native';";
-const SITE_IMPORT = `import { pageUrl } from '${SITE}';`;
+const SITE_IMPORT = "import { pageUrl } from '@/config/legal/site';";
 const linkFile = (body: string) => `${IMPORT}${SITE_IMPORT}${body}`;
 
 describe('ABS-01 Linking : formes permises de la liste fermée', () => {
@@ -208,6 +203,8 @@ describe('ABS-01 Linking : chaque refus vu sur un exemple', () => {
     [EMERGENCY, "Linking.openURL('tel:0600000000');"],
     [EMERGENCY, `Linking.openURL(\`https://x/\${a}\`);`],
     [EMERGENCY, 'Linking.openURL(phone);'],
+    [EMERGENCY, `Linking.openURL(\`tel:\${a}\`, x);`],
+    [OPEN_LINK, 'await Linking.openURL(pageUrl(a, b));'],
     [REMINDER, 'Linking.openURL(pageUrl(id));'],
     [REMINDER, 'Linking.openSettings(x);'],
     [OPEN_LINK, 'const L = Linking; L.foo;'],
@@ -217,6 +214,7 @@ describe('ABS-01 Linking : chaque refus vu sur un exemple', () => {
     ['src/a.test.tsx', 'Linking.openURL(pageUrl(id));'],
     ['src/a.test.tsx', "jest.spyOn(Linking, 'getInitialURL');"],
     ['src/a.test.tsx', 'jest.spyOn(Linking);'],
+    ['src/a.test.tsx', "jest.spyOn(Linking, 'openURL', 'get');"],
     ['src/a.test.tsx', 'const L = Linking;'],
   ])('usage de Linking hors liste (%s) : %s', (file, body) => {
     const source = file === OPEN_LINK ? linkFile(body) : `${IMPORT}${body}`;
@@ -237,11 +235,17 @@ describe('ABS-01 Linking : chaque refus vu sur un exemple', () => {
     "jest.spyOn(Linking, 'canOpenURL');",
     'IntentLauncher.sendIntent(a);',
     "const n = 'sendIntent';",
-  ])('canOpenURL et sendIntent refusés partout, tests compris : %s', (body) => {
-    for (const file of [OPEN_LINK, 'src/a.test.ts']) {
-      expect(check(file, `${IMPORT}${body}`)).toContain('ABS-01 nom refusé');
-    }
-  });
+    "NativeModules['IntentAndroid'].openURL(u);",
+    "TurboModuleRegistry.get('IntentAndroid');",
+    'NativeModules.LinkingManager;',
+  ])(
+    'canOpenURL, sendIntent, IntentAndroid, LinkingManager refusés partout, tests compris : %s',
+    (body) => {
+      for (const file of [OPEN_LINK, 'src/a.test.ts']) {
+        expect(check(file, `${IMPORT}${body}`)).toContain('ABS-01 nom refusé');
+      }
+    },
+  );
 
   it.each([
     "import * as L from 'expo-linking';",
@@ -262,11 +266,6 @@ describe('ABS-01 Linking : chaque refus vu sur un exemple', () => {
       }
     },
   );
-
-  it('openLink.ts : pageUrl doit venir de site.ts', () => {
-    const local = `${IMPORT}const pageUrl = (i) => i; Linking.openURL(pageUrl(id));`;
-    expect(check(OPEN_LINK, local)).toEqual(['ABS-01 pageUrl hors de site.ts']);
-  });
 
   it('laisse passer les noms voisins : openUrl, linking, o.open()', () => {
     expect(
