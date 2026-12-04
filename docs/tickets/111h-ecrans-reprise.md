@@ -1,0 +1,52 @@
+# 111h — Écrans « Reprise en cours » et « Reprise impossible »
+
+Statut : en cours · Jalon : 6 · Zone sensible : **oui** (écran de récupération, EX-22 ; ancienne base, ABS-05) · Trivial : non
+
+Dépend de : 111b · Lot : J6-6 · Fichiers touchés : `src/app/_layout.tsx`, `src/ui/LegacyUpgrade.tsx`, `src/config/libelles/reprise.ts`, `src/config/libelles/index.ts`, `src/hooks/useDatabase.ts`, `src/hooks/databaseState.ts`, `src/hooks/useDatabaseLegacy.test.tsx`, `src/hooks/useDatabaseChoices.test.tsx`, `src/appTests/legacyUpgrade.test.tsx`, cette fiche — 10 fichiers.
+
+Exigences : EX-22, EX-44 ; ABS-04, ABS-05 ; SEC-11 ; ADR-010.
+
+Créé le 2026-12-04 (découpage du 111b en 111b, données, et 111h, écrans, décidé par le porteur le 2026-12-04). Débloque la piste interne avec le 111b.
+
+## But
+
+Ce que l'utilisateur voit de la reprise au démarrage (maquettes « Reprise : en cours » et « Reprise : impossible » du 105b, mot pour mot), branché dans le layout racine.
+
+## Critères d'acceptation
+
+- « Reprise en cours » seulement si une ancienne base existe (test de présence avant `upgrading`), sinon la vue neutre ; aussi pendant « Réessayer ». Aucun bouton, retour Android sans effet, `kila.db` jamais ouverte avant la fin.
+- « Reprise impossible » : un même message pour toute cause, sauf `space` (sa carte) ; « Réessayer » (`retryUpgrade`), masqué pour `too_large` avec la 2e phrase du porteur ; « Commencer sans les anciennes données » ; pas encore « Restaurer » (111c).
+- « Commencer sans » : mise de côté du 111b sous le verrou commun, puis `kila.db` ouverte telle quelle (jamais effacée) ou une base neuve.
+- Base abîmée juste après la reprise : `presence-secours.db` renommée en `presence-illisible.db` avant « Repartir de zéro », sans écrasement.
+- Aucun code ni nom de fichier à l'écran ; rien d'autre n'est ouvert pendant ces écrans.
+
+## Décisions du porteur applicables (2026-12-04, séance du lot J6-6)
+
+- Mêmes décisions que le 111b (fiche `111b-effacer-recuperation-reprise.md`, « Périmètre après découpage »).
+
+## Décisions
+
+| date | ticket | question | options | choix | raison | état |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | 111h | Textes de « Reprise impossible » qui annoncent le 111c et le 111d (« restaurer une sauvegarde », « depuis Paramètres ») | (a) mot pour mot ; (b) adaptés en attendant | (a) | La maquette fait foi ; les 111c et 111d sont du même jalon | à relire (acceptée par le porteur le 2026-12-04) |
+| 2026-12-04 | 111h | Style de « Commencer sans » quand il est seul (`too_large`) | (a) secondaire, comme la maquette ; (b) principal | (a) | Aucun écart de maquette ; « Restaurer » s'y ajoutera au 111c | à relire (acceptée par le porteur le 2026-12-04) |
+| 2026-12-04 | 111h | Issues de la reprise qui mettent la copie de secours de côté avant « Repartir de zéro » | (a) `done`, `empty` et `resumed`, sans écraser une `presence-illisible.db` existante ; (b) `done` seul | (a) | Dans les trois cas l'ancienne base vient d'être effacée et seule reste la copie de secours | à relire (acceptée par le porteur le 2026-12-04) |
+| 2026-12-04 | 111h | « Commencer sans » quand la mise de côté échoue | (a) `kila.db` ouverte quand même, code au journal ; (b) l'écran reste, sans message (la maquette n'en a pas) | (a) | Sans témoin, l'ancienne base n'est jamais effacée (issue `kept` ensuite) ; un renommage partiel est terminé avant la reprise suivante ; (b) laisserait l'utilisateur sans issue ni explication | en attente du porteur |
+| 2026-12-04 | 111h | Copie de secours impossible à mettre de côté avant « Repartir de zéro » | (a) rien n'est effacé, message existant « L'effacement n'a pas abouti. Réessayez. » ; (b) effacer quand même | (a) | La copie de secours est alors la seule trace des anciennes données | à relire |
+| 2026-12-04 | 111h | Retour Android | (a) sans effet pendant « Reprise en cours » et pendant « Commencer sans » ; sur « Reprise impossible » au repos, celui du système ; (b) toujours bloqué | (a) | Rien d'autre ne peut s'ouvrir (pas de pile) ; même règle que l'écran de récupération (014f) | à relire |
+| 2026-12-04 | 111h | Test de présence qui échoue | (a) vue neutre, la reprise a lieu quand même ; (b) « Reprise en cours » | (a) | L'écran ne s'affiche qu'avec une ancienne base constatée ; un échec de la reprise mène toujours à « Reprise impossible » | à relire |
+| 2026-12-04 | 111h | Issue de la reprise après « Commencer sans » | (a) `ready` sans issue (aucun message) ; (b) `kept` | (a) | Rien n'a été repris ; le message et `kept` sont au 111d | à relire |
+| 2026-12-04 | 111h | Taille de `useDatabase.ts` (plus de 300 lignes avec les nouvelles actions) | (a) types de l'état dans `src/hooks/databaseState.ts`, réexportés ; (b) actions dans un fichier voisin avec un accès à l'état | (a) | Simple déplacement de types, sans changer le comportement | à relire |
+| 2026-12-04 | 111h | Style de la ligne « en cours… », de « Rien n'a été modifié ni effacé. » (place manquante) et de l'aide | (a) Texte secondaire, 15 ; (b) Texte | (a) | Classes `l-sous` et `aide` de la maquette, comme les autres écrans | à relire |
+
+## Questions pour le porteur
+
+Aucune hors de la décision « en attente du porteur » ci-dessus.
+
+## À reporter
+
+- CHANGELOG (Ajouté) : « Écrans de la reprise des anciennes données au démarrage : reprise en cours, reprise impossible avec Réessayer et Commencer sans les anciennes données (111h). »
+- `docs/ARCHITECTURE.md` : « Layout racine : `upgrading` et `upgradeFailed` affichent `src/ui/LegacyUpgrade.tsx` ; `useDatabase.startWithoutLegacy` ; types de l'état dans `src/hooks/databaseState.ts` (111h). »
+- `docs/tickets/README.md` : ajouter le 111h (lot J6-6, dépend du 111b).
+
+## Résultats

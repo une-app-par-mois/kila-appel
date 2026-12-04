@@ -7,54 +7,28 @@
 // Les écrans n'accèdent aux données que par les hooks (CONV-10).
 // EX-44 (ticket 110b) : la reprise de l'ancienne version passe avant toute ouverture de `kila.db`,
 // un seul appel à la fois (décision du porteur du 2026-12-04) ; issue transmise avec `ready` (111b).
+// EX-22 (ticket 111h) : « Reprise en cours » seulement si une ancienne base existe ; « Commencer
+// sans les anciennes données » (startWithoutLegacy) ; copie de secours mise de côté avant
+// « Repartir de zéro » juste après une reprise (décision du porteur du 2026-12-04).
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Db } from '@/data/db';
 import { deleteAppDatabase, openExpoDb } from '@/data/expoDb';
-import { expoUpgradePresence } from '@/data/legacy/expoLegacyFiles';
-import type { UpgradeCause } from '@/data/legacy/presenceUpgradeFiles';
+import { expoLegacyPresent, expoUpgradePresence } from '@/data/legacy/expoLegacyFiles';
 import { log } from '@/data/log';
 import { classifyOpenError, type OpenFailure, openAppDatabase } from '@/data/open';
+import type { DatabaseState, ErasedBy, ReplaceResult } from '@/hooks/databaseState';
 import {
   resetUpgradeForTests,
   runUpgrade,
   type StartupUpgrade,
+  startWithoutLegacy as setAsideLegacy,
+  setAsideSafetyCopy,
   setUpgrader,
   type Upgrade,
 } from '@/hooks/startupUpgrade';
 
+export type { DatabaseState, ErasedBy, ReplaceResult } from '@/hooks/databaseState';
 export type { StartupUpgrade } from '@/hooks/startupUpgrade';
-
-/**
- * Ouverture en cours, base prête, ou échec et sa cause (`pending` : nouvel essai en cours ;
- * `resetFailed` : le dernier effacement de « Repartir de zéro » n'a pas abouti).
- */
-export type DatabaseState =
-  | { status: 'opening' }
-  /** Reprise de l'ancienne version en cours, puis son échec (rien n'est ouvert). */
-  | { status: 'upgrading' }
-  | { status: 'upgradeFailed'; cause: UpgradeCause }
-  /** `upgrade` : issue de la reprise, après l'ouverture du démarrage ou « Réessayer ». */
-  | { status: 'ready'; db: Db; upgrade?: StartupUpgrade }
-  | { status: 'failed'; cause: OpenFailure; pending: boolean; resetFailed: boolean }
-  /**
-   * Ticket 014f : la recopie d'une sauvegarde a échoué après l'effacement de la base abîmée. La
-   * base neuve, vide, est ouverte mais pas publiée (`pending` : nouvelle recopie en cours).
-   */
-  | { status: 'restoreFailed'; db: Db; pending: boolean }
-  /**
-   * Base abîmée effacée, mais la base neuve ne s'ouvre pas (réponse 1 du porteur du 2026-11-27) :
-   * après « Repartir de zéro » (`startOver`) ou une restauration (`restore`). « Réessayer » rouvre
-   * une base neuve ; jamais « rien n'a été effacé ».
-   */
-  | { status: 'erased'; after: ErasedBy; pending: boolean };
-
-export type ErasedBy = 'startOver' | 'restore';
-
-/**
- * Issue de `replaceDamagedDatabase` ; `filled` : base remplie, à publier par
- * `publishRestoredDatabase` ; `ignored` : rien n'a été fait (garde).
- */
-export type ReplaceResult = 'filled' | 'restoreFailed' | 'resetFailed' | 'openFailed' | 'ignored';
 
 // ABS-04 : le journal ne reçoit qu'un code par cause.
 const FAILURE_CODES: Record<OpenFailure, string> = {
@@ -114,12 +88,16 @@ const openNow = async (erasedBy?: ErasedBy): Promise<void> => {
   }
 };
 
-/** Reprise, puis ouverture de `kila.db` ; un échec de la reprise n'ouvre rien. */
-const upgradeThenOpen = async (): Promise<void> => {
-  setState({ status: 'upgrading' });
+/**
+ * Reprise, puis ouverture de `kila.db` ; un échec de la reprise n'ouvre rien. Au démarrage, état
+ * `upgrading` seulement si une ancienne base existe (sinon la vue neutre) ; toujours après
+ * « Réessayer ».
+ */
+const upgradeThenOpen = async (retry: boolean): Promise<void> => {
+  if (retry || (await expoLegacyPresent().catch(() => false))) setState({ status: 'upgrading' });
   const result = await runUpgrade();
   if (result.status === 'failed') {
-    setState({ status: 'upgradeFailed', cause: result.cause });
+    setState({ status: 'upgradeFailed', cause: result.cause, pending: false });
     return;
   }
   upgraded = result;
@@ -131,14 +109,35 @@ const start = (open: () => Promise<Db>, upgrade: Upgrade) => {
   if (opener !== null) return;
   opener = open;
   setUpgrader(upgrade);
-  void upgradeThenOpen();
+  void upgradeThenOpen(false);
 };
+
+/** Échec de la reprise sans choix en cours, ou null. */
+const idleUpgradeFailure = () =>
+  state.status === 'upgradeFailed' && !state.pending ? state : null;
 
 /** Nouvel essai de la reprise après un échec, une fois même après plusieurs appuis. */
 export const retryUpgrade = (): void => {
-  if (state.status !== 'upgradeFailed') return;
-  void upgradeThenOpen();
+  if (idleUpgradeFailure() === null) return;
+  void upgradeThenOpen(true);
 };
+
+/**
+ * « Commencer sans les anciennes données » (EX-22) : met l'ancienne base de côté (sous le verrou
+ * de la reprise), puis ouvre `kila.db` telle quelle, ou une base neuve. Même si la mise de côté
+ * échoue : sans témoin, l'ancienne base n'est jamais effacée (issue `kept` ensuite).
+ */
+export const startWithoutLegacy = async (): Promise<void> => {
+  const failed = idleUpgradeFailure();
+  if (failed === null) return;
+  setState({ ...failed, pending: true });
+  await setAsideLegacy();
+  await openNow();
+};
+
+/** Juste après une reprise, l'ancienne base est effacée : seule reste sa copie de secours. */
+const justUpgraded = () =>
+  upgraded?.status === 'done' || upgraded?.status === 'empty' || upgraded?.status === 'resumed';
 
 /** Échec en cours sans nouvel essai, ou null. */
 const idleFailure = () => (state.status === 'failed' && !state.pending ? state : null);
@@ -167,12 +166,15 @@ export const retryDatabase = (): void => {
  * non reconnue, version plus récente) : le fichier est gardé. Une suppression en échec garde
  * l'écran de récupération, avec son message ; un fichier déjà absent compte comme effacé. Une
  * base neuve qui ne s'ouvre pas après l'effacement mène à l'état `erased` (ticket 014f).
+ * Juste après une reprise, la copie de secours est d'abord mise de côté (111h) ; en échec, rien
+ * n'est effacé.
  */
 export const resetDatabase = async (): Promise<void> => {
   const failed = idleFailure();
   if (failed === null || failed.cause !== 'damaged') return;
   setState({ ...failed, pending: true, resetFailed: false });
   try {
+    if (justUpgraded() && (await setAsideSafetyCopy()) === 'failed') throw new Error('secours');
     await deleteAppDatabase();
   } catch {
     log('DB_RESET_FAILED');

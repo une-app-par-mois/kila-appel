@@ -15,6 +15,7 @@ import { organisation } from './organisation';
 import { rapport } from './rapport';
 import { recuperation } from './recuperation';
 import { relance } from './relance';
+import { reprise } from './reprise';
 import { stats } from './stats';
 
 export type { LastBackup } from './donnees';
@@ -33,6 +34,7 @@ export const labels = {
   ...historique,
   ...donnees,
   ...recuperation,
+  ...reprise,
   ...effacement,
   ...relance,
   ...stats,
