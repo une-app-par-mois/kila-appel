@@ -1,6 +1,6 @@
 # 109 — Conversion des lignes `presence` vers une base kila, vérifiée
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (écriture de toute la base, données de mineurs, règles SEC-06 et RM-04) · Trivial : non
+Statut : fusionné dans le groupe (PR #266) · Jalon : 6 · Zone sensible : **oui** (écriture de toute la base, données de mineurs, règles SEC-06 et RM-04) · Trivial : non
 
 Dépend de : 108, 108b · Lot : J6-4 · Fichiers touchés : `src/data/legacy/presenceMap.ts`, `src/data/legacy/presenceMap.test.ts`, `src/data/legacy/presenceConvert.ts`, `src/data/legacy/presenceConvert.test.ts`, `src/data/legacy/presenceConvertChecks.test.ts`, cette fiche — 6 fichiers.
 

@@ -66,3 +66,7 @@ Aller-retour (`presenceRoundTrip.test.ts`) : reprise (110) → export de sauvega
 - Valider le plan.
 
 ## Résultats
+
+## Reports du lot J6-4 (intégration du 2026-12-04)
+
+- **109** : taux RM-01 par membre et par groupe, avant et après ; durée sur 3 saisons et 300 membres (NF-08).

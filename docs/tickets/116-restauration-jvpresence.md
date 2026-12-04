@@ -66,3 +66,8 @@ Un utilisateur qui a changé de téléphone n'a que son fichier `kila-AAAAMMJJ-H
 
 - **Libellés** (105b, maquette validée le 2026-12-04) : écran `restauration-ancienne` repris mot pour mot, avec ses comptes (membres · groupes · séances), « Dernière séance », les corrections par sorte et la phrase « Le lieu et le nom de chaque séance n'ont pas été repris. ».
 - **« Dernière séance »** : lue dans les données converties.
+
+## Reports du lot J6-4 (intégration du 2026-12-04)
+
+- **Porteur (2026-12-04)** : une `.jvpresence` est aussi acceptée sur l'écran « Base illisible » (EX-22), avec la même carte « Sauvegarde de l'ancienne version ».
+- **109** : la comparaison se fait avec `convertPresence` sur le même jeu ; une `.jvpresence` porte `user_version` 8, que `verifyBackup` prend aujourd'hui pour une version plus récente.

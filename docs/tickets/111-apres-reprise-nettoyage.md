@@ -69,3 +69,7 @@ Après une reprise réussie (110) restent : des relances programmées par la 1.1
 
 - **Relances de la 1.1.3** (revue de sécurité du 106) : la 1.1.3 programme ses relances avec des UUID, sur le même canal `relances`. `sync` annule à chaque passe tout identifiant programmé qui ne commence pas par `relance-` ; une annulation unique qui échoue les laisserait pour toujours. Test avec un identifiant UUID.
 - **Canal `relances`** (revue de sécurité du 106) : l'utilisateur a pu le couper dans la 1.1.3. Le réglage de la relance montre l'état effectif du canal, pas seulement la permission.
+
+## Reports du lot J6-4 (intégration du 2026-12-04)
+
+- **Dépend du 110b** (découpage du 110). Une base convertie sans saison active est acceptée (109).

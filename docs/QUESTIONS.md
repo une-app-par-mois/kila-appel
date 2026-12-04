@@ -5,3 +5,4 @@ Tenue par l'IA principale à l'intégration (`CLAUDE.md` § « Travail par lot �
 | Ticket | Question | Options (recommandation en premier) | Appliqué en attendant | Bloque la fusion |
 | --- | --- | --- | --- | --- |
 | 106b | Le 106b est placé au lot J6-5 (avec 110, 116, 101) et non au J6-4, qui aurait eu 5 tickets. D'accord ? | (a) J6-5 (recommandé) ; (b) J6-4 à 5 tickets | (a) | non |
+| 109 | Les caractères invisibles d'un commentaire de séance (retour à la ligne, etc.) sont gardés tels quels à la reprise ; seuls les espaces autour sont retirés et un commentaire vide devient vide. D'accord ? | (a) les garder (recommandé : Ki&La les accepte à la saisie, l'ADR-010 dit « repris tels quels ») ; (b) les retirer et les compter | (a) | non |
