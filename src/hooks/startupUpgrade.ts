@@ -25,6 +25,7 @@ import {
   expoPublishImport,
   expoSetAsideRestored,
 } from '@/data/legacy/expoLegacyRestore';
+import { expoEraseSafetyCopy } from '@/data/legacy/expoSafetyErase';
 import { LegacyEraseFailure } from '@/data/legacy/legacyErase';
 import type { LegacySetAsideOutcome } from '@/data/legacy/legacySetAside';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
@@ -225,6 +226,36 @@ export const eraseLegacyLocked = (): Promise<LegacyErase> =>
       }
       log('LEGACY_ERASE_FAILED', { stepId: error.step });
       return { outcome: 'failed', erased: error.erased };
+    },
+  );
+
+/**
+ * Issue de l'effacement de la copie de secours (111k) ; `skipped` : le témoin existe ; `none` :
+ * aucun fichier n'existait.
+ */
+export type SafetyErase = 'erased' | 'none' | 'skipped' | 'failed';
+const SAFETY_CODES = {
+  erased: 'LEGACY_SAFETY_ERASED',
+  none: 'LEGACY_SAFETY_NONE',
+  skipped: 'LEGACY_SAFETY_SKIPPED',
+} as const;
+
+/**
+ * ADR-010 point 8 (ticket 111k) : copie de secours et `jvp.preferences` effacés sous le verrou,
+ * jamais pendant une reprise, une mise de côté ou Tout effacer ; rien tant que le témoin existe.
+ * Entrée commune de la sauvegarde, du nouvel essai au démarrage, et des 111l et 111g. Ne rejette
+ * jamais ; un code au journal, avec l'étape de l'échec (`stepId`, ABS-04).
+ */
+export const eraseSafetyCopyLocked = (): Promise<SafetyErase> =>
+  exclusive(expoEraseSafetyCopy).then(
+    (outcome): SafetyErase => {
+      log(SAFETY_CODES[outcome]);
+      return outcome;
+    },
+    (error: unknown): SafetyErase => {
+      if (error instanceof LegacyEraseFailure) log('LEGACY_SAFETY_FAILED', { stepId: error.step });
+      else log('LEGACY_SAFETY_FAILED');
+      return 'failed';
     },
   );
 

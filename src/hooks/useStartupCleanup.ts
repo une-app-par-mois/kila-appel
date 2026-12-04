@@ -3,12 +3,58 @@
 // clair resteraient dans le cache (`sauvegardes/`, `restauration/`, `exports/`, `Print/` (PDF
 // d'expo-print, 040a), `DocumentPicker/`) ou, sur iOS, dans `tmp/<identifiant>-Inbox/`. Une fois par processus, sous le verrou commun :
 // jamais pendant une opération en cours, qui efface elle-même ses copies.
+// Ticket 111k (ADR-010 point 8) : une fois la base prête, nouvel essai de l'effacement de la copie
+// de secours si la marque d'une sauvegarde faite dans Ki&La est posée (`useSafetyCopyRetry`,
+// appelé par le layout avec la base prête).
 import { useEffect, useState } from 'react';
+import type { Db } from '@/data/db';
 import { log } from '@/data/log';
+import { settingsRepo } from '@/data/settingsRepo';
 import { clearCacheCopies } from '@/hooks/cacheCopies';
+import type { DatabaseState } from '@/hooks/databaseState';
 import { fileLock } from '@/hooks/fileLock';
+import { eraseSafetyCopyLocked } from '@/hooks/startupUpgrade';
 
 let running: Promise<void> | null = null;
+let safetyRetried = false;
+
+/** Efface (file `exclusive`) ; la marque n'est retirée que si l'effacement a abouti. */
+const eraseMarkedSafetyCopy = async (db: Db): Promise<void> => {
+  const outcome = await eraseSafetyCopyLocked();
+  if (outcome !== 'erased' && outcome !== 'none') return;
+  await settingsRepo(db)
+    .clearSafetyErasePending()
+    .catch(() => log('LEGACY_SAFETY_PENDING_CLEAR_FAILED'));
+};
+
+/**
+ * ADR-010 point 8 (111k) : après une sauvegarde faite dans Ki&La, date notée : marque posée, puis
+ * effacement. Une marque non posée n'empêche pas l'effacement. Ne rejette jamais.
+ */
+export const eraseSafetyCopyAfterBackup = async (db: Db): Promise<void> => {
+  await settingsRepo(db)
+    .setSafetyErasePending()
+    .catch(() => log('LEGACY_SAFETY_PENDING_SAVE_FAILED'));
+  await eraseMarkedSafetyCopy(db);
+};
+
+/**
+ * ADR-010 point 8 (111k) : si la marque est posée, relance l'effacement de la copie de secours,
+ * une fois par processus. `last_backup_at` n'y suffit pas : une restauration le ramène, sans la
+ * marque (décision du porteur du 2026-12-04). Ne rejette jamais.
+ */
+export const retrySafetyEraseAtStartup = async (db: Db): Promise<void> => {
+  if (safetyRetried) return;
+  safetyRetried = true;
+  let pending: boolean;
+  try {
+    pending = await settingsRepo(db).safetyErasePending();
+  } catch {
+    log('LEGACY_SAFETY_RETRY_READ_FAILED');
+    return;
+  }
+  if (pending) await eraseMarkedSafetyCopy(db);
+};
 
 /** Vide les dossiers temporaires ; un échec est écrit (code seul) et ne bloque rien. */
 const cleanupOnce = async (): Promise<void> => {
@@ -32,6 +78,25 @@ export const cleanupAtStartup = (): Promise<void> => {
 /** Tests seulement : permet un nouveau nettoyage. */
 export const resetStartupCleanupForTests = (): void => {
   running = null;
+  safetyRetried = false;
+};
+
+/**
+ * Layout racine (111k) : nouvel essai dès que `db`, la base prête, est donnée. La base vient du
+ * layout et non de useDatabase : celui-ci importe ce module (par upgradeChoices), et l'inverse
+ * ferait un cycle d'import (décision du porteur du 2026-12-04).
+ */
+/**
+ * Base à passer à `useSafetyCopyRetry` : seulement une base prête. `restoreFailed` porte aussi une
+ * base, vide et non publiée, qui ne doit déclencher aucun effacement.
+ */
+export const readyDb = (state: DatabaseState): Db | null =>
+  state.status === 'ready' ? state.db : null;
+
+export const useSafetyCopyRetry = (db: Db | null): void => {
+  useEffect(() => {
+    if (db) void retrySafetyEraseAtStartup(db);
+  }, [db]);
 };
 
 /**
