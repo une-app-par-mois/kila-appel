@@ -4,6 +4,7 @@
 // Ticket 109, EX-44, EX-45 : base de l'ancienne version fictive convertie dans une base Ki&La vide,
 // en une transaction, puis vérifiée (comptes, clés étrangères, intégrité, contrôles de la
 // sauvegarde). ABS-04 : aucune valeur dans le résultat ni dans le journal. node:sqlite (ADR-008).
+import { char } from '@/__fixtures__/codePoints';
 import { samplePresence } from '@/__fixtures__/presenceDb';
 import { checkRows } from '@/data/backupRows';
 import type { Db } from '@/data/db';
@@ -100,7 +101,7 @@ describe('EX-44 convertPresence', () => {
 
   it('EX-44 trois corrections comptées, aucune valeur dans le résultat ni le journal', async () => {
     const rows = samplePresence();
-    at(rows.members, 0).firstName = 'Ali​x';
+    at(rows.members, 0).firstName = `Ali${char(0x200b)}x`;
     at(rows.members, 0).birthDate = '1850-03-02';
     at(rows.enrollments, 2).endDate = '2025-08-01';
     const result = await convertPresence(db, rows, SETTINGS, { today: TODAY });
@@ -136,6 +137,18 @@ describe('EX-44 convertPresence', () => {
       { today: TODAY },
     );
     expect(result.ok && result.settings).toEqual({ corrections: 0, unreadable: true });
+  });
+
+  it('EX-01 une saison inactive est écrite inactive (0), l’active à 1', async () => {
+    const rows = samplePresence();
+    rows.seasons.push({ ...at(rows.seasons, 0), id: 2, label: '2024-2025', active: 0 });
+    at(rows.seasons, 1).startDate = '2024-09-01';
+    at(rows.seasons, 1).endDate = '2025-07-31';
+    await convertPresence(db, rows, SETTINGS, { today: TODAY });
+    expect(await db.query('SELECT id, is_active FROM seasons ORDER BY id')).toEqual([
+      { id: 1, is_active: 1 },
+      { id: 2, is_active: 0 },
+    ]);
   });
 
   it('SEC-11 active les clés étrangères de la connexion', async () => {

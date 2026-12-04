@@ -1,6 +1,7 @@
 // Ticket 109, EX-44, EX-45 : correspondance des lignes de l'ancienne version vers les tables de
 // Ki&La, normalisations silencieuses et corrections minimales comptées (Q3 a). Les refus sont dans
 // presenceMapRules.test.ts. Données fictives (`samplePresence`), modifiées en mémoire.
+import { char } from '@/__fixtures__/codePoints';
 import { samplePresence } from '@/__fixtures__/presenceDb';
 import { mapPresence } from './presenceMap';
 import type { PresenceSettings } from './presenceSettings';
@@ -135,6 +136,16 @@ describe('EX-44 mapPresence : correspondance', () => {
     expect(rows.alert_acks).toEqual([{ member_id: 2, streak_length: 3, acked_at: '2025-11-02' }]);
   });
 
+  it('EX-44 format SQLite « AAAA-MM-JJ HH:MM:SS », sans fuseau : lu en UTC', () => {
+    // Fuseau des tests : Europe/Paris. Lu en heure locale, ce serait le 2 novembre.
+    const source = samplePresence();
+    at(source.slots, 0).createdAt = '2025-11-02 23:30:00';
+    at(source.alertAcks, 0).ackedAt = '2025-11-02 23:30:00.250';
+    const { rows } = mapOk(source);
+    expect(at(rows.slots, 0).schedule_from).toBe('2025-11-03');
+    expect(at(rows.alert_acks, 0).acked_at).toBe('2025-11-03');
+  });
+
   it('EX-44 les 4 réglages par leurs clés de Ki&La', () => {
     const { rows } = mapOk(samplePresence());
     expect(rows.settings).toEqual([
@@ -184,11 +195,11 @@ describe('EX-44 mapPresence : normalisations silencieuses', () => {
 describe('EX-44 mapPresence : corrections minimales (Q3 a)', () => {
   it('EX-44 caractères invisibles retirés, comptés par caractère', () => {
     const source = samplePresence();
-    at(source.members, 0).firstName = 'Al​ix';
-    at(source.members, 1).lastName = '‮Imagi\u0007naire';
-    at(source.groups, 0).name = 'Pou﻿ssins';
-    at(source.slots, 0).place = 'Gymnase​ A';
-    at(source.emergencyContacts, 0).phone = '0600‎000000';
+    at(source.members, 0).firstName = `Al${char(0x200b)}ix`;
+    at(source.members, 1).lastName = `${char(0x202e)}Imagi\u0007naire`;
+    at(source.groups, 0).name = `Pou${char(0xfeff)}ssins`;
+    at(source.slots, 0).place = `Gymnase${char(0x200b)} A`;
+    at(source.emergencyContacts, 0).phone = `0600${char(0x200e)}000000`;
     const { rows, corrections } = mapOk(source);
     expect(at(rows.members, 0).first_name).toBe('Alix');
     expect(at(rows.members, 1).last_name).toBe('Imaginaire');
@@ -200,9 +211,9 @@ describe('EX-44 mapPresence : corrections minimales (Q3 a)', () => {
 
   it('EX-44 lettres jointes et émojis composés gardés (U+200C, U+200D, U+FE0F)', () => {
     const source = samplePresence();
-    at(source.groups, 0).name = 'Équipe ❤️';
+    at(source.groups, 0).name = `Équipe ❤${char(0xfe0f)}`;
     const { rows, corrections } = mapOk(source);
-    expect(at(rows.groups, 0).name).toBe('Équipe ❤️');
+    expect(at(rows.groups, 0).name).toBe(`Équipe ❤${char(0xfe0f)}`);
     expect(corrections).toEqual(NONE);
   });
 
@@ -222,16 +233,35 @@ describe('EX-44 mapPresence : corrections minimales (Q3 a)', () => {
     expect(at(mapOk(source).rows.members, 0).birth_date).toBe(TODAY);
   });
 
-  it('RM-04 fin d’inscription invalide ou archivage illisible : vidés et comptés', () => {
+  // Décidé par le porteur le 2026-12-04 : ces dates ne sont plus vidées, la reprise est refusée.
+  it.each<[string, 'enrollments' | 'members' | 'groups', number, string, string]>([
+    ['fin d’inscription invalide', 'enrollments', 2, 'endDate', '2026-13-01'],
+    ['archivage de membre illisible', 'members', 2, 'archivedAt', 'hier'],
+    ['archivage de groupe illisible', 'groups', 1, 'archivedAt', '2026-02-30T10:00:00.000Z'],
+  ])('RM-04 %s : reprise refusée (date), aucune correction', (_, table, i, field, value) => {
     const source = samplePresence();
-    at(source.enrollments, 2).endDate = '2026-13-01';
-    at(source.members, 2).archivedAt = 'hier';
-    at(source.groups, 1).archivedAt = '2026-02-30T10:00:00.000Z';
+    (at<unknown>(source[table], i) as Record<string, unknown>)[field] = value;
+    expect(mapPresence(source, SETTINGS, { today: TODAY })).toEqual({ ok: false, reason: 'date' });
+  });
+
+  it('EX-04 fin d’inscription égale à son début : gardée, sans correction', () => {
+    const source = samplePresence();
+    at(source.enrollments, 2).endDate = '2025-09-01';
     const { rows, corrections } = mapOk(source);
-    expect(at(rows.enrollments, 2).end_date).toBeNull();
-    expect(at(rows.members, 2).archived_at).toBeNull();
-    expect(at(rows.groups, 1).archived_at).toBeNull();
-    expect(corrections).toEqual({ ...NONE, date: 3 });
+    expect(at(rows.enrollments, 2).end_date).toBe('2025-09-01');
+    expect(corrections).toEqual(NONE);
+  });
+
+  it('EX-44 blancs autour d’un nom ou dans un téléphone : retirés sans être comptés', () => {
+    const source = samplePresence();
+    at(source.members, 0).firstName = '\tAlix\n';
+    at(source.groups, 0).name = '\r\nPoussins\t';
+    at(source.emergencyContacts, 0).phone = '06\t00 00\n00 00';
+    const { rows, corrections } = mapOk(source);
+    expect(at(rows.members, 0).first_name).toBe('Alix');
+    expect(at(rows.groups, 0).name).toBe('Poussins');
+    expect(at(rows.emergency_contacts, 0).phone).toBe('0600000000');
+    expect(corrections).toEqual(NONE);
   });
 
   it('EX-04 fin d’inscription avant son début : ramenée au début et comptée', () => {
@@ -244,7 +274,7 @@ describe('EX-44 mapPresence : corrections minimales (Q3 a)', () => {
 
   it('ABS-04 le résultat ne porte que des comptes, aucune valeur des textes corrigés', () => {
     const source = samplePresence();
-    at(source.members, 0).firstName = 'Al​ix';
+    at(source.members, 0).firstName = `Al${char(0x200b)}ix`;
     at(source.members, 0).birthDate = '1850-05-01';
     const { corrections } = mapOk(source);
     expect(JSON.stringify(corrections)).not.toMatch(/Alix|1850/);

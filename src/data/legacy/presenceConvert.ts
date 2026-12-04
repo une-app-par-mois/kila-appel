@@ -50,18 +50,43 @@ const SETTINGS_ROWS = 4;
 const IDENTIFIER = /^[a-z][a-z0-9_]*$/;
 
 /** Version de la cible égale à LATEST_VERSION et aucune ligne dans aucune table. */
-const ensureEmptyTarget = async (target: Db) => {
-  const [version] = await target.query<{ user_version: number }>('PRAGMA user_version');
+const ensureEmptyTarget = async (tx: Db) => {
+  const [version] = await tx.query<{ user_version: number }>('PRAGMA user_version');
   if (version?.user_version !== LATEST_VERSION) throw new Error(NOT_EMPTY_TARGET);
-  const tables = await target.query<{ name: string }>(
+  const tables = await tx.query<{ name: string }>(
     "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
   );
   for (const { name } of tables) {
     // Nom lu dans le schéma de l'appli, contrôlé avant d'entrer dans le SQL.
     if (!IDENTIFIER.test(name)) throw new Error(NOT_EMPTY_TARGET);
-    const [row] = await target.query<{ n: number }>(`SELECT count(*) AS n FROM ${name}`);
-    if ((row?.n ?? 0) > 0) throw new Error(NOT_EMPTY_TARGET);
+    const used = await tx.query(`SELECT 1 AS used FROM ${name} LIMIT 1`);
+    if (used.length > 0) throw new Error(NOT_EMPTY_TARGET);
   }
+};
+
+// Codes primaires de SQLite (sqlite3.h), pour le journal ; un code étendu garde le primaire dans
+// son octet de poids faible (266 = SQLITE_IOERR_READ).
+const CONSTRAINT = 19;
+const SQLITE_NAMES: Readonly<Record<number, string>> = {
+  1: 'ERROR',
+  5: 'BUSY',
+  6: 'LOCKED',
+  7: 'NOMEM',
+  8: 'READONLY',
+  10: 'IOERR',
+  11: 'CORRUPT',
+  13: 'FULL',
+  14: 'CANTOPEN',
+  26: 'NOTADB',
+};
+
+/** Code primaire d'une erreur de SQLite : `errcode` (node:sqlite) ou « Error code N » (expo). */
+const sqliteCode = (error: unknown): number | undefined => {
+  if (typeof error !== 'object' || error === null) return undefined;
+  const { errcode, message } = error as { errcode?: unknown; message?: unknown };
+  if (typeof errcode === 'number') return errcode & 0xff;
+  const code = typeof message === 'string' ? /Error code (\d+)/.exec(message)?.[1] : undefined;
+  return code === undefined ? undefined : Number(code) & 0xff;
 };
 
 const insertAll = async (tx: Db, rows: KilaRows) => {
@@ -122,16 +147,16 @@ export const convertPresence = async (
   settings: PresenceSettings,
   { today }: { today: string },
 ): Promise<PresenceConverted> => {
-  await ensureEmptyTarget(target);
   try {
-    const mapped = mapPresence(source, settings, { today });
-    if (!mapped.ok) refuse(mapped.reason);
-    const { rows, corrections } = mapped as Extract<typeof mapped, { ok: true }>;
     // SEC-11 : hors transaction (sans effet dedans) ; chaque insertion vérifie ses références.
     await target.execute('PRAGMA foreign_keys = ON');
-    const counts = await target.transaction(async (tx) => {
-      await insertAll(tx, rows);
-      return verify(tx, source, today);
+    const { counts, corrections } = await target.transaction(async (tx) => {
+      // Dans la transaction : rien ne s'écrit entre le contrôle et les insertions (revue).
+      await ensureEmptyTarget(tx);
+      const mapped = mapPresence(source, settings, { today });
+      if (!mapped.ok) return refuse(mapped.reason);
+      await insertAll(tx, mapped.rows);
+      return { counts: await verify(tx, source, today), corrections: mapped.corrections };
     });
     logConverted(counts, corrections, settings.corrections);
     return {
@@ -141,9 +166,16 @@ export const convertPresence = async (
       settings: { corrections: settings.corrections, unreadable: settings.unreadable },
     };
   } catch (error) {
-    // Toute autre erreur (contrainte de la base, SQLite) : vérification en échec, sans message.
-    const reason = error instanceof Refused ? error.reason : 'verification';
-    log(`LEGACY_CONVERT_REJECTED_${reason.toUpperCase()}`);
-    return { ok: false, reason };
+    // Refus, ou contrainte de la base : vérification en échec, sans message (ABS-04).
+    if (error instanceof Refused || sqliteCode(error) === CONSTRAINT) {
+      const reason = error instanceof Refused ? error.reason : 'verification';
+      log(`LEGACY_CONVERT_REJECTED_${reason.toUpperCase()}`);
+      return { ok: false, reason };
+    }
+    // Toute autre erreur (disque plein, erreur du programme) remonte après l'annulation : le 110
+    // choisit l'écran. Le journal ne reçoit que le code de SQLite (changé après contradiction).
+    const name = SQLITE_NAMES[sqliteCode(error) ?? -1];
+    log(name === undefined ? 'LEGACY_CONVERT_FAILED' : `LEGACY_CONVERT_FAILED_SQLITE_${name}`);
+    throw error;
   }
 };

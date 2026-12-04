@@ -1,5 +1,6 @@
 // Ticket 109, EX-44, Q3 a : refus de la reprise des anciennes données, avec une raison étiquetée
 // et aucune valeur (ABS-04). Données fictives (`samplePresence`), modifiées en mémoire.
+import { char } from '@/__fixtures__/codePoints';
 import { samplePresence } from '@/__fixtures__/presenceDb';
 import { mapPresence } from './presenceMap';
 import type { PresenceSettings } from './presenceSettings';
@@ -44,19 +45,30 @@ const slotDates = (count: number) =>
     date: `2025-${10 + Math.floor(i / 28)}-${String((i % 28) + 1).padStart(2, '0')}`,
   }));
 
+/** 51 groupes de la saison 1, tous rattachés au créneau 1 ou à la séance 1 (F-11 : 50 au plus). */
+const manyGroups = (r: PresenceRows, link: 'slotGroups' | 'sessionGroups') => {
+  const [group] = r.groups;
+  if (!group) throw new Error('groupe absent');
+  for (let id = 10; id < 61; id += 1) {
+    r.groups.push({ ...group, id });
+    if (link === 'slotGroups') r.slotGroups.push({ slotId: 1, groupId: id });
+    else r.sessionGroups.push({ sessionId: 1, groupId: id });
+  }
+};
+
 const CASES: Record<string, readonly Case[]> = {
-  trop_long: [
+  too_long: [
     ['nom de 101 caractères', ['members', 0, 'lastName', LONG]],
     ['prénom de 101 caractères', ['members', 0, 'firstName', LONG]],
     ['commentaire de 501 caractères', ['sessions', 0, 'comment', 'x'.repeat(501)]],
   ],
-  obligatoire: [
+  required: [
     ['nom vide', ['members', 0, 'lastName', '   ']],
-    ['prénom fait d’invisibles', ['members', 0, 'firstName', '​​']],
-    ['nom de groupe vide', ['groups', 0, 'name', ' ']],
+    ['prénom fait d’invisibles', ['members', 0, 'firstName', `${char(0x200b)}${char(0x200b)}`]],
+    ['nom de groupe vide', ['groups', 0, 'name', `${char(0x00a0)}`]],
     ['nom de saison vide', ['seasons', 0, 'label', '']],
-    ['nom de contact vide', ['emergencyContacts', 0, 'name', ' ⁠ ']],
-    ['nom sans caractère visible', ['members', 0, 'lastName', '́']],
+    ['nom de contact vide', ['emergencyContacts', 0, 'name', ` ${char(0x2060)} `]],
+    ['nom sans caractère visible', ['members', 0, 'lastName', `${char(0x0301)}`]],
   ],
   date: [
     ['début de saison invalide', ['seasons', 0, 'startDate', '2025-02-30']],
@@ -85,12 +97,12 @@ const CASES: Record<string, readonly Case[]> = {
     ['alerte d’un membre absent', ['alertAcks', 0, 'memberId', 99]],
     ['contact d’un membre absent', ['emergencyContacts', 0, 'memberId', 99]],
   ],
-  telephone: [
+  phone: [
     ['numéro britannique', ['emergencyContacts', 1, 'phone', '+44 20 7946 0000']],
     ['numéro trop court', ['emergencyContacts', 1, 'phone', '06000000']],
     ['texte', ['emergencyContacts', 1, 'phone', 'inconnu']],
   ],
-  regle: [
+  rule: [
     ['absent sur une séance annulée', ['attendances', 3, 'sessionId', 3]],
     [
       'retard sur une séance préparée',
@@ -124,7 +136,20 @@ const CASES: Record<string, readonly Case[]> = {
       },
     ],
     ['saison active à 2', ['seasons', 0, 'active', 2]],
-    ['lieu sans caractère visible', ['slots', 0, 'place', '́']],
+    ['lieu sans caractère visible', ['slots', 0, 'place', `${char(0x0301)}`]],
+    ['créneau inactif', ['slots', 0, 'active', 0]],
+    ['51 groupes sur un créneau', (r) => manyGroups(r, 'slotGroups')],
+    ['51 groupes sur une séance', (r) => manyGroups(r, 'sessionGroups')],
+    ['identifiant de membre à 0', ['members', 2, 'id', 0]],
+    ['identifiant de saison négatif', ['seasons', 0, 'id', -1]],
+    [
+      'séance d’une autre saison que son créneau',
+      (r) => {
+        const [season] = r.seasons;
+        if (season) r.seasons.push({ ...season, id: 2, label: '2024-2025', active: 0 });
+        apply(r, ['sessions', 0, 'seasonId', 2]);
+      },
+    ],
   ],
   verification: [
     ['état de séance inconnu', ['sessions', 0, 'status', 'terminee']],

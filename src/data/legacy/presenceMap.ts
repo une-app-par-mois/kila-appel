@@ -8,6 +8,7 @@ import type { SqlValue } from '@/data/db';
 import { SETTING_KEYS } from '@/data/settingsRepo';
 import { SLOT_DATES_MAX } from '@/domain/slotRules';
 import {
+  ROLL_CALL_GROUPS_MAX,
   validateComment,
   validateContact,
   validateGroupName,
@@ -15,6 +16,7 @@ import {
   validateSeason,
 } from '@/domain/validation';
 import {
+  birthDate,
   type Corrections,
   checkReferences,
   ensure,
@@ -90,10 +92,10 @@ const inRange = (n: number, low: number, high: number) =>
 const seasons = (r: PresenceRows, tally: Corrections) => {
   ensure(
     r.seasons.every((s) => s.active === 0 || s.active === 1),
-    'regle',
+    'rule',
   );
   // EX-01 : une seule saison active ; aucune est admis (110 et 111 le traitent).
-  ensure(count(r.seasons, (s) => s.active === 1) <= 1, 'regle');
+  ensure(count(r.seasons, (s) => s.active === 1) <= 1, 'rule');
   return r.seasons.map((s) => {
     const season = validated(() =>
       validateSeason({
@@ -129,8 +131,8 @@ const members = (r: PresenceRows, tally: Corrections, today: string) =>
       last_name: member.lastName,
       first_name: member.firstName,
       // EX-03 : pas après aujourd'hui ; une date future compte comme date invalide vidée.
-      birth_date: optionalDate(m.birthDate, tally, today),
-      archived_at: optionalStamp(m.archivedAt, tally),
+      birth_date: birthDate(m.birthDate, tally, today),
+      archived_at: optionalStamp(m.archivedAt),
     };
   });
 
@@ -154,13 +156,13 @@ const groups = (r: PresenceRows, tally: Corrections) =>
     id: g.id,
     season_id: g.seasonId,
     name: validated(() => validateGroupName(stripInvisible(g.name, tally))),
-    archived_at: optionalStamp(g.archivedAt, tally),
+    archived_at: optionalStamp(g.archivedAt),
   }));
 
 const enrollments = (r: PresenceRows, tally: Corrections) =>
   r.enrollments.map((e) => {
     const start = requiredDate(e.startDate);
-    let end = optionalDate(e.endDate, tally);
+    let end = optionalDate(e.endDate);
     // EX-04 : une fin avant le début est ramenée au début.
     if (end !== null && end < start) {
       end = start;
@@ -177,11 +179,15 @@ const enrollments = (r: PresenceRows, tally: Corrections) =>
 
 const slots = (r: PresenceRows, tally: Corrections) =>
   r.slots.map((s) => {
-    ensure(s.weekday === null || inRange(s.weekday, 1, 7), 'regle');
-    ensure(inRange(s.durationMin, 1, 1440), 'regle');
+    ensure(s.weekday === null || inRange(s.weekday, 1, 7), 'rule');
+    ensure(inRange(s.durationMin, 1, 1440), 'rule');
+    // « actif » toujours vrai dans l'ancienne version ; Ki&La n'a pas de créneau inactif (revue).
+    ensure(s.active === 1, 'rule');
     const dates = count(r.slotDates, (d) => d.slotId === s.id);
     // F-10 : seul un créneau ponctuel (jour NULL) a des dates, de 1 à SLOT_DATES_MAX.
-    ensure(s.weekday === null ? inRange(dates, 1, SLOT_DATES_MAX) : dates === 0, 'regle');
+    ensure(s.weekday === null ? inRange(dates, 1, SLOT_DATES_MAX) : dates === 0, 'rule');
+    // F-11 : ROLL_CALL_GROUPS_MAX groupes au plus (revue de sécurité : `rule`, pas `verification`).
+    ensure(count(r.slotGroups, (sg) => sg.slotId === s.id) <= ROLL_CALL_GROUPS_MAX, 'rule');
     return {
       id: s.id,
       season_id: s.seasonId,
@@ -200,6 +206,10 @@ const sessions = (r: PresenceRows) =>
   r.sessions.map((s) => {
     const state = translate(SESSION_STATES, s.status);
     const groupRows = count(r.sessionGroups, (sg) => sg.sessionId === s.id);
+    ensure(groupRows <= ROLL_CALL_GROUPS_MAX, 'rule');
+    // SEC-10 (059) : une séance de créneau est de la saison du créneau.
+    const slot = r.slots.find((sl) => sl.id === s.slotId);
+    ensure(slot === undefined || slot.seasonId === s.seasonId, 'rule');
     return {
       id: s.id,
       season_id: s.seasonId,
@@ -219,7 +229,7 @@ const attendances = (r: PresenceRows, states: ReadonlyMap<number, string>) =>
     const status = translate(ATTENDANCE_STATUSES, a.status);
     // EX-36, EX-38 : une séance non enregistrée ne porte que Présent ou Excusé.
     const marked = status === 'absent' || status === 'late';
-    ensure(!marked || states.get(a.sessionId) === 'recorded', 'regle');
+    ensure(!marked || states.get(a.sessionId) === 'recorded', 'rule');
     return { session_id: a.sessionId, member_id: a.memberId, status };
   });
 
@@ -252,7 +262,7 @@ const build = (r: PresenceRows, settings: PresenceSettings, today: string) => {
     attendances: attendances(r, states),
     alert_acks: r.alertAcks.map((a) => {
       // EX-26 : la série traitée est gardée telle quelle (RM-02), entier de 1 ou plus.
-      ensure(inRange(a.streak, 1, Number.MAX_SAFE_INTEGER), 'regle');
+      ensure(inRange(a.streak, 1, Number.MAX_SAFE_INTEGER), 'rule');
       return { member_id: a.memberId, streak_length: a.streak, acked_at: requiredStamp(a.ackedAt) };
     }),
     settings: settingRows(settings),
