@@ -19,6 +19,9 @@ const PRESENCE_KEYS = {
   reminderDelayMin: 'fonctionnement.delaiRelanceMinutes',
 } as const;
 
+/** Les seules clés demandées au lecteur : aucune autre ne transite en mémoire. */
+export const PRESENCE_SETTING_KEYS: ReadonlySet<string> = new Set(Object.values(PRESENCE_KEYS));
+
 /** Défauts de l'ancienne version : ce que l'utilisateur voyait (relance activée). */
 const PRESENCE_DEFAULTS = {
   alertThreshold: 3,

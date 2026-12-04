@@ -8,7 +8,7 @@ import {
   PRESENCE_SETTINGS_FILE,
 } from '@/__fixtures__/mmkvFiles';
 import { readMmkv } from '@/data/legacy/mmkvRead';
-import { presenceSettings } from '@/data/legacy/presenceSettings';
+import { PRESENCE_SETTING_KEYS, presenceSettings } from '@/data/legacy/presenceSettings';
 
 const CONSOLE_METHODS = ['log', 'info', 'warn', 'error', 'debug'] as const;
 let spies: jest.SpyInstance[] = [];
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 const fromEntries = (entries: readonly MmkvEntry[]) =>
-  presenceSettings(readMmkv(mmkvFile(entries)));
+  presenceSettings(readMmkv(mmkvFile(entries), PRESENCE_SETTING_KEYS));
 
 const PRESENCE_DEFAULTS = {
   alertThreshold: 3,
@@ -36,7 +36,7 @@ const PRESENCE_DEFAULTS = {
 
 describe('EX-44 presenceSettings', () => {
   it('EX-44 reprend les 4 réglages du fichier fictif, rien d’autre', () => {
-    const settings = presenceSettings(readMmkv(PRESENCE_SETTINGS_FILE()));
+    const settings = presenceSettings(readMmkv(PRESENCE_SETTINGS_FILE(), PRESENCE_SETTING_KEYS));
     expect(settings).toEqual({
       alertThreshold: 5,
       retentionSeasons: 2,
@@ -47,6 +47,22 @@ describe('EX-44 presenceSettings', () => {
     });
     // ABS-04 : l'adresse du dernier dossier (qui peut porter un nom) n'est jamais rendue.
     expect(JSON.stringify(settings)).not.toContain('Martin');
+  });
+
+  it('EX-44 seules les 4 clés reprises sont lues : le dernier dossier ne transite pas', () => {
+    const map = readMmkv(PRESENCE_SETTINGS_FILE(), PRESENCE_SETTING_KEYS);
+    expect([...(map?.keys() ?? [])].sort()).toEqual([
+      'donnees.conservationSaisons',
+      'fonctionnement.delaiRelanceMinutes',
+      'fonctionnement.relanceActive',
+      'fonctionnement.seuilAssiduite',
+    ]);
+  });
+
+  it('EX-44 relance lue 2 (MMKV la lirait vraie) : vraie, une correction', () => {
+    const settings = fromEntries([['fonctionnement.relanceActive', Uint8Array.of(2)]]);
+    expect(settings.reminderEnabled).toBe(true);
+    expect(settings.corrections).toBe(1);
   });
 
   it('EX-44 clés absentes : défauts de l’ancienne version (relance activée), sans correction', () => {

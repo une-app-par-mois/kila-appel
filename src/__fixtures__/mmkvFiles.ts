@@ -1,7 +1,7 @@
 // Fichiers MMKV fictifs (ticket 108b), au format documenté par le projet MMKV : taille utile sur
 // 4 octets little-endian, varint de tête, puis paires « varint de longueur + octets » pour la clé
 // et pour la valeur, et des zéros jusqu'à 4096 octets. Réutilisés au ticket 113. Aucune donnée
-// réelle : seulement des réglages fictifs.
+// réelle : seulement des réglages fictifs. Le varint de tête est sauté par le lecteur.
 
 export const MMKV_PAGE_SIZE = 4096;
 
@@ -46,7 +46,10 @@ export const mmkvString = (value: string): Uint8Array => {
 export type MmkvEntry = readonly [key: string | Uint8Array, value: Uint8Array];
 
 export type MmkvOptions = {
-  /** Varint de tête : la valeur réservée `FF FF FF 07` (défaut) ou la vraie taille des paires. */
+  /**
+   * Varint de tête : MMKV y écrit une valeur aléatoire sur 4 octets, dont
+   * `FF FF FF 07` (défaut ici) n'est qu'un exemple ; ou la vraie taille des paires.
+   */
   head?: 'placeholder' | 'size';
   /** Taille utile écrite dans l'en-tête, pour fabriquer un fichier incohérent. */
   declaredSize?: number;

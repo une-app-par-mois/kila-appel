@@ -54,8 +54,15 @@ const readChunk = (
   return { chunk: bytes.subarray(length.next, next), next };
 };
 
-/** Paires clé et valeur d'un fichier MMKV ; null à la moindre incohérence, jamais d'exception. */
-export const readMmkv = (bytes: Uint8Array): Map<string, Uint8Array> | null => {
+/**
+ * Paires clé et valeur d'un fichier MMKV, limitées aux clés demandées (`keys`) : une autre clé,
+ * comme le dernier dossier qui peut porter un nom, ne sort jamais du lecteur. Toutes les paires
+ * restent contrôlées ; null à la moindre incohérence, jamais d'exception.
+ */
+export const readMmkv = (
+  bytes: Uint8Array,
+  keys: ReadonlySet<string>,
+): Map<string, Uint8Array> | null => {
   if (bytes.length < HEADER_BYTES || bytes.length > MMKV_MAX_BYTES) return null;
   const size = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, true);
   if (size > bytes.length - HEADER_BYTES) return null;
@@ -73,7 +80,7 @@ export const readMmkv = (bytes: Uint8Array): Map<string, Uint8Array> | null => {
     if (value === null) return null;
     pos = value.next;
     const name = asciiKey(key.chunk);
-    if (name === null) continue;
+    if (name === null || !keys.has(name)) continue;
     if (value.chunk.length === 0) map.delete(name);
     else map.set(name, value.chunk.slice());
   }
@@ -86,6 +93,9 @@ export const decodeDouble = (value: Uint8Array | undefined): number | null =>
     ? new DataView(value.buffer, value.byteOffset, value.byteLength).getFloat64(0, true)
     : null;
 
-/** Booléen : un octet, 0 ou 1, sinon null. */
+/**
+ * Booléen : un octet, 0 ou 1, sinon null. Plus strict que MMKV, qui lit « octet ≠ 0 » : un autre
+ * octet vient d'un fichier abîmé (décision du ticket 108b).
+ */
 export const decodeBool = (value: Uint8Array | undefined): boolean | null =>
   value?.length === 1 && (value[0] === 0 || value[0] === 1) ? value[0] === 1 : null;
