@@ -1,46 +1,71 @@
 // Éléments de la restauration communs à l'écran Restauration (ticket 014e) et à l'écran de
 // récupération (ticket 014f) : carte de résumé de la confirmation (maquette « Restaurer ? »),
 // boutons « Annuler » et « Remplacer mes données » (`DuoRow`, ticket 091a), carte d'un refus ou
-// d'un échec.
+// d'un échec. Ticket 116 (EX-45) : variante d'une sauvegarde de l'ancienne version (maquette
+// `restauration-ancienne`) et son refus.
 import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
-import type { RejectReason } from '@/data/backupCheck';
 import { toDisplayDate } from '@/domain/formats';
-import type { Notice } from '@/hooks/restoreFlow';
+import type { Notice, RefusalReason } from '@/hooks/restoreFlow';
 import { Card } from '@/ui/Card';
 import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
 
 const t = labels.restore;
 
 // Messages du porteur (2026-11-27) : la cause précise reste dans le journal, pas à l'écran.
-const REFUSED: Record<RejectReason, string> = {
+const REFUSED: Record<RefusalReason, string> = {
   NOT_SQLITE: t.notABackup,
   NOT_A_BACKUP: t.notABackup,
   TOO_LARGE: t.notABackup,
   DAMAGED: t.damaged,
   INVALID_DATA: t.damaged,
   NEWER_VERSION: t.newerVersion,
+  // Ticket 116 : fichier reconnu comme sauvegarde de l'ancienne version, mais refusé.
+  LEGACY_REFUSED: t.legacy.refused,
 };
 
 /** Message d'un refus ou d'un échec (rien n'a été modifié), ou null pour tout autre état. */
-export const refusalOf = (state: { step: string; reason?: RejectReason }): string | null => {
+export const refusalOf = (state: { step: string; reason?: RefusalReason }): string | null => {
   if (state.step === 'rejected' && state.reason !== undefined) return REFUSED[state.reason];
   return state.step === 'failed' ? t.failed : null;
 };
 
 /**
+ * Lignes propres à l'ancienne version (maquette `restauration-ancienne`) : dernière séance s'il y
+ * en a une, corrections s'il y en a eu, lieu et nom de séance non repris.
+ */
+const LegacyLines = ({ legacy }: { legacy: NonNullable<Notice['summary']['legacy']> }) => {
+  const corrections = t.legacy.corrections(legacy.corrections);
+  return (
+    <>
+      {legacy.lastSession !== null && (
+        <Text style={styles.note}>
+          {t.legacy.lastSession}
+          <Text style={styles.digits}>{toDisplayDate(legacy.lastSession)}</Text>
+        </Text>
+      )}
+      {corrections !== null && <Text style={styles.text}>{corrections}</Text>}
+      <Text style={styles.text}>{t.legacy.notKept}</Text>
+    </>
+  );
+};
+
+/**
  * Résumé de la sauvegarde avant de remplacer. `erase` : phrase de plus (variante abîmée de
- * l'écran de récupération) ; l'appel en cours n'est annoncé que s'il y en a un.
+ * l'écran de récupération) ; l'appel en cours n'est annoncé que s'il y en a un. Une sauvegarde de
+ * l'ancienne version a son titre, sans date, et ses lignes (ticket 116).
  */
 export const RestoreSummary = ({ summary, draft, erase }: Notice & { erase?: string }) => {
   const date = summary.backupDate === null ? null : toDisplayDate(summary.backupDate);
+  const { legacy } = summary;
   return (
     <Card warning testID="restore-summary">
-      <Text style={styles.title}>{t.backupOf(date)}</Text>
+      <Text style={styles.title}>{legacy ? t.legacy.title : t.backupOf(date)}</Text>
       <Text style={styles.counts}>
         {t.counts(summary.members, summary.groups, summary.recordedSessions)}
       </Text>
+      {legacy && <LegacyLines legacy={legacy} />}
       <Text style={styles.text}>
         {t.replaceBefore}
         <Text style={styles.strong}>{t.replaceStrong}</Text>
@@ -93,6 +118,7 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing * 2,
   },
   strong: { fontFamily: theme.fonts.title },
+  digits: { fontFamily: theme.fonts.digits },
   note: {
     fontFamily: theme.fonts.text,
     fontSize: 14,
