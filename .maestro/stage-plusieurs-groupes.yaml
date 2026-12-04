@@ -4,7 +4,7 @@
 # jour du mois de J-1), les deux groupes, un lieu et un nom. Puis l'appel manquant de J-1, commun
 # aux deux groupes (deux sections), est enregistré : l'Historique montre une seule séance, nommée
 # « Stage » (nom du créneau d'abord, ticket 066, Q17 du jalon 4).
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 # scripts/e2e.sh exclut ce tag hors de sa fenêtre (jour et heure de l'appareil).
 tags:
   - calendrier

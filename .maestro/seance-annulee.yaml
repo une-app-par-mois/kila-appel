@@ -8,7 +8,7 @@
 # JOUR_J et JOUR_J3 (jours du mois du jour et de J+3), DATE_J_1 (J-1, JJ/MM/AAAA) : passés par
 # scripts/e2e.sh. Le jour du mois distingue la pastille de 23:59 du jour de celle de J+7.
 # Le stage du jeu s'appelle « Stage » : nom du créneau d'abord (ticket 066, Q17 du jalon 4).
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 # scripts/e2e.sh exclut ce tag hors de sa fenêtre (jour et heure de l'appareil).
 tags:
   - calendrier

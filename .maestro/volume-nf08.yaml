@@ -3,7 +3,7 @@
 # l'appareil, 930 le 2026-11-27), restaurée, puis deux durées relevées sur l'émulateur, sans seuil : accueil (alertes) après un
 # lancement à froid, et onglet Stats. Elles comprennent le temps propre de Maestro ; le porteur
 # juge à l'œil sur l'A55.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - runFlow:
     file: sous-parcours/restaurer.yaml

@@ -3,7 +3,7 @@
 # clair, période « Saison » seulement. « % » suit une espace insécable (U+00A0, `NBSP` de
 # src/domain/attendanceRate.ts) : chaînes entre guillemets doubles, avec l'échappement \u00a0.
 # Vérifie aussi que le retour ne rouvre pas l'écran Période (`dismissTo`, ticket 024).
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 # scripts/e2e.sh exclut ce tag quand le jour de l'appareil est hors du jeu du 023.
 tags:
   - statistiques
