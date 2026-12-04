@@ -54,7 +54,7 @@ describe('114 EX-44 EX-45 ABS-08 section « La mise à jour depuis l’ancienne 
   it('section minimale sur l’iPhone, texte exact, rien sur iCloud', () => {
     expect(section(privacy, IPHONE)?.blocks).toEqual([
       paragraph(
-        'La version 1.1.x de « presence » reste en place sur iPhone jusqu’à la version iPhone de Ki&La. L’éditeur n’en reçoit aucune. Ses sauvegardes se restaurent dans Ki&La sur Android.',
+        'La version 1.1.x de « presence » reste en place sur iPhone jusqu’à la version iPhone de Ki&La. L’éditeur ne reçoit aucune de ses données. Ses sauvegardes se restaurent dans Ki&La sur Android.',
       ),
     ]);
     for (const doc of documents) expect(documentText(doc).toLowerCase()).not.toContain('icloud');

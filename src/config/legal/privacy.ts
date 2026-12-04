@@ -112,7 +112,7 @@ export const privacy: LegalDocument = {
       title: 'L’ancienne version sur iPhone',
       blocks: [
         paragraph(
-          'La version 1.1.x de « presence » reste en place sur iPhone jusqu’à la version iPhone de Ki&La. L’éditeur n’en reçoit aucune. Ses sauvegardes se restaurent dans Ki&La sur Android.',
+          'La version 1.1.x de « presence » reste en place sur iPhone jusqu’à la version iPhone de Ki&La. L’éditeur ne reçoit aucune de ses données. Ses sauvegardes se restaurent dans Ki&La sur Android.',
         ),
       ],
     },

@@ -1,6 +1,6 @@
 # 114 — Textes légaux et notes de version de la 2.0.0 (reprise de `presence`)
 
-Statut : en attente du porteur (relecture mot à mot des textes dans la PR, après la revue de sécurité et les décisions du porteur du 2026-12-04) · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
+Statut : prêt, fusion après 111, 111b, 111h · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
 
 Dépend de : 094, 096, 105, 110 · Lot : J6-6 · Fichiers touchés : `src/config/legal/privacy.ts`, `src/config/legal/terms.ts`, `src/config/legal/legal.test.ts`, `src/config/legal/legalReprise.test.ts` (nouveau, revue de sécurité C1), `site/privacy-policy/index.html`, `site/terms-of-use/index.html` (régénérés par `scripts/site.mjs`), `docs/CONFORMITE.md`, `store/android/fr-FR/release-notes.txt` (« Quoi de neuf », 500 caractères au plus), `scripts/store-android.test.js`, `README.md`, cette fiche — 11 fichiers.
 
@@ -57,23 +57,23 @@ La 2.0.0 lit l'ancienne base de `presence`, en garde une copie de secours un tem
 | 2026-12-04 | 114 | Libellé « Sauvegarde et restauration » des notes de version | libellé de la consigne ; autre libellé | celui de la consigne, identique à `commun.settings.backup` | vérifié dans le code ; un test lie les notes de version au libellé de Paramètres | à relire |
 | 2026-12-04 | 114 | Liste des formules interdites par Play (« nouveau »…) appliquée aux notes de version | non ; oui | non | la règle de Play vise le titre, l'icône et le nom du développeur ; le texte décidé dit « nouveau nom » ; le test des notes refuse seulement tout mot en « chiffr » et les émojis | à relire |
 | 2026-12-04 | 114 | Accord et précision des lignes du README | « Effacée » partout ; accord par ligne et mention de la restauration pour la base mise de côté | accord par ligne (« Effacés » pour les réglages) ; base mise de côté « après Commencer sans les anciennes données, ou une restauration à la place de la reprise » | même fait que la politique, mots du tableau existant | à relire |
-| 2026-12-04 | 114 | Nombre de fichiers après la revue de sécurité (C1) | 11 fichiers avec `legalReprise.test.ts` ; 10 en retirant un autre fichier | 11 fichiers : `legal.test.ts` perd ses contrôles devenus doublons (section de la reprise, ABS-06, phrase M1), mais reste modifié | aucun des 10 fichiers prévus ne peut sortir du lot ; dépassement accepté par l'IA principale pour ce test | à relire |
-| 2026-12-04 | 114 | Phrase de « Où, et comment c'est protégé » après le retrait de « n'ajoute aucun chiffrement » (C1, refus de /chiffr/) | retrait seul ; remplacement par « n'ajoute aucune protection à celle de votre téléphone » | « L'application ne demande pas de code à l'ouverture et n'ajoute aucune protection à celle de votre téléphone, pour ne pas ralentir… » | garde le fond (rien d'autre que le verrouillage du téléphone ne protège) avec les mots des conditions (« Fournie en l'état ») ; ABS-06 dit sans atténuation | à relire |
+| 2026-12-04 | 114 | Nombre de fichiers après la revue de sécurité (C1) | 11 fichiers avec `legalReprise.test.ts` ; 10 en retirant un autre fichier | 11 fichiers : `legal.test.ts` perd ses contrôles devenus doublons (section de la reprise, ABS-06, phrase M1), mais reste modifié | aucun des 10 fichiers prévus ne peut sortir du lot ; dépassement accepté par l'IA principale pour ce test | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 114 | Phrase de « Où, et comment c'est protégé » après le retrait de « n'ajoute aucun chiffrement » (C1, refus de /chiffr/) | retrait seul ; remplacement par « n'ajoute aucune protection à celle de votre téléphone » | « L'application ne demande pas de code à l'ouverture et n'ajoute aucune protection à celle de votre téléphone, pour ne pas ralentir… » | garde le fond (rien d'autre que le verrouillage du téléphone ne protège) avec les mots des conditions (« Fournie en l'état ») ; ABS-06 dit sans atténuation | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 114 | Phrase M1 de « Effacer » | exception limitée à « Commencer sans les anciennes données » ; exception de toute base mise de côté | « …hors l'ancienne base mise de côté, effacée par « Tout effacer » ou après sa reprise. » | exacte dans les trois cas de mise de côté | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 114 | Phrase de la section iPhone | « L'éditeur n'en reçoit aucune. » ; « L'éditeur ne reçoit aucune de ses données. » | « L'éditeur ne reçoit aucune de ses données. » | phrase complète, même fond | décidée par le porteur le 2026-12-04 |
 | 2026-12-04 | 114 | Les données non reprises restent aussi dans l'ancienne base mise de côté | phrase du porteur seule (« seulement dans la copie de secours et dans le fichier de réglages ») ; ajout de « ou dans l'ancienne base mise de côté » | ajout | la base mise de côté est l'ancienne base intacte : la phrase « seulement » serait fausse sans elle | à relire |
 | 2026-12-04 | 114 | Écriture des trois cas de mise de côté et de la reprise depuis Paramètres | un paragraphe ; deux paragraphes (les trois cas, puis réessayer et effacement) | deux paragraphes | lisibilité ; texte exact vérifié par `legalReprise.test.ts` | à relire |
 | 2026-12-04 | 114 | « présence » dans la liste des suppressions | modification seule ; suppression et modification | les deux (« séance, présence » dans la suppression, « ou d'une présence » dans la modification) | décision du porteur : toute suppression ou modification de présences | à relire |
 
 ## Questions pour le porteur
 
-La phrase M1 a été tranchée par le porteur le 2026-12-04 (« …hors l'ancienne base mise de côté, effacée par « Tout effacer » ou après sa reprise. »).
-
-- **Section iPhone, « L'éditeur n'en reçoit aucune. »** (texte légal, réservé ; appliqué tel que décidé). Sans la phrase retirée, « en » et « aucune » n'ont plus d'antécédent clair (« La version 1.1.x de « presence » reste en place… L'éditeur n'en reçoit aucune. »). Options : (a) **« L'éditeur ne reçoit aucune de ses données. »** (recommandé : même fond, phrase complète) ; (b) « L'éditeur n'en reçoit aucune donnée. » ; (c) garder le texte décidé (appliqué dans la branche).
+Aucune.
 
 ## À reporter
 
 - CHANGELOG (Modifié) : « Politique de confidentialité et conditions : reprise des données de l'ancienne version ; notes de version 2.0.0 (114). »
 - ARCHITECTURE : aucune ligne (textes seulement, aucune couche ni aucun fichier de code nouveau).
-- DECISIONS : les 12 lignes de « Décisions » ci-dessus.
+- DECISIONS : les 14 lignes de « Décisions » ci-dessus.
 
 ## Actions du porteur hors du dépôt
 
