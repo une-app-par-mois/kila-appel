@@ -57,3 +57,9 @@ Après le 106, l'APK de test porte le paquet de l'appli publiée. `scripts/e2e.s
 - Aucune. Rappel : ne jamais lancer `e2e.sh --appareil-reel` sur un téléphone qui porte de vraies données de `presence`.
 
 ## Résultats
+
+## Reports du lot J6-3 (intégration du 2026-12-04)
+
+- **Ordre** (porteur, 2026-12-04) : le 107a passe en premier au lot J6-4, avant les 107b et 107c. Aucune campagne `e2e.sh` ni Maestro avant la fusion du 107c ; pas de garde ajoutée entre-temps.
+- **État actuel** (revue du 106) : `scripts/e2e.sh` l. 12 et les 20 fichiers `.maestro/*.yaml` visent encore `com.jitavision.kila`, alors que l'APK construit porte `com.jitavision.presence` (signé avec la clé de débogage).
+- **Artefact de la CI** : son renommage est fait au 106b, pas ici.

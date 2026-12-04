@@ -6,6 +6,9 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Reprise des anciennes données : lecture d'une copie de la base de l'ancienne version (`presence` 1.1.x, schéma 8), refusée sans message technique si elle ne correspond pas exactement, si une valeur est mal typée, abîmée ou trop grande ; aucune écriture — ticket 108 (PR #261).
+- Reprise des réglages de l'ancienne version : seuil d'alerte, conservation, relance et son délai, par un lecteur MMKV maison, sans dépendance — ticket 108b (PR #259).
+- Maquettes de la reprise des données de l'ancienne version : en cours, réussie, impossible, restauration d'une sauvegarde de l'ancienne version, « Reprendre les anciennes données » — ticket 105b (PR #258).
 - Paramètres : pages Confidentialité, Conditions d’utilisation et Mentions légales, lisibles hors ligne, avec un lien vers leur version en ligne — ticket 095 (PR #255).
 - Version en ligne des pages légales, générée depuis le même texte que l’appli, à téléverser sur le site de l’éditeur — ticket 096 (PR #253).
 - Publication : l’AAB signé est construit par la CI sur tag, dans l’environnement protégé `release`, avec empreintes, attestation de provenance et release en brouillon ; certificat de la clé d’envoi épinglé — ticket 099 (PR #256).
@@ -116,6 +119,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Nom de paquet `com.jitavision.presence` : Ki&La 2.0.0 est une mise à jour de l'appli publiée — ticket 106 (PR #260).
 - Cadrage : Ki&La 2.0.0 reprend l’appli `presence` et ses données ; PRD révision 3 (EX-44, EX-45) ; ADR-010 — ticket 105 (PR #254).
 - Accueil : le bouton « Urgence » est lu « Urgence : rechercher le contact d’un membre », pour la commande vocale — ticket 092 (PR #240).
 - Créneaux et Nouvel appel : l'heure de début se tape au pavé, le « : » s'ajoute tout seul ; la durée se saisit en minutes, champ « Durée (minutes) » — ticket 090 (PR #231).

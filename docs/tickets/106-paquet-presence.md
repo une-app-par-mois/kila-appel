@@ -1,6 +1,6 @@
 # 106 — Nom de paquet `com.jitavision.presence` (Android et iOS)
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (permissions du binaire SEC-02, chemins de fichiers SEC-10, identité de l'appli sur les stores) · Trivial : non
+Statut : fusionné dans le groupe (PR #260) · Jalon : 6 · Zone sensible : **oui** (permissions du binaire SEC-02, chemins de fichiers SEC-10, identité de l'appli sur les stores) · Trivial : non
 
 Dépend de : 105 ; 098 (même `app.json`, fusionné) · Lot : J6-3 · Fichiers touchés : `app.json`, `config/permissions-attendues.txt`, `src/data/expoFiles.ts`, `src/data/expoFiles.test.ts`, `src/data/expoFilesIos.test.ts`, `src/appTests/restoreDevice.test.tsx`, `src/config/appConfig.test.ts`, `README.md` (ligne de la permission dynamique), `docs/SECURITE.md` (SEC-10), cette fiche — 10 fichiers.
 

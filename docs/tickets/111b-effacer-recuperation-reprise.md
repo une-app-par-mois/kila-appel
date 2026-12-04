@@ -67,3 +67,9 @@ Ce que l'utilisateur voit de la reprise, et ce que « Tout effacer » efface en 
 
 - Ligne « Reprendre les anciennes données » dans Paramètres, tant que `presence-illisible.db` existe : elle permet de réessayer la reprise des anciennes données depuis cette base (décision du porteur du 2026-12-04, EX-22). Code dans ce ticket.
 - Libellé du troisième bouton : « Commencer sans les anciennes données » (EX-22).
+
+## Reports du lot J6-3 (intégration du 2026-12-04)
+
+- **Libellés** (105b, maquette validée le 2026-12-04) : `reprise-impossible` (dont la variante « place manquante »), la phrase de `tout-effacer` et la ligne de `parametres` sont repris mot pour mot. La phrase d'aide ne promet rien sur l'effacement (« Seul Tout effacer les efface » retiré après contradiction).
+- **Après « Reprendre les anciennes données »** (Q1 du porteur) : l'ancienne base mise de côté devient la copie de secours, et la ligne disparaît de Paramètres.
+- **Texte trop long** (105b, 108) : une base refusée pour un texte de plus de 64 Kio ne laisse que « Restaurer une sauvegarde » ou « Commencer sans les anciennes données ».

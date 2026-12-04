@@ -1,6 +1,6 @@
 # 108 — Lecture d'une base `presence` : reconnaissance du schéma 8 et lignes typées
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (fichier extérieur lu, données de mineurs, migrations) · Trivial : non
+Statut : fusionné dans le groupe (PR #261) · Jalon : 6 · Zone sensible : **oui** (fichier extérieur lu, données de mineurs, migrations) · Trivial : non
 
 Dépend de : 105 · Lot : J6-3 · Fichiers touchés : `src/data/legacy/presenceTypes.ts`, `src/data/legacy/presenceSchema.ts`, `src/data/legacy/presenceSchema.test.ts`, `src/data/legacy/presenceRead.ts`, `src/data/legacy/presenceRead.test.ts`, `src/data/legacy/presenceReadLimits.test.ts`, `src/__fixtures__/presenceDb.ts`, cette fiche — 8 fichiers.
 

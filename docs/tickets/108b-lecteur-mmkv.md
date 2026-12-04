@@ -1,6 +1,6 @@
 # 108b — Lecteur MMKV maison : 4 réglages de `presence`
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (fichier extérieur lu ; ABS-07 : aucune dépendance) · Trivial : non
+Statut : fusionné dans le groupe (PR #259) · Jalon : 6 · Zone sensible : **oui** (fichier extérieur lu ; ABS-07 : aucune dépendance) · Trivial : non
 
 Dépend de : 105 · Lot : J6-3 · Fichiers touchés : `src/data/legacy/mmkvRead.ts`, `src/data/legacy/mmkvRead.test.ts`, `src/data/legacy/presenceSettings.ts`, `src/data/legacy/presenceSettings.test.ts`, cette fiche — 5 fichiers.
 

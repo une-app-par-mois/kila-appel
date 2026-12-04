@@ -64,3 +64,8 @@ Après une reprise réussie (110) restent : des relances programmées par la 1.1
 ## Reports du lot J6-2 (intégration du 2026-12-04)
 
 - Règle d'effacement de la copie de secours et de `jvp.preferences` (décision du porteur du 2026-12-04, ABS-05 entière, ADR-010 point 8) : au premier de ces événements : première sauvegarde ; toute suppression (membre, groupe, créneau, contact d'urgence, saison, purge) ; toute correction d'un nom ou d'un téléphone ; Tout effacer. Remplace « à la première sauvegarde » partout dans cette fiche. (titre, l. 13, l. 25 ; le code d'effacement couvre tous ces événements).
+
+## Reports du lot J6-3 (intégration du 2026-12-04)
+
+- **Relances de la 1.1.3** (revue de sécurité du 106) : la 1.1.3 programme ses relances avec des UUID, sur le même canal `relances`. `sync` annule à chaque passe tout identifiant programmé qui ne commence pas par `relance-` ; une annulation unique qui échoue les laisserait pour toujours. Test avec un identifiant UUID.
+- **Canal `relances`** (revue de sécurité du 106) : l'utilisateur a pu le couper dans la 1.1.3. Le réglage de la relance montre l'état effectif du canal, pas seulement la permission.

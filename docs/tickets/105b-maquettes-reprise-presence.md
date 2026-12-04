@@ -1,6 +1,6 @@
 # 105b — Maquettes et libellés de la reprise de `presence`
 
-Statut : maquette validée par le porteur le 2026-12-04 · Jalon : 6 · Zone sensible : non (document validé : maquette relue et validée par le porteur avant les 111b et 116) · Trivial : non
+Statut : fusionné dans le groupe (PR #258), maquette validée par le porteur le 2026-12-04 · Jalon : 6 · Zone sensible : non (document validé : maquette relue et validée par le porteur avant les 111b et 116) · Trivial : non
 
 Dépend de : 105 (EX-44, EX-45) · Lot : J6-3 · Fichiers touchés : `scripts/maquettes.mjs`, `design/maquettes/index.html` (régénéré), cette fiche — 3 fichiers.
 

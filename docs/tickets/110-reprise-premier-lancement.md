@@ -80,3 +80,15 @@ Refus (base illisible, version, schéma, valeur refusée, vérification en éche
 ## Reports du lot J6-2 (intégration du 2026-12-04)
 
 - Règle d'effacement de la copie de secours et de `jvp.preferences` (décision du porteur du 2026-12-04, ABS-05 entière, ADR-010 point 8) : au premier de ces événements : première sauvegarde ; toute suppression (membre, groupe, créneau, contact d'urgence, saison, purge) ; toute correction d'un nom ou d'un téléphone ; Tout effacer. Remplace « à la première sauvegarde » partout dans cette fiche. (l. 7 et l. 30).
+
+## Reports du lot J6-3 (intégration du 2026-12-04)
+
+- **État de la reprise** (105b, 106) : ne jamais déduire que la reprise est faite de la seule présence de `kila.db`. Elle existe aussi après « Commencer sans les anciennes données », après une restauration depuis l'écran « reprise impossible », ou après un APK installé par-dessus `presence` entre le 106 et le 110 (`kila.db` vide). Une `kila.db` vide entraînerait sinon l'effacement de `presence.db`. L'état se lit sur les fichiers de l'ancienne version (ADR-010 point 4).
+- **Copie de travail** (108) : elle emporte le `-journal` de l'original, renommé comme elle. `openExpoCopy` crée le fichier s'il manque : vérifier que la copie existe avant de l'ouvrir. Le rejeu d'un journal resté là avec `query_only = ON` n'a pas été vérifié.
+- **Garde du chemin** (108) : `readPresence` ne refuse que le nom `presence.db` (casse, `/`, `?` et `#` de fin compris). La vraie liste blanche du dossier des copies est à faire ici.
+- **expo-sqlite** (108) : `PRAGMA query_only`, `trusted_schema`, `ignore_check_constraints`, `page_count` et `page_size` n'ont été essayés que sous `node:sqlite`. À vérifier avec le SQLite embarqué.
+- **Réglages** (108b) : seul le résultat de `presenceSettings` transite ; le lecteur est appelé avec `PRESENCE_SETTING_KEYS`, et la `Map` du lecteur n'est ni gardée, ni journalisée, ni écrite.
+- **Texte trop long** (105b, 108) : un seul texte de plus de 64 Kio, ou une base de plus de 50 Mo, empêche toute reprise (rien n'est tronqué). Il ne reste alors que « Restaurer une sauvegarde » ou « Commencer sans les anciennes données ».
+- **Libellés** (105b, maquette validée le 2026-12-04) : les écrans `reprise-en-cours`, `reprise-reussie`, `reprise-impossible`, `reprendre-anciennes` et la ligne de `parametres` sont repris mot pour mot.
+- **Après « Reprendre les anciennes données »** (105b, Q1 du porteur) : l'ancienne base mise de côté devient la copie de secours (règle d'ADR-010 point 8), et la ligne disparaît de Paramètres.
+- **« Dernière séance »** (105b) : la ligne de la sauvegarde de l'ancienne version est lue dans les données converties (aussi pour le 116).
