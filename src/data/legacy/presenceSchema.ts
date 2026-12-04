@@ -72,14 +72,22 @@ const tableMatches = async (db: Db, table: TableSpec) => {
 };
 
 /**
+ * Statistiques internes de SQLite qu'un ANALYZE laisse : tolérées par leur nom exact, jamais lues
+ * (changé après contradiction, ticket 108).
+ */
+const SQLITE_STATS = new Set(['sqlite_stat1', 'sqlite_stat4']);
+
+/**
  * Liste fermée des objets : exactement les tables attendues (ni virtuelles ni en plus), des index
  * sur elles seulement, aucune vue ni aucun déclencheur.
  */
 const objectsMatch = async (db: Db, tables: readonly TableSpec[]) => {
   const names = new Set(tables.map((t) => t.name));
-  const objects = await db.query<{ type: string; name: string; tbl_name: string; sql: string }>(
-    'SELECT type, name, tbl_name, sql FROM sqlite_schema',
-  );
+  const objects = (
+    await db.query<{ type: string; name: string; tbl_name: string; sql: string }>(
+      'SELECT type, name, tbl_name, sql FROM sqlite_schema',
+    )
+  ).filter((o) => !(o.type === 'table' && SQLITE_STATS.has(o.name)));
   const found = objects.filter((o) => o.type === 'table');
   return (
     found.length === names.size &&

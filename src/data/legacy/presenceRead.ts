@@ -4,7 +4,7 @@
 // ABS-04, SEC-12 : le journal ne reçoit qu'un code et des comptes ; aucune valeur lue, aucun
 // message de SQLite n'en sort, ni dans la cause du refus (EX-22 : refus étiqueté).
 
-import type { OpenDb } from '@/data/backupCheck';
+import { MAX_BACKUP_BYTES, type OpenDb } from '@/data/backupCheck';
 import type { Db } from '@/data/db';
 import { log } from '@/data/log';
 import { matchesPresenceSchema } from './presenceSchema';
@@ -32,6 +32,12 @@ export const ORIGINAL_REFUSED = 'Lecture refusée : passer une copie de l’anci
 /** Nom du fichier de l'ancienne version, jamais lu directement (ADR-010 point 4). */
 const ORIGINAL_NAME = 'presence.db';
 
+/** Plafond du fichier, le même que celui d'une sauvegarde (environ 50 Mo). */
+export const MAX_LEGACY_BYTES = MAX_BACKUP_BYTES;
+
+/** Plafond d'un texte, en octets UTF-8 : bien au-delà de tout nom, lieu ou commentaire. */
+export const MAX_TEXT_BYTES = 64 * 1024;
+
 /** Entier que JavaScript représente sans perte (au-delà, l'identifiant serait faussé). */
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 
@@ -57,7 +63,7 @@ const wellTyped = (table: TableSpec) =>
       const check =
         column[1] === 'INTEGER'
           ? `(typeof(${c}) = 'integer' AND ${c} BETWEEN ${-MAX_SAFE} AND ${MAX_SAFE})`
-          : `typeof(${c}) = 'text'`;
+          : `(typeof(${c}) = 'text' AND length(CAST(${c} AS BLOB)) <= ${MAX_TEXT_BYTES})`;
       return isNullable(column) ? `(${c} IS NULL OR ${check})` : check;
     })
     .join(' AND ');
@@ -73,11 +79,20 @@ const readTable = async (db: Db, table: TableSpec) => {
   return db.query(`SELECT ${fields} FROM ${name} ORDER BY ${order}`);
 };
 
-// Ordre voulu : la version avant le schéma, le schéma avant quick_check (aucune expression du
-// fichier n'est évaluée avant d'être connue), quick_check avant toute lecture de ligne.
+/** Taille déclarée par la base elle-même (pages × taille d'une page), sans lire ses lignes. */
+const declaredBytes = async (db: Db) => {
+  const [pages] = await db.query<{ page_count: number }>('PRAGMA page_count');
+  const [size] = await db.query<{ page_size: number }>('PRAGMA page_size');
+  return (pages?.page_count ?? 0) * (size?.page_size ?? 0);
+};
+
+// Les trois réglages d'abord : rien n'est écrit, aucune fonction du schéma n'est approuvée, aucun
+// CHECK du fichier n'est évalué (quick_check les évaluerait sinon). Puis la version avant le
+// schéma, le schéma et la taille avant quick_check, quick_check avant toute lecture de ligne.
 const inspect = async (db: Db): Promise<PresenceRows> => {
   await db.query('PRAGMA query_only = ON');
   await db.query('PRAGMA trusted_schema = OFF');
+  await db.query('PRAGMA ignore_check_constraints = ON');
   const [row] = await db.query<{ user_version: number }>('PRAGMA user_version');
   const version = row?.user_version ?? 0;
   if (version === 0) {
@@ -87,12 +102,22 @@ const inspect = async (db: Db): Promise<PresenceRows> => {
   }
   if (version !== PRESENCE_VERSION) reject('version');
   if (!(await matchesPresenceSchema(db))) reject('schema');
+  if ((await declaredBytes(db)) > MAX_LEGACY_BYTES) reject('unreadable');
   const check = await db.query<{ quick_check: string }>('PRAGMA quick_check');
   if (check.length !== 1 || check[0]?.quick_check !== 'ok') reject('unreadable');
   const rows: Record<string, unknown[]> = {};
   for (const table of PRESENCE_TABLES) rows[table.alias] = await readTable(db, table);
   return rows as PresenceRows;
 };
+
+/** Nom de fichier final, en minuscules, sans `?…`, `#…` ni `/` de fin. */
+const isOriginal = (path: string) =>
+  path
+    .replace(/[?#].*$/, '')
+    .replace(/\/+$/, '')
+    .split('/')
+    .pop()
+    ?.toLowerCase() === ORIGINAL_NAME;
 
 const counts = (rows: PresenceRows) =>
   Object.fromEntries(Object.entries(rows).map(([alias, list]) => [`${alias}Count`, list.length]));
@@ -102,10 +127,9 @@ const counts = (rows: PresenceRows) =>
  * l'efface ensuite avec ses fichiers annexes). Rend les lignes de chaque table, ou une cause.
  */
 export const readPresence = async (openCopy: OpenDb, path: string): Promise<PresenceRead> => {
-  // Erreur de l'appelant, levée avant tout : l'ancienne base ne se lit que par sa copie.
-  if (path === ORIGINAL_NAME || path.endsWith(`/${ORIGINAL_NAME}`)) {
-    throw new Error(ORIGINAL_REFUSED);
-  }
+  // Erreur de l'appelant, levée avant tout : l'ancienne base ne se lit que par sa copie. La liste
+  // blanche du dossier des copies vient avec le 110.
+  if (isOriginal(path)) throw new Error(ORIGINAL_REFUSED);
   try {
     let db: Db;
     try {

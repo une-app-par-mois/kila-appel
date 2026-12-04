@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** (fichier extérieur lu, données de mineurs, migrations) · Trivial : non
 
-Dépend de : 105 · Lot : J6-3 · Fichiers touchés : `src/data/legacy/presenceSchema.ts`, `src/data/legacy/presenceSchema.test.ts`, `src/data/legacy/presenceRead.ts`, `src/data/legacy/presenceRead.test.ts`, `src/data/legacy/presenceFixture.ts`, cette fiche — 6 fichiers.
+Dépend de : 105 · Lot : J6-3 · Fichiers touchés : `src/data/legacy/presenceTypes.ts`, `src/data/legacy/presenceSchema.ts`, `src/data/legacy/presenceSchema.test.ts`, `src/data/legacy/presenceRead.ts`, `src/data/legacy/presenceRead.test.ts`, `src/data/legacy/presenceReadLimits.test.ts`, `src/__fixtures__/presenceDb.ts`, cette fiche — 8 fichiers.
 
 Exigences : EX-44, EX-45 (lecture commune), EX-22 (refus étiquetés, jamais de message technique) ; ABS-03, ABS-04 ; SEC-06 (rien n'est écrit ici, mais aucune valeur n'est journalisée).
 
@@ -26,11 +26,11 @@ Avant de convertir quoi que ce soit, il faut reconnaître une base `presence` 1.
 
 ## Critères d'acceptation
 
-- [ ] Une base fictive en version 8 est reconnue ; ses lignes sont rendues table par table.
-- [ ] Fichier tronqué, octets aléatoires (base SQLCipher simulée), fichier vide → `illisible`.
-- [ ] `user_version` 7 ou 9 → `version` ; colonne en plus ou en moins, table manquante → `schema`.
-- [ ] Base vide en version 8 → reconnue, zéro ligne.
-- [ ] Aucun nom, aucune valeur lue, aucun message SQLite dans les journaux (test qui capture `console.*`).
+- [x] Une base fictive en version 8 est reconnue ; ses lignes sont rendues table par table.
+- [x] Fichier tronqué, octets aléatoires (base SQLCipher simulée), fichier vide → `illisible`.
+- [x] `user_version` 7 ou 9 → `version` ; colonne en plus ou en moins, table manquante → `schema`.
+- [x] Base vide en version 8 → reconnue, zéro ligne.
+- [x] Aucun nom, aucune valeur lue, aucun message SQLite dans les journaux (test qui capture `console.*`).
 
 ## Tests attendus (test d'abord)
 
@@ -54,7 +54,11 @@ Avant de convertir quoi que ce soit, il faut reconnaître une base `presence` 1.
 | Entier hors de la portée sûre de JavaScript (au-delà de 2^53 − 1) | (a) refus `schema` ; (b) accepté | (a) | expo-sqlite le rendrait faussé sans erreur (identifiant changé) ; même famille que la valeur mal typée | à relire |
 | Table virtuelle portant un nom attendu | (a) refus `schema` (le SQL de la table doit commencer par `CREATE TABLE`) ; (b) ignorer | (a) | une table virtuelle exécute un module à la lecture ; refus de principe, sans évaluer le texte SQL | à relire |
 | Index unique partiel ; `on_update` et `match` des clés | (a) comparés ; (b) ignorés | (a) | comparaison exacte demandée ; l'ancienne base n'en a aucun et vaut `NO ACTION` / `NONE` partout | à relire |
-| Table interne en plus (`sqlite_stat1`…) | (a) refus `schema` (liste fermée) ; (b) tolérée | (a) | l'ancienne version ne lance ni `ANALYZE` ni `PRAGMA optimize` (code relu) ; à confirmer sur une vraie 1.1.3 au 113 | à relire |
+| Table interne en plus (`sqlite_stat1`…) | (a) refus `schema` (liste fermée) ; (b) `sqlite_stat1` et `sqlite_stat4` tolérées par leur nom exact, jamais lues | (b), d'abord (a) | un `ANALYZE` (outil extérieur, version future) suffirait à bloquer toute reprise, alors que ces tables ne portent aucune donnée ; toute autre table en plus reste refusée | changée après contradiction |
+| Emplacement du jeu fictif | (a) `src/__fixtures__/presenceDb.ts` ; (b) `src/data/legacy/presenceFixture.ts` (fiche) | (a) | `tsconfig.json` exclut `src/__fixtures__/` de l'appli : un fichier qui importe `node:sqlite` ne peut pas vivre dans `src/data/legacy/` (même raison que `nodeDb.ts`) | à relire |
+| Plafond du fichier | (a) `page_count × page_size` au plus `MAX_BACKUP_BYTES` (environ 50 Mo), refus `unreadable` avant `quick_check` ; (b) aucun | (a) | même plafond que la sauvegarde ; `quick_check` et la lecture d'un fichier énorme bloqueraient l'appli (revue de sécurité) | à relire |
+| Plafond d'un texte | (a) 64 Kio en octets UTF-8 (`length(CAST(c AS BLOB))`), refus `schema` ; (b) aucun | (a) | aucun nom, lieu ou commentaire réel n'en approche ; évite de charger un texte géant en mémoire (revue de sécurité). Un texte trop long empêche toute reprise : risque déjà signalé par la maquette 105b | à relire |
+| CHECK du fichier | (a) `PRAGMA ignore_check_constraints = ON` avec `query_only` et `trusted_schema` ; (b) rien | (a) | `quick_check` évalue sinon les CHECK écrits dans le fichier (expression coûteuse ou qui lève une erreur) ; les CHECK sont déjà hors de la comparaison | à relire |
 | Chemin `presence.db` passé à `readPresence` | (a) erreur levée avant toute ouverture ; (b) rien | (a) | ADR-010 point 4 : l'original n'est jamais ouvert par SQLite ; erreur de l'appelant, comme `SAME_PATH` de la sauvegarde | à relire |
 | Journal d'une lecture réussie | (a) `LEGACY_DB_READ` avec un compte par table (`membersCount`…) ; (b) rien | (a) | comptes seulement (ABS-04), utiles pour vérifier « rien n'est perdu » au 109 | à relire |
 | Clés étrangères rompues dans les lignes | (a) laissées à la vérification de la conversion (109) ; (b) `foreign_key_check` ici | (a) | le plan de 108 ne le prévoit pas ; la vérification de 109 fait déjà les mêmes contrôles que la sauvegarde (ADR-010 point 4.3) | à relire |
@@ -70,8 +74,11 @@ Aucune.
 - Pour le 110 :
   - la copie de travail doit emporter le `-journal` de l'original, renommé comme elle ;
   - `openExpoCopy` crée le fichier s'il manque : vérifier l'existence de la copie avant de l'ouvrir ;
-  - le rejeu d'un journal resté là avec `query_only = ON` n'a pas été vérifié.
-- Pour le 113 : confirmer sur une vraie base 1.1.3 l'absence de `sqlite_stat1` et la conformité du schéma.
+  - le rejeu d'un journal resté là avec `query_only = ON` n'a pas été vérifié ;
+  - la garde de `readPresence` ne refuse que le nom `presence.db` (casse, `/`, `?` et `#` de fin compris) : la vraie liste blanche du dossier des copies vient avec le 110.
+- Pour le 113 :
+  - confirmer sur une vraie base 1.1.3 la conformité du schéma (et la présence éventuelle de `sqlite_stat1`) ;
+  - vérifier `foreign_keys` et les lignes orphelines (`foreign_key_check`) sur une vraie base : sert au refus `reference` du 109.
 
 ## Actions du porteur hors du dépôt
 
@@ -81,3 +88,4 @@ Aucune.
 
 - **Vérification hors dépôt (2026-12-04)** : migrations 001 à 008 lues dans le clone de l'ancienne version, appliquées à une base en mémoire (`node:sqlite`), comparées par `matchesPresenceSchema` : **conforme** (12 tables, `user_version` 8). Témoin : une description altérée (clé étrangère de `seance.creneau_id`) est bien refusée. Script dans `.tmp-x/`, non commité.
 - Tests écrits d'abord, vus en échec (39 sur 39), puis verts ; le test « page abîmée » et le test « colonne calculée » ont aussi été vus en échec en retirant `quick_check` et le contrôle de `hidden`.
+- Corrections après la revue de sécurité et le contradicteur : 14 tests ajoutés, vus en échec avant le code (CHECK évalué par `quick_check`, PRAGMA posés d'abord, fichier de plus de 50 Mo, texte de plus de 64 Kio, `ANALYZE`, cinq variantes du nom `presence.db`) ; le test du texte de `sqlite_schema` (table déclarée autrement que par `CREATE TABLE`) a été vu en échec en retirant ce contrôle.

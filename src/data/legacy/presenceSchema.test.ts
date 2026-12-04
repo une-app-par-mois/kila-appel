@@ -123,10 +123,39 @@ describe('EX-44 schéma 8 de l’ancienne version', () => {
     await expect(check({ tables })).resolves.toBe(false);
   });
 
-  it('EX-44 refuse une table virtuelle à la place d’une table', async () => {
+  it('EX-44 refuse une table virtuelle fts5 à la place d’une table (tables annexes en plus)', async () => {
     const replace = {
       creneau_date: 'CREATE VIRTUAL TABLE creneau_date USING fts5(creneau_id, date)',
     };
     await expect(check({ replace })).resolves.toBe(false);
+  });
+
+  it('EX-44 refuse une table déclarée autrement que par CREATE TABLE, colonnes conformes', async () => {
+    // Seul le texte de sqlite_schema diffère (table virtuelle sans table annexe) : toutes les
+    // autres comparaisons passent, c'est le contrôle du texte qui refuse.
+    const path = dir.path(`presence-${++n}.db`);
+    buildPresenceDb(path);
+    const db = openNodeDb(path);
+    const forged: typeof db = {
+      ...db,
+      query: (async (sql: string, params?: readonly (string | number | null)[]) => {
+        const rows = await db.query<{ name: string; sql: string }>(sql, params);
+        if (!sql.includes('FROM sqlite_schema')) return rows;
+        return rows.map((r) =>
+          r.name === 'creneau_date'
+            ? { ...r, sql: 'CREATE VIRTUAL TABLE creneau_date USING m' }
+            : r,
+        );
+      }) as typeof db.query,
+    };
+    try {
+      await expect(matchesPresenceSchema(forged)).resolves.toBe(false);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('EX-44 tolère sqlite_stat1 et sqlite_stat4 d’un ANALYZE, et aucune autre table', async () => {
+    await expect(check({ extraSql: ['ANALYZE'] })).resolves.toBe(true);
   });
 });
