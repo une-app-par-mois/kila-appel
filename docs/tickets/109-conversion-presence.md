@@ -56,19 +56,50 @@ Transformer les lignes lues au 108 (et les réglages du 108b) en une base kila c
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Bornes de longueur | 100 caractères pour tout texte (fiche) ; bornes de Ki&La par champ | Bornes de Ki&La : 100 pour nom et prénom d'un membre, 500 pour un commentaire de séance, aucune pour saison, groupe, contact, lieu et nom de créneau | Mêmes règles qu'à la saisie et qu'à la restauration (`checkRows`) ; pas de refus pour un nom de groupe qu'on pourrait saisir | à relire (plan validé) |
+| Comptage des caractères invisibles | par texte ; par caractère | Par caractère | La maquette 105b fait foi (« 3 caractères invisibles retirés ») | à relire (plan validé) |
+| Étiquette d'une vérification finale en échec | `verification` ; une étiquette par contrôle | `verification`, aussi pour un état ou un statut inconnu et toute erreur de SQLite pendant l'écriture | L'écran (111b) n'a qu'un message pour ces cas ; aucune valeur ni message technique ne sort | à relire (plan validé) |
+| Jeu fictif | `samplePresence()` ; nouveau jeu | `samplePresence()`, modifié en mémoire dans les tests | Fixture du 108 à 297 lignes, non modifiée | à relire (plan validé) |
+| Jour de la reprise | `today` en paramètre ; horloge lue | `today` en paramètre (`{ today }`) | Tests déterministes ; même contrat que `checkRows` | à relire (plan validé) |
+| Identifiant des présences | gardé ; abandonné | Abandonné | La clé de Ki&La est `(session_id, member_id)`, unique aussi dans l'ancienne version | à relire (plan validé) |
+| Série d'une alerte traitée | gardée ; recalculée | Gardée telle quelle (entier de 1 ou plus) | RM-02 : une alerte qui réapparaît une fois est sans perte | à relire (plan validé) |
+| Taux RM-01 avant et après | ici ; au 112 | Au 112 | Mesure de bout en bout, avec la durée NF-08 | à relire (plan validé) |
+| Fichier de réglages illisible | refus ; défauts du 108b avec un indicateur | Défauts du 108b ; `settingsUnreadable` (correspondance) et `settings.unreadable` (conversion) | Les réglages ne sont pas des données de membres ; 111b peut le dire | à relire (plan validé) |
+| Base sans saison active | refus ; acceptée | Acceptée ; noté dans « À reporter » pour 110 et 111 | Ki&La admet zéro saison active (index unique partiel) | à relire (plan validé) |
+| Étiquette des refus « tout le reste » (réponse du porteur) | `regle` ; `verification` ; une étiquette par cas | `regle` : Absent ou Retard sur une séance non enregistrée, ponctuel sans date ou avec plus de 60 dates, hebdomadaire avec des dates, jour hors 1 à 7, durée hors 1 à 1440, série à 0, deux saisons actives, `active` autre que 0 ou 1, lieu ou nom de créneau sans caractère visible | Distingue une règle de Ki&La non tenue d'une vérification finale ; aucune valeur | à relire |
+| `group_count` d'une séance non enregistrée | nombre de groupes (fiche) ; NULL | NULL ; nombre de groupes, ou NULL sans groupe, pour une séance enregistrée seulement | `checkRows` (ticket 059) refuse un nombre figé sur une séance non enregistrée : la base ne pourrait pas être exportée | à relire |
+| Caractères invisibles d'un commentaire de séance | retirés ; gardés | Gardés ; seulement les espaces autour retirés, vide mis à NULL | Ki&La les admet dans un commentaire (EX-13) ; retirer un retour à la ligne changerait le texte sans nécessité (corrections minimales) | en attente du porteur |
+| Invisibles d'un téléphone | refus ; retirés et comptés | Retirés et comptés, puis le format français est exigé | Même règle que les autres textes ; un numéro valide n'est pas refusé pour un caractère qu'on ne voit pas | à relire |
+| Heure de séance ou de créneau invalide | `date` ; `regle` | `date` | RM-04 couvre les dates et les heures | à relire |
+| Format des horodatages de l'ancienne version | ISO 8601 strict ; tout ce que `Date` lit | ISO 8601 (`Z` ou décalage, secondes et millièmes facultatifs) ou date seule ; le jour UTC est vérifié avant `Date` (qui accepterait un 30 février) | Format de `toISOString` ; à confirmer sur une vraie 1.1.3 au 113 | à relire |
+| Création de créneau illisible | refus `date` ; début de saison | Refus `date` | `schedule_from` est obligatoire ; inventer une date d'effet changerait les appels réclamés (EX-08) | à relire |
+| Test du second fuseau | `process.env.TZ` dans le test ; Jest enfant | Jest enfant lancé sur `presenceMapZone.test.ts` avec `TZ=America/New_York` ; `src/node.d.ts` déclare `env` pour `spawnSync` | Le fuseau est figé au démarrage du processus (jest.config.js le dit) ; changer `TZ` dans un test est sans effet (vu en essai) | à relire |
+| Découpage des fichiers | 6 fichiers prévus ; 10 | 10 fichiers : `presenceClean.ts` (nettoyage et références), `presenceMapRules.test.ts` (refus), `presenceMapZone.test.ts` (fuseaux), `src/node.d.ts` | 300 lignes au plus par fichier ; un seul ticket, sans repli 109b | à relire |
+| Corrections des réglages (108b) | ajoutées aux trois sortes ; rendues à part | À part : `settings.corrections` | La maquette 105b n'a que trois sortes de corrections ; 111b décidera de l'affichage | à relire |
+| Langue des étiquettes de refus | anglais (comme `LegacyRejectReason`) ; français (fiche) | Français, comme la fiche et les réponses du porteur (`trop_long`, `obligatoire`, `date`, `reference`, `telephone`, `regle`, `verification`) | Noms déjà employés par le porteur | à relire |
 
 ## Questions pour le porteur
+
+- Aucune question réservée. La seule décision en attente du porteur (invisibles gardés dans un commentaire de séance) se défait sur un ticket.
 
 ## À reporter
 
 - CHANGELOG (Ajouté) : « Conversion des données de l'ancienne version, corrigée au minimum et vérifiée (109). »
-- Architecture : `src/data/legacy/presenceMap.ts` (pur), `presenceConvert.ts`.
+- Architecture : `src/data/legacy/presenceMap.ts` (pur, correspondance), `presenceClean.ts` (pur, nettoyage, corrections comptées, références), `presenceConvert.ts` (écriture en une transaction et vérification dans une base Ki&La vide).
+- **Pour 110** : `convertPresence(target, rows, settings, { today })` exige une base migrée (`LATEST_VERSION`) et vide, sinon elle lève `NOT_EMPTY_TARGET` (erreur de l'appelant). Elle laisse `PRAGMA foreign_keys = ON` sur la connexion. Une base sans saison active est acceptée : le démarrage doit la traiter comme Ki&La le fait déjà.
+- **Pour 111b** : raisons de refus `trop_long`, `obligatoire`, `date`, `reference`, `telephone`, `regle`, `verification` ; corrections `{ date, fin, invisible }` (maquette 105b) ; réglages `settings.corrections` et `settings.unreadable`, à afficher ou non.
+- **Pour 112** : taux RM-01 par membre et par groupe, avant et après ; durée sur 3 saisons et 300 membres (NF-08).
+- **Pour 113** : format réel des horodatages (`cree_le`, `archive_le`, `traite_le`) d'une vraie 1.1.3 ; lignes orphelines (`reference`) si l'ancienne version n'activait pas les clés étrangères.
 
 ## Actions du porteur hors du dépôt
 
 - Aucune.
 
 ## Résultats
+
+- Fichiers : `src/data/legacy/presenceClean.ts`, `presenceMap.ts`, `presenceConvert.ts` ; tests `presenceMap.test.ts`, `presenceMapRules.test.ts`, `presenceMapZone.test.ts`, `presenceConvert.test.ts`, `presenceConvertChecks.test.ts` ; `src/node.d.ts` (option `env` de `spawnSync`) ; cette fiche.
+- Tests vus en échec d'abord (modules absents), puis verts : correspondance de chaque table, états et statuts, `group_count`, `schedule_from`, dates locales sous Europe/Paris et America/New_York, jour de la semaine copié, réglages, normalisations silencieuses, chaque sorte de correction, chaque raison de refus, annulation complète de la transaction sur chaque refus (base vide), vérification finale (groupe ou créneau d'une autre saison, doublon de clé, réglage hors valeurs), nouvel essai après un refus, base cible non vide ou pas à jour, aucune valeur dans le résultat ni dans `console.*`.
+- Non vérifié : les branches défensives de la vérification finale (compte différent, `foreign_key_check` non vide, `integrity_check` en échec) ne sont pas atteignables avec `foreign_keys = ON` et ne sont pas testées ; aucune vraie base 1.1.3 (113) ; pas d'essai sur expo-sqlite (seulement `node:sqlite`, ADR-008).
 
 ## Reports du lot J6-3 (intégration du 2026-12-04)
 
