@@ -1,6 +1,6 @@
 # 098 — Build de version : AAB signé, `versionCode`, audit sur l'AAB
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (chaîne de build, signature, SEC-02, SEC-13 ; plan validé par le porteur) · Trivial : non
+Statut : en revue · Jalon : 6 · Zone sensible : **oui** (chaîne de build, signature, SEC-02, SEC-13 ; plan validé par le porteur) · Trivial : non
 
 Dépend de : aucun · Lot : J6-1 · Fichiers touchés : `scripts/build.sh`, `plugins/withReleaseSigning.js`, `plugins/withReleaseSigning.test.js`, `scripts/version-code.js` (et son test dans le même fichier de test que le plugin si possible), `app.json`, `package.json`, `scripts/audit-apk.js`, `scripts/audit-apk.test.js`, `docs/SECURITE.md`, cette fiche — 10 fichiers.
 
@@ -50,16 +50,39 @@ Créé à la séance de découpage du jalon 6 (2026-12-03). Réponses du porteur
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Source de la version | (a) `app.json` seul ; (b) `app.json` et `package.json` | (a) : `app.json` à 1.0.0, `package.json` reste à 0.0.0 | `package.json` est privé, jamais publié ; le changer touche `package-lock.json` sans rien apporter. Fichier touché en moins | à relire (décision automatique prévue par la pré-analyse) |
+| Variable du `versionCode` | (a) `KILA_VERSION_CODE` lue par Gradle, exigée par l'AAB, 1 par défaut pour l'APK de test ; (b) écrite dans `app.json` avant le prebuild | (a) | Plan validé : aucune valeur n'atterrit dans un fichier ; l'AAB échoue sans elle, comme sans clé, pour ne jamais envoyer un `versionCode` 1 | à relire |
+| Tâches Gradle refusées sans clé | (a) `bundleRelease`, `signReleaseBundle`, `packageReleaseBundle` ; (b) `bundleRelease` seul | (a) | Lancer directement la tâche de signature ou d'empaquetage contournerait le refus | à relire |
+| Vérification de la signature | (a) `jarsigner -verify` (« jar verified. »), refus de `CN=Android Debug`, empreinte SHA-256 du signataire égale à celle de la clé d'envoi ; (b) `jarsigner -verify` seul ; (c) `jarsigner -verify -strict` | (a) | (b) accepterait un AAB signé par n'importe quelle clé valide, débogage compris. (c) refuse toute clé auto-signée, donc toute clé d'envoi (vu à l'essai : « signer certificate is self-signed »). `keytool` et `jarsigner` sont forcés en anglais (`-J-Duser.language=en`) : en français `keytool` écrit « SHA 256: » et l'empreinte n'était pas lue (vu à l'essai) | à relire |
+| Audit de l'AAB | (a) module `base` reconstitué en APK protobuf (manifeste, `resources.pb`, `res/`) par `unzip` et `zip`, puis `aapt2 dump` ; (b) `aapt2` directement | (a) dans `scripts/audit-aab.js`, appelé par `scripts/audit-apk.js` | Voie prévue par le porteur si `aapt2` ne lit pas l'AAB (voir « Résultats »). Fichier à part : `audit-apk.js` reste sous 300 lignes et `audit-apk.test.js` en compte déjà 302 | à relire |
+| Fichiers touchés | Liste de la fiche ; `package.json` remplacé par `scripts/audit-aab.js` et `scripts/audit-aab.test.js` | 10 fichiers | Tests de `version-code` dans le test du plugin, comme la fiche le propose | à relire |
+| Clé jetable de l'essai | (a) dossier temporaire de la session, hors du dépôt ; (b) `$TMPDIR` du worktree | (a) | `$TMPDIR` pointait dans le worktree (`.tmp-x`) : la clé aurait été dans l'arbre du dépôt, même ignorée par `.gitignore` | à relire |
 
 ## Questions pour le porteur
 
+Aucune.
+
 ## À reporter
 
-- CHANGELOG (Ajouté) : « Build de version : AAB signé par la clé d'envoi, numéro de version tiré du tag (098). »
-- Architecture : `scripts/build.sh`, `plugins/withReleaseSigning.js`, `scripts/version-code.js`.
+- CHANGELOG (Ajouté) : « Build de version : AAB signé par la clé d'envoi, numéro de version tiré du tag, audit des permissions sur l'AAB (098). »
+- Architecture : `scripts/build.sh` (AAB de version : variables et clé vérifiées, `prebuild --clean`, `bundleRelease`, audit, `dist/kila-<version>.aab`, signature vérifiée) ; `plugins/withReleaseSigning.js` (signature et `versionCode` lus par Gradle dans `KILA_UPLOAD_*` et `KILA_VERSION_CODE`, SEC-14) ; `scripts/version-code.js` (`vX.Y.Z` → `X*10000+Y*100+Z`, version d'`app.json` égale au tag) ; `scripts/audit-aab.js` (module `base` de l'AAB reconstitué en APK pour `aapt2`).
+- SECURITE : SEC-14 ajoutée (fait dans ce ticket, fichier non partagé).
+- Pour le 099 : `release.yml` exporte les quatre `KILA_UPLOAD_*` depuis les secrets (le fichier de la clé décodé dans `$RUNNER_TEMP`) et appelle `scripts/build.sh` avec le tag ; `zip` et `unzip` doivent être présents sur le runner (ils le sont sur ubuntu-24.04). Le versionCode du tag v1.0.0 vaut 10000.
 
 ## Actions du porteur hors du dépôt
 
 - Valider le plan. Aucune clé réelle à ce ticket.
 
 ## Résultats
+
+Essai sur le poste, 2026-12-04, clé RSA 2048 jetable (`keytool`, PKCS12, validité 2 jours) créée dans le dossier temporaire de la session, hors du dépôt, effacée ensuite avec `android/` et `dist/` :
+
+- `scripts/build.sh v1.0.0` : `BUILD SUCCESSFUL`, `dist/kila-1.0.0.aab` de 71 931 555 octets, SHA-256 `7ebc349cdc71ca4a8cf5765fccecb9beecbda31b457c90590fa372923f24d34f` (propre à cette clé jetable) ;
+- `aapt2 dump badging` du module `base` : `versionCode='10000'`, `versionName='1.0.0'` ;
+- audit SEC-02 conforme : `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, comme l'APK du ticket 087 ; INTERNET absente ;
+- `aapt2 dump permissions` directement sur l'AAB : « could not identify format of APK » ; la voie de repli (module `base` reconstitué, `unzip` et `zip`) lit le manifeste ;
+- signature : `jarsigner -verify` « jar verified. », signataire `CN=Cle jetable essai`, empreinte égale à celle de la clé ; aucun mot de passe dans `android/`, `dist/` ni le journal du build (recherche du mot de passe jetable : 0 occurrence) ;
+- refus vérifiés : variable absente (avant tout build), fichier de clé absent, mot de passe faux, tag `v1.0.1` (≠ `app.json`), `v1.0`, tag vide ;
+- Gradle seul : `bundleRelease` sans `KILA_UPLOAD_STORE_FILE` échoue (« SEC-14 : l'AAB exige la clé d'envoi… ») ; `signingReport` sans les variables : variante `release` signée par `debug` (APK de test de `builds.yml` inchangé).
+
+Non vérifié : le build sur GitHub Actions (099) ; l'envoi de l'AAB à la Play Console et son acceptation (clé d'envoi réelle du porteur) ; `assembleRelease` complet après ce ticket (seul `signingReport` l'a été) ; macOS (`realpath` et `sha256sum` supposés présents : le build Android tourne sur Linux, ADR-009).
