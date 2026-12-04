@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-12-04 (lot J6-6b intégré)
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Lot J6-6c** : 111j (écran « Restaurer » depuis « Reprise impossible ») et 111f (cache hérité, copie de secours après une sauvegarde ou une restauration) ; zones sensibles. Puis J6-6d (111d, 111g), J6-7 (112, 102) à J6-9 (`docs/tickets/README.md`).
+1. **Lot J6-6c** : 111j (écran « Restaurer » depuis « Reprise impossible »), 111f (cache de la 1.1.3) et 111k (copie de secours après une sauvegarde) ; zones sensibles. Puis J6-6d (111l, 111d, 111g), J6-7 (112, 102) à J6-9 (`docs/tickets/README.md`).
    **Piste interne débloquée** (décision du porteur du 2026-12-04 : après les 111e et 111i, fusionnés) : une construction sur la piste interne reste une action extérieure, à proposer au porteur.
    **A55 : `presence` y est installée depuis Play avec de vraies données.** Depuis le 106, tout APK construit porte `com.jitavision.presence` : aucun APK de test dessus, jamais désinstaller `presence` ; seule la piste interne de Play le met à jour.
    **Actions du porteur** : téléverser chez OVH `site/legal-notice/` et `site/family-notice/` (pas encore `privacy-policy` ni `terms-of-use`, qui attendent la production de la 2.0.0 après le 114) ; donner l'empreinte de la clé d'importation (099b) ; avant le premier tag : `eas credentials`, environnement GitHub `release` (relecteur obligatoire, tags `v*`, 4 secrets d'environnement), ruleset des tags `v*`, `main` protégée contre le force-push.
