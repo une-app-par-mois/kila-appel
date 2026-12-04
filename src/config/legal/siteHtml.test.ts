@@ -1,7 +1,8 @@
 // Pages légales en ligne (ticket 096 ; EX-40, EX-41, EX-43, SEC-08, ABS-01). Ce test compare aussi
-// `site/` au rendu : `SITE_WRITE=1` (lancé par `node scripts/site.mjs`) écrit d'abord les pages.
+// `site/` au rendu : `KILA_SITE_WRITE=ecrire-site` (posé par `node scripts/site.mjs`) écrit
+// d'abord les pages, après leur vérification.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { siteDiff, writeSite } from '@/__fixtures__/siteFiles';
@@ -11,7 +12,7 @@ import { familyNotice } from './familyNotice';
 import { legalNotice } from './legalNotice';
 import { privacy } from './privacy';
 import { sitePaths } from './site';
-import { renderLegalPage, SITE_CSP, siteCss, sitePages } from './siteHtml';
+import { checkLegalPage, renderLegalPage, SITE_CSP, siteCss, sitePages } from './siteHtml';
 import { terms } from './terms';
 import type { LegalDocument } from './types';
 
@@ -19,6 +20,9 @@ const ROOT = join(__dirname, '..', '..', '..');
 const SITE = join(ROOT, 'site');
 const PAYLOAD = '<script>alert(1)</script> Ki&La';
 const ESCAPED = '&lt;script&gt;alert(1)&lt;/script&gt; Ki&amp;La';
+const CSP = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+const CSP_TAG = `<meta http-equiv="Content-Security-Policy" content="${CSP}">\n`;
+const HEAD_START = `<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n${CSP_TAG}`;
 
 const fictive = (over: Partial<Record<'title' | 'section' | 'para' | 'item', string>>) =>
   ({
@@ -37,6 +41,13 @@ const fictive = (over: Partial<Record<'title' | 'section' | 'para' | 'item', str
   }) satisfies LegalDocument;
 
 const real: LegalDocument[] = [privacy, terms, legalNotice, familyNotice];
+
+/** Première page rendue, pour les mutations. */
+const firstPage = () => {
+  const [first] = sitePages();
+  if (!first) throw new Error('aucune page');
+  return first;
+};
 
 describe('SEC-08 chaque champ est échappé', () => {
   it.each([
@@ -100,19 +111,25 @@ describe('EX-40 EX-41 EX-43 une page par document', () => {
 describe('SEC-08 ABS-01 en-tête et ressources', () => {
   const pages = [renderLegalPage(fictive({})), ...sitePages().map((p) => p.html)];
 
-  it('SEC-08 CSP exacte', () => {
-    expect(SITE_CSP).toBe(
-      "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
-    );
+  it('SEC-08 CSP exacte, en tête de <head>, avant <style> et </head>', () => {
+    expect(SITE_CSP).toBe(CSP);
     for (const page of pages) {
-      expect(page).toContain(`<meta http-equiv="Content-Security-Policy" content="${SITE_CSP}">`);
+      expect(page.startsWith(HEAD_START)).toBe(true);
+      expect(page.indexOf(CSP_TAG)).toBeLessThan(page.indexOf('<style>'));
+      expect(page.split('</head>')).toHaveLength(2);
+      expect(checkLegalPage(page)).toEqual([]);
     }
   });
 
-  it('en-tête : doctype, lang, charset, viewport, thème clair seul, police système', () => {
+  it('SEC-08 vérification : CSP déplacée après </html>, absente, ou </head> doublé refusés', () => {
+    const page = renderLegalPage(fictive({}));
+    expect(checkLegalPage(`${page.replace(CSP_TAG, '')}${CSP_TAG}`)).not.toEqual([]);
+    expect(checkLegalPage(page.replace(CSP_TAG, ''))).not.toEqual([]);
+    expect(checkLegalPage(page.replace('</head>', '</head></head>'))).not.toEqual([]);
+  });
+
+  it('en-tête : viewport, thème clair seul, police système', () => {
     for (const page of pages) {
-      expect(page.startsWith('<!DOCTYPE html>\n<html lang="fr">')).toBe(true);
-      expect(page).toContain('<meta charset="utf-8">');
       expect(page).toContain(
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
       );
@@ -123,21 +140,23 @@ describe('SEC-08 ABS-01 en-tête et ressources', () => {
   });
 
   it.each([
-    /<a[\s>]/i,
-    /<script/i,
-    /<link/i,
-    /<img/i,
-    /<base/i,
-    /<form/i,
-    /<iframe/i,
-    /@import/i,
-    /url\(/i,
-    /http:\/\//i,
-    /\ssrc=/i,
-    /\shref=/i,
-    /@font-face/i,
-  ])('ABS-01 aucune ressource ni lien : %s absent', (pattern) => {
+    [/<a[\s>]/i, '<a href="x">'],
+    [/<script/i, '<script>'],
+    [/<link/i, '<link>'],
+    [/<img/i, '<img>'],
+    [/<base/i, '<base>'],
+    [/<form/i, '<form>'],
+    [/<iframe/i, '<iframe>'],
+    [/@import/i, '@import'],
+    [/url\(/i, 'url('],
+    [/http:\/\//i, 'http://'],
+    [/\ssrc=/i, ' src='],
+    [/\shref=/i, ' href='],
+    [/@font-face/i, '@font-face'],
+  ])('ABS-01 aucune ressource ni lien : %s absent, refusé par la vérification', (pattern, bad) => {
     for (const page of pages) expect(page).not.toMatch(pattern);
+    const page = renderLegalPage(fictive({}));
+    expect(checkLegalPage(page.replace('<main>', `<main>${bad}`))).not.toEqual([]);
   });
 
   it('SEC-08 couleurs du thème vérifiées au format #RRGGBB', () => {
@@ -146,6 +165,13 @@ describe('SEC-08 ABS-01 en-tête et ressources', () => {
     expect(css).toContain(theme.colors.encre);
     expect(() => siteCss({ ...theme.colors, encre: 'red;}</style><script>' })).toThrow('SEC-08');
     expect(() => siteCss({ ...theme.colors, papier: '#FFF' })).toThrow('SEC-08');
+  });
+
+  it('SEC-08 largeur de contenu entière et positive, sinon refusée', () => {
+    expect(siteCss(theme.colors, 640)).toContain('max-width:640px');
+    for (const width of [640.5, Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+      expect(() => siteCss(theme.colors, width)).toThrow('SEC-08');
+    }
   });
 });
 
@@ -177,8 +203,22 @@ describe('EX-40 contrôle de site/ (scripts/site.mjs --check)', () => {
     ]);
   });
 
+  it('fins de ligne CRLF (dépôt extrait sous Windows) : aucun écart', () => {
+    writeSite(dir, sitePages());
+    const first = firstPage();
+    writeFileSync(join(dir, first.file), first.html.replace(/\n/g, '\r\n'));
+    expect(siteDiff(dir, sitePages())).toEqual([]);
+  });
+
   it('dossier absent : les quatre pages manquent', () => {
     expect(siteDiff(join(dir, 'absent'), sitePages())).toHaveLength(4);
+  });
+
+  it('SEC-08 page refusée par la vérification : rien n’est écrit', () => {
+    const first = firstPage();
+    const bad = { file: 'x/index.html', html: first.html.replace('<main>', '<main><script>') };
+    expect(() => writeSite(dir, [...sitePages(), bad])).toThrow('SEC-08');
+    expect(readdirSync(dir)).toEqual([]);
   });
 
   it('scripts/site.mjs refuse un argument inconnu (code 2)', () => {
@@ -188,8 +228,27 @@ describe('EX-40 contrôle de site/ (scripts/site.mjs --check)', () => {
     expect(run.status).toBe(2);
   });
 
+  it('scripts/site.mjs : --check ne demande jamais l’écriture, même variable déjà posée', () => {
+    const code = [
+      `import { siteEnv } from ${JSON.stringify(join(ROOT, 'scripts/site.mjs'))};`,
+      "const env = { PATH: 'p', KILA_SITE_WRITE: 'ecrire-site' };",
+      "const cases = [['--check'], [], ['--x'], ['--check', '--x']];",
+      'console.log(JSON.stringify(cases.map((args) => siteEnv(args, env))));',
+    ].join('\n');
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
+      encoding: 'utf8',
+    });
+    expect(run.status).toBe(0);
+    expect(JSON.parse(run.stdout)).toEqual([
+      { PATH: 'p' },
+      { PATH: 'p', KILA_SITE_WRITE: 'ecrire-site' },
+      null,
+      null,
+    ]);
+  });
+
   it('EX-40 site/ est identique au rendu des textes de l’appli', () => {
-    if (process.env.SITE_WRITE === '1') writeSite(SITE, sitePages());
+    if (process.env.KILA_SITE_WRITE === 'ecrire-site') writeSite(SITE, sitePages());
     expect(siteDiff(SITE, sitePages())).toEqual([]);
   });
 });
