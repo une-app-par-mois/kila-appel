@@ -8,6 +8,8 @@
 # Le paquet est celui de l'appli publiée (ticket 106) : avant toute désinstallation, le script
 # s'arrête si l'appli est installée autrement que par adb (store, gestionnaire de fichiers…), et,
 # avec `--appareil-reel`, dès qu'elle est installée (ticket 107a, décision du porteur du 2026-12-04).
+# Il s'arrête aussi sur une appli désinstallée en gardant ses données ou archivée, et, avant tout
+# appel adb, si un parcours `.maestro/` vise un autre paquet.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -55,6 +57,19 @@ if [ ! -x "$maestro" ]; then
   exit 1
 fi
 
+# Les parcours doivent viser le paquet du script (ticket 107a) : sinon Maestro piloterait une autre
+# appli que celle que la garde a contrôlée.
+mismatched=()
+while IFS= read -r line; do
+  value="${line#*:appId:}"
+  value="${value//[[:space:]]/}"
+  [ "$value" = "$PACKAGE" ] || mismatched+=("${line%%:appId:*}")
+done < <(grep -rE --include='*.yaml' '^appId:' .maestro)
+if [ "${#mismatched[@]}" -gt 0 ]; then
+  echo "::error::Parcours dont l'appId n'est pas $PACKAGE : ${mismatched[*]}" >&2
+  exit 1
+fi
+
 echo "== Appareil"
 mapfile -t devices < <(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')
 if [ -n "${ANDROID_SERIAL:-}" ]; then
@@ -93,30 +108,56 @@ fi
 # données d'une appli installée depuis un store. Liste blanche, lue pour chaque utilisateur Android
 # (le Dossier sécurisé Samsung en est un) : le script ne continue que si le paquet est absent, ou
 # installé par adb (installateur « null »). Avec --appareil-reel, tout paquet installé l'arrête.
-# Tout autre cas l'arrête aussi : autre installateur, sortie vide ou illisible, échec de pm.
+# Une appli désinstallée en gardant ses données (`pm uninstall -k`) ou archivée par le store
+# n'apparaît qu'avec `pm list packages -u`, et `dumpsys package` la montre « installed=false » :
+# elle arrête aussi le script. Tout autre cas l'arrête : autre installateur, sortie vide ou
+# illisible, échec de pm ou de dumpsys. Dans le doute, toujours l'arrêt.
 echo "== Appli déjà installée"
 guard_stop() {
   echo "::error::$1. Arrêt avant toute désinstallation : rien n'est effacé." >&2
   echo "Si l'appli de cet appareil ne porte que des données de test, la désinstaller à la main, puis relancer." >&2
   exit 1
 }
+# Installateur du paquet exact (pas d'un paquet voisin) dans une liste de pm ; code 1 s'il est
+# absent, tout autre code non nul est un échec d'analyse.
+installer_of() {
+  awk -v p="package:$PACKAGE" '$1 == p {
+    found = 1; value = ""
+    for (i = 2; i <= NF; i++) if ($i ~ /^installer=/) value = substr($i, 11)
+    print value
+  } END { exit !found }' <<<"$1"
+}
 if ! users_out="$(adb_ shell pm list users | tr -d '\r')"; then
   guard_stop "Liste des utilisateurs Android illisible (échec de pm)"
 fi
 mapfile -t user_ids < <(grep -oE 'UserInfo\{[0-9]+:' <<<"$users_out" | grep -oE '[0-9]+')
 [ "${#user_ids[@]}" -gt 0 ] || guard_stop "Liste des utilisateurs Android illisible"
+seen=0
 for user in "${user_ids[@]}"; do
-  if ! packages="$(adb_ shell pm list packages -i --user "$user" | tr -d '\r')"; then
+  # -u : aussi les paquets désinstallés en gardant leurs données, et les paquets archivés.
+  if ! known="$(adb_ shell pm list packages -u -i --user "$user" | tr -d '\r')" ||
+    ! installed="$(adb_ shell pm list packages -i --user "$user" | tr -d '\r')"; then
     guard_stop "Liste des paquets de l'utilisateur Android $user illisible (échec de pm)"
   fi
-  grep -q '^package:' <<<"$packages" ||
-    guard_stop "Liste des paquets de l'utilisateur Android $user vide ou illisible"
-  # Ligne du paquet exact (pas d'un paquet voisin) ; code 1 si le paquet est absent.
-  installer="$(awk -v p="package:$PACKAGE" '$1 == p {
-    found = 1; value = ""
-    for (i = 2; i <= NF; i++) if ($i ~ /^installer=/) value = substr($i, 11)
-    print value
-  } END { exit !found }' <<<"$packages")" || continue
+  for listing in "$known" "$installed"; do
+    grep -q '^package:' <<<"$listing" ||
+      guard_stop "Liste des paquets de l'utilisateur Android $user vide ou illisible"
+  done
+  code=0
+  installer="$(installer_of "$known")" || code=$?
+  if [ "$code" -eq 1 ]; then
+    continue
+  elif [ "$code" -ne 0 ]; then
+    guard_stop "Analyse de la liste de pm impossible (utilisateur Android $user)"
+  fi
+  seen=1
+  code=0
+  installer_of "$installed" >/dev/null || code=$?
+  if [ "$code" -eq 1 ]; then
+    guard_stop "$PACKAGE est désinstallé en gardant ses données, ou archivé (utilisateur Android $user)"
+  elif [ "$code" -ne 0 ]; then
+    guard_stop "Analyse de la liste de pm impossible (utilisateur Android $user)"
+  fi
   if [ "$real_device" -eq 1 ]; then
     guard_stop "$PACKAGE est installé (utilisateur Android $user) et --appareil-reel est demandé"
   fi
@@ -124,6 +165,20 @@ for user in "${user_ids[@]}"; do
     guard_stop "$PACKAGE est installé par « ${installer:-inconnu} » (utilisateur Android $user), pas par adb"
   fi
 done
+# Second regard, celui du gestionnaire de paquets : il doit confirmer ce que les listes ont vu.
+if ! dump="$(adb_ shell dumpsys package "$PACKAGE" | tr -d '\r')"; then
+  guard_stop "État de $PACKAGE illisible (échec de dumpsys)"
+fi
+if grep -qF "Package [$PACKAGE]" <<<"$dump"; then
+  [ "$seen" -eq 1 ] || guard_stop "$PACKAGE est connu du système mais absent des listes de pm"
+  if grep -qE '^[[:space:]]*User [0-9]+:.*installed=false' <<<"$dump"; then
+    guard_stop "$PACKAGE n'est pas installé pour un utilisateur Android (données gardées ou appli archivée)"
+  fi
+elif ! grep -qxF "Unable to find package: $PACKAGE" <<<"$dump"; then
+  guard_stop "État de $PACKAGE illisible (dumpsys)"
+elif [ "$seen" -eq 1 ]; then
+  guard_stop "$PACKAGE est vu par pm mais pas par dumpsys"
+fi
 
 echo "== Installation (efface les données de l'appli)"
 adb_ uninstall "$PACKAGE" >/dev/null 2>&1 || true
