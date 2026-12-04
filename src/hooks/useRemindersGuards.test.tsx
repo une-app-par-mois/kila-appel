@@ -48,6 +48,11 @@ const { state } = fake;
 
 const OLD = { identifier: 'relance-10-2026-11-11', content: {}, trigger: {} };
 const TODAY = 'relance-10-2026-12-02';
+/** Relance programmée par la 1.1.3 (111) : identifiant UUID, même canal. */
+const LEGACY = { identifier: '0b6f8d2e-4c1a-4f7e-9a3b-5d2c8e1f6a70', content: {}, trigger: {} };
+const GRANTED = { granted: true, canAskAgain: true, status: 'granted' };
+const DENIED = { granted: false, canAskAgain: true, status: 'denied' };
+const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 const ids = () => state.scheduled.map((s) => s.identifier);
 let appState: ((status: AppStateStatus) => void) | null = null;
 
@@ -58,7 +63,8 @@ beforeEach(() => {
     scheduled: [OLD],
     presented: [{ identifier: TODAY, content: { data: { slotId: 10, date: '2026-12-02' } } }],
     channels: [],
-    permission: { granted: true, canAskAgain: true, status: 'granted' },
+    requests: [],
+    permission: GRANTED,
   });
   state.fail.clear();
   resetRemindersForTests();
@@ -178,10 +184,55 @@ describe('useReminders : garde-fous (ADR-007)', () => {
     await waitFor(() => expect(ids()).toEqual([]));
   });
 
-  it('SEC-03 une notification qui n’est pas une relance n’est jamais annulée', async () => {
-    state.scheduled.push({ identifier: 'autre-1', content: {}, trigger: {} });
+  it('111 relance de la 1.1.3 (UUID) : annulée ; celles de Ki&La programmées, sans demande', async () => {
+    state.scheduled.push(LEGACY);
+    const cancelAll = jest.spyOn(fake, 'cancelAllScheduledNotificationsAsync');
     await renderHook(() => useReminders());
-    await waitFor(() => expect(ids()).toEqual(['autre-1', TODAY]));
+    await waitFor(() => expect(ids()).toEqual([TODAY]));
+    expect(cancelAll).not.toHaveBeenCalled();
+    expect(state.requests).toEqual([]);
+  });
+
+  it.each([
+    ['relance désactivée', { enabled: false, delayMin: 30 }, GRANTED],
+    ['permission refusée', { enabled: true, delayMin: 30 }, DENIED],
+  ])('111 %s : la relance de la 1.1.3 est annulée aussi', async (_, settings, permission) => {
+    mockData.settings.mockResolvedValue(settings);
+    state.permission = permission;
+    state.scheduled.push(LEGACY);
+    await renderHook(() => useReminders());
+    await waitFor(() => expect(ids()).toEqual([]));
+    expect(state.requests).toEqual([]);
+  });
+
+  it('111 annulation de la relance de la 1.1.3 en échec : rejouée à chaque passe', async () => {
+    state.scheduled = [LEGACY];
+    const cancelOne = jest.spyOn(fake, 'cancelScheduledNotificationAsync');
+    state.fail.add('cancelScheduledNotificationAsync');
+    await renderHook(() => useReminders());
+    await waitFor(() =>
+      expect(log).toHaveBeenCalledWith('REMINDER_CANCEL_FAILED', { failedCount: 1 }),
+    );
+    await act(async () => notifyDataChanged());
+    await waitFor(() => expect(cancelOne).toHaveBeenCalledTimes(2));
+    expect(ids()).toContain(LEGACY.identifier);
+    state.fail.clear();
+    await act(async () => notifyDataChanged());
+    await waitFor(() => expect(ids()).toEqual([TODAY]));
+    expect(cancelOne).toHaveBeenLastCalledWith(LEGACY.identifier);
+  });
+
+  it('111 annulation de la 1.1.3 en échec : les autres partent dans la même passe, un seul code', async () => {
+    state.scheduled = [LEGACY, OLD];
+    const real = fake.cancelScheduledNotificationAsync;
+    jest.spyOn(fake, 'cancelScheduledNotificationAsync').mockImplementation(async (id: string) => {
+      if (id === LEGACY.identifier) throw new Error('échec simulé');
+      return real(id);
+    });
+    await renderHook(() => useReminders());
+    await waitFor(() => expect(ids()).toEqual([LEGACY.identifier, TODAY]));
+    const failures = log.mock.calls.filter((c) => c[0] === 'REMINDER_CANCEL_FAILED');
+    expect(failures).toEqual([['REMINDER_CANCEL_FAILED', { failedCount: 1 }]]);
   });
 
   it('ADR-007 verrou pris pendant la première annulation : la suivante ne part pas', async () => {

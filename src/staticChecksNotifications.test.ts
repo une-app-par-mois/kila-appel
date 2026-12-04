@@ -1,11 +1,10 @@
 /**
  * @jest-environment node
  */
-// ABS-01, SEC-01, SEC-03 (ticket 028a, décisions du porteur du 2026-11-27) : expo-notifications
-// n'est importé que par l'adaptateur src/data/expoNotifications.ts, en imports nommés d'une liste
-// fermée ; ses fonctions de jeton push, de sujet, de tâche de fond, de pastille et d'alarme exacte
-// sont refusées partout, appli et tests, comme tout import d'expo-application, tout sous-chemin
-// et tout `import *`. Contrôle sur l'arbre syntaxique de TypeScript, comme staticChecksFiles.
+// ABS-01, SEC-01, SEC-03 (028a, porteur, 2026-11-27) : expo-notifications n'est importé que par
+// src/data/expoNotifications.ts, en imports nommés d'une liste fermée ; jeton push, sujet, tâche de
+// fond, pastille et alarme exacte refusés partout (appli et tests), comme expo-application, tout
+// sous-chemin et tout `import *`. Contrôle sur l'arbre syntaxique de TypeScript (staticChecksFiles).
 // Limite connue : un nom calculé (obj[a + b]) n'est pas vu ; la revue et l'audit de l'APK complètent.
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -40,6 +39,7 @@ const ALLOWED = new Set([
   'setNotificationHandler',
   'getAllScheduledNotificationsAsync',
   'cancelScheduledNotificationAsync',
+  'getNotificationChannelAsync', // 111, porteur, 2026-12-04 : canal `relances` coupé ou non.
 ]);
 /** Refusés partout, adaptateur compris : réseau, jeton, tâche de fond, pastille, alarme exacte. */
 const REFUSED = new Set([
@@ -138,8 +138,8 @@ describe('ABS-01 expo-notifications seulement dans l’adaptateur, en liste ferm
     const source =
       'import { AndroidImportance, scheduleNotificationAsync as schedule, type ' +
       'SchedulableTriggerInputTypes, requestPermissionsAsync, setNotificationHandler, ' +
-      'getAllScheduledNotificationsAsync, cancelScheduledNotificationAsync } ' +
-      "from 'expo-notifications';";
+      'getAllScheduledNotificationsAsync, cancelScheduledNotificationAsync, ' +
+      "getNotificationChannelAsync } from 'expo-notifications';";
     expect(check(OWNER, source)).toEqual([]);
     expect([...REFUSED].filter((name) => ALLOWED.has(name))).toEqual([]);
     expect(check('src/data/expoNotifications.test.ts', source)).toEqual([
