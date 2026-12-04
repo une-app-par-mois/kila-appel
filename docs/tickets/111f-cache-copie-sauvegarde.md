@@ -1,23 +1,23 @@
-# 111f — Cache hérité, copie de secours effacée après une sauvegarde ou une restauration
+# 111f — Cache laissé par l'ancienne version
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
-Dépend de : 111e · Lot : J6-6c · Fichiers touchés (estimation) : `src/hooks/cacheCopies.ts`, `src/data/legacy/expoLegacyFiles.ts`, `src/hooks/useBackupExport.ts`, restauration, tests — 10 fichiers au plus
+Dépend de : 111e · Lot : J6-6c · Fichiers touchés (estimation) : `src/data/legacy/expoLegacyFiles.ts` (ou un adaptateur voisin) et son test, `src/hooks/cacheCopies.ts` et son test, `src/config/legal/privacy.ts`, `src/config/legal/legalReprise.test.ts`, `docs/adr/ADR-010-reprise-presence.md` (motifs), cette fiche — 10 fichiers au plus
 
-Exigences : EX-44, EX-21, ABS-05 ; ADR-010.
+Exigences : EX-44, ABS-05, ABS-08 ; ADR-010.
 
-Créé le 2026-12-04 (découpage des 111 et 111b décidé par le porteur à la séance du lot J6-6).
+Créé le 2026-12-04 (découpage des 111 et 111b décidé par le porteur à la séance du lot J6-6). Redécoupé le 2026-12-04 à la séance du lot J6-6c : la copie de secours après une sauvegarde va au 111k, après une restauration au 111l.
 
 ## But
 
-Les fichiers laissés par la 1.1.3 à la racine du cache (`.jvpresence`, `.csv`, `.pdf` de l'ancienne version) sont effacés au démarrage et après Tout effacer ; la copie de secours et `jvp.preferences` sont effacés après la première sauvegarde réussie et après toute restauration.
+Les fichiers laissés par la 1.1.3 à la racine du cache (`.jvpresence`, `.csv`, `.pdf` de l'ancienne version) sont effacés au démarrage et après Tout effacer.
 
 ## Critères d'acceptation
 
-- Racine du cache seulement, motifs fixes, sans descendre dans les sous-dossiers ; leurres intacts.
-- Effacement seulement après `setLastBackupDate` réussi ; sauvegarde en échec : rien n'est effacé ; nouvel essai au démarrage si `last_backup_at` est posé.
-- `jvp.preferences` gardé si une ancienne base non reprise existe.
-- Toute restauration réussie efface la copie de secours, y compris celle depuis « Reprise impossible » (111c), sauf le cas ci-dessous où elle est la dernière copie de l'ancienne base.
+- **Décision du porteur (J6-6c) : motifs exacts** tirés du code de la 1.1.3 (commit `33e19ac`, lecture seule, clone local `/home/dim/Documents/clone_repo/jitavision-presence-app` ; seuls des noms sont relevés, aucun code n'est recopié, le dépôt est « tous droits réservés »), écrits dans l'ADR-010 avec leur source ; vérifiés au 113 sur une vraie 1.1.3 dans l'émulateur.
+- Racine du cache seulement, sans descendre dans les sous-dossiers ; des fichiers seulement, jamais un dossier ni un lien ; leurres intacts (SHA-256) ; les sous-dossiers de Ki&La (`sauvegardes/`, `exports/`, `Print/`, `DocumentPicker/`, `restauration/`) jamais touchés.
+- Au démarrage dans le nettoyage existant (verrou `cleanup`), et après Tout effacer (verrou `erase`) ; un échec n'empêche pas les autres effacements ; erreurs sans chemin, codes seuls au journal.
+- **Décision du porteur (J6-6c) : politique de confidentialité (ABS-08).** La phrase des copies temporaires (`privacy.ts`, vers la ligne 64) reçoit « y compris celles laissées par l'ancienne version » ; texte exact vérifié par `legalReprise.test.ts` ; texte posé au porteur avant fusion.
 
 ## Décisions du porteur applicables (2026-12-04, séance du lot J6-6)
 
@@ -43,3 +43,7 @@ Les fichiers laissés par la 1.1.3 à la racine du cache (`.jvpresence`, `.csv`,
 - Point d'accroche pour la restauration depuis « Reprise impossible » : la fin de `restoreOverLegacy` (`src/hooks/upgradeChoices.ts`), après la publication de la base.
 - Revue du 111c : si `presence.db` est absente après une telle restauration (étape 6 de la reprise interrompue), la copie de secours est la dernière copie de l'ancienne base : la mettre de côté au lieu de l'effacer, ou poser la question au porteur.
 - Effaceur à réutiliser : `eraseSafetyCopy(files, dir, settingsPath, { keepSettings: 'whileLegacyBase' })` de `src/data/legacy/legacyErase.ts` (111e) ; il ne fait rien tant que le témoin existe et garde `jvp.preferences` tant que `presence.db` ou `presence-illisible.db` existe.
+
+## Reports du lot J6-6c (séance du 2026-12-04)
+
+- Les reports du J6-6 et du J6-6b sur la copie de secours ci-dessus vont aux 111k (sauvegarde, démarrage, `eraseSafetyCopyLocked`) et 111l (restaurations, dernière copie mise de côté, cas `kept` refusé).

@@ -32,7 +32,10 @@ Brancher le bouton « Restaurer une sauvegarde » de l'écran « Reprise impossi
 - Séance du lot J6-6b :
   - « `kila.db` lisible » veut dire « présente » : jamais ouverte tant que le témoin existe ;
   - un échec après la confirmation annule tout (« Rien n'a été modifié ») ;
-  - la copie de secours est effacée par le 111f, pas ici.
+  - la copie de secours n'est pas touchée ici (111l).
+- Séance du lot J6-6c :
+  - écart de maquette : quand `replaces` est vrai, la carte dit « Toutes les données actuelles de l'appareil seront **remplacées** par celles de ce fichier. » puis « Vos anciennes données restent sur l'appareil. », bouton « Remplacer mes données » en couleur Marge ; la note de la maquette `reprise-impossible` le dit ;
+  - plan de zone sensible validé.
 
 ## Décisions
 
