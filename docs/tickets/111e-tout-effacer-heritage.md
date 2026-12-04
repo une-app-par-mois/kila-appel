@@ -1,6 +1,6 @@
 # 111e — Tout effacer : fichiers de l'ancienne version
 
-Statut : en cours (données) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#283) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111b, 111 · Lot : J6-6b · Fichiers touchés : `src/data/legacy/legacyErase.ts` et son test, `src/data/legacy/expoLegacyFiles.ts`, `src/data/legacy/expoLegacyErase.ts` et son test, `src/hooks/startupUpgrade.ts` et son test, `src/data/legacy/legacySetAside.ts` et son test, cette fiche (10 fichiers). L'écran est au 111i (découpage décidé par le porteur le 2026-12-04).
 

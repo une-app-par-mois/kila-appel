@@ -1,6 +1,6 @@
 # 111c — Restaurer une sauvegarde depuis « Reprise impossible »
 
-Statut : en cours (corrections de la revue de sécurité et du contradicteur faites, en attente de la relecture du porteur) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#285) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111b · Lot : J6-6b · Fichiers touchés (estimation) : `src/hooks/upgradeChoices.ts` (ou voisin), `src/ui/LegacyUpgrade.tsx`, écran de restauration, tests — 10 fichiers au plus
 

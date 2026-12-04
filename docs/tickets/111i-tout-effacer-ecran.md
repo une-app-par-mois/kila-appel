@@ -1,6 +1,6 @@
 # 111i — Tout effacer : écran et fichiers de l'ancienne version
 
-Statut : en cours · Jalon : 6 · Zone sensible : **oui** (Tout effacer, EX-23, ABS-05 ; fichiers de l'ancienne version) · Trivial : non
+Statut : fait (#284) · Jalon : 6 · Zone sensible : **oui** (Tout effacer, EX-23, ABS-05 ; fichiers de l'ancienne version) · Trivial : non
 
 Dépend de : 111e · Lot : J6-6b · Fichiers touchés : `src/hooks/useErase.ts`, `src/hooks/useEraseAll.test.tsx`, `src/app/tout-effacer.tsx`, `src/config/libelles/effacement.ts`, `src/appTests/eraseAllEdges.test.tsx`, `src/appTests/eraseAll.test.tsx`, `jest.setup.js`, `scripts/maquettes.mjs` (et `design/maquettes/index.html`, qu'il produit), `docs/SECURITE.md`, cette fiche — 10 fichiers écrits à la main, 11 avec la maquette produite.
 
