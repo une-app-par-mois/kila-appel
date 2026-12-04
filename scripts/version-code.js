@@ -11,7 +11,7 @@ const TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 /** versionCode du tag ; lève une erreur au moindre écart. */
 const versionCodeFromTag = (tag) => {
   const match = typeof tag === 'string' && tag.length <= 32 ? tag.match(TAG) : null;
-  if (!match) throw new Error('Tag de version mal formé : vX.Y.Z attendu (ex. v1.0.0).');
+  if (!match) throw new Error('Tag de version mal formé : vX.Y.Z attendu (ex. v2.0.0).');
   const [x, y, z] = match.slice(1).map(Number);
   if ([x, y, z].some((part) => part > 99)) {
     throw new Error('Tag de version : chaque partie doit valoir 99 au plus.');

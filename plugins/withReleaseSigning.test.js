@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId 'com.jitavision.kila'
         versionCode 1
-        versionName "1.0.0"
+        versionName "2.0.0"
     }
     signingConfigs {
         debug {
@@ -112,8 +112,8 @@ describe('SEC-14 plugin withReleaseSigning', () => {
 });
 
 describe('Q8 versionCode tiré du tag', () => {
-  it('Q8 v1.0.0 donne 10000', () => {
-    expect(versionCodeFromTag('v1.0.0')).toBe(10000);
+  it('Q8 v2.0.0 donne 20000', () => {
+    expect(versionCodeFromTag('v2.0.0')).toBe(20000);
   });
 
   it('Q8 calcule X*10000 + Y*100 + Z aux bornes', () => {
@@ -148,11 +148,11 @@ describe('Q8 versionCode tiré du tag', () => {
   });
 
   it('Q8 exige la version d’app.json égale à celle du tag', () => {
-    expect(checkRelease('v1.0.0', '1.0.0')).toBe(10000);
-    expect(() => checkRelease('v1.0.1', '1.0.0')).toThrow(/app\.json/);
+    expect(checkRelease('v2.0.0', '2.0.0')).toBe(20000);
+    expect(() => checkRelease('v2.0.1', '2.0.0')).toThrow(/app\.json/);
   });
 
-  it('Q8 app.json porte la version 1.0.0', () => {
-    expect(app.expo.version).toBe('1.0.0');
+  it('Q8 app.json porte la version 2.0.0', () => {
+    expect(app.expo.version).toBe('2.0.0');
   });
 });

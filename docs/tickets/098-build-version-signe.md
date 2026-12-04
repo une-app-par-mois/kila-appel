@@ -50,7 +50,8 @@ Créé à la séance de découpage du jalon 6 (2026-12-03). Réponses du porteur
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
-| Source de la version | (a) `app.json` seul ; (b) `app.json` et `package.json` | (a) : `app.json` à 1.0.0, `package.json` reste à 0.0.0 | `package.json` est privé, jamais publié ; le changer touche `package-lock.json` sans rien apporter. Fichier touché en moins | à relire (décision automatique prévue par la pré-analyse) |
+| Version publiée (décision du porteur du 2026-12-04, remplace Q8 « 1.0.0 ») | — | 2.0.0 : l'appli sort en mise à jour de `com.jitavision.presence` 1.1.3, déjà sur Play ; `versionCode` 20000 pour `v2.0.0`, même formule. L'`applicationId` reste `com.jitavision.kila` dans ce ticket : le passage à `com.jitavision.presence` et la migration des données de `presence` feront l'objet d'un ticket à part | Décision du porteur | décidé par le porteur |
+| Source de la version | (a) `app.json` seul ; (b) `app.json` et `package.json` | (a) : `app.json` à 2.0.0, `package.json` reste à 0.0.0 | `package.json` est privé, jamais publié ; le changer touche `package-lock.json` sans rien apporter. Fichier touché en moins | à relire (décision automatique prévue par la pré-analyse) |
 | Variable du `versionCode` | (a) `KILA_VERSION_CODE` lue par Gradle, exigée par l'AAB, 1 par défaut pour l'APK de test ; (b) écrite dans `app.json` avant le prebuild | (a) | Plan validé : aucune valeur n'atterrit dans un fichier ; l'AAB échoue sans elle, comme sans clé, pour ne jamais envoyer un `versionCode` 1 | à relire |
 | Tâches Gradle refusées sans clé | (a) `bundleRelease`, `signReleaseBundle`, `packageReleaseBundle` ; (b) `bundleRelease` seul | (a) | Lancer directement la tâche de signature ou d'empaquetage contournerait le refus | à relire |
 | Vérification de la signature | (a) `jarsigner -verify` (« jar verified. »), refus de `CN=Android Debug`, empreinte SHA-256 du signataire égale à celle de la clé d'envoi ; (b) `jarsigner -verify` seul ; (c) `jarsigner -verify -strict` | (a) | (b) accepterait un AAB signé par n'importe quelle clé valide, débogage compris. (c) refuse toute clé auto-signée, donc toute clé d'envoi (vu à l'essai : « signer certificate is self-signed »). `keytool` et `jarsigner` sont forcés en anglais (`-J-Duser.language=en`) : en français `keytool` écrit « SHA 256: » et l'empreinte n'était pas lue (vu à l'essai) | à relire |
@@ -60,14 +61,15 @@ Créé à la séance de découpage du jalon 6 (2026-12-03). Réponses du porteur
 
 ## Questions pour le porteur
 
-Aucune.
+- **`versionCode` actuel de `com.jitavision.presence` sur Play** (à vérifier par le porteur dans la Play Console, « Bundles de l'application ») : il doit être **inférieur à 20000**, sinon Play refusera l'AAB `v2.0.0`. Options : (a) il est inférieur à 20000 : rien à changer (recommandé, cas attendu pour une 1.1.3) ; (b) il est supérieur ou égal : choisir une version plus haute, ou ajouter un décalage fixe à la formule (ticket à part). Ne bloque pas ce ticket tant que l'`applicationId` reste `com.jitavision.kila`.
 
 ## À reporter
 
 - CHANGELOG (Ajouté) : « Build de version : AAB signé par la clé d'envoi, numéro de version tiré du tag, audit des permissions sur l'AAB (098). »
 - Architecture : `scripts/build.sh` (AAB de version : variables et clé vérifiées, `prebuild --clean`, `bundleRelease`, audit, `dist/kila-<version>.aab`, signature vérifiée) ; `plugins/withReleaseSigning.js` (signature et `versionCode` lus par Gradle dans `KILA_UPLOAD_*` et `KILA_VERSION_CODE`, SEC-14) ; `scripts/version-code.js` (`vX.Y.Z` → `X*10000+Y*100+Z`, version d'`app.json` égale au tag) ; `scripts/audit-aab.js` (module `base` de l'AAB reconstitué en APK pour `aapt2`).
 - SECURITE : SEC-14 ajoutée (fait dans ce ticket, fichier non partagé).
-- Pour le 099 : `release.yml` exporte les quatre `KILA_UPLOAD_*` depuis les secrets (le fichier de la clé décodé dans `$RUNNER_TEMP`) et appelle `scripts/build.sh` avec le tag ; `zip` et `unzip` doivent être présents sur le runner (ils le sont sur ubuntu-24.04). Le versionCode du tag v1.0.0 vaut 10000.
+- Pour le 099 : `release.yml` exporte les quatre `KILA_UPLOAD_*` depuis les secrets (le fichier de la clé décodé dans `$RUNNER_TEMP`) et appelle `scripts/build.sh` avec le tag ; `zip` et `unzip` doivent être présents sur le runner (ils le sont sur ubuntu-24.04). Le versionCode du tag v2.0.0 vaut 20000.
+- Ticket à créer (décision du porteur du 2026-12-04) : passage de l'`applicationId` à `com.jitavision.presence`, avec la migration des données de l'appli `presence`.
 
 ## Actions du porteur hors du dépôt
 
@@ -77,12 +79,12 @@ Aucune.
 
 Essai sur le poste, 2026-12-04, clé RSA 2048 jetable (`keytool`, PKCS12, validité 2 jours) créée dans le dossier temporaire de la session, hors du dépôt, effacée ensuite avec `android/` et `dist/` :
 
-- `scripts/build.sh v1.0.0` : `BUILD SUCCESSFUL`, `dist/kila-1.0.0.aab` de 71 931 555 octets, SHA-256 `7ebc349cdc71ca4a8cf5765fccecb9beecbda31b457c90590fa372923f24d34f` (propre à cette clé jetable) ;
-- `aapt2 dump badging` du module `base` : `versionCode='10000'`, `versionName='1.0.0'` ;
+- `scripts/build.sh v2.0.0` (après la décision du porteur 2.0.0 ; un premier essai en `v1.0.0` avait donné `versionCode='10000'`) : `BUILD SUCCESSFUL`, `dist/kila-2.0.0.aab` de 71 931 554 octets, SHA-256 `f71899a10a0466aeda5da9ec752770ac48bb04f9b2efc8d9fb2b02ceba010e00` (propre à cette clé jetable, une nouvelle clé jetable par essai) ;
+- `aapt2 dump badging` du module `base` : `package='com.jitavision.kila'`, `versionCode='20000'`, `versionName='2.0.0'` ;
 - audit SEC-02 conforme : `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, comme l'APK du ticket 087 ; INTERNET absente ;
 - `aapt2 dump permissions` directement sur l'AAB : « could not identify format of APK » ; la voie de repli (module `base` reconstitué, `unzip` et `zip`) lit le manifeste ;
 - signature : `jarsigner -verify` « jar verified. », signataire `CN=Cle jetable essai`, empreinte égale à celle de la clé ; aucun mot de passe dans `android/`, `dist/` ni le journal du build (recherche du mot de passe jetable : 0 occurrence) ;
-- refus vérifiés : variable absente (avant tout build), fichier de clé absent, mot de passe faux, tag `v1.0.1` (≠ `app.json`), `v1.0`, tag vide ;
+- refus vérifiés : variable absente (avant tout build), fichier de clé absent, mot de passe faux, tag `v1.0.1` (≠ `app.json`, essai en 1.0.0), `v1.0`, tag vide ;
 - Gradle seul : `bundleRelease` sans `KILA_UPLOAD_STORE_FILE` échoue (« SEC-14 : l'AAB exige la clé d'envoi… ») ; `signingReport` sans les variables : variante `release` signée par `debug` (APK de test de `builds.yml` inchangé).
 
 Non vérifié : le build sur GitHub Actions (099) ; l'envoi de l'AAB à la Play Console et son acceptation (clé d'envoi réelle du porteur) ; `assembleRelease` complet après ce ticket (seul `signingReport` l'a été) ; macOS (`realpath` et `sha256sum` supposés présents : le build Android tourne sur Linux, ADR-009).
