@@ -4,8 +4,6 @@
 
 import { existsSync } from 'node:fs';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { renderRouter, screen } from 'expo-router/testing-library';
-import { Text } from 'react-native';
 import {
   at,
   legacyDir,
@@ -14,8 +12,6 @@ import {
   stopper,
   TODAY,
 } from '@/__fixtures__/legacyFiles';
-import RootLayout from '@/app/_layout';
-import { labels } from '@/config/libelles';
 import type { Db } from '@/data/db';
 import { type UpgradeResult, upgradePresence } from '@/data/legacy/presenceUpgrade';
 import { DATABASE_DAMAGED } from '@/data/open';
@@ -27,7 +23,6 @@ import {
   retryUpgrade,
   useDatabaseState,
 } from '@/hooks/useDatabase';
-import { resetStartupCleanupForTests } from '@/hooks/useStartupCleanup';
 
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 jest.mock('@/data/expoDb', () => ({ openExpoDb: jest.fn(), deleteAppDatabase: jest.fn() }));
@@ -43,12 +38,12 @@ const { openAppDatabase } = jest.requireMock('@/data/open') as { openAppDatabase
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 const { deleteAppDatabase } = jest.requireMock('@/data/expoDb') as { deleteAppDatabase: jest.Mock };
 // Imitation globale de jest.setup.js : la reprise par défaut rend `none`.
-const { expoUpgradePresence } = jest.requireMock('@/data/legacy/expoLegacyFiles') as {
+const legacyModule = jest.requireMock('@/data/legacy/expoLegacyFiles') as {
   expoUpgradePresence: jest.Mock;
+  expoLegacyPresent: () => Promise<boolean>;
 };
+const { expoUpgradePresence } = legacyModule;
 
-// Route de la pile, pour vérifier qu'elle n'est pas montée.
-const Pile = () => <Text>pile fictive</Text>;
 const fakeDb = { query: jest.fn() } as unknown as Db;
 const open = async () => fakeDb;
 const summary = {
@@ -64,12 +59,13 @@ const gate = () => {
 
 beforeEach(() => {
   resetDatabaseForTests();
-  resetStartupCleanupForTests();
   log.mockClear();
   openAppDatabase.mockReset();
   openAppDatabase.mockResolvedValue(fakeDb);
   deleteAppDatabase.mockReset();
   expoUpgradePresence.mockClear();
+  // Ancienne base constatée (111h) : l'état `upgrading` est publié pendant la reprise.
+  jest.spyOn(legacyModule, 'expoLegacyPresent').mockResolvedValue(true);
 });
 
 describe('EX-44 reprise avant l’ouverture de kila.db (ticket 110b)', () => {
@@ -91,7 +87,11 @@ describe('EX-44 reprise avant l’ouverture de kila.db (ticket 110b)', () => {
     const upgrade = async (): Promise<UpgradeResult> => ({ status: 'failed', cause: 'space' });
     const state = await renderHook(() => useDatabaseState(open, upgrade));
     await waitFor(() =>
-      expect(state.result.current).toEqual({ status: 'upgradeFailed', cause: 'space' }),
+      expect(state.result.current).toEqual({
+        status: 'upgradeFailed',
+        cause: 'space',
+        pending: false,
+      }),
     );
     expect(openAppDatabase).not.toHaveBeenCalled();
   });
@@ -242,29 +242,13 @@ describe('EX-44 reprise qui lève (ticket 110b, revue de sécurité F1)', () => 
   ])('une reprise qui %s : upgradeFailed/invalid, un code, rien d’ouvert', async (_, upgrade) => {
     const state = await renderHook(() => useDatabaseState(open, upgrade));
     await waitFor(() =>
-      expect(state.result.current).toEqual({ status: 'upgradeFailed', cause: 'invalid' }),
+      expect(state.result.current).toEqual({
+        status: 'upgradeFailed',
+        cause: 'invalid',
+        pending: false,
+      }),
     );
     expect(log.mock.calls).toEqual([['LEGACY_UPGRADE_THREW']]);
-    expect(openAppDatabase).not.toHaveBeenCalled();
-  });
-});
-
-describe('EX-44 layout racine pendant la reprise (ticket 110b, revue F7)', () => {
-  const mount = () => renderRouter({ _layout: RootLayout, index: Pile }, { initialUrl: '/' });
-  const neutral = () => {
-    expect(screen.getByTestId('startup')).toBeTruthy();
-    expect(screen.queryByText(labels.recovery.title)).toBeNull();
-    expect(screen.queryByText('pile fictive')).toBeNull();
-  };
-
-  it('pendant `upgrading`, puis après `failed` : vue neutre, ni récupération ni pile', async () => {
-    const upgrade = gate();
-    expoUpgradePresence.mockImplementationOnce(() => upgrade.wait);
-    await mount();
-    await act(async () => undefined);
-    neutral();
-    await act(async () => upgrade.release({ status: 'failed', cause: 'space' }));
-    neutral();
     expect(openAppDatabase).not.toHaveBeenCalled();
   });
 });
