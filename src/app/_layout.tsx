@@ -12,6 +12,7 @@ import {
   startWithoutLegacy,
   useDatabaseState,
 } from '@/hooks/useDatabase';
+import { useLegacyRestore } from '@/hooks/useLegacyRestore';
 import { useRecovery } from '@/hooks/useRecovery';
 import { useReminders } from '@/hooks/useReminders';
 import { useReminderTap } from '@/hooks/useReminderTap';
@@ -31,11 +32,13 @@ import { Recovery } from '@/ui/Recovery';
 // l'appel s'ouvre une fois la pile montée, jamais depuis l'écran de récupération.
 // Clavier (087) : `KeyboardProvider` suit le clavier pour tous les écrans, `Modal` comprises.
 // Reprise de l'ancienne version (111h, EX-22, EX-44) : « Reprise en cours » (seulement si une
-// ancienne base existe, sinon la vue neutre) et « Reprise impossible », à la place de la pile.
+// ancienne base existe, sinon la vue neutre) et « Reprise impossible », à la place de la pile. Sa
+// restauration (111j) vit ici aussi, comme celle de l'écran de récupération.
 export default function RootLayout() {
   const database = useDatabaseState();
   const cleaned = useStartupCleanup();
   const recovery = useRecovery(expoRestoreDeps, database.status);
+  const legacyRestore = useLegacyRestore(expoRestoreDeps, database.status);
   // Relances (028b) : reprogrammées seulement une fois la base prête.
   useReminders();
   const showRecovery =
@@ -51,6 +54,8 @@ export default function RootLayout() {
         <LegacyUpgradeFailed
           cause={database.cause}
           pending={database.pending}
+          restore={legacyRestore}
+          cleaned={cleaned}
           onRetry={retryUpgrade}
           onStartWithout={() => void startWithoutLegacy()}
         />

@@ -84,7 +84,7 @@ export const Recovery = (props: Props) => {
         <RestoreSummary
           summary={notice.summary}
           draft={null}
-          erase={erasing ? t.restoreErase : undefined}
+          note={erasing ? t.restoreErase : undefined}
         />
         <RestoreActions
           busy={state.step !== 'confirm' || database.pending}

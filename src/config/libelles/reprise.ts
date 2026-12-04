@@ -25,6 +25,14 @@ export const reprise = {
     spaceUnchanged: 'Rien n’a été modifié ni effacé.',
     retry: 'Réessayer',
     startWithout: 'Commencer sans les anciennes données',
+    /** Ticket 111j : choix de la restauration, entre « Réessayer » et « Commencer sans ». */
+    restore: 'Restaurer une sauvegarde',
+    /** Carte de confirmation sans données dans Ki&La (maquette, mot pour mot). */
+    restoreInto: 'Les données de ce fichier seront mises dans Ki&La.',
+    /** Carte de confirmation, toujours (décision du porteur du 2026-12-04). */
+    legacyKept: 'Vos anciennes données restent sur l’appareil.',
+    /** Bouton de la confirmation sans données dans Ki&La, en Encre ; sinon « Remplacer mes données ». */
+    restoreConfirm: 'Restaurer',
     /** Sous les boutons. */
     help: 'Vos anciennes données restent sur l’appareil. Vous pourrez réessayer de les reprendre depuis Paramètres.',
   },
