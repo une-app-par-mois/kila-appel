@@ -2,11 +2,26 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** (effacement, notifications, sauvegarde) · Trivial : non
 
-Dépend de : 110 · Lot : J6-6 · Fichiers touchés : `src/data/legacy/legacyCleanup.ts`, `src/data/legacy/legacyCleanup.test.ts`, `src/hooks/useStartupCleanup.ts`, `src/hooks/useStartupCleanup.test.tsx`, `src/hooks/useBackupExport.ts`, `src/hooks/useBackupExport.test.tsx`, `src/data/expoNotifications.ts`, `src/data/expoNotifications.test.ts`, cette fiche — 9 fichiers.
+Dépend de : 110 · Lot : J6-6 · Fichiers touchés (avant découpage) : `src/data/legacy/legacyCleanup.ts`, `src/data/legacy/legacyCleanup.test.ts`, `src/hooks/useStartupCleanup.ts`, `src/hooks/useStartupCleanup.test.tsx`, `src/hooks/useBackupExport.ts`, `src/hooks/useBackupExport.test.tsx`, `src/data/expoNotifications.ts`, `src/data/expoNotifications.test.ts`, cette fiche — 9 fichiers.
 
 Exigences : EX-44, EX-21, EX-28, EX-29 ; ABS-04, ABS-05 ; réponse du porteur du 2026-12-04 **Q4 (a)**.
 
 Créé le 2026-12-04 (découpage de la migration de `presence`, analyse § 1.3, § 4).
+
+## Périmètre après découpage (décision du porteur du 2026-12-04)
+
+Le 111 ne garde que **les relances de l'ancienne version et l'état du canal**. Le cache hérité et l'effacement de la copie de secours après une sauvegarde vont au **111f** ; l'effacement après une suppression ou une correction au **111g**. Les sections ci-dessous qui en parlent ne valent plus pour ce ticket.
+
+- Relances de la 1.1.3 (identifiants UUID) annulées à chaque passe de `sync`, même après un échec ; relances de Ki&La reprogrammées si `reminder_enabled` est repris ; aucune demande de permission (EX-29).
+- Notification de la 1.1.3 touchée : n'ouvre rien (tests au démarrage à froid et appli ouverte).
+- Décision du porteur : `getNotificationChannelAsync` entre dans la liste fermée d'expo-notifications (et `src/staticChecksNotifications.test.ts`) ; un canal `relances` coupé affiche le bandeau existant de la permission refusée, sans texte nouveau.
+- `expoNotifications.ts` et son test sont à 300 lignes : fonctions pures dans un fichier voisin qui n'importe pas expo-notifications ; nouveaux tests dans un nouveau fichier.
+
+## Décisions du porteur applicables (2026-12-04, séance du lot J6-6)
+
+- Copie de secours `presence-secours.db` (et ses annexes) et `jvp.preferences` (et `.crc`) effacées au premier de : première sauvegarde réussie ; toute suppression (membre, groupe, créneau, contact, saison, purge, retrait d'un membre d'un groupe, suppression d'une séance, modification d'un créneau qui efface des séances) ; toute modification d'un membre (nom, prénom, date de naissance) ou d'un contact (nom, prénom, téléphone) ; toute restauration ; Tout effacer. Pas le nom d'un groupe ni le commentaire de séance.
+- `jvp.preferences` est gardé tant qu'une ancienne base non reprise existe (`presence-illisible.db`, ou `presence.db` dans le cas `kept`) ; Tout effacer l'efface toujours.
+- Toujours une liste blanche de noms fixes dans `expoLegacyFiles.ts`, des erreurs sans chemin, un effacement après l'opération qui le déclenche, jamais pendant une reprise (verrou de `runUpgrade`) ni tant que le témoin existe.
 
 ## But et contexte
 

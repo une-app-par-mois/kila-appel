@@ -2,7 +2,7 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-04 (lot J6-5b intégré)
+Dernière mise à jour : 2026-12-04 (lot J6-5b intégré, lot J6-6 découpé)
 
 ## En cours
 
@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-12-04 (lot J6-5b intégré)
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Lot J6-6** : 111 (après la reprise : relances, cache, copie de secours), 111b (Tout effacer, écran de récupération, message de la reprise ; branche `upgradeFailed`) et 114 (textes légaux et notes de version, « Vos données » du README) ; zones sensibles. Puis J6-7 (112, 102) à J6-9 (`docs/tickets/README.md`).
+1. **Lot J6-6** : 111 (après la reprise : relances, cache, copie de secours), 111b (Tout effacer, écran de récupération, message de la reprise ; branche `upgradeFailed`) et 114 (textes légaux et notes de version, « Vos données » du README) ; zones sensibles. 111 et 111b réduits par le découpage du porteur (111c à 111g créés, 38 tickets au jalon 6). Puis J6-6b (111c, 111e), J6-6c (111d, 111f), J6-6d (111g), J6-7 (112, 102) à J6-9 (`docs/tickets/README.md`).
    **Aucune construction du jalon sur la piste interne avant la fusion du 111b** : un échec de la reprise laisse encore l'écran de démarrage sans issue.
    **A55 : `presence` y est installée depuis Play avec de vraies données.** Depuis le 106, tout APK construit porte `com.jitavision.presence` : aucun APK de test dessus, jamais désinstaller `presence` ; seule la piste interne de Play le met à jour.
    **Actions du porteur** : téléverser chez OVH `site/legal-notice/` et `site/family-notice/` (pas encore `privacy-policy` ni `terms-of-use`, qui attendent la production de la 2.0.0 après le 114) ; donner l'empreinte de la clé d'importation (099b) ; avant le premier tag : `eas credentials`, environnement GitHub `release` (relecteur obligatoire, tags `v*`, 4 secrets d'environnement), ruleset des tags `v*`, `main` protégée contre le force-push.
