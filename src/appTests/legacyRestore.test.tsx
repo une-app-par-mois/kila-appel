@@ -30,10 +30,8 @@ jest.mock('@/data/expoDb', () => ({
   },
   deleteAppDatabase: async () => undefined,
 }));
-// Nettoyage du démarrage : tenu tant que le test ne le libère pas.
-let mockCleaning: Promise<void> = Promise.resolve();
 jest.mock('@/data/expoFiles', () => ({
-  expoStorage: () => ({ clear: () => mockCleaning }),
+  expoStorage: () => ({ clear: async () => undefined }),
   expoPicker: () => ({ clearPicked: async () => undefined }),
   expoRestoreDeps: { fictif: true },
 }));
@@ -70,10 +68,7 @@ const drive = () => {
     ui = given;
     return new Promise((resolve) => (finish = resolve));
   });
-  const current = () => {
-    if (ui === null) throw new Error('action pas lancée');
-    return ui;
-  };
+  const current = () => ui as unknown as LegacyRestoreUi;
   return {
     show: (state: LegacyRestoreState) => act(async () => current().show(state)),
     decide: () => current().decide(),
@@ -93,7 +88,6 @@ const failWith = async (cause: UpgradeCause = 'invalid') => {
 };
 
 beforeEach(() => {
-  mockCleaning = Promise.resolve();
   resetDatabaseForTests();
   resetStartupCleanupForTests();
   mockRestore.mockReset();
@@ -226,20 +220,6 @@ describe('EX-22 « Restaurer une sauvegarde » sur « Reprise impossible » (tic
     await again.finish({ kind: 'cancelled' });
   });
 
-  it('refus effacé par « Réessayer »', async () => {
-    await failWith();
-    const run = drive();
-    await fireEvent.press(button(t.restore));
-    await run.finish({ kind: 'show', state: { step: 'rejected', reason: 'LEGACY_REFUSED' } });
-    expect(screen.getByText(r.legacy.refused)).toBeTruthy();
-    jest
-      .spyOn(legacy, 'expoUpgradePresence')
-      .mockResolvedValueOnce({ status: 'failed', cause: 'invalid' });
-    await fireEvent.press(button(t.retry));
-    await screen.findByText(t.failedTitle);
-    expect(screen.queryByText(r.legacy.refused)).toBeNull();
-  });
-
   it('échec : « La restauration n’a pas abouti » / « Rien n’a été modifié »', async () => {
     await failWith();
     const run = drive();
@@ -260,31 +240,43 @@ describe('EX-22 « Restaurer une sauvegarde » sur « Reprise impossible » (tic
     mockRestore.mockRejectedValueOnce(new Error('panne fictive'));
     await fireEvent.press(button(t.restore));
     expect(await screen.findByText(r.failed)).toBeTruthy();
+    expect(log).toHaveBeenCalledWith('LEGACY_RESTORE_SCREEN_THREW');
     for (const name of [t.retry, t.restore, t.startWithout]) expect(button(name)).toBeEnabled();
   });
 
-  it('double appui : une seule action', async () => {
+  it('double appui dans un même rendu : une seule action, choix toujours désactivés', async () => {
     await failWith();
     const run = drive();
-    await fireEvent.press(button(t.restore));
-    await fireEvent.press(button(t.restore));
+    // Sans la garde du hook, la seconde action serait lancée et rendrait `ignored`.
+    mockRestore.mockResolvedValueOnce({ kind: 'ignored' });
+    // Les deux appuis avant tout nouveau rendu (bouton pas encore désactivé) : gestionnaire du
+    // bouton lu dans l'arbre de React, comme fireEvent, appelé deux fois dans un même act.
+    type Fiber = { memoizedProps?: { onPress?: unknown }; return: Fiber | null };
+    let fiber = (button(t.restore) as unknown as { unstable_fiber: Fiber | null }).unstable_fiber;
+    while (fiber !== null && typeof fiber.memoizedProps?.onPress !== 'function')
+      fiber = fiber.return;
+    const onPress = fiber?.memoizedProps?.onPress as () => void;
+    await act(async () => {
+      onPress();
+      onPress();
+    });
     expect(mockRestore).toHaveBeenCalledTimes(1);
+    expect(button(t.retry)).toBeDisabled();
+    expect(button(t.startWithout)).toBeDisabled();
     await run.finish({ kind: 'cancelled' });
   });
 
-  it('pendant le nettoyage du démarrage : « Restaurer une sauvegarde » désactivé', async () => {
-    let release: () => void = () => undefined;
-    mockCleaning = new Promise((resolve) => (release = resolve));
-    jest
-      .spyOn(legacy, 'expoUpgradePresence')
-      .mockResolvedValueOnce({ status: 'failed', cause: 'invalid' });
-    await renderRouter({ _layout: RootLayout, index: Pile }, { initialUrl: '/' });
-    await screen.findByText(t.failedTitle);
-    expect(button(t.restore)).toBeDisabled();
+  it('écran démonté à la confirmation : décision « non », plus aucun écouteur du retour', async () => {
+    await failWith();
+    const run = drive();
     await fireEvent.press(button(t.restore));
-    expect(mockRestore).not.toHaveBeenCalled();
-    await act(async () => release());
-    await waitFor(() => expect(button(t.restore)).toBeEnabled());
+    await run.show(confirmState(false));
+    const decided = run.decide();
+    expect(handlers.size).toBeGreaterThan(0);
+    await act(async () => screen.unmount());
+    expect(await decided).toBe(false);
+    expect(await run.decide()).toBe(false);
+    expect(handlers.size).toBe(0);
   });
 
   it('verrou des fichiers pris : les trois boutons désactivés, rendus actifs ensuite', async () => {

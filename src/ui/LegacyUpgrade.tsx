@@ -89,7 +89,7 @@ const RestoreConfirm = ({ notice, busy, restore }: ConfirmProps) => {
         summary={notice.summary}
         draft={null}
         into={replaces ? undefined : t.restoreInto}
-        erase={t.legacyKept}
+        note={t.legacyKept}
       />
       <RestoreActions
         busy={busy}

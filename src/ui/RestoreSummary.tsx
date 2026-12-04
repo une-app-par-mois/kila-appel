@@ -53,17 +53,17 @@ const LegacyLines = ({ legacy }: { legacy: NonNullable<Notice['summary']['legacy
 
 type SummaryProps = Notice & {
   /** Phrase de plus : données abîmées (récupération), anciennes données gardées (reprise). */
-  erase?: string;
+  note?: string;
   /** Remplace la phrase « remplacées » quand Ki&La n'a aucune donnée (ticket 111j). */
   into?: string;
 };
 
 /**
- * Résumé de la sauvegarde avant de remplacer. `erase` : phrase de plus ; l'appel en cours n'est
+ * Résumé de la sauvegarde avant de remplacer. `note` : phrase de plus ; l'appel en cours n'est
  * annoncé que s'il y en a un. Une sauvegarde de l'ancienne version a son titre, sans date, et ses
  * lignes (ticket 116). `into` : « Reprise impossible » sans données dans Ki&La (ticket 111j).
  */
-export const RestoreSummary = ({ summary, draft, erase, into }: SummaryProps) => {
+export const RestoreSummary = ({ summary, draft, note, into }: SummaryProps) => {
   const date = summary.backupDate === null ? null : toDisplayDate(summary.backupDate);
   const { legacy } = summary;
   return (
@@ -82,7 +82,7 @@ export const RestoreSummary = ({ summary, draft, erase, into }: SummaryProps) =>
           {t.replaceAfter}
         </Text>
       )}
-      {erase !== undefined && <Text style={styles.text}>{erase}</Text>}
+      {note !== undefined && <Text style={styles.text}>{note}</Text>}
       {draft !== null && <Text style={styles.text}>{t.draft(draft.groupName)}</Text>}
     </Card>
   );

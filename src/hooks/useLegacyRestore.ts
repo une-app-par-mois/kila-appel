@@ -1,10 +1,11 @@
 // « Restaurer une sauvegarde » depuis « Reprise impossible » (ticket 111j ; EX-22, EX-20, EX-45 ;
 // zone sensible), côté écran. La séquence est l'action du 111c (`restoreOverLegacy`), inchangée :
 // ce hook montre ses états et rend la décision de l'encadrant. Utilisé par le layout racine, qui
-// ne se démonte pas, comme useRecovery. Aucun journal ici : l'action n'écrit que des codes (ABS-04).
+// ne se démonte pas, comme useRecovery. ABS-04 : le journal ne reçoit que des codes.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 import type { RestoreDeps } from '@/data/expoFiles';
+import { log } from '@/data/log';
 import type { LegacyRestoreState } from '@/hooks/upgradeChoices';
 import { type DatabaseState, restoreOverLegacy } from '@/hooks/useDatabase';
 
@@ -99,6 +100,7 @@ export const useLegacyRestore = (deps: RestoreDeps, status: DatabaseState['statu
       show(outcome.kind === 'show' && isRefusal(outcome.state) ? outcome.state : IDLE);
     } catch {
       // Jamais attendu (l'action rattrape ses erreurs) : rien n'a été modifié, choix de nouveau.
+      log('LEGACY_RESTORE_SCREEN_THREW');
       show({ step: 'failed' });
     } finally {
       running.current = false;
