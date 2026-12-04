@@ -3,7 +3,12 @@
  */
 // SEC-14 : signature de version lue dans l'environnement, jamais de clé de débogage pour
 // l'AAB ; Q8 : versionCode tiré du tag (ticket 098).
-const { SIGNING_ENV, addReleaseSigning, VERSION_CODE_ENV } = require('./withReleaseSigning');
+const {
+  BUNDLE_TASK_PATTERN,
+  SIGNING_ENV,
+  addReleaseSigning,
+  VERSION_CODE_ENV,
+} = require('./withReleaseSigning');
 const { checkRelease, versionCodeFromTag } = require('../scripts/version-code');
 const app = require('../app.json');
 
@@ -51,7 +56,7 @@ const releaseSigningBlock = (gradle) => {
 describe('SEC-14 plugin withReleaseSigning', () => {
   const gradle = addReleaseSigning(TEMPLATE);
 
-  it('nomme les quatre variables de la clé d’envoi', () => {
+  it('SEC-14 nomme les quatre variables de la clé d’envoi', () => {
     expect(SIGNING_ENV).toEqual([
       'KILA_UPLOAD_STORE_FILE',
       'KILA_UPLOAD_STORE_PASSWORD',
@@ -80,10 +85,37 @@ describe('SEC-14 plugin withReleaseSigning', () => {
     expect(gradle.match(/signingConfig signingConfigs\.debug$/gm)).toHaveLength(1);
   });
 
-  it('SEC-14 fait échouer la construction de l’AAB sans clé d’envoi ni versionCode', () => {
-    expect(gradle).toContain("'bundleRelease'");
-    expect(gradle).toContain('throw new GradleException(');
-    expect(gradle).toMatch(/!kilaUploadReady \|\| kilaVersionCodeEnv == null/);
+  it('SEC-14 fait échouer la construction de l’AAB sans clé d’envoi ni versionCode (vide compris)', () => {
+    expect(gradle).toContain(`it.name ==~ /${BUNDLE_TASK_PATTERN}/`);
+    expect(gradle).toContain('throw new GradleException("SEC-14 : l\'AAB exige');
+    // Une variable vide vaut absente : `!` en Groovy, pas `== null`.
+    expect(gradle).toContain('if (bundling && (!kilaUploadReady || !kilaVersionCodeEnv)) {');
+    expect(gradle).not.toContain('== null');
+  });
+
+  // Groovy `==~` compare le nom entier : le motif est ancré ici de la même façon.
+  const isBundleTask = (name) => new RegExp(`^(?:${BUNDLE_TASK_PATTERN})$`).test(name);
+
+  it.each([
+    'bundleRelease',
+    'signReleaseBundle',
+    'packageReleaseBundle',
+    'buildReleasePreBundle',
+    'bundleFreeRelease',
+    'signFreeReleaseBundle',
+  ])('SEC-14 reconnaît une tâche de l’AAB de version : %s', (name) => {
+    expect(isBundleTask(name)).toBe(true);
+  });
+
+  it.each([
+    'assembleRelease',
+    'createBundleReleaseJsAndAssets',
+    'bundleReleaseClassesToRuntimeJar',
+    'bundleDebug',
+    'signDebugBundle',
+    'packageRelease',
+  ])('SEC-14 laisse passer une tâche de l’APK ou du débogage : %s', (name) => {
+    expect(isBundleTask(name)).toBe(false);
   });
 
   it('Q8 lit le versionCode dans KILA_VERSION_CODE, 1 par défaut pour l’APK de test', () => {
@@ -92,11 +124,21 @@ describe('SEC-14 plugin withReleaseSigning', () => {
     expect(gradle).not.toMatch(/versionCode 1$/m);
   });
 
-  it('ne change rien s’il est appliqué deux fois', () => {
+  it('SEC-14 refuse un KILA_VERSION_CODE qui n’est pas un entier, avec un message clair', () => {
+    expect(gradle).toContain(
+      'if (kilaVersionCodeEnv && !(kilaVersionCodeEnv ==~ /[1-9]\\d{0,8}/)) {',
+    );
+    expect(gradle).toContain(
+      'throw new GradleException("SEC-14 : KILA_VERSION_CODE doit être un entier positif.")',
+    );
+    expect(gradle.indexOf('==~ /[1-9]')).toBeLessThan(gradle.indexOf('.toInteger()'));
+  });
+
+  it('SEC-14 ne change rien s’il est appliqué deux fois', () => {
     expect(addReleaseSigning(gradle)).toBe(gradle);
   });
 
-  it('échoue si le gabarit Gradle a changé (repère introuvable)', () => {
+  it('SEC-14 échoue si le gabarit Gradle a changé (repère introuvable)', () => {
     expect(() => addReleaseSigning(TEMPLATE.replace('    signingConfigs {', ''))).toThrow(/SEC-14/);
     const releaseType = '            signingConfig signingConfigs.debug\n            minifyEnabled';
     expect(TEMPLATE).toContain(releaseType);
@@ -106,7 +148,7 @@ describe('SEC-14 plugin withReleaseSigning', () => {
     expect(() => addReleaseSigning(TEMPLATE.replace('versionCode 1', ''))).toThrow(/SEC-14/);
   });
 
-  it('est déclaré dans app.json', () => {
+  it('SEC-14 est déclaré dans app.json', () => {
     expect(app.expo.plugins).toContain('./plugins/withReleaseSigning.js');
   });
 });

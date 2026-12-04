@@ -7,7 +7,13 @@ const { execFileSync } = require('node:child_process');
 const { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { bundleToApk, withAuditable } = require('./audit-aab');
+const {
+  bundleToApk,
+  extraModules,
+  signatureProblems,
+  verifySignature,
+  withAuditable,
+} = require('./audit-aab');
 const { auditBinary } = require('./audit-apk');
 
 let work;
@@ -17,21 +23,29 @@ beforeEach(() => {
 afterEach(() => rmSync(work, { recursive: true, force: true }));
 
 /** AAB fictif : manifeste, table de ressources et une ressource du module base, plus du bruit. */
-const fakeBundle = () => {
-  const src = join(work, 'src');
-  for (const dir of ['base/manifest', 'base/res/values', 'base/dex', 'BUNDLE-METADATA']) {
-    mkdirSync(join(src, dir), { recursive: true });
-  }
-  writeFileSync(join(src, 'base/manifest/AndroidManifest.xml'), 'manifeste fictif');
-  writeFileSync(join(src, 'base/resources.pb'), 'table fictive');
-  writeFileSync(join(src, 'base/res/values/strings.xml'), 'ressource fictive');
-  writeFileSync(join(src, 'base/dex/classes.dex'), 'code fictif');
-  writeFileSync(join(src, 'BUNDLE-METADATA/x'), 'méta fictive');
-  writeFileSync(join(src, 'BundleConfig.pb'), 'config fictive');
-  const aab = join(work, 'app-release.aab');
-  execFileSync('zip', ['-q', '-r', aab, '.'], { cwd: src });
-  return aab;
+const BASE_FILES = {
+  'base/manifest/AndroidManifest.xml': 'manifeste fictif',
+  'base/resources.pb': 'table fictive',
+  'base/res/values/strings.xml': 'ressource fictive',
+  'base/dex/classes.dex': 'code fictif',
+  'BUNDLE-METADATA/x': 'méta fictive',
+  'BundleConfig.pb': 'config fictive',
 };
+
+/** Ajoute des fichiers fictifs (chemin → contenu) à une archive, créée au besoin. */
+const addFiles = (zipFile, files) => {
+  const src = mkdtempSync(join(work, 'src-'));
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(join(src, path, '..'), { recursive: true });
+    writeFileSync(join(src, path), content);
+  }
+  execFileSync('zip', ['-q', '-r', zipFile, '.'], { cwd: src });
+  return zipFile;
+};
+
+/** AAB fictif : manifeste, table de ressources et une ressource du module base, plus du bruit. */
+const fakeBundle = (extra = {}) =>
+  addFiles(join(work, 'app-release.aab'), { ...BASE_FILES, ...extra });
 
 const entries = (zipFile) =>
   execFileSync('unzip', ['-Z1', zipFile], { encoding: 'utf8' })
@@ -56,6 +70,29 @@ describe('SEC-02 AAB reconstitué en APK pour aapt2', () => {
     const out = join(work, 'out');
     mkdirSync(out);
     expect(() => bundleToApk(aab, out)).toThrow();
+  });
+
+  it('SEC-02 refuse un AAB qui contient un autre module que base (non audité)', () => {
+    const out = join(work, 'out');
+    mkdirSync(out);
+    const aab = fakeBundle({ 'feature/manifest/AndroidManifest.xml': 'module fictif' });
+    expect(() => bundleToApk(aab, out)).toThrow(/module non audité : feature/);
+  });
+
+  it('SEC-02 accepte base, BUNDLE-METADATA, META-INF et les fichiers de la racine', () => {
+    expect(
+      extraModules([
+        'BundleConfig.pb',
+        'base/resources.pb',
+        'BUNDLE-METADATA/x',
+        'META-INF/MANIFEST.MF',
+        'base/',
+      ]),
+    ).toEqual([]);
+    expect(extraModules(['base/a', 'dyn/b', 'dyn/c', 'asset_pack/d'])).toEqual([
+      'dyn',
+      'asset_pack',
+    ]);
   });
 
   it('SEC-02 passe un APK tel quel, sans dossier temporaire', () => {
@@ -103,5 +140,58 @@ describe('SEC-02 audit d’un AAB fictif', () => {
 
   it('SEC-02 ne relève que les méta-données WebView absentes sur un AAB sans permission', () => {
     expect(audit([]).every((p) => p.startsWith('Méta-donnée WebView absente'))).toBe(true);
+  });
+});
+
+// SEC-14 : jarsigner (JDK) écrit « jar verified. » et sort en 0 même avec des entrées non signées
+// ou un certificat expiré ; ces avertissements font échouer le contrôle. Clés fictives jetables.
+describe('SEC-14 signature de l’AAB vérifiée par jarsigner', () => {
+  const env = { ...process.env, KILA_TEST_STOREPASS: 'fictif-jetable' };
+  const java = (tool, args) => execFileSync(tool, args, { env, stdio: 'ignore' });
+  const signedBundle = (keyOptions) => {
+    const store = join(work, 'cle-fictive.p12');
+    java('keytool', [
+      ...['-genkeypair', '-keystore', store, '-storetype', 'PKCS12', '-alias', 'fictive'],
+      ...['-keyalg', 'RSA', '-keysize', '2048', '-dname', 'CN=Cle fictive'],
+      ...['-storepass:env', 'KILA_TEST_STOREPASS', ...keyOptions],
+    ]);
+    const aab = fakeBundle();
+    java('jarsigner', [
+      '-keystore',
+      store,
+      '-storepass:env',
+      'KILA_TEST_STOREPASS',
+      aab,
+      'fictive',
+    ]);
+    return aab;
+  };
+
+  it('SEC-14 accepte un AAB signé et intact', () => {
+    expect(verifySignature(signedBundle(['-validity', '2']))).toEqual([]);
+  });
+
+  it('SEC-14 refuse un AAB signé auquel on a ajouté une entrée non signée', () => {
+    const aab = addFiles(signedBundle(['-validity', '2']), { 'base/ajout.txt': 'ajout fictif' });
+    expect(verifySignature(aab)).toEqual(['Entrées non signées dans l’AAB']);
+  });
+
+  it('SEC-14 refuse un AAB signé par un certificat expiré', () => {
+    const aab = signedBundle(['-startdate', '2020/01/01', '-validity', '2']);
+    expect(verifySignature(aab)).toEqual(['Certificat de signature expiré']);
+  });
+
+  it('SEC-14 refuse un AAB non signé', () => {
+    expect(verifySignature(fakeBundle())).toEqual(['AAB non signé (« jar verified. » absent)']);
+  });
+
+  it('SEC-14 lit chaque avertissement refusé dans la sortie anglaise', () => {
+    const out = (...lines) => ['', 'jar verified.', '', 'Warning: ', ...lines].join('\n');
+    expect(signatureProblems(out())).toEqual([]);
+    const notYet = 'This jar contains entries whose signer certificate is not yet valid. ';
+    expect(signatureProblems(out(notYet))).toEqual(['Certificat de signature pas encore valide']);
+    expect(signatureProblems('jar is unsigned.')).toEqual([
+      'AAB non signé (« jar verified. » absent)',
+    ]);
   });
 });

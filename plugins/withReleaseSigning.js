@@ -14,16 +14,22 @@ const SIGNING_ENV = [
 const VERSION_CODE_ENV = 'KILA_VERSION_CODE';
 const MARKER = '// SEC-14 (plugins/withReleaseSigning.js)';
 
-// Tâches qui produisent ou signent l'AAB de version.
-const BUNDLE_TASKS = ['bundleRelease', 'signReleaseBundle', 'packageReleaseBundle'];
+// Tâches qui produisent, empaquettent ou signent un AAB de version (toute saveur comprise) :
+// bundle…Release, …Release…Bundle. Comparé au nom entier (Groovy `==~`).
+const BUNDLE_TASK_PATTERN = String.raw`bundle\w*Release|\w*Release\w*Bundle`;
 
+// Une variable vide vaut absente (`!` en Groovy) ; le versionCode est un entier de 1 à 9 chiffres,
+// vérifié avant toInteger() pour échouer avec un message clair.
 const PREAMBLE = `${MARKER} : clé d'envoi et versionCode lus dans l'environnement.
 def kilaUploadReady = [${SIGNING_ENV.map((v) => `'${v}'`).join(', ')}].every { System.getenv(it) }
 def kilaVersionCodeEnv = System.getenv('${VERSION_CODE_ENV}')
+if (kilaVersionCodeEnv && !(kilaVersionCodeEnv ==~ /[1-9]\\d{0,8}/)) {
+    throw new GradleException("SEC-14 : KILA_VERSION_CODE doit être un entier positif.")
+}
 def kilaVersionCode = (kilaVersionCodeEnv ?: '1').toInteger()
 gradle.taskGraph.whenReady { graph ->
-    def bundling = graph.allTasks.any { it.project == project && [${BUNDLE_TASKS.map((t) => `'${t}'`).join(', ')}].contains(it.name) }
-    if (bundling && (!kilaUploadReady || kilaVersionCodeEnv == null)) {
+    def bundling = graph.allTasks.any { it.project == project && it.name ==~ /${BUNDLE_TASK_PATTERN}/ }
+    if (bundling && (!kilaUploadReady || !kilaVersionCodeEnv)) {
         throw new GradleException("SEC-14 : l'AAB exige la clé d'envoi (KILA_UPLOAD_*) et KILA_VERSION_CODE ; jamais de clé de débogage.")
     }
 }
@@ -80,6 +86,7 @@ const withReleaseSigning = (config) =>
   });
 
 module.exports = withReleaseSigning;
+module.exports.BUNDLE_TASK_PATTERN = BUNDLE_TASK_PATTERN;
 module.exports.SIGNING_ENV = SIGNING_ENV;
 module.exports.VERSION_CODE_ENV = VERSION_CODE_ENV;
 module.exports.addReleaseSigning = addReleaseSigning;

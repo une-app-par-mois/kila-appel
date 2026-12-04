@@ -27,10 +27,15 @@ KILA_UPLOAD_STORE_FILE="$(realpath "$KILA_UPLOAD_STORE_FILE")"
 export KILA_UPLOAD_STORE_FILE
 
 # Empreinte SHA-256 du certificat de la clé d'envoi ; échoue si le magasin ou l'alias est faux.
-upload_sha256="$(keytool -list -v -keystore "$KILA_UPLOAD_STORE_FILE" \
-  -storepass:env KILA_UPLOAD_STORE_PASSWORD -alias "$KILA_UPLOAD_KEY_ALIAS" 2>/dev/null |
-  awk '/^[[:space:]]*SHA256:/ { print $2; exit }')" || true
-[ -n "$upload_sha256" ] || fail "SEC-14 : clé d'envoi illisible (magasin, mot de passe ou alias)."
+# En cas d'échec, la ligne « keytool error » (sur la sortie standard) nomme la cause (mot de
+# passe faux, alias absent) ; elle ne contient jamais le mot de passe.
+listing="$(keytool -list -v -keystore "$KILA_UPLOAD_STORE_FILE" \
+  -storepass:env KILA_UPLOAD_STORE_PASSWORD -alias "$KILA_UPLOAD_KEY_ALIAS" 2>&1)" || true
+upload_sha256="$(awk '/^[[:space:]]*SHA256:/ { print $2; exit }' <<<"$listing")"
+if [ -z "$upload_sha256" ]; then
+  grep "^keytool error" <<<"$listing" >&2 || true
+  fail "SEC-14 : clé d'envoi illisible (magasin, mot de passe ou alias)."
+fi
 
 # 2. Version : app.json seule source ; versionCode tiré du tag, qui doit lui être égal (Q8).
 version="$(node -p "require('./app.json').expo.version")"
@@ -53,10 +58,9 @@ out="dist/kila-$version.aab"
 cp "$aab" "$out"
 
 # 5. Signature vérifiée : intègre, et par la clé d'envoi, jamais par la clé de débogage (SEC-14).
-# Sans -strict : une clé d'envoi est toujours auto-signée, ce que -strict refuse.
-verify="$(jarsigner -J-Duser.language=en -verify "$out")" || fail "SEC-14 : signature de $out invalide."
-grep -qx "jar verified." <<<"$verify" || fail "SEC-14 : $out n'est pas signé."
-certs="$(keytool -printcert -jarfile "$out")"
+# jarsigner : « jar verified. », sans entrée non signée ni certificat expiré (scripts/audit-aab.js).
+node scripts/audit-aab.js "$out" || fail "SEC-14 : signature de $out invalide ou incomplète."
+certs="$(keytool -printcert -jarfile "$out")" || fail "SEC-14 : certificats de $out illisibles."
 if grep -q "CN=Android Debug" <<<"$certs"; then
   fail "SEC-14 : $out est signé par une clé de débogage."
 fi
