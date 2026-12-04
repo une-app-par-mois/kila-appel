@@ -69,6 +69,18 @@ describe('Licences embarquées (EX-42)', () => {
     }
   });
 
+  it('CONFORMITE §7 publicsuffixes.gz d’okhttp sur une ligne à part, sous MPL-2.0 (Q1 du 097)', async () => {
+    const file = natives.libraries.find((l) => l.license === 'MPL-2.0');
+    expect(file?.name).toBe(
+      'com.squareup.okhttp3:okhttp/okhttp3/internal/publicsuffix/publicsuffixes.gz',
+    );
+    if (!file) return;
+    await open(`/licences/android-${natives.libraries.indexOf(file)}`);
+    expect(await screen.findByText(t.nativeDetailSubtitle(file))).toBeTruthy();
+    expect(t.nativeSubtitle(file)).toBe('Mozilla Public License 2.0');
+    expect(screen.getByText(/^Mozilla Public License Version 2\.0/)).toBeTruthy();
+  });
+
   it('EX-42 le détail d’une bibliothèque Android montre sa licence, sa version et sa NOTICE', async () => {
     const library = natives.libraries.find((l) => l.notice !== undefined);
     if (!library?.notice) throw new Error('Bibliothèque avec NOTICE attendue');

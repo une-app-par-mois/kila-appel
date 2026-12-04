@@ -1,6 +1,6 @@
 # 097 — Licences des bibliothèques natives dans l'écran Licences (EX-42 complet)
 
-Statut : en attente du porteur (Q1 à Q3) · Jalon : 6 · Zone sensible : **oui, légère** (licences, conformité ; modification de `builds.yml`, accord du porteur du 2026-12-03) · Trivial : non
+Statut : fait, en revue (Q1 à Q3 décidées par le porteur le 2026-12-04) · Jalon : 6 · Zone sensible : **oui, légère** (licences, conformité ; modification de `builds.yml`, accord du porteur du 2026-12-03) · Trivial : non
 
 Dépend de : aucun · Lot : J6-1 · Fichiers touchés : `scripts/licences-natives.js`, `scripts/licences-natives.test.js` (ou test Jest), `src/config/licences-natives.json` (généré), `src/app/licences/index.tsx`, `src/app/licences/[index].tsx`, `src/config/libelles/commun.ts`, `.github/workflows/builds.yml`, cette fiche — 8 fichiers (`docs/CONFORMITE.md` § 8 par « À reporter »). Réalisé : 10 fichiers, avec `scripts/licences-textes.js` et `src/appTests/licences.test.tsx` (décision D10).
 
@@ -54,31 +54,27 @@ L'écran Licences (006e) affiche le registre du bundle JavaScript, des modules n
 | D5. NOTICE hors de `META-INF/` | `META-INF/` seulement ; toute l'archive | Toute l'archive, fins de ligne unifiées | okhttp range la sienne dans `okhttp3/internal/publicsuffix/NOTICE` (voir Q1) | à relire |
 | D6. Archives lues pour une version | Toutes ; celles du binaire de version | Sans `-debug`, `-sources`, `-javadoc` | Hermes et React Native livrent `-release` et `-debug` | à relire |
 | D7. Nom de licence affiché | Identifiant ; nom complet | Nom complet (« Apache License 2.0 »), table dans `commun.ts` | Maquette du 093 | à relire |
-| D8. Titulaire (POM : organisation, sinon développeurs, parent compris) | Ne pas l'afficher ; dans le sous-titre du détail | Sous-titre du détail : « licence · version · titulaire » | Les modèles MIT/BSD ne portent pas de titulaire ; rien ajouté à l'écran hors du sous-titre existant | en attente du porteur |
+| D8. Titulaire (POM : organisation, sinon développeurs, parent compris) | Ne pas l'afficher ; dans le sous-titre du détail | Sous-titre du détail : « licence · version · titulaire » | Les modèles MIT/BSD ne portent pas de titulaire ; rien ajouté à l'écran hors du sous-titre existant | décidée par le porteur le 2026-12-04 (Q2 a) |
 | D9. Fin de la section « Bibliothèques Android » | Rien ; ligne « Liste générée… » | Ligne « Liste générée depuis les bibliothèques Gradle du binaire », comme la section « Appli » | Texte de la maquette du 093 | à relire |
-| D10. Taille | 8 fichiers ; 10 | 10 : `scripts/licences-textes.js` (modèles SPDX) garde le script sous 300 lignes ; le test Jest de l'écran est `src/appTests/licences.test.tsx` | Limite de 300 lignes, 10 fichiers au plus | à relire |
+| D10. Taille | 8 fichiers ; 10 | 10 : `scripts/licences-textes.js` (tables fermées, modèles SPDX, lecture des textes du SDK et de MPL-2.0) garde le script sous 300 lignes ; le test Jest de l'écran est `src/appTests/licences.test.tsx` | Limite de 300 lignes, 10 fichiers au plus | à relire |
 | D11. Identifiant de l'Android SDK License | `LicenseRef-…` ; nom court | `Android-SDK-License` | Pas d'identifiant SPDX ; nom lisible dans le JSON | à relire |
 | D12. Licence copyleft reconnue (GPL, LGPL, MPL, EPL, CDDL…) et nom inconnu | Une seule erreur ; deux | Deux messages : « refusée » et « licence inconnue » ; les deux font échouer | Le porteur voit tout de suite le cas | à relire |
+| D13. Mise en œuvre de Q1 (MPL-2.0 pour `publicsuffixes.gz`) | Ligne à part ; mention dans la ligne d'okhttp | Ligne à part `com.squareup.okhttp3:okhttp/okhttp3/internal/publicsuffix/publicsuffixes.gz`, version d'okhttp, « Mozilla Public License 2.0 » ; texte MPL-2.0 lu dans `node_modules/lightningcss/LICENSE` (paquet MPL-2.0 du verrou, texte vérifié par son titre) ; table fermée `EMBEDDED_FILES`. Échec si une NOTICE cite la MPL hors du dossier du fichier accepté, ou si le fichier (ou okhttp) disparaît | Demande du porteur ; aucun réseau, aucun texte écrit à la main | à relire |
 
 ## Questions pour le porteur
 
-- **Q1. Licence hors liste : MPL-2.0 dans okhttp** (CONFORMITE §7, ticket en attente). `com.squareup.okhttp3:okhttp` 4.9.2 (Apache-2.0, tiré par React Native) embarque `okhttp3/internal/publicsuffix/publicsuffixes.gz`, compilé depuis la Public Suffix List, « soumis à la Mozilla Public License 2.0 » (sa NOTICE). MPL-2.0 est un copyleft faible, refusé sans décision au §7. Le script ne le détecte pas seul : il lit la licence du POM, et la NOTICE est affichée telle quelle.
-  - (a) **Recommandé** : accepter MPL-2.0 pour ce seul fichier de données, non modifié, avec sa NOTICE affichée (déjà fait). MPL-2.0 est un copyleft par fichier : sans modification, l'obligation est d'indiquer où trouver la source, ce que dit la NOTICE. Décision datée à porter au §7.
-  - (b) Retirer le fichier de l'APK (exclusion de ressource au packaging, plugin de configuration) : Ki&La n'a pas de réseau, le fichier n'y sert pas ; demande un ticket, et un test sur le téléphone.
-  - (c) Refuser okhttp : impossible sans retirer React Native.
-- **Q2. Textes MIT et BSD-3-Clause** (attribution, CONFORMITE §7). Les archives de ces 55 bibliothèques (Fresco, Hermes, React Native, modules Expo, brotli, bolts, infer-annotation) ne livrent pas leur fichier de licence. L'écran affiche le modèle SPDX de la licence, et le titulaire lu dans le POM dans le sous-titre (D8).
-  - (a) **Recommandé** : garder ce modèle avec le titulaire ; les vrais fichiers de React Native et d'Expo figurent déjà dans la section « Appli ».
-  - (b) Copier à la main dans le dépôt le fichier LICENSE de chaque projet (une dizaine), à revoir à chaque mise à jour.
-- **Q3. `com.parse.bolts:bolts-tasks` 1.4.0** : POM « BSD License », adresse du fichier LICENSE de Bolts-Android ; l'archive ne contient aucun texte. Ramené à BSD-3-Clause par la table fermée, sur l'adresse (D4). Je n'ai pas pu lire le texte (pas de réseau).
-  - (a) **Recommandé** : accepter BSD-3-Clause (le §7 accepte BSD) ; le porteur lit le texte à l'adresse du POM.
-  - (b) Le traiter comme licence inconnue tant que le texte n'est pas vérifié : le script échoue.
+Toutes décidées par le porteur le 2026-12-04.
+
+- **Q1. MPL-2.0 dans okhttp** : (a), décidée par le porteur le 2026-12-04. MPL-2.0 acceptée pour le seul fichier `publicsuffixes.gz` d'okhttp, non modifié, sur une ligne à part du registre avec le texte de la licence ; le script échoue si un autre fichier MPL apparaît ou si celui-là disparaît (D13).
+- **Q2. Textes MIT et BSD-3-Clause** : (a), décidée par le porteur le 2026-12-04. Modèle SPDX, titulaire lu dans le POM (D8).
+- **Q3. `com.parse.bolts:bolts-tasks` 1.4.0** : (a), décidée par le porteur le 2026-12-04. Classé en BSD-3-Clause.
 
 ## À reporter
 
 - CHANGELOG (Ajouté) : « Licences : bibliothèques Android du binaire, avec leurs mentions obligatoires (097). »
 - CONFORMITE : § 8, action « Inventorier les licences des bibliothèques natives » faite (Android) ; inventaire complet.
-- Architecture : `scripts/licences-natives.js` (registre des bibliothèques Android, `--check` dans `builds.yml` après `assembleRelease`), `scripts/licences-textes.js` (modèles SPDX MIT et BSD-3-Clause), `src/config/licences-natives.json` (généré : un texte par licence, bibliothèques avec version, titulaire et NOTICE).
-- CONFORMITE §7 (selon Q1 et Q3) : décision datée sur MPL-2.0 (`publicsuffixes.gz` d'okhttp) ; `bolts-tasks` sous BSD-3-Clause.
+- Architecture : `scripts/licences-natives.js` (registre des bibliothèques Android, `--check` dans `builds.yml` après `assembleRelease`), `scripts/licences-textes.js` (tables fermées du §7, modèles SPDX MIT et BSD-3-Clause, textes Android SDK License et MPL-2.0 lus sur le poste), `src/config/licences-natives.json` (généré : un texte par licence, bibliothèques avec version, titulaire et NOTICE).
+- CONFORMITE §7 : décision du porteur du 2026-12-04 (ticket 097) : MPL-2.0 acceptée pour le seul fichier `okhttp3/internal/publicsuffix/publicsuffixes.gz` d'okhttp, non modifié, affiché à part avec sa licence ; toute autre mention MPL fait échouer `scripts/licences-natives.js`. `bolts-tasks` 1.4.0 classé en BSD-3-Clause. Textes MIT et BSD : modèle SPDX et titulaire du POM.
 - CONFORMITE §8 : inventaire complet ci-dessous (Résultats), dont les bibliothèques jusque-là non inventoriées : Fresco 3.7.0 (31, MIT), Hermes, OkHttp 4.9.2 et okhttp-urlconnection, Okio 3.16.0, zstd-kmp, Gson 2.8.6, commons-codec 1.10, commons-io 2.6, brotli `dec` 0.1.2 (MIT), bolts-tasks 1.4.0, fbjni, SoLoader, Material 1.13.0, jsr305, jspecify, listenablefuture, kolibri, `expo-modules-v2-react`, et les 13 modules Expo publiés en AAR.
 
 ## Actions du porteur hors du dépôt
@@ -87,7 +83,7 @@ L'écran Licences (006e) affiche le registre du bundle JavaScript, des modules n
 
 ## Résultats
 
-Lancé le 2026-12-04 sur le poste (`expo prebuild --platform android`, `gradlew :app:dependencies --configuration releaseRuntimeClasspath`) : **178 bibliothèques**, aucune erreur ; `--check` relancé à la suite : stable (`react-android` déclaré en `+` est résolu à 0.88.1 par la substitution de React Native).
+Lancé le 2026-12-04 sur le poste (`expo prebuild --platform android`, `gradlew :app:dependencies --configuration releaseRuntimeClasspath`) : **178 bibliothèques et 1 fichier à part** (`publicsuffixes.gz` d'okhttp, MPL-2.0, Q1), soit 179 lignes, aucune erreur ; `--check` relancé à la suite : stable (`react-android` déclaré en `+` est résolu à 0.88.1 par la substitution de React Native).
 
 - Apache-2.0 : 115 ; MIT : 53 ; BSD-3-Clause : 2 (`datastore-preferences-external-protobuf` 1.1.7, `bolts-tasks` 1.4.0) ; Android SDK License : 8, exactement les 8 du §7.
 - Comparaison au §8 : les 33 bibliothèques des inventaires des tickets 026, 038 et 087 sont présentes, avec la même version et la même licence. Aucun écart.

@@ -11,47 +11,36 @@ const { parseDependencies, licenceIdOf, buildNatives, serialize } = require('./l
 
 /** Archive zip minimale (entrées stockées, sans compression), lisible par `unzip`. */
 const zip = (entries) => {
-  const locals = [];
+  const parts = [];
   const centrals = [];
   let offset = 0;
   for (const [name, text] of Object.entries(entries)) {
-    const nameBuf = Buffer.from(name);
-    const data = Buffer.from(text);
-    const head = (signature, size) => {
-      const b = Buffer.alloc(size);
-      b.writeUInt32LE(signature, 0);
-      return b;
-    };
-    const local = head(0x04034b50, 30);
-    local.writeUInt16LE(10, 4);
-    local.writeUInt32LE(crc32(data), 14);
-    local.writeUInt32LE(data.length, 18);
-    local.writeUInt32LE(data.length, 22);
-    local.writeUInt16LE(nameBuf.length, 26);
-    const central = head(0x02014b50, 46);
-    central.writeUInt16LE(10, 4);
-    central.writeUInt16LE(10, 6);
-    central.writeUInt32LE(crc32(data), 16);
-    central.writeUInt32LE(data.length, 20);
-    central.writeUInt32LE(data.length, 24);
-    central.writeUInt16LE(nameBuf.length, 28);
-    central.writeUInt32LE(offset, 42);
-    locals.push(local, nameBuf, data);
-    centrals.push(central, nameBuf);
+    const [nameBuf, data] = [Buffer.from(name), Buffer.from(text)];
+    // Champs communs : version, drapeaux, méthode, date, CRC, tailles, longueur du nom.
+    const common = Buffer.alloc(26);
+    common.writeUInt16LE(10, 0);
+    common.writeUInt32LE(crc32(data), 10);
+    common.writeUInt32LE(data.length, 14);
+    common.writeUInt32LE(data.length, 18);
+    common.writeUInt16LE(nameBuf.length, 22);
+    const tail = Buffer.alloc(14);
+    tail.writeUInt32LE(offset, 10);
+    parts.push(Buffer.from([0x50, 0x4b, 3, 4]), common, nameBuf, data);
+    centrals.push(Buffer.from([0x50, 0x4b, 1, 2, 10, 0]), common, tail, nameBuf);
     offset += 30 + nameBuf.length + data.length;
   }
   const dir = Buffer.concat(centrals);
   const end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(centrals.length / 2, 8);
-  end.writeUInt16LE(centrals.length / 2, 10);
+  end.writeUInt16LE(centrals.length / 4, 8);
+  end.writeUInt16LE(centrals.length / 4, 10);
   end.writeUInt32LE(dir.length, 12);
   end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...locals, dir, end]);
+  return Buffer.concat([...parts, dir, end]);
 };
 
-const pom = ({ licences = [], parent, organization, packaging }) =>
-  `<?xml version="1.0"?><project>${packaging ? `<packaging>${packaging}</packaging>` : ''}${
+const pom = ({ licences = [], parent, organization }) =>
+  `<?xml version="1.0"?><project>${
     parent
       ? `<parent><groupId>${parent[0]}</groupId><artifactId>${parent[1]}</artifactId><version>${parent[2]}</version></parent>`
       : ''
@@ -77,7 +66,8 @@ const inCache = (coord, pomFields, archive = { 'classes.jar': 'x' }) => {
   }
 };
 
-const build = (coords) =>
+/** `embedded` : fichiers sous une autre licence attendus (aucun par défaut, sauf tests MPL). */
+const build = (coords, embedded = []) =>
   buildNatives({
     coords,
     repos: [
@@ -85,6 +75,8 @@ const build = (coords) =>
       { root: maven, layout: 'maven' },
     ],
     sdkText: 'Android Software Development Kit License Agreement (texte fictif)',
+    mplText: 'Mozilla Public License Version 2.0 (texte fictif)',
+    embedded,
   });
 
 beforeEach(() => {
@@ -143,15 +135,11 @@ describe('CONFORMITE §7 refus', () => {
     expect(errors).toEqual([expect.stringMatching(/org\.example:copyleft:1\.0.*refusée/)]);
   });
 
-  it('licence inconnue : erreur', () => {
+  it('licence inconnue, ou aucune ni dans le POM ni chez ses parents : erreur', () => {
     inCache('org.example:etrange:1.0', { licences: [['Licence maison']] });
-    const { errors } = build(['org.example:etrange:1.0']);
-    expect(errors).toEqual([expect.stringMatching(/org\.example:etrange:1\.0.*inconnue/)]);
-  });
-
-  it('aucune licence, ni dans le POM ni chez ses parents : erreur', () => {
     inCache('org.example:muet:1.0', {});
-    expect(build(['org.example:muet:1.0']).errors).toEqual([
+    expect(build(['org.example:etrange:1.0', 'org.example:muet:1.0']).errors).toEqual([
+      expect.stringMatching(/org\.example:etrange:1\.0.*inconnue/),
       expect.stringMatching(/org\.example:muet:1\.0.*inconnue/),
     ]);
   });
@@ -224,15 +212,7 @@ describe('EX-42 textes de licence et NOTICE', () => {
   });
 
   it('licence héritée du POM parent, titulaire tiré de l’organisation', () => {
-    inCache(
-      'com.example:parent:1',
-      {
-        licences: [['MIT License']],
-        organization: 'Exemple SA',
-        packaging: 'pom',
-      },
-      null,
-    );
+    inCache('com.example:parent:1', { licences: [['MIT']], organization: 'Exemple SA' }, null);
     inCache('com.example:enfant:2.0', { parent: ['com.example', 'parent', '1'] });
     const { registry, errors } = build(['com.example:enfant:2.0']);
     expect(errors).toEqual([]);
@@ -243,14 +223,7 @@ describe('EX-42 textes de licence et NOTICE', () => {
   });
 
   it('plateforme Maven (BOM) sans archive : rien d’embarqué, absente de la liste', () => {
-    inCache(
-      'org.jetbrains.kotlin:kotlin-bom:1.8.22',
-      {
-        licences: [['Apache-2.0']],
-        packaging: 'pom',
-      },
-      null,
-    );
+    inCache('org.jetbrains.kotlin:kotlin-bom:1.8.22', { licences: [['Apache-2.0']] }, null);
     const { registry, errors } = build(['org.jetbrains.kotlin:kotlin-bom:1.8.22']);
     expect(errors).toEqual([]);
     expect(registry.libraries).toEqual([]);
@@ -277,5 +250,49 @@ describe('EX-42 textes de licence et NOTICE', () => {
   it('sérialisation stable, comparée telle quelle par --check', () => {
     const registry = { licences: { MIT: 'x' }, libraries: [] };
     expect(serialize(registry)).toBe(`${JSON.stringify(registry, null, 2)}\n`);
+  });
+});
+
+describe('CONFORMITE §7 MPL-2.0 : publicsuffixes.gz d’okhttp seul (porteur, 2026-12-04)', () => {
+  const OKHTTP = 'com.squareup.okhttp3:okhttp:4.9.2';
+  const FILE = 'okhttp3/internal/publicsuffix/publicsuffixes.gz';
+  const EMBEDDED = [{ library: 'com.squareup.okhttp3:okhttp', entry: FILE, license: 'MPL-2.0' }];
+  const MPL_NOTICE = 'Public Suffix List\nMozilla Public License, v. 2.0';
+  const apache = { licences: [['Apache-2.0']] };
+  const archive = {
+    'META-INF/LICENSE.txt': APACHE,
+    [FILE]: 'x',
+    'okhttp3/internal/publicsuffix/NOTICE': MPL_NOTICE,
+  };
+
+  it('le fichier accepté figure sur une ligne à part, sous MPL-2.0, avec son texte', () => {
+    inCache(OKHTTP, apache, archive);
+    const { registry, errors } = build([OKHTTP], EMBEDDED);
+    expect(errors).toEqual([]);
+    expect(registry.libraries.map((l) => [l.name, l.version, l.license])).toEqual([
+      ['com.squareup.okhttp3:okhttp', '4.9.2', 'Apache-2.0'],
+      [`com.squareup.okhttp3:okhttp/${FILE}`, '4.9.2', 'MPL-2.0'],
+    ]);
+    expect(registry.licences['MPL-2.0']).toMatch(/Mozilla Public License Version 2\.0/);
+  });
+
+  it('une NOTICE MPL dans une autre bibliothèque fait échouer', () => {
+    inCache('org.example:autre:1.0', apache, { 'NOTICE.txt': MPL_NOTICE });
+    const { errors } = build(['org.example:autre:1.0'], EMBEDDED);
+    expect(errors).toContainEqual(expect.stringMatching(/org\.example:autre:1\.0.*MPL/));
+  });
+
+  it('le fichier accepté disparaît de l’archive : échec', () => {
+    const { [FILE]: _gone, ...without } = archive;
+    inCache(OKHTTP, apache, without);
+    expect(build([OKHTTP], EMBEDDED).errors).toContainEqual(
+      expect.stringMatching(/publicsuffixes\.gz.*absent/),
+    );
+  });
+
+  it('okhttp disparaît de l’arbre : échec', () => {
+    expect(build([], EMBEDDED).errors).toEqual([
+      expect.stringMatching(/publicsuffixes\.gz.*absent/),
+    ]);
   });
 });

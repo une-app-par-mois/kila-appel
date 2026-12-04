@@ -5,53 +5,33 @@
 // Usage : node scripts/licences-natives.js          écrit src/config/licences-natives.json
 //         node scripts/licences-natives.js --check  échoue si le fichier n'est plus à jour (CI)
 // Prérequis : projet natif généré (`expo prebuild`) dans android/. Échoue (code 1) sur une licence
-// refusée ou inconnue, et sur une Android SDK License hors des 8 bibliothèques nommées au §7.
+// refusée ou inconnue, sur une Android SDK License hors des 8 bibliothèques nommées au §7, sur une
+// NOTICE qui cite la MPL hors du fichier accepté, et si ce fichier disparaît (§7).
 // Commandes lancées sans shell (execFileSync), noms d'entrée d'archive filtrés avant `unzip`.
 const { execFileSync } = require('node:child_process');
 const { existsSync, readdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { homedir } = require('node:os');
-const { TEMPLATES } = require('./licences-textes');
+const {
+  NAMES,
+  NAMES_BY_URL,
+  REFUSED,
+  SDK_LICENSED,
+  EMBEDDED_FILES,
+  TEMPLATES,
+  sdkLicenceText,
+  mplLicenceText,
+} = require('./licences-textes');
 
 const ROOT = join(__dirname, '..');
 const OUTPUT = join(ROOT, 'src/config/licences-natives.json');
 
-/** Table fermée : nom de licence d'un POM → identifiant du §7. Tout autre nom est inconnu. */
-const NAMES = {
-  'apache-2.0': 'Apache-2.0',
-  'apache-2': 'Apache-2.0',
-  'apache 2.0': 'Apache-2.0',
-  'apache license 2.0': 'Apache-2.0',
-  'apache license, version 2.0': 'Apache-2.0',
-  'the apache license, version 2.0': 'Apache-2.0',
-  'the apache software license, version 2.0': 'Apache-2.0',
-  mit: 'MIT',
-  'mit license': 'MIT',
-  'the mit license': 'MIT',
-  'bsd-3-clause': 'BSD-3-Clause',
-  'android software development kit license': 'Android-SDK-License',
-};
-/** Noms ambigus, reconnus seulement avec l'adresse de leur texte (vérifiée à la main). */
-const NAMES_BY_URL = {
-  'bsd license https://github.com/boltsframework/bolts-android/blob/master/license': 'BSD-3-Clause',
-};
-const REFUSED = /\b(A?GPL|LGPL|GNU|SSPL|MPL|Mozilla|EPL|Eclipse Public|CDDL|EUPL|CC-BY-SA)/i;
-/** CONFORMITE §7 : Android SDK License acceptée pour ces 8 bibliothèques et elles seulement. */
-const SDK_LICENSED = new Set([
-  'com.google.android.gms:play-services-base',
-  'com.google.android.gms:play-services-basement',
-  'com.google.android.gms:play-services-tasks',
-  'com.google.android.gms:play-services-stats',
-  'com.google.android.gms:play-services-cloud-messaging',
-  'com.google.firebase:firebase-iid-interop',
-  'com.google.firebase:firebase-measurement-connector',
-  'com.android.installreferrer:installreferrer',
-]);
 // Entrées d'archive lues : NOTICE partout (okhttp en range une hors de META-INF), LICENSE dans
 // META-INF ; caractères sûrs seulement, car `unzip` lit un nom d'entrée comme un motif.
 const NOTICE_ENTRY = /^[\w./-]*(^|\/)NOTICE(\.txt|\.md)?$/i;
 const LICENSE_ENTRY = /^META-INF\/[\w./-]*LICEN[CS]E(\.txt)?$/i;
 const APACHE_TEXT = /Apache License[\s\S]*Version 2\.0, January 2004/;
+const MPL_MENTION = /Mozilla Public License|\bMPL\b/i;
 
 /** Coordonnées « groupe:artefact:version » retenues par Gradle, triées, sans projet ni contrainte. */
 const parseDependencies = (tree) => {
@@ -139,13 +119,20 @@ const archivesOf = (files) =>
 
 const unzip = (args) => execFileSync('unzip', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
 
-/** Textes des entrées d'archive qui vérifient le motif, triées par chemin. */
+const listing = (archive) => unzip(['-Z1', archive]).split('\n');
+
+/** Entrées d'archive qui vérifient le motif, triées par chemin, avec leur texte. */
 const entriesMatching = (archive, pattern) =>
-  unzip(['-Z1', archive])
-    .split('\n')
+  listing(archive)
     .filter((entry) => pattern.test(entry))
     .sort()
-    .map((entry) => unzip(['-p', archive, entry]).replace(/\r\n?/g, '\n').trim());
+    .map((entry) => ({
+      entry,
+      text: unzip(['-p', archive, entry]).replace(/\r\n?/g, '\n').trim(),
+    }));
+
+/** Dossier d'une entrée d'archive (« a/b/NOTICE » → « a/b/ »). */
+const dirOf = (entry) => entry.slice(0, entry.lastIndexOf('/') + 1);
 
 /** Identifiant retenu parmi les licences du POM (une double licence passe si l'une passe). */
 const decide = (coord, licences) => {
@@ -164,10 +151,11 @@ const decide = (coord, licences) => {
 };
 
 /** Registre { licences: texte par identifiant, libraries } et erreurs, sur des dépôts donnés. */
-const buildNatives = ({ coords, repos, sdkText }) => {
+const buildNatives = ({ coords, repos, sdkText, mplText, embedded = EMBEDDED_FILES }) => {
   const errors = [];
   const libraries = [];
   const licences = {};
+  const seen = new Set();
   for (const coord of coords) {
     const info = pomInfo(repos, coord);
     if (!info) {
@@ -182,12 +170,27 @@ const buildNatives = ({ coords, repos, sdkText }) => {
       continue;
     }
     const [group, artifact, version] = coord.split(':');
-    const notice = archives.flatMap((a) => entriesMatching(a, NOTICE_ENTRY)).join('\n\n');
+    const notices = archives.flatMap((a) => entriesMatching(a, NOTICE_ENTRY));
+    const notice = notices.map((n) => n.text).join('\n\n');
+    // Fichiers sous une autre licence (§7, Q1 du 097) : attendus présents, seuls cités par une NOTICE.
+    const expected = embedded.filter((f) => f.library === `${group}:${artifact}`);
+    for (const n of notices.filter((x) => MPL_MENTION.test(x.text))) {
+      const listed = expected.some(
+        (f) => f.license === 'MPL-2.0' && dirOf(f.entry) === dirOf(n.entry),
+      );
+      if (!listed) errors.push(`${coord} : ${n.entry} cite la MPL, fichier non accepté au §7`);
+    }
+    const entries = expected.length > 0 ? archives.flatMap(listing) : [];
+    for (const f of expected.filter((x) => entries.includes(x.entry))) {
+      seen.add(f);
+      libraries.push({ name: `${group}:${artifact}/${f.entry}`, version, license: f.license });
+      if (f.license === 'MPL-2.0') licences[f.license] = mplText;
+    }
     if (id === 'Apache-2.0' && licences[id] === undefined) {
       const found = archives
         .flatMap((a) => entriesMatching(a, LICENSE_ENTRY))
-        .find((t) => APACHE_TEXT.test(t));
-      if (found) licences[id] = found;
+        .find((t) => APACHE_TEXT.test(t.text));
+      if (found) licences[id] = found.text;
     }
     if (id === 'Android-SDK-License') licences[id] = sdkText;
     if (TEMPLATES[id]) licences[id] = TEMPLATES[id];
@@ -198,6 +201,9 @@ const buildNatives = ({ coords, repos, sdkText }) => {
       ...(info.holder ? { holder: info.holder } : {}),
       ...(notice ? { notice } : {}),
     });
+  }
+  for (const f of embedded.filter((x) => !seen.has(x))) {
+    errors.push(`${f.library}/${f.entry} : fichier accepté (${f.license}) absent`);
   }
   for (const id of new Set(libraries.map((l) => l.license))) {
     if (!licences[id]) errors.push(`${id} : texte introuvable`);
@@ -213,23 +219,6 @@ const buildNatives = ({ coords, repos, sdkText }) => {
 
 /** Contenu du fichier : comparé tel quel par --check. */
 const serialize = (registry) => `${JSON.stringify(registry, null, 2)}\n`;
-
-/** Texte de l'Android SDK License, lu dans le SDK installé (fiche d'une plateforme). */
-const sdkLicenceText = () => {
-  const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
-  const platforms = sdk ? join(sdk, 'platforms') : '';
-  for (const name of existsSync(platforms) ? readdirSync(platforms).sort() : []) {
-    const file = join(platforms, name, 'package.xml');
-    if (!existsSync(file)) continue;
-    const xml = readFileSync(file, 'utf8');
-    const found = xml.match(/<license id="android-sdk-license"[^>]*>([\s\S]*?)<\/license>/)?.[1];
-    if (found) {
-      const entities = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
-      return found.replace(/&(lt|gt|quot|apos|amp);/g, (_, e) => entities[e]).trim();
-    }
-  }
-  return undefined;
-};
 
 /** Dépôts : cache Gradle, puis dépôts Maven embarqués par les modules (node_modules). */
 const repositories = () => {
@@ -260,6 +249,7 @@ const main = (check) => {
     coords,
     repos: repositories(),
     sdkText: sdkLicenceText(),
+    mplText: mplLicenceText(),
   });
   if (coords.length === 0) errors.push('arbre des dépendances vide');
   if (errors.length > 0) {

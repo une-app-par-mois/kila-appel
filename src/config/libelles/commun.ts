@@ -13,6 +13,7 @@ const NATIVE_LICENCE_NAMES: Record<string, string> = {
   MIT: 'MIT License',
   'BSD-3-Clause': 'BSD 3-Clause License',
   'Android-SDK-License': 'Android Software Development Kit License',
+  'MPL-2.0': 'Mozilla Public License 2.0',
 };
 const nativeLicenceName = (e: { license: string }) => NATIVE_LICENCE_NAMES[e.license] ?? e.license;
 
