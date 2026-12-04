@@ -35,3 +35,11 @@ Après toute restauration réussie (écran Restauration, écran de récupératio
 ## À reporter
 
 ## Résultats
+
+## Reports du lot J6-6c (intégration du 2026-12-04)
+
+- **Décision du porteur** : à **tout** « Repartir de zéro », si `presence-secours.db` existe, elle est mise de côté (`presence-illisible.db`) au lieu de rester exposée ; si une base est déjà mise de côté, l'opération est refusée (rien n'est effacé, « L'effacement n'a pas abouti. Réessayez. »). Pas seulement juste après une reprise dans le même lancement : aussi quand la reprise a réussi lors d'un lancement précédent (revue de sécurité du 111k, constat 2).
+- Appeler `eraseSafetyCopyLocked()` (`src/hooks/startupUpgrade.ts`, 111k) **après** l'opération, jamais depuis une fonction déjà sous la file `exclusive` ; dans une séquence déjà sous la file (`restoreSequence`), appeler `expoEraseSafetyCopy()` (`src/data/legacy/expoSafetyErase.ts`) directement. Issues : `erased`, `none`, `skipped`, `failed`.
+- Les restaurations ne comptent plus sur le nouvel essai au démarrage (la marque `legacy_safety_erase_pending` ne revient pas d'un fichier) : chaque restauration efface ou met de côté la copie elle-même.
+- Sans le 111l, la sauvegarde qui suit un « Repartir de zéro » ou une restauration efface encore la copie quand elle est la dernière trace : **le 111k ne sort pas en version sans le 111l**.
+- Écran du 111j : sa carte affirme « Vos anciennes données restent sur l'appareil » ; la mise de côté de la dernière copie la garde vraie.

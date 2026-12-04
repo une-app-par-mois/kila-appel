@@ -1,6 +1,6 @@
 # 111j — Écran « Restaurer une sauvegarde » depuis « Reprise impossible »
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#288) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111c · Lot : J6-6c · Fichiers touchés (estimation) : `src/ui/LegacyUpgrade.tsx`, `src/hooks/useRecovery.ts` (ou voisin), `src/ui/RestoreSummary.tsx`, `src/config/libelles/reprise.ts`, `src/app/_layout.tsx`, tests d'écran — 10 fichiers au plus
 

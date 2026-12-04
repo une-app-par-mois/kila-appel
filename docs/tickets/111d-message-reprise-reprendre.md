@@ -39,3 +39,7 @@ Le message « Vos données ont été reprises » (une seule fois, `done` et `res
 - Quand `presence-illisible.db` redevient la copie de secours : annexes d'abord, base en dernier, avec un test.
 - Si `presence-illisible.db` existe déjà (cas `kept` après une mise de côté), « Reprendre » part de celle-ci.
 - La politique (114) décrit ce comportement : la tenir vraie.
+
+## Reports du lot J6-6c (intégration du 2026-12-04)
+
+- Précaution de la revue de sécurité du 111k : retirer la marque `legacy_safety_erase_pending` (`settingsRepo(db).clearSafetyErasePending()`) au début de toute reprise (« Reprendre les anciennes données »), pour qu'une marque restée après un effacement en échec n'efface pas la nouvelle copie de secours avant toute sauvegarde des données reprises.

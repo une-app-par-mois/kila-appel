@@ -1,6 +1,6 @@
 # 111k — Copie de secours effacée après une sauvegarde, nouvel essai au démarrage
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#290) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111e · Lot : J6-6c · Fichiers touchés (estimation) : `src/data/legacy/expoLegacyErase.ts` et son test, `src/hooks/startupUpgrade.ts` et son test, `src/hooks/useBackupExport.ts` et son test, module du nouvel essai au démarrage (hors `_layout.tsx` et `useDatabase.ts`) et son test, cette fiche — 10 fichiers au plus
 
