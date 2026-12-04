@@ -1,6 +1,7 @@
 // Conditions d'utilisation (ticket 094, EX-41) : données sur l'appareil seulement, la sauvegarde est
 // le seul moyen que l'appli fournit pour les retrouver (transfert d'Android décrit, 2026-12-04) ; appli gratuite, fournie telle quelle ; public de 16 ans et plus
-// (CONFORMITE § 3) ; droit français. Seule la version Android est décrite (iOS au jalon 7).
+// (CONFORMITE § 3) ; droit français. Seule la version Android est décrite (iOS au jalon 7) ; la
+// 1.1.x encore sur iPhone suit ces conditions, et la 2.0.0 reprend ses données (ticket 114).
 import { publisher } from './legalNotice';
 import { type LegalDocument, list, paragraph } from './types';
 
@@ -15,7 +16,9 @@ export const terms: LegalDocument = {
         paragraph(
           'L’application est gratuite, sans compte et sans serveur : vos données restent sur votre téléphone, et personne ne peut les retrouver à votre place, pas même l’éditeur. La sauvegarde que vous exportez est le seul moyen que l’application fournit pour les retrouver ; l’outil de transfert d’Android peut aussi copier les données vers un nouveau téléphone.',
         ),
-        paragraph('Ces conditions décrivent l’application Android.'),
+        paragraph(
+          'Ces conditions décrivent l’application Android. L’ancienne version 1.1.x encore installée sur iPhone suit ces mêmes conditions jusqu’à la version iPhone de Ki&La, sauf les passages propres à Android.',
+        ),
       ],
     },
     {
@@ -125,7 +128,7 @@ export const terms: LegalDocument = {
       title: 'Évolutions et arrêt',
       blocks: [
         paragraph(
-          'L’éditeur peut faire évoluer l’application, en modifier des fonctions ou cesser de la distribuer. Une mise à jour garde les données déjà enregistrées sur l’appareil. Si l’application cessait d’être distribuée, celle qui est installée continuerait de fonctionner hors ligne, et l’export CSV comme la sauvegarde vous permettent d’emporter vos données.',
+          'L’éditeur peut faire évoluer l’application, en modifier des fonctions ou cesser de la distribuer. Une mise à jour garde les données déjà enregistrées sur l’appareil. La version 2.0.0 reprend sur l’appareil les données de l’ancienne version « presence » 1.1.x ; la politique de confidentialité en donne le détail. Si l’application cessait d’être distribuée, celle qui est installée continuerait de fonctionner hors ligne, et l’export CSV comme la sauvegarde vous permettent d’emporter vos données.',
         ),
         paragraph(
           'Ces conditions portent une date de version, lisible dans l’application et dans leur version en ligne. Continuer à utiliser l’application après une mise à jour vaut acceptation de la version en vigueur.',

@@ -1,8 +1,8 @@
 # 114 — Textes légaux et notes de version de la 2.0.0 (reprise de `presence`)
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
+Statut : prêt, fusion après 111, 111b, 111h · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
 
-Dépend de : 094, 096, 105, 110 · Lot : J6-6 · Fichiers touchés : `src/config/legal/privacy.ts`, `src/config/legal/terms.ts`, `src/config/legal/legal.test.ts`, `site/privacy-policy/index.html`, `site/terms-of-use/index.html` (régénérés par `scripts/site.mjs`), `docs/CONFORMITE.md`, `store/android/fr-FR/release-notes.txt` (« Quoi de neuf », 500 caractères au plus), cette fiche — 8 fichiers.
+Dépend de : 094, 096, 105, 110 · Lot : J6-6 · Fichiers touchés : `src/config/legal/privacy.ts`, `src/config/legal/terms.ts`, `src/config/legal/legal.test.ts`, `src/config/legal/legalReprise.test.ts` (nouveau, revue de sécurité C1), `site/privacy-policy/index.html`, `site/terms-of-use/index.html` (régénérés par `scripts/site.mjs`), `docs/CONFORMITE.md`, `store/android/fr-FR/release-notes.txt` (« Quoi de neuf », 500 caractères au plus), `scripts/store-android.test.js`, `README.md`, cette fiche — 11 fichiers.
 
 Exigences : EX-40, EX-41, EX-44, EX-45 ; ABS-06 (aucun chiffrement promis), **ABS-08** (une évolution qui touche aux données met à jour la politique et les déclarations dans le même lot) ; réponses du porteur du 2026-12-04 Q2 (a), Q4 (a), Q5 (a).
 
@@ -48,20 +48,44 @@ La 2.0.0 lit l'ancienne base de `presence`, en garde une copie de secours un tem
 
 ## Décisions
 
-| Question | Options | Choix | Raison | État |
-| --- | --- | --- | --- | --- |
+| Date | Ticket | Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | 114 | Écriture du nom de l'ancienne application dans les textes légaux | « presence » entre guillemets ; presence sans guillemets ; `presence` (impossible : texte brut sans balise) | « presence » entre guillemets | texte brut affiché dans l'appli et sur le site ; sans guillemets, le nom se lit comme une faute pour « présence » | à relire |
+| 2026-12-04 | 114 | Titre et place de la section sur l'iPhone | « L'ancienne version sur iPhone », juste après la section de la reprise ; section en fin de politique | juste après la reprise | « En bref » l'annonce ; elle complète la reprise, qu'elle suit logiquement | à relire |
+| 2026-12-04 | 114 | Rédaction de l'ajout à « Tout effacer » (liste « Effacer ») | phrase ajoutée à l'élément existant ; nouvel élément de liste | phrase ajoutée à l'élément existant ; texte changé après la revue de sécurité (C8) : « y compris tous les fichiers de l'ancienne version (ancienne base, copie de secours, réglages, ancienne base mise de côté) » | garde l'élément unique de Tout effacer et le test « toutes les données de l'application » | à relire |
+| 2026-12-04 | 114 | Place de la phrase sur la 2.0.0 dans « Évolutions et arrêt » | après « Une mise à jour garde les données déjà enregistrées sur l'appareil. » ; nouveau paragraphe | après cette phrase, même paragraphe | elle précise la mise à jour de la 2.0.0 | à relire |
+| 2026-12-04 | 114 | Libellé « Sauvegarde et restauration » des notes de version | libellé de la consigne ; autre libellé | celui de la consigne, identique à `commun.settings.backup` | vérifié dans le code ; un test lie les notes de version au libellé de Paramètres | à relire |
+| 2026-12-04 | 114 | Liste des formules interdites par Play (« nouveau »…) appliquée aux notes de version | non ; oui | non | la règle de Play vise le titre, l'icône et le nom du développeur ; le texte décidé dit « nouveau nom » ; le test des notes refuse seulement tout mot en « chiffr » et les émojis | à relire |
+| 2026-12-04 | 114 | Accord et précision des lignes du README | « Effacée » partout ; accord par ligne et mention de la restauration pour la base mise de côté | accord par ligne (« Effacés » pour les réglages) ; base mise de côté « après Commencer sans les anciennes données, ou une restauration à la place de la reprise » | même fait que la politique, mots du tableau existant | à relire |
+| 2026-12-04 | 114 | Nombre de fichiers après la revue de sécurité (C1) | 11 fichiers avec `legalReprise.test.ts` ; 10 en retirant un autre fichier | 11 fichiers : `legal.test.ts` perd ses contrôles devenus doublons (section de la reprise, ABS-06, phrase M1), mais reste modifié | aucun des 10 fichiers prévus ne peut sortir du lot ; dépassement accepté par l'IA principale pour ce test | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 114 | Phrase de « Où, et comment c'est protégé » après le retrait de « n'ajoute aucun chiffrement » (C1, refus de /chiffr/) | retrait seul ; remplacement par « n'ajoute aucune protection à celle de votre téléphone » | « L'application ne demande pas de code à l'ouverture et n'ajoute aucune protection à celle de votre téléphone, pour ne pas ralentir… » | garde le fond (rien d'autre que le verrouillage du téléphone ne protège) avec les mots des conditions (« Fournie en l'état ») ; ABS-06 dit sans atténuation | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 114 | Phrase M1 de « Effacer » | exception limitée à « Commencer sans les anciennes données » ; exception de toute base mise de côté | « …hors l'ancienne base mise de côté, effacée par « Tout effacer » ou après sa reprise. » | exacte dans les trois cas de mise de côté | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 114 | Phrase de la section iPhone | « L'éditeur n'en reçoit aucune. » ; « L'éditeur ne reçoit aucune de ses données. » | « L'éditeur ne reçoit aucune de ses données. » | phrase complète, même fond | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 114 | Les données non reprises restent aussi dans l'ancienne base mise de côté | phrase du porteur seule (« seulement dans la copie de secours et dans le fichier de réglages ») ; ajout de « ou dans l'ancienne base mise de côté » | ajout | la base mise de côté est l'ancienne base intacte : la phrase « seulement » serait fausse sans elle | à relire |
+| 2026-12-04 | 114 | Écriture des trois cas de mise de côté et de la reprise depuis Paramètres | un paragraphe ; deux paragraphes (les trois cas, puis réessayer et effacement) | deux paragraphes | lisibilité ; texte exact vérifié par `legalReprise.test.ts` | à relire |
+| 2026-12-04 | 114 | « présence » dans la liste des suppressions | modification seule ; suppression et modification | les deux (« séance, présence » dans la suppression, « ou d'une présence » dans la modification) | décision du porteur : toute suppression ou modification de présences | à relire |
 
 ## Questions pour le porteur
+
+Aucune.
 
 ## À reporter
 
 - CHANGELOG (Modifié) : « Politique de confidentialité et conditions : reprise des données de l'ancienne version ; notes de version 2.0.0 (114). »
+- ARCHITECTURE : aucune ligne (textes seulement, aucune couche ni aucun fichier de code nouveau).
+- DECISIONS : les 14 lignes de « Décisions » ci-dessus.
 
 ## Actions du porteur hors du dépôt
 
 - Valider chaque texte. Téléverser `site/` chez OVH le jour de la mise en production (096). Coller les notes de version dans la Play Console.
 
 ## Résultats
+
+- Tests d'abord, vus en échec (6) : `legal.test.ts` (section de la reprise après « Combien de temps », phrases de la reprise, section iPhone, rien sur iCloud, Tout effacer, conditions, refus de « chiffrée », « sauvegarde chiffrée », « chiffrement de la sauvegarde », phrase M1 ajustée) ; `store-android.test.js` (notes de version : 500 caractères au plus comptés par `[...s].length`, « Ki&La », « sauvegarde », libellé de Paramètres).
+- Notes de version : 412 caractères.
+- Corrections de la revue de sécurité (2026-12-04) : tests d'abord, 8 en échec puis verts. `legalReprise.test.ts` vérifie au mot près les sections « La mise à jour depuis l'ancienne version » et « L'ancienne version sur iPhone », « En bref » (politique et conditions), la phrase M1 et « Tout effacer » ; il refuse `/chiffr/` dans les quatre documents. `store-android.test.js` vérifie le texte exact des notes de version. Les mutations de la revue (« sans rien envoyer » retiré, « chiffré », « 90 jours », « restent programmées », « en clair » retiré, « compte en ligne ») font échouer ces tests dès qu'elles touchent ces passages.
+- `node scripts/site.mjs` puis `--check` verts ; `./scripts/test.sh` vert.
+- Non vérifié : les faits de la 1.1.3 et de la reprise sont ceux des textes du porteur et des tickets 110 et 111 (les libellés « Reprendre les anciennes données » et « Commencer sans les anciennes données » viennent de la maquette 105b, pas encore du code de cette branche) ; « modification d'un créneau qui efface des séances » n'est pas nommée à part : le texte la couvre par « une suppression (… séance …) ».
 
 ## Reports du lot J6-2 (intégration du 2026-12-04)
 

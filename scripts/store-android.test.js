@@ -88,6 +88,26 @@ describe('101 textes de la fiche Play', () => {
   });
 });
 
+// Ticket 114 : « Quoi de neuf » de la 2.0.0, texte décidé par le porteur le 2026-12-04.
+describe('114 notes de version (Quoi de neuf)', () => {
+  it('114 500 caractères au plus, nouveau nom et sauvegarde à faire', () => {
+    const notes = text('release-notes.txt');
+    expect(length(notes)).toBeLessThanOrEqual(500);
+    expect(notes).toContain('Ki&La');
+    expect(notes).toContain('sauvegarde');
+    expect(notes).not.toMatch(/chiffr|\p{Extended_Pictographic}/iu);
+    // Texte exact, relu mot à mot par le porteur : tout changement se relit (revue du 114).
+    expect(notes).toBe(
+      '« presence » devient Ki&La : même application, nouveau nom, nouvel écran d’appel. Vos données sont reprises automatiquement au premier lancement, sur le téléphone, sans rien envoyer. Après la mise à jour, faites une sauvegarde dans Ki&La (Paramètres, « Sauvegarde et restauration ») et rangez-la en lieu sûr. Les sauvegardes de l’ancienne version se restaurent dans Ki&La. Toujours 100 % hors ligne, sans compte.',
+    );
+  });
+
+  it('114 le chemin cité est le vrai libellé de Paramètres', () => {
+    const { commun } = require('../src/config/libelles/commun');
+    expect(text('release-notes.txt')).toContain(`Paramètres, « ${commun.settings.backup} »`);
+  });
+});
+
 // Sauvegarde propre aux captures (décision changée après contradiction) : écrite par
 // scripts/e2e/sauvegarde-captures.mjs, relue ici avec node:sqlite.
 describe('101 sauvegarde fictive des captures', () => {

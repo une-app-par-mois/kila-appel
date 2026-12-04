@@ -1,6 +1,8 @@
 // Politique de confidentialité (ticket 094, EX-40, CONFORMITE § 2, § 3 et notes « à reprendre dans
 // la politique (jalon 6) »). Faits tirés du CONFORMITE et du code ; seule la version Android est
-// décrite (iOS vérifié au jalon 7). ABS-06 : sauvegarde et exports en clair, dit sans atténuation.
+// décrite (iOS vérifié au jalon 7). Reprise de l'ancienne version et section minimale sur la 1.1.x
+// encore installée sur iPhone : textes du porteur du 2026-12-04 (ticket 114, EX-44, EX-45).
+// ABS-06 : sauvegarde et exports en clair, dit sans atténuation ; aucun chiffrement nommé (114).
 // ABS-08 : aucune donnée collectée, déclarations des stores inchangées.
 import { publisher } from './legalNotice';
 import { type LegalDocument, list, paragraph } from './types';
@@ -17,7 +19,7 @@ export const privacy: LegalDocument = {
           `Ki&La, éditée par ${publisher.brand}, enregistre les présences de vos membres sur votre téléphone et n’envoie rien nulle part. L’éditeur ne collecte aucune donnée. Vous seul, ou votre club, décidez de ces données.`,
         ),
         paragraph(
-          'Ce texte décrit l’application Android. Il est le même dans l’application et dans sa version en ligne.',
+          'Ce texte décrit l’application Android ; une section dit ce qui vaut pour l’ancienne version encore installée sur iPhone. Pour l’application Android, il est le même dans l’application et dans sa version en ligne.',
         ),
       ],
     },
@@ -56,7 +58,7 @@ export const privacy: LegalDocument = {
           'Tout est enregistré dans une base de données rangée dans l’espace privé de l’application, sur votre appareil. Les autres applications n’y ont pas accès.',
         ),
         paragraph(
-          'L’application n’ajoute aucun chiffrement et ne demande pas de code à l’ouverture, pour ne pas ralentir un appel qui doit prendre trente secondes. C’est le verrouillage de votre téléphone qui protège ces données : quelqu’un qui a votre téléphone déverrouillé en main y a accès. Un téléphone sans code de verrouillage ne les protège pas.',
+          'L’application ne demande pas de code à l’ouverture et n’ajoute aucune protection à celle de votre téléphone, pour ne pas ralentir un appel qui doit prendre trente secondes. C’est le verrouillage de votre téléphone qui protège ces données : quelqu’un qui a votre téléphone déverrouillé en main y a accès. Un téléphone sans code de verrouillage ne les protège pas.',
         ),
         paragraph(
           'Pour préparer un export ou vérifier un fichier choisi, l’application écrit des copies temporaires, en clair, dans son cache privé : sauvegarde, export CSV, rapport PDF, fichier choisi pour une restauration ou un import. Elles sont effacées au démarrage de l’application et par « Tout effacer ».',
@@ -78,15 +80,52 @@ export const privacy: LegalDocument = {
       ],
     },
     {
+      title: 'La mise à jour depuis l’ancienne version',
+      blocks: [
+        paragraph(
+          'Ki&La 2.0.0 remplace l’application « presence » 1.1.x, du même éditeur. Au premier lancement après la mise à jour, elle reprend sur le téléphone les données de l’ancienne version, sans rien envoyer.',
+        ),
+        paragraph(
+          'Elle fait d’abord une copie de secours de l’ancienne base dans son espace privé, puis convertit les données et vérifie le résultat. L’ancienne base est effacée dès que la reprise est vérifiée.',
+        ),
+        paragraph(
+          'Sont repris : les membres, les contacts d’urgence, les saisons, les groupes, les créneaux, les séances, les présences, les commentaires de séance, les alertes traitées, et quatre réglages (seuil d’alerte, durée de conservation, relance et son délai). Ne sont pas repris : le lieu et le nom de chaque séance, la date de la dernière sauvegarde, le dernier dossier choisi et des données techniques. Ils restent seulement dans la copie de secours, ou dans l’ancienne base mise de côté, et dans le fichier de réglages de l’ancienne version, jusqu’à leur effacement.',
+        ),
+        paragraph(
+          'La copie de secours est effacée au premier de ces événements : votre première sauvegarde réussie dans Ki&La ; une suppression (membre, groupe, créneau, contact d’urgence, saison, séance, présence, retrait d’un membre d’un groupe, purge) ; une modification d’un membre ou d’un contact d’urgence (nom, prénom, date de naissance, téléphone) ou d’une présence ; une restauration ; « Tout effacer ». Le fichier de réglages de l’ancienne version est effacé en même temps, sauf si une ancienne base non reprise est encore là : il est alors gardé pour elle jusqu’à sa reprise ou « Tout effacer ».',
+        ),
+        paragraph(
+          'L’ancienne base est mise de côté, intacte, dans l’espace privé de l’application, dans trois cas : elle ne peut pas être reprise et vous choisissez « Commencer sans les anciennes données » ; elle ne peut pas être reprise et vous restaurez une sauvegarde à la place ; la base de Ki&La est abîmée juste après la reprise et vous choisissez « Repartir de zéro », et c’est alors la copie de secours qui est mise de côté.',
+        ),
+        paragraph(
+          'Tant qu’elle existe, « Reprendre les anciennes données », dans les Paramètres, permet de réessayer. Elle est effacée par « Tout effacer ». Après une reprise réussie depuis « Reprendre les anciennes données », elle devient la copie de secours et suit la même règle d’effacement.',
+        ),
+        paragraph(
+          'Les relances programmées par l’ancienne version sont annulées et remplacées par celles de Ki&La.',
+        ),
+        paragraph(
+          'Une sauvegarde faite par l’ancienne version (fichier .jvpresence) peut être restaurée dans Ki&La. Comme toute restauration, elle remplace toutes les données de l’application. Ce fichier est en clair, comme la sauvegarde de Ki&La.',
+        ),
+      ],
+    },
+    {
+      title: 'L’ancienne version sur iPhone',
+      blocks: [
+        paragraph(
+          'La version 1.1.x de « presence » reste en place sur iPhone jusqu’à la version iPhone de Ki&La. L’éditeur ne reçoit aucune de ses données. Ses sauvegardes se restaurent dans Ki&La sur Android.',
+        ),
+      ],
+    },
+    {
       title: 'Effacer',
       blocks: [
         list(
           '« Supprimer définitivement » un membre efface sa fiche, ses contacts d’urgence, ses présences et ses alertes traitées.',
           'Archiver un membre le retire des listes sans rien effacer ; supprimer et archiver sont deux opérations distinctes.',
-          '« Tout effacer », dans les Paramètres, efface toutes les données de l’application sur cet appareil, après une double confirmation. Les fichiers déjà exportés (sauvegarde, export CSV, rapport PDF) ne sont pas effacés : ils sont hors de l’application, sous votre garde.',
+          '« Tout effacer », dans les Paramètres, efface toutes les données de l’application sur cet appareil, après une double confirmation, y compris tous les fichiers de l’ancienne version (ancienne base, copie de secours, réglages, ancienne base mise de côté). Les fichiers déjà exportés (sauvegarde, export CSV, rapport PDF) ne sont pas effacés : ils sont hors de l’application, sous votre garde.',
         ),
         paragraph(
-          'Une suppression efface vraiment : les valeurs effacées sont aussi écrasées dans le fichier de la base. L’application ne garde aucune copie de ce qui est supprimé ; une sauvegarde exportée, elle, garde ce qu’elle contenait.',
+          'Une suppression efface vraiment : les valeurs effacées sont aussi écrasées dans le fichier de la base. L’application ne garde aucune copie de ce qui est supprimé, hors l’ancienne base mise de côté, effacée par « Tout effacer » ou après sa reprise. Une sauvegarde exportée, elle, garde ce qu’elle contenait.',
         ),
       ],
     },

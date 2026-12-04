@@ -120,13 +120,9 @@ describe('ABS-03 la politique cite chaque donnée de la table « Données manipu
 });
 
 describe('ABS-06 sauvegarde et exports en clair, sans atténuation', () => {
-  it('la politique dit « en clair » et ne dit jamais « chiffrée »', () => {
+  // Refus de tout « chiffr » dans les quatre documents : legalReprise.test.ts (ticket 114).
+  it('la politique dit « en clair »', () => {
     expect(plain(privacy)).toContain('en clair');
-    expect(plain(privacy)).not.toContain('chiffrée');
-  });
-
-  it('aucun document ne parle de base chiffrée', () => {
-    for (const doc of documents) expect(plain(doc)).not.toContain('chiffrée');
   });
 });
 
@@ -251,6 +247,6 @@ describe('Revue de sécurité du ticket 094 (décisions du porteur du 2026-12-04
   it('M1 : aucune phrase qui promet qu’une suppression est irrécupérable partout', () => {
     const text = plain(privacy);
     expect(text).not.toContain('sans sauvegarde, rien ne peut être retrouvé');
-    expect(text).toContain("l'application ne garde aucune copie de ce qui est supprimé");
+    // Phrase exacte, avec l'exception de l'ancienne base : legalReprise.test.ts (ticket 114).
   });
 });
