@@ -7,6 +7,16 @@ import { plural } from './outils';
 const licenceName = (e: { license: string }) =>
   e.license === 'OFL-1.1' ? 'SIL Open Font License 1.1' : e.license;
 
+/** Maquette (ticket 093) : nom complet de la licence d'une bibliothèque Android (ticket 097). */
+const NATIVE_LICENCE_NAMES: Record<string, string> = {
+  'Apache-2.0': 'Apache License 2.0',
+  MIT: 'MIT License',
+  'BSD-3-Clause': 'BSD 3-Clause License',
+  'Android-SDK-License': 'Android Software Development Kit License',
+  'MPL-2.0': 'Mozilla Public License 2.0',
+};
+const nativeLicenceName = (e: { license: string }) => NATIVE_LICENCE_NAMES[e.license] ?? e.license;
+
 export const commun = {
   appName: 'Ki&La',
   statuses: {
@@ -52,6 +62,14 @@ export const commun = {
       e.version === '' ? licenceName(e) : `${licenceName(e)} · ${e.version}`,
     missingText: (license: string, author?: string) =>
       `Ce paquet ne fournit pas le texte de sa licence. Licence : ${license}${author ? ` · ${author}` : ''}.`,
+    appSection: 'Appli',
+    nativeSection: 'Bibliothèques Android',
+    nativeGenerated: 'Liste générée depuis les bibliothèques Gradle du binaire',
+    nativeSubtitle: nativeLicenceName,
+    /** Titulaire lu dans le POM : les textes MIT et BSD affichés sont les modèles SPDX. */
+    nativeDetailSubtitle: (e: { license: string; version: string; holder?: string }) =>
+      [nativeLicenceName(e), e.version, e.holder].filter(Boolean).join(' · '),
+    notice: 'NOTICE',
   },
   /** Erreurs attendues, sans terme technique (CONV-15). */
   errors: {
