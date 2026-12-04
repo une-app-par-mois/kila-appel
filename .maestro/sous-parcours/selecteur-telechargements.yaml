@@ -4,7 +4,7 @@
 # sauvegarde du jalon 1. Un `env` d'en-tête écraserait la valeur passée par runFlow (Maestro
 # 2.12) : défaut posé en script.
 # Écran du système : libellés en anglais ou en français ; DocumentsUI de Google ou d'AOSP.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - evalScript: >-
     ${output.backupFile = typeof FICHIER === 'undefined'

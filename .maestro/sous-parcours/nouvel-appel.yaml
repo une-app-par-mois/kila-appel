@@ -10,7 +10,7 @@
 # pendant le parcours, la séance est créée la veille (date préremplie à l'ouverture) : accepté.
 # Finit sur le formulaire prêt : groupes chargés (« Faire l'appel » n'est affiché qu'avec eux) et
 # brouillon lu (le bouton est actif).
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - tapOn:
     id: 'tab-new-roll-call'

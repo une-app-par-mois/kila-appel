@@ -2,7 +2,7 @@
 # `kila-e2e-statistiques.db`), période « Saison » : avertissement entier, puis le PDF va jusqu'à
 # la feuille de partage, reconnue par son nom. Le rendu prend du temps (délais longs). Le contenu
 # du PDF est vérifié par les tests Jest (039, 040) et à la main, sur l'ordinateur.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 # scripts/e2e.sh exclut ce tag quand le jour de l'appareil est hors du jeu du 023.
 tags:
   - statistiques

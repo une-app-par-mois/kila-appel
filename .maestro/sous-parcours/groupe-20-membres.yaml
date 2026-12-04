@@ -1,7 +1,7 @@
 # Sous-parcours (ticket 016) : appli vierge, puis, depuis Bienvenue, un groupe « Groupe E2E » et
 # ses 20 membres fictifs « Membre 01 » à « Membre 20 », créés par l'interface (EX-02, EX-03, EX-04).
 # La saison est celle que Bienvenue crée à la première ouverture. Finit sur Bienvenue (étape 4).
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - launchApp:
     clearState: true
