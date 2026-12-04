@@ -78,16 +78,16 @@ describe('EX-44 garde-fous de la lecture de l’ancienne base', () => {
     expect([...queries.slice(0, 3)].sort()).toEqual([...SETTINGS].sort());
   });
 
-  it('EX-22 refuse un fichier de plus de 50 Mo avant quick_check : illisible', async () => {
+  it('EX-22 refuse un fichier de plus de 50 Mo avant quick_check : too_large (110a)', async () => {
     const queries: string[] = [];
     const big = (sql: string) =>
       sql === 'PRAGMA page_count' ? [{ page_count: 20000 }] : undefined;
     const result = await readPresence(spying(queries, big), build({ rows: samplePresence() }));
-    expect(result).toEqual({ ok: false, reason: 'unreadable' });
+    expect(result).toEqual({ ok: false, reason: 'too_large' });
     expect(queries).not.toContain('PRAGMA quick_check');
   });
 
-  it('EX-44 refuse un texte de plus de 64 Kio : schéma ; 64 Kio tout juste passe', async () => {
+  it('EX-44 refuse un texte de plus de 64 Kio : too_large (110a) ; 64 Kio tout juste passe', async () => {
     const rows = samplePresence();
     const withName = (lastName: string) => ({
       ...rows,
@@ -97,7 +97,19 @@ describe('EX-44 garde-fous de la lecture de l’ancienne base', () => {
     const limit = await readPresence(openNode, build({ rows: withName('é'.repeat(32768)) }));
     expect(limit.ok).toBe(true);
     const over = await readPresence(openNode, build({ rows: withName(`${'é'.repeat(32768)}x`) }));
-    expect(over).toEqual({ ok: false, reason: 'schema' });
+    expect(over).toEqual({ ok: false, reason: 'too_large' });
+  });
+
+  it('EX-44 une valeur mal typée l’emporte sur un texte trop long : schéma', async () => {
+    const rows = samplePresence();
+    const path = build({
+      rows,
+      extraSql: [
+        "UPDATE membre SET archive_le = x'00' WHERE id = 2",
+        "UPDATE membre SET nom = printf('%.70000c', 'x') WHERE id = 1",
+      ],
+    });
+    await expect(readPresence(openNode, path)).resolves.toEqual({ ok: false, reason: 'schema' });
   });
 
   it('EX-44 lit une base passée par ANALYZE (sqlite_stat1 toléré, jamais lu)', async () => {
