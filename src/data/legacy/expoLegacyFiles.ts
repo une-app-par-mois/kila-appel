@@ -4,13 +4,16 @@
 // téléchargement, ni envoi, ni sous-chemin (src/staticChecksFiles.test.ts).
 // Liste blanche : le dossier exact des bases d'expo-sqlite et des noms fixes, comparés tels quels,
 // sans préfixe ni motif ; le fichier des réglages en lecture seule. Erreurs sans chemin (ABS-04).
-import { File, Paths } from 'expo-file-system';
+// Seule exception (111f) : la racine du cache, où seuls les fichiers des motifs exacts de la 1.1.3
+// (`legacyCache.ts`) sont effacés.
+import { Directory, File, Paths } from 'expo-file-system';
 import { defaultDatabaseDirectory } from 'expo-sqlite';
 import type { OpenDb } from '@/data/backupCheck';
 import { checkSystemPath, openExpoCopy } from '@/data/expoDb';
 import { pathToUri, refused } from '@/data/expoFiles';
 import { log } from '@/data/log';
 import { toIsoDate } from '@/domain/formats';
+import { clearLegacyCache } from './legacyCache';
 import { finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
 import { sqliteCode } from './presenceConvert';
 import { type UpgradeResult, upgradePresence } from './presenceUpgrade';
@@ -227,3 +230,17 @@ export const expoSetAsideLegacy = inExpoFolder(setAsideLegacy);
 
 /** Copie de secours mise de côté, base abîmée juste après la reprise (111b). */
 export const expoSetAsideSafety = inExpoFolder(setAsideSafety);
+
+/**
+ * Fichiers de la 1.1.3 à la racine du cache (111f) : entrées directes de `Paths.cache` seulement,
+ * filtrées par `clearLegacyCache` (motifs exacts, fichiers seulement). Lancé avec le vidage des
+ * copies du cache (`clearCacheCopies`), sous le verrou de l'appelant. Rejette sans chemin.
+ */
+export const expoClearLegacyCache = (): Promise<void> =>
+  clearLegacyCache(() =>
+    new Directory(Paths.cache).list().map((entry) => ({
+      name: entry.name,
+      isFile: () => entry instanceof File && entry.exists,
+      remove: () => entry.delete(),
+    })),
+  );

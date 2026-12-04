@@ -85,6 +85,14 @@ describe('114 ABS-05 ABS-08 autres passages de la politique', () => {
     );
   });
 
+  it('111f copies temporaires du cache, y compris celles de l’ancienne version', () => {
+    expect(section(privacy, 'Où, et comment c’est protégé')?.blocks[2]).toEqual(
+      paragraph(
+        'Pour préparer un export ou vérifier un fichier choisi, l’application écrit des copies temporaires, en clair, dans son cache privé : sauvegarde, export CSV, rapport PDF, fichier choisi pour une restauration ou un import. Elles sont effacées, y compris celles laissées par l’ancienne version, au démarrage de l’application et par « Tout effacer ».',
+      ),
+    );
+  });
+
   it('ABS-08 « aucune donnée collectée » gardé', () => {
     expect(documentText(privacy)).toContain('Aucune donnée collectée');
   });

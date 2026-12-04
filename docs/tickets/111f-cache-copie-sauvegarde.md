@@ -27,11 +27,37 @@ Les fichiers laissés par la 1.1.3 à la racine du cache (`.jvpresence`, `.csv`,
 
 ## Décisions
 
+| Date | Ticket | Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | 111f | Source des motifs du cache de la 1.1.3 | (a) dépôt 1.1.3 au commit `33e19ac`, lecture seule ; (b) noms donnés par le porteur ; (c) motifs larges | (a) : motifs dans l'ADR-010, point 12, vérifiés au 113 | — | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 111f | Politique de confidentialité, copies temporaires | (a) ajouter « y compris celles laissées par l'ancienne version » ; (b) inchangée | (a) : texte exact vérifié par `legalReprise.test.ts`, page `site/privacy-policy/` régénérée | — | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 111f | Annexes de SQLite des deux noms `.jvpresence` | (a) `-journal`, `-wal`, `-shm` acceptés après le nom exact ; (b) le nom seul | (a) | La 1.1.3 ouvre ces copies par SQLite dans le cache ; un arrêt brutal peut laisser un journal ; le nom de base reste exact | à relire |
+| 2026-12-04 | 111f | Partie « - groupe » du CSV et de la feuille PDF | (a) facultative, sans les caractères que la 1.1.3 remplace ni caractère de contrôle ; (b) obligatoire | (a) | La 1.1.3 l'omet si le nom du groupe est vide ; le début du nom et les deux dates restent exacts | à relire |
+| 2026-12-04 | 111f | Forme Unicode des noms (« é » composé ou décomposé) | (a) nom ramené en NFC avant la comparaison ; (b) comparaison brute | (a) | Un système de fichiers peut rendre la forme décomposée ; à vérifier au 113 | à relire |
+| 2026-12-04 | 111f | Journal quand rien n'est à effacer | (a) aucun code, `LEGACY_CACHE_CLEARED` seulement si un fichier a été effacé ; (b) un code à chaque démarrage | (a) | Pas de bruit à chaque démarrage ; l'échec garde son code | à relire |
+| 2026-12-04 | 111f | Racine du cache illisible (liste en échec) | (a) échec : `LEGACY_CACHE_CLEAR_FAILED`, puis le code de l'appelant ; (b) ignorée | (a) | On ne sait pas si des fichiers restent | à relire |
+| 2026-12-04 | 111f | Point d'appel | (a) sixième tâche de `clearCacheCopies`, déjà appelée au démarrage (verrou `cleanup`) et après Tout effacer (verrou `erase`) ; (b) deux appels séparés | (a) | Mêmes verrous, même règle « un échec n'empêche pas les autres » ; un échec écrit aussi `STARTUP_CLEANUP_FAILED` ou `ERASE_COPIES_FAILED` | à relire |
+| 2026-12-04 | 111f | Où vivent la liste blanche et l'accès au cache | (a) motifs et tri dans `legacyCache.ts` (sans module natif), liste et effacement de la racine dans `expoLegacyFiles.ts` ; (b) un nouvel adaptateur autorisé à importer expo-file-system | (a) | Aucun contrôle statique changé : `expoLegacyFiles.ts` est déjà le seul fichier de `legacy/` autorisé ; `expoLegacyErase.ts` et `startupUpgrade.ts` (111k, 111l) non touchés | à relire |
+| 2026-12-04 | 111f | Nombre de fichiers (12 au lieu de 10) | (a) garder le ticket entier ; (b) découper | (a) | Les deux de plus sont mécaniques : la page `site/privacy-policy/` régénérée par `node scripts/site.mjs`, et deux lignes de types dans `src/node.d.ts` (liens et dossiers des tests) | à relire |
+
 ## Questions pour le porteur
+
+- **Q1 (ticket en attente). Lien vers un fichier, nommé comme un motif, à la racine du cache.** Le plan validé dit « jamais un lien ». expo-file-system 58 ne sait pas distinguer un lien d'un fichier : `Directory.list()` suit les liens, et aucune fonction ne lit le type d'une entrée sans le suivre. Un lien vers un dossier est vu comme un dossier, donc jamais effacé (testé). Un lien vers un fichier est vu comme un fichier : s'il porte un nom du motif, il est effacé, et seul le lien disparaît. Sa cible n'est jamais touchée (testé par SHA-256). Ni la 1.1.3 ni Ki&La ne créent de lien dans le cache, qui est privé.
+  - (a) **Recommandée** : accepter ce comportement, et l'écrire dans l'ADR-010 (point 12) ; c'est le code actuel.
+  - (b) Lire le type de l'entrée par un module natif ou une dépendance : nouvelle dépendance, refusée sauf décision du porteur.
+  - (c) N'effacer aucun fichier du cache de la 1.1.3 avant une vérification au 113 sur l'émulateur.
 
 ## À reporter
 
+- **CHANGELOG** : « Cache : les fichiers laissés par l'ancienne version à la racine du cache (sauvegardes `.jvpresence`, exports CSV et PDF) sont effacés au démarrage et par Tout effacer ; la politique de confidentialité le dit (111f). »
+- **ARCHITECTURE** : « `src/data/legacy/legacyCache.ts` : motifs exacts des fichiers de la 1.1.3 à la racine du cache et leur effacement ; la racine n'est listée et effacée que par `expoClearLegacyCache` (`expoLegacyFiles.ts`), appelé par `clearCacheCopies` (démarrage, Tout effacer). »
+- **113** : vérifier sur une vraie 1.1.3 dans l'émulateur les noms réels à la racine du cache (forme Unicode comprise), l'absence d'autre fichier de la 1.1.3 à cette racine, et `LEGACY_CACHE_CLEARED` au premier démarrage de la 2.0.0.
+
 ## Résultats
+
+- Motifs relevés dans le dépôt de la 1.1.3 (`33e19ac`, lecture seule, aucun code recopié) : `src/data/sauvegarde.ts`, `src/app/donnees/export.tsx`, `src/hooks/useRapport.ts`, `src/domain/export.ts`, `src/domain/formats.ts`, `src/config/libelles.ts`. La 1.1.3 n'écrit dans le cache qu'à sa racine, plus `Print/` (expo-print) et `DocumentPicker/` (sélecteur), déjà vidés par Ki&La.
+- Tests : `src/data/legacy/legacyCache.test.ts` (motifs exacts et leurres, forme NFD, ancrage ; effacement avec leurres et sous-dossiers de Ki&La intacts par SHA-256 ; dossier et liens nommés comme le motif ; échec partiel ; racine illisible ; journal et erreurs sans chemin) ; `src/hooks/useStartupCleanup.test.tsx` (appel au démarrage, échec qui n'arrête pas les autres) ; `src/config/legal/legalReprise.test.ts` (phrase exacte). `./scripts/test.sh` vert : 293 suites, 5851 tests.
+- Non vérifié : comportement réel sur Android (émulateur non lancé) ; noms réels d'une 1.1.3 installée (113) ; type des liens (Q1).
 
 ## Reports du lot J6-6 (intégration du 2026-12-04)
 

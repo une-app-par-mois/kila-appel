@@ -9,6 +9,7 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
+  readdirSync,
   readFileSync,
   readSync,
   rmSync,
@@ -25,11 +26,24 @@ const uriOf = (parts: Part[]) =>
     .map((p) => (typeof p === 'string' ? p : p.uri))
     .reduce((a, b) => `${a.replace(/\/+$/, '')}/${b.replace(/^\/+/, '')}`);
 const pathOf = (uri: string) => decodeURIComponent(uri.replace(/^file:\/\//, ''));
+// Nom décodé, comme `Paths.basename` du module (ticket 111f).
+const nameOf = (uri: string) => pathOf(uri).replace(/\/+$/, '').split('/').pop() ?? '';
+// Comme le module natif, un lien est suivi : un lien vers un dossier est un dossier (111f).
+const isDir = (path: string) => {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+};
 
 class FakeFile {
   uri: string;
   constructor(...parts: Part[]) {
     this.uri = uriOf(parts);
+  }
+  get name() {
+    return nameOf(this.uri);
   }
   get size() {
     return existsSync(pathOf(this.uri)) ? statSync(pathOf(this.uri)).size : 0;
@@ -101,6 +115,16 @@ class FakeDirectory {
   }
   delete() {
     rmSync(pathOf(this.uri), { recursive: true, force: true });
+  }
+  get name() {
+    return nameOf(this.uri);
+  }
+  // Ticket 111f : entrées directes, classées comme `listAsRecords` du module (lien suivi).
+  list() {
+    return readdirSync(pathOf(this.uri)).map((name) => {
+      const uri = `${this.uri}${encodeURIComponent(name)}`;
+      return isDir(pathOf(uri)) ? new FakeDirectory(uri) : new FakeFile(uri);
+    });
   }
 }
 

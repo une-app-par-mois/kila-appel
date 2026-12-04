@@ -33,6 +33,14 @@ Ce qui fait foi, relu le 2026-12-04 dans le dépôt de l'ancienne version (lectu
 9. **Sauvegardes `.jvpresence`** acceptées à la restauration par le même convertisseur, avec les garanties d'EX-20 (Q5 a, EX-45, ticket 116).
 10. **Clé d'envoi Android** (Q1 a) : le porteur télécharge depuis EAS le keystore de `com.jitavision.presence` (profil production), compare son empreinte SHA-256 au « certificat de la clé d'importation » de la Play Console, puis le pose dans l'environnement GitHub `release` (ticket 099). **ADR-009 reste inchangé** : les binaires sont construits sur GitHub Actions ; seule la clé vient d'EAS.
 11. **Mise en production** (Q6 a) : piste interne (mise à jour réelle de l'appli installée depuis Play sur l'A55 du porteur), puis déploiement progressif à 10 %, puis 100 % (palier : `docs/PLAN.md` § 5). **Retour en arrière** : arrêt du déploiement dans la Console, puis une version **2.0.x** corrective ; une version publiée ne se retire pas des appareils.
+12. **Cache laissé par la 1.1.3** (ticket 111f, ABS-05, décision du porteur du 2026-12-04) : les fichiers que la 1.1.3 écrit à la **racine** du cache de l'appli (`Paths.cache`, le même dossier pour la 2.0.0, paquet repris) sont effacés au démarrage (verrou `cleanup`) et après Tout effacer (verrou `erase`), avec les copies du cache de Ki&La (`clearCacheCopies`). Motifs exacts, ancrés, comparés en forme NFC (`src/data/legacy/legacyCache.ts`), relevés dans le dépôt de la 1.1.3 au commit `33e19ac` (noms et formats seulement, rien n'est recopié) :
+    - `kila-AAAAMMJJ-HHMM.jvpresence` : sauvegarde (`src/data/sauvegarde.ts`, nom horodaté à l'heure locale) ;
+    - `restauration-<13 chiffres>.jvpresence` : copie d'une restauration, `Date.now()` en millisecondes (`src/data/sauvegarde.ts`) ;
+    - pour ces deux-là, les annexes de SQLite `-journal`, `-wal` et `-shm` : la 1.1.3 ouvre ces copies par SQLite dans le cache ;
+    - `Présences du JJ-MM-AAAA au JJ-MM-AAAA[ - <groupe>].csv` : export CSV (`src/app/donnees/export.tsx`, `src/domain/export.ts`) ;
+    - `Feuille de présence du JJ-MM-AAAA au JJ-MM-AAAA[ - <groupe>].pdf` : feuille de présence (mêmes fichiers) ;
+    - `Rapport de présence du JJ-MM-AAAA au JJ-MM-AAAA.pdf` : rapport (`src/hooks/useRapport.ts`, `src/config/libelles.ts`).
+    `<groupe>` est le nom du groupe ou « Tous les groupes », sans les caractères que la 1.1.3 remplace (`\ / : * ? " < > |`) ni caractère de contrôle. Le PDF brut d'expo-print va dans `cache/Print/`, et la copie du sélecteur dans `cache/DocumentPicker/` : ces deux sous-dossiers sont déjà vidés par Ki&La. Des fichiers seulement, jamais un dossier ni ce qu'il contient, ni les sous-dossiers de Ki&La ; un échec n'empêche pas les autres effacements ; codes seuls au journal (`LEGACY_CACHE_CLEARED`, `LEGACY_CACHE_CLEAR_FAILED`). **À vérifier au 113** sur une vraie 1.1.3 : noms réels dans le cache (forme Unicode comprise), absence d'autre fichier à la racine.
 
 ## Options écartées
 

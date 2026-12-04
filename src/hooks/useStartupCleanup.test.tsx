@@ -29,6 +29,11 @@ jest.mock('@/data/expoFiles', () => ({
 }));
 // Ticket 040a : PDF laissé par expo-print dans `cache/Print/` après un arrêt brutal (SEC-08, SEC-10).
 jest.mock('@/data/expoExports', () => ({ clearPrint: () => mockClear.Print() }));
+// Ticket 111f : fichiers de la 1.1.3 à la racine du cache, effacés avec les dossiers.
+const mockClearLegacyCache = jest.fn();
+jest.mock('@/data/legacy/expoLegacyFiles', () => ({
+  expoClearLegacyCache: () => mockClearLegacyCache(),
+}));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 
 const allClears = [
@@ -37,6 +42,7 @@ const allClears = [
   mockClear.exports,
   mockClear.Print,
   mockClearPicked,
+  mockClearLegacyCache,
 ];
 
 describe('Nettoyage au démarrage (ticket 014c)', () => {
@@ -54,7 +60,7 @@ describe('Nettoyage au démarrage (ticket 014c)', () => {
     for (const task of tasks) fileLock.release(task);
   });
 
-  it('SEC-10 vide sauvegardes, restauration, exports (033), Print (040a) et le sélecteur, une fois', async () => {
+  it('SEC-10 vide sauvegardes, restauration, exports, Print, le sélecteur et le cache 1.1.3 (111f)', async () => {
     await cleanupAtStartup();
     await cleanupAtStartup();
     for (const clear of allClears) expect(clear).toHaveBeenCalledTimes(1);
@@ -97,9 +103,17 @@ describe('Nettoyage au démarrage (ticket 014c)', () => {
     expect(mockClear.restauration).toHaveBeenCalledTimes(1);
     expect(mockClear.exports).toHaveBeenCalledTimes(1);
     expect(mockClear.Print).toHaveBeenCalledTimes(1);
+    expect(mockClearLegacyCache).toHaveBeenCalledTimes(1);
     // ABS-04 : un code seul.
     expect(log.mock.calls).toEqual([['STARTUP_CLEANUP_FAILED']]);
     expect(fileLock.holder()).toBeNull();
+  });
+
+  it('111f un échec du cache de la 1.1.3 n’empêche pas les dossiers, code seul', async () => {
+    mockClearLegacyCache.mockRejectedValueOnce(new Error('/cache/kila-20261204-0930.jvpresence'));
+    await expect(cleanupAtStartup()).resolves.toBeUndefined();
+    for (const clear of allClears) expect(clear).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls).toEqual([['STARTUP_CLEANUP_FAILED']]);
   });
 
   it('useStartupCleanup rend vrai une fois le nettoyage fini, échec compris', async () => {

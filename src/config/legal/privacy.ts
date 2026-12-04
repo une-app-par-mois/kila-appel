@@ -61,7 +61,7 @@ export const privacy: LegalDocument = {
           'L’application ne demande pas de code à l’ouverture et n’ajoute aucune protection à celle de votre téléphone, pour ne pas ralentir un appel qui doit prendre trente secondes. C’est le verrouillage de votre téléphone qui protège ces données : quelqu’un qui a votre téléphone déverrouillé en main y a accès. Un téléphone sans code de verrouillage ne les protège pas.',
         ),
         paragraph(
-          'Pour préparer un export ou vérifier un fichier choisi, l’application écrit des copies temporaires, en clair, dans son cache privé : sauvegarde, export CSV, rapport PDF, fichier choisi pour une restauration ou un import. Elles sont effacées au démarrage de l’application et par « Tout effacer ».',
+          'Pour préparer un export ou vérifier un fichier choisi, l’application écrit des copies temporaires, en clair, dans son cache privé : sauvegarde, export CSV, rapport PDF, fichier choisi pour une restauration ou un import. Elles sont effacées, y compris celles laissées par l’ancienne version, au démarrage de l’application et par « Tout effacer ».',
         ),
         paragraph(
           'La sauvegarde d’Android vers le compte Google est désactivée pour l’application : aucune copie de ces données ne part vers le compte Google du téléphone. En revanche, si vous passez à un nouveau téléphone avec l’outil de transfert d’Android (câble ou Wi-Fi), il peut copier les données de l’application, en clair, vers ce téléphone. Désinstaller l’application ou effacer ses données les supprime définitivement de ce téléphone.',
