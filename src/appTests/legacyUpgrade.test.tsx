@@ -117,7 +117,7 @@ describe('EX-44 « Reprise en cours » (ticket 111h)', () => {
 });
 
 describe('EX-22 « Reprise impossible » (ticket 111h)', () => {
-  it('cause générale : message unique, « Réessayer » puis « Commencer sans », aide ; pas de « Restaurer »', async () => {
+  it('cause générale : message unique, « Réessayer », « Restaurer », « Commencer sans », aide', async () => {
     await failWith('invalid');
     expect(screen.getByRole('header', { name: t.failedTitle })).toBeTruthy();
     for (const text of [t.failed, t.failedChoice, t.help])
@@ -125,8 +125,8 @@ describe('EX-22 « Reprise impossible » (ticket 111h)', () => {
     const names = screen
       .getAllByRole('button')
       .map((b) => within(b).queryByText(/./)?.props.children);
-    expect(names).toEqual([t.retry, t.startWithout]);
-    expect(button(labels.recovery.restore)).toBeNull();
+    // Ticket 111j : « Restaurer une sauvegarde » entre les deux (maquette `reprise-impossible`).
+    expect(names).toEqual([t.retry, t.restore, t.startWithout]);
     nothingElse();
     expect(mockOpened).not.toHaveBeenCalled();
   });
@@ -177,6 +177,7 @@ describe('EX-22 « Reprise impossible » (ticket 111h)', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.startWithout }));
     expect(screen.getByRole('button', { name: t.retry })).toBeDisabled();
     expect(screen.getByRole('button', { name: t.startWithout })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.restore })).toBeDisabled();
     const added = [...handlers].filter((handler) => !before.has(handler));
     expect(added.map((handler) => handler())).toEqual([true]);
     expect(mockOpened).not.toHaveBeenCalled();
@@ -194,6 +195,7 @@ describe('EX-22 « Reprise impossible » (ticket 111h)', () => {
     expect(screen.getByRole('header', { name: t.failedTitle })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.startWithout })).toBeEnabled();
     expect(screen.getByRole('button', { name: t.retry })).toBeEnabled();
+    expect(screen.getByRole('button', { name: t.restore })).toBeEnabled();
     nothingElse();
     expect(mockOpened).not.toHaveBeenCalled();
   });
