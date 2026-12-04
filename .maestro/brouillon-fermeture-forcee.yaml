@@ -1,6 +1,6 @@
 # Brouillon retrouvé après une fermeture forcée (ticket 016, EX-14) : l'appli est arrêtée juste
 # après le dernier appui, puis relancée sans effacer ses données ; l'appel est repris tel quel.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 ---
 - runFlow: sous-parcours/groupe-20-membres.yaml
 - runFlow: sous-parcours/nouvel-appel.yaml

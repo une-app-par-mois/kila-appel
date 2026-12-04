@@ -3,7 +3,7 @@
 # scripts/e2e/csv-fictifs.test.ts. L'avertissement est vérifié en entier (jamais réduit), puis le
 # fichier va jusqu'à la feuille de partage, reconnue par son nom. Le contenu du fichier est vérifié
 # par les tests Jest (036) et à la main : le cache d'un APK de version n'est pas lisible par adb.
-appId: com.jitavision.kila
+appId: com.jitavision.presence
 # scripts/e2e.sh exclut ce tag quand le jour de l'appareil est hors du jeu du 023.
 tags:
   - statistiques
