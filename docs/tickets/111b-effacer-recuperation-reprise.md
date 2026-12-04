@@ -62,3 +62,8 @@ Ce que l'utilisateur voit de la reprise, et ce que « Tout effacer » efface en 
 - Valider le plan.
 
 ## Résultats
+
+## Reports du lot J6-2 (intégration du 2026-12-04)
+
+- Ligne « Reprendre les anciennes données » dans Paramètres, tant que `presence-illisible.db` existe : elle permet de réessayer la reprise des anciennes données depuis cette base (décision du porteur du 2026-12-04, EX-22). Code dans ce ticket.
+- Libellé du troisième bouton : « Commencer sans les anciennes données » (EX-22).

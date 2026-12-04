@@ -76,3 +76,7 @@ Refus (base illisible, version, schéma, valeur refusée, vérification en éche
 - Valider le plan.
 
 ## Résultats
+
+## Reports du lot J6-2 (intégration du 2026-12-04)
+
+- Règle d'effacement de la copie de secours et de `jvp.preferences` (décision du porteur du 2026-12-04, ABS-05 entière, ADR-010 point 8) : au premier de ces événements : première sauvegarde ; toute suppression (membre, groupe, créneau, contact d'urgence, saison, purge) ; toute correction d'un nom ou d'un téléphone ; Tout effacer. Remplace « à la première sauvegarde » partout dans cette fiche. (l. 7 et l. 30).

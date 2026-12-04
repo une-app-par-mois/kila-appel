@@ -63,3 +63,7 @@ La 2.0.0 est la seule publication où une erreur peut effacer des données réel
 - Télécharger la clé d'envoi de `presence` (`eas credentials -p android`, profil production), comparer son empreinte dans la Play Console, la poser dans l'environnement GitHub `release` (avant le 099 en production).
 
 ## Résultats
+
+## Reports du lot J6-2 (intégration du 2026-12-04)
+
+- L. 28 : « 7 jours à 10 % sans signalement d'utilisateur » au lieu de « quelques jours » (`docs/PLAN.md` § 5, décision du porteur du 2026-12-04).

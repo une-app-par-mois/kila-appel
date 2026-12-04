@@ -2,19 +2,19 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-04 (lot J6-1 intégré)
+Dernière mise à jour : 2026-12-04 (lot J6-2 intégré)
 
 ## En cours
 
 **Jalon 5b fait** (Corrections avant publication) : PR #242 fusionnée dans `main` en squash le 2026-12-03 (`48bdcc5`), **18 tickets** (077 à 092, avec 081b, 081c, 091a, 091b), accord du porteur. CI **9/9 verte** sur `136f12e`. APK de la CI : SHA-256 `922f5ba30eb08122697ed4081c2e895366a6ac6113f366715a83ed824805cb8b`, identique au journal ; audit SEC-02 conforme ; campagne Maestro **13/13 en 22 min 53 s**, NF-01 22,7 s ; **installé sur l'A55 par mise à jour** le 2026-12-03 (`adb install -r`, données gardées). Clôture faite : 154 décisions, 1 annulée (« Urgence », corrigée au 092).
 
-**Jalon 6** (Publication Android, EX-40 à EX-43) : branche `groupe/jalon-6-publication-android`. **Lot J6-1 fusionné** : 093 (#247), 094 (#248), 098 (#249), 097 (#250). **Changement de cap du 2026-12-04** : kila-appel sort en **2.0.0 en mise à jour de `com.jitavision.presence`** (déjà publiée), avec migration des données de `presence` ; site légal chez OVH (`kila.jitavision.com`), plus de GitHub Pages. Jalon à **29 tickets** : fiches 105 à 116 écrites (reprise de `presence`), 096 réécrite pour OVH ; lots J6-2 (095, 096, 099, 105) à J6-9 (103, 104).
+**Jalon 6** (Publication Android, EX-40 à EX-45) : branche `groupe/jalon-6-publication-android`. **Lots J6-1 et J6-2 fusionnés** : 093, 094, 097, 098 ; 095 (#255), 096 (#253), 099 (#256), 105 (#254). Ki&La sort en **2.0.0 en mise à jour de `com.jitavision.presence`**, avec reprise des anciennes données (cadrage, PRD révision 3 et ADR-010 validés le 2026-12-04). 30 tickets (099b ajouté).
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Lot J6-2** : 095 (écrans légaux, lien `pageUrl` seulement), 096 (pages pour OVH, `escapeHtml`), 099 (`release.yml`, exigences de la revue de sécurité du 098), 105 (cadrage, PRD EX-44 et EX-45, ADR-010 : relus par le porteur). Puis J6-3 à J6-9 (`docs/tickets/README.md`).
+1. **Lot J6-3** : 105b (maquettes de la reprise, ligne « Reprendre les anciennes données »), 106 (paquet `com.jitavision.presence`), 108 (lecture de la base `presence`, schéma réécrit), 108b (lecteur MMKV). Puis J6-4 à J6-9 (`docs/tickets/README.md`).
    **A55 : `presence` y est installée depuis Play avec de vraies données** : jamais d'APK de test `com.jitavision.presence` dessus ; seule la piste interne de Play le met à jour.
-   **Actions du porteur** : téléverser le `site/` du dépôt `jitavision-presence-app` (déjà corrigé) chez OVH ; télécharger la clé d'envoi de `presence` depuis EAS (`eas credentials`) et la mettre dans l'environnement GitHub `release`.
+   **Actions du porteur** : téléverser chez OVH `site/legal-notice/` et `site/family-notice/` (pas encore `privacy-policy` ni `terms-of-use`, qui attendent la production de la 2.0.0 après le 114) ; donner l'empreinte de la clé d'importation (099b) ; avant le premier tag : `eas credentials`, environnement GitHub `release` (relecteur obligatoire, tags `v*`, 4 secrets d'environnement), ruleset des tags `v*`, `main` protégée contre le force-push.
 2. **Actions du porteur**, non bloquantes : prétest sur l'A55 (listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5) ; coup d'œil à la maquette du podium.
 3. Ensuite : vérifications iPhone avant le jalon 7 ; PR méthode n° 1 sur `une-app-par-mois/methode-vibe-coding` à relire par le porteur.
 

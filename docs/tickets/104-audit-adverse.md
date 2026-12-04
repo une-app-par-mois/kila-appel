@@ -54,3 +54,8 @@ Critère de sortie du jalon 6 : audit adverse sans problème critique ou élevé
 - Lire l'audit ; accepter ou non chaque problème non corrigé ; faire le test hors ligne sur l'A55.
 
 ## Résultats
+
+## Reports du lot J6-2 (intégration du 2026-12-04)
+
+- Relire l'échappement et la CSP du site généré (`siteHtml.ts`, 096) ; plus de `pages.yml` dans le périmètre.
+- Relire les contrôles `staticChecksLinks.test.ts` et `staticChecksExternalUrls.test.ts` (095), et `release.yml` (099, SEC-15).

@@ -1,6 +1,6 @@
 # 096 — Pages légales en ligne : `site/` généré par le dépôt, téléversé chez OVH
 
-Statut : en relecture · Jalon : 6 · Zone sensible : **oui** (texte légal publié, EX-40 ; échappement du HTML, SEC-08 ; ABS-01 pour les pages elles-mêmes) · Trivial : non
+Statut : fusionné dans le groupe (PR #253) · Jalon : 6 · Zone sensible : **oui** (texte légal publié, EX-40 ; échappement du HTML, SEC-08 ; ABS-01 pour les pages elles-mêmes) · Trivial : non
 
 Dépend de : 094 (textes et `site.ts`, fusionné) · Lot : J6-2 · Fichiers touchés : `src/config/legal/siteHtml.ts`, `src/config/legal/siteHtml.test.ts`, `scripts/site.mjs`, `site/privacy-policy/index.html`, `site/terms-of-use/index.html`, `site/legal-notice/index.html`, `site/family-notice/index.html`, `scripts/test.sh` (appel de `--check`, si le contrôle n'est pas déjà dans le test Jest), cette fiche — 9 fichiers.
 

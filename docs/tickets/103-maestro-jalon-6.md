@@ -53,3 +53,8 @@ Comme aux jalons 5 et 5b (071, 077) : campagne complète sur l'APK `com.jitavisi
 - Aucune pour la campagne ; le prétest sur l'A55 reste à faire avant la production (`docs/PLAN.md` § 5).
 
 ## Résultats
+
+## Reports du lot J6-2 (intégration du 2026-12-04)
+
+- Ajouter `pages-legales` à `flowsOrder` de `.maestro/config.yaml` et vérifier que la campagne le lance (095).
+- Corriger le commentaire de `src/config/legal/familyNotice.ts` (« affiché au 095 » : le modèle n'est pas affiché dans l'appli) et faire refuser un identifiant inconnu par `pageUrl` de `site.ts` (revue du 095, F4), s'il reste de la place ; sinon un ticket.

@@ -64,3 +64,9 @@ Les libellés exacts sont écrits dans la maquette ; le code les reprend mot pou
 - Ouvrir `design/maquettes/index.html` dans un navigateur, valider les cinq états.
 
 ## Résultats
+
+## Reports du lot J6-2 (intégration du 2026-12-04)
+
+- Règle d'effacement de la copie de secours et de `jvp.preferences` (décision du porteur du 2026-12-04, ABS-05 entière, ADR-010 point 8) : au premier de ces événements : première sauvegarde ; toute suppression (membre, groupe, créneau, contact d'urgence, saison, purge) ; toute correction d'un nom ou d'un téléphone ; Tout effacer. Remplace « à la première sauvegarde » partout dans cette fiche. (texte de la maquette).
+- Ligne « Reprendre les anciennes données » dans Paramètres, tant que `presence-illisible.db` existe : elle permet de réessayer la reprise des anciennes données depuis cette base (décision du porteur du 2026-12-04, EX-22). À ajouter à la maquette, validée par le porteur.
+- Libellé du troisième bouton de l'écran de récupération : « Commencer sans les anciennes données » (EX-22).
