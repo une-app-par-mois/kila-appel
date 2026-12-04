@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** (sécurité : lecture du porteur, acceptation de tout problème non corrigé) · Trivial : non
 
-Dépend de : 093 à 101 fusionnés dans le groupe (commit figé) · Lot : J6-4 · Fichiers touchés : `AUDIT.md`, cette fiche — 2 fichiers ; chaque problème devient un ticket 105 et suivants.
+Dépend de : 093 à 101 fusionnés dans le groupe (commit figé) · Lot : J6-4 · Fichiers touchés : `AUDIT.md`, cette fiche — 2 fichiers ; chaque problème devient un ticket, numéroté après le dernier existant (117 et suivants).
 
 Créé à la séance de découpage du jalon 6 (2026-12-03).
 
