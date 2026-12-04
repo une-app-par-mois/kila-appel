@@ -17,6 +17,7 @@ Les fichiers laissés par la 1.1.3 à la racine du cache (`.jvpresence`, `.csv`,
 - Racine du cache seulement, motifs fixes, sans descendre dans les sous-dossiers ; leurres intacts.
 - Effacement seulement après `setLastBackupDate` réussi ; sauvegarde en échec : rien n'est effacé ; nouvel essai au démarrage si `last_backup_at` est posé.
 - `jvp.preferences` gardé si une ancienne base non reprise existe.
+- Toute restauration réussie efface la copie de secours, y compris celle depuis « Reprise impossible » (111c), sauf le cas ci-dessous où elle est la dernière copie de l'ancienne base.
 
 ## Décisions du porteur applicables (2026-12-04, séance du lot J6-6)
 
@@ -35,3 +36,10 @@ Les fichiers laissés par la 1.1.3 à la racine du cache (`.jvpresence`, `.csv`,
 ## Reports du lot J6-6 (intégration du 2026-12-04)
 
 - « Repartir de zéro » dans le cas `kept` laisse `presence-secours.db` comme seule trace des données reprises : la protéger de l'effacement automatique.
+
+## Reports du lot J6-6b (intégration du 2026-12-04)
+
+- Décision du porteur : la copie de secours est effacée par le 111f après **toutes** les restaurations, y compris depuis « Reprise impossible » ; le 111c ne l'efface pas.
+- Point d'accroche pour la restauration depuis « Reprise impossible » : la fin de `restoreOverLegacy` (`src/hooks/upgradeChoices.ts`), après la publication de la base.
+- Revue du 111c : si `presence.db` est absente après une telle restauration (étape 6 de la reprise interrompue), la copie de secours est la dernière copie de l'ancienne base : la mettre de côté au lieu de l'effacer, ou poser la question au porteur.
+- Effaceur à réutiliser : `eraseSafetyCopy(files, dir, settingsPath, { keepSettings: 'whileLegacyBase' })` de `src/data/legacy/legacyErase.ts` (111e) ; il ne fait rien tant que le témoin existe et garde `jvp.preferences` tant que `presence.db` ou `presence-illisible.db` existe.

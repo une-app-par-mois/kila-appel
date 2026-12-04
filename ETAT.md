@@ -2,18 +2,18 @@
 
 Mis à jour à la fin de chaque ticket. **100 lignes au plus** : on remplace, on n'empile pas ; l'historique vit dans les PR et `PROMPTS.md`.
 
-Dernière mise à jour : 2026-12-04 (lot J6-6 intégré)
+Dernière mise à jour : 2026-12-04 (lot J6-6b intégré)
 
 ## En cours
 
 **Jalon 5b fait** (Corrections avant publication) : PR #242 fusionnée dans `main` en squash le 2026-12-03 (`48bdcc5`), **18 tickets** (077 à 092, avec 081b, 081c, 091a, 091b), accord du porteur. CI **9/9 verte** sur `136f12e`. APK de la CI : SHA-256 `922f5ba30eb08122697ed4081c2e895366a6ac6113f366715a83ed824805cb8b`, identique au journal ; audit SEC-02 conforme ; campagne Maestro **13/13 en 22 min 53 s**, NF-01 22,7 s ; **installé sur l'A55 par mise à jour** le 2026-12-03 (`adb install -r`, données gardées). Clôture faite : 154 décisions, 1 annulée (« Urgence », corrigée au 092).
 
-**Jalon 6** (Publication Android, EX-40 à EX-45) : branche `groupe/jalon-6-publication-android`. **Lots J6-1 à J6-6 fusionnés** : 093, 094, 097, 098 ; 095 (#255), 096 (#253), 099 (#256), 105 (#254) ; 105b (#258), 108b (#259), 106 (#260), 108 (#261) ; 107a (#263), 107b (#264), 107c (#265), 109 (#266) ; 107d (#268), 106b (#269), 116 (#270), 101 (#271), 110a (#272) ; 100 (#274), 110b (#275) ; 111 (#278), 111b (#279), 111h (#280), 114 (#281). Ki&La sort en **2.0.0 en mise à jour de `com.jitavision.presence`** (paquet en place depuis le 106), avec reprise des anciennes données (ADR-010) : lecture de l'ancienne base et des réglages et conversion vérifiée et reprise au démarrage faites (110a, 110b) ; écrans « en cours » et « impossible », « Commencer sans » (111b, 111h), relances héritées (111), textes légaux de la 2.0.0 (114) ; restent 111c à 111g. 39 tickets (099b, 106b, 107d, 110a, 110b, 111b à 111h ; 110 découpé).
+**Jalon 6** (Publication Android, EX-40 à EX-45) : branche `groupe/jalon-6-publication-android`. **Lots J6-1 à J6-6b fusionnés** : 093, 094, 097, 098 ; 095 (#255), 096 (#253), 099 (#256), 105 (#254) ; 105b (#258), 108b (#259), 106 (#260), 108 (#261) ; 107a (#263), 107b (#264), 107c (#265), 109 (#266) ; 107d (#268), 106b (#269), 116 (#270), 101 (#271), 110a (#272) ; 100 (#274), 110b (#275) ; 111 (#278), 111b (#279), 111h (#280), 114 (#281) ; 111e (#283), 111i (#284), 111c (#285). Ki&La sort en **2.0.0 en mise à jour de `com.jitavision.presence`** (paquet en place depuis le 106), avec reprise des anciennes données (ADR-010) : lecture de l'ancienne base et des réglages et conversion vérifiée et reprise au démarrage faites (110a, 110b) ; écrans « en cours » et « impossible », « Commencer sans » (111b, 111h), relances héritées (111), textes légaux de la 2.0.0 (114) ; restent 111c à 111g. 39 tickets (099b, 106b, 107d, 110a, 110b, 111b à 111h ; 110 découpé).
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Lot J6-6b** : 111c (« Restaurer » depuis « Reprise impossible ») et 111e (Tout effacer avec les fichiers de l'ancienne version) ; zones sensibles. Puis J6-6c (111d, 111f), J6-6d (111g), J6-7 (112, 102) à J6-9 (`docs/tickets/README.md`).
-   **Aucune construction du jalon sur la piste interne avant la fusion du 111e** (décision du porteur du 2026-12-04) : Tout effacer ne touche pas encore les fichiers de l'ancienne version.
+1. **Lot J6-6c** : 111j (écran « Restaurer » depuis « Reprise impossible ») et 111f (cache hérité, copie de secours après une sauvegarde ou une restauration) ; zones sensibles. Puis J6-6d (111d, 111g), J6-7 (112, 102) à J6-9 (`docs/tickets/README.md`).
+   **Piste interne débloquée** (décision du porteur du 2026-12-04 : après les 111e et 111i, fusionnés) : une construction sur la piste interne reste une action extérieure, à proposer au porteur.
    **A55 : `presence` y est installée depuis Play avec de vraies données.** Depuis le 106, tout APK construit porte `com.jitavision.presence` : aucun APK de test dessus, jamais désinstaller `presence` ; seule la piste interne de Play le met à jour.
    **Actions du porteur** : téléverser chez OVH `site/legal-notice/` et `site/family-notice/` (pas encore `privacy-policy` ni `terms-of-use`, qui attendent la production de la 2.0.0 après le 114) ; donner l'empreinte de la clé d'importation (099b) ; avant le premier tag : `eas credentials`, environnement GitHub `release` (relecteur obligatoire, tags `v*`, 4 secrets d'environnement), ruleset des tags `v*`, `main` protégée contre le force-push.
 2. **Actions du porteur**, non bloquantes : prétest sur l'A55 (listes ci-dessous ; chaque défaut devient un ticket, classé selon `docs/PLAN.md` §5) ; coup d'œil à la maquette du podium.
@@ -61,11 +61,11 @@ Dernière mise à jour : 2026-12-04 (lot J6-6 intégré)
 
 ## Questions ouvertes
 
-`docs/QUESTIONS.md` : 3 questions de la file du porteur (106b placé au lot J6-5 ; invisibles d'un commentaire de séance gardés au 109 ; `too_long` classé `too_large` au 110a) ; textes et visuels de la fiche Play (101) à valider, à poser à la clôture du jalon.
+`docs/QUESTIONS.md` : 3 questions de la file du porteur (106b placé au lot J6-5 ; invisibles d'un commentaire de séance gardés au 109 ; `too_long` classé `too_large` au 110a) ; à dire à la clôture (111c) : un `.jvpresence` restauré depuis « Reprise impossible » par-dessus une `kila.db` existante prend ses 4 réglages dans `jvp.preferences` ; textes et visuels de la fiche Play (101) à valider, à poser à la clôture du jalon.
 
 ## Points d'attention
 
-- **Disque du poste** : plein le 2026-12-03 (2 Go libres) ; `android/` et `node_modules/` des worktrees fusionnés supprimés (39 Go libres) ; chaque agent supprime son `android/` à la fin. `.claude/worktrees/build-recette` (5,8 Go, APK du 2026-11-27) gardé, à trier par le porteur.
+- **Disque du poste** : plein le 2026-12-03, puis le 2026-12-04 (2,7 Go libres) ; 17 worktrees fusionnés retirés le 2026-12-04 (29 Go libres), 4 autres verrouillés par d'anciens agents ; chaque agent supprime son `android/` à la fin. `.claude/worktrees/build-recette` (5,8 Go, APK du 2026-11-27) gardé, à trier par le porteur.
 - **Verrou de l'émulateur** entre agents : `flock -o …/scratchpad/emulateur2.lock` ; ne jamais lancer l'émulateur dans un bloc `flock` (il hérite du verrou et le garde) ; le relancer hors de tout verrou.
 - **Émulateur : taille de référence 411x914** (densité 160, `font_scale` 1.0), décision du porteur du 2026-12-02 ; **ne jamais le régler en 411x822** (le sous-parcours `restaurer` y touche « Nouvel appel » au lieu de « Sauvegarde et restauration »). Un ticket qui le change pour une mesure le remet à 411x914 après.
 - **Campagne Maestro** : tag `calendrier` non joué du 29/08 au 01/09 ni après 22:30 (heure de l'appareil) ; `export-csv` et `rapport-pdf` seulement du 2026-11-25 au 2027-07-31 ; environ 23 min ; si l'émulateur se ferme (« device offline »), le relancer avec `-gpu swiftshader_indirect`.
@@ -85,7 +85,7 @@ Dernière mise à jour : 2026-12-04 (lot J6-6 intégré)
 - **Lancer Claude Code depuis `kila-appel/`** (interdictions de `.claude/settings.json`). Aucun numéro de série d'appareil dans le dépôt.
 - Calendrier : publication Android fin janvier 2027, environ 7 semaines d'avance à la fin du jalon 5 ; heures du porteur jamais mesurées (jalons 2 à 5).
 - **Jalon 6** : CGU, mentions légales et confidentialité (EX-40, EX-41, nouvelle EX-43 : éditeur Jita Vision, contact, aucun hébergeur de données ; note du 2026-12-03 dans `docs/PLAN.md`). **Si Jita Vision est une entreprise individuelle, l'adresse publiée de l'éditeur pourrait être celle du domicile du porteur** : à trancher au découpage du jalon 6.
-- iOS : aucun appareil Apple ni Mac (jalon 7). DSA : déclarer Jita Vision commerçant avant le 1er février 2027. Firebase Messaging inactif dans le binaire (CONFORMITE §3). Questions ouvertes : migration 1 sur le téléphone (ADR-008), signature iOS sans EAS, tranche 16-17 et politique Familles.
+- iOS : aucun appareil Apple ni Mac (jalon 7) ; à vérifier : `defaultDatabaseDirectory` d'expo-sqlite à `nil` rendrait Tout effacer impossible (111e). DSA : déclarer Jita Vision commerçant avant le 1er février 2027. Firebase Messaging inactif dans le binaire (CONFORMITE §3). Questions ouvertes : migration 1 sur le téléphone (ADR-008), signature iOS sans EAS, tranche 16-17 et politique Familles.
 - `main` protégée ; hooks Git activés ; Dependabot vise `main`. Branche locale `essai/lot-2-apk` gardée.
 
 ## Non vérifié
