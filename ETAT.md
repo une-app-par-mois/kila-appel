@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-12-04 (lot J6-6c intégré)
 
 ## Prochaines étapes (dans l'ordre)
 
-1. **Lot J6-6d** : 111l (copie de secours après une restauration, dernière copie mise de côté, « Repartir de zéro »), 111d (message de reprise, `kept`, « Reprendre ») et 111g (copie de secours après une suppression ou une correction) ; zones sensibles. **Le 111k ne sort pas en version sans le 111l.** Puis J6-7 (112, 102) à J6-9 (`docs/tickets/README.md`).
+1. **Lot J6-6d** (en cours) : 111l (copie de secours après une restauration et à la récupération), 111d (message de reprise) et 111g (copie effacée après une suppression ou une correction, organisation) ; zones sensibles, plans validés. **Le 111k ne sort pas en version sans le 111l.** Puis J6-6e (111m, 111n, 111o), J6-7 (112, 102) à J6-9 (`docs/tickets/README.md`).
    **Piste interne débloquée** (décision du porteur du 2026-12-04 : après les 111e et 111i, fusionnés) : une construction sur la piste interne reste une action extérieure, à proposer au porteur.
    **A55 : `presence` y est installée depuis Play avec de vraies données.** Depuis le 106, tout APK construit porte `com.jitavision.presence` : aucun APK de test dessus, jamais désinstaller `presence` ; seule la piste interne de Play le met à jour.
    **Actions du porteur** : téléverser chez OVH `site/legal-notice/` et `site/family-notice/` (pas encore `privacy-policy` ni `terms-of-use`, qui attendent la production de la 2.0.0 après le 114) ; donner l'empreinte de la clé d'importation (099b) ; avant le premier tag : `eas credentials`, environnement GitHub `release` (relecteur obligatoire, tags `v*`, 4 secrets d'environnement), ruleset des tags `v*`, `main` protégée contre le force-push.
