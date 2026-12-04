@@ -12,12 +12,11 @@ import { eraseSafetyCopyAfterBackup } from '@/hooks/useStartupCleanup';
 /**
  * Marque posée, effacement par la file `exclusive` de la reprise, marque retirée sur `erased` ou
  * `none`, gardée sur `failed` ou `skipped`. Appelé sans être attendu par l'écran ; ne rejette
- * jamais : un code seul au journal (ABS-04).
+ * jamais : un code seul au journal (ABS-04). La marque part tout de suite, à l'appel : l'appelant
+ * l'appelle donc après avoir rendu le verrou commun et prévenu les écrans (revue du 111g).
  */
 export const afterErasingChange = (db: Db): Promise<void> =>
-  Promise.resolve()
-    .then(() => eraseSafetyCopyAfterBackup(db))
-    .catch(() => log('LEGACY_SAFETY_TRIGGER_FAILED'));
+  eraseSafetyCopyAfterBackup(db).catch(() => log('LEGACY_SAFETY_TRIGGER_FAILED'));
 
 /**
  * À chaîner après l'écriture (`change(…).then(thenEraseSafetyCopy(db))`) : une fois l'écriture
