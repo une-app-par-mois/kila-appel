@@ -14,6 +14,7 @@ import { settingsRepo } from '@/data/settingsRepo';
 import { daysSince, toDisplayDate, toIsoDate } from '@/domain/formats';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
+import { eraseSafetyCopyLocked } from '@/hooks/startupUpgrade';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 
@@ -58,12 +59,18 @@ const exportOnce = async (db: Db, deps: BackupDeps): Promise<boolean> => {
     }
   }
   // Le fichier est parti : un échec ici n'annonce pas une sauvegarde manquée.
+  let dated = false;
   try {
     await settingsRepo(db).setLastBackupDate(today);
+    dated = true;
     notifyDataChanged();
   } catch {
     log('LAST_BACKUP_SAVE_FAILED');
   }
+  // ADR-010 point 8 (ticket 111k) : copie de secours de l'ancienne version effacée seulement une
+  // fois la date notée ; sinon le nouvel essai du démarrage ne saurait pas qu'il doit la refaire.
+  // Ne rejette jamais, rien à l'écran : un code au journal.
+  if (dated) await eraseSafetyCopyLocked();
   return true;
 };
 

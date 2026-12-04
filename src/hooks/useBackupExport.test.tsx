@@ -20,7 +20,12 @@ import { useBackupExport } from '@/hooks/useBackupExport';
 let mockDb: Db | null = null;
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
+// Ticket 111k : l'effacement de la copie de secours est imité (testé dans startupUpgrade.test).
+jest.mock('@/hooks/startupUpgrade', () => ({ eraseSafetyCopyLocked: jest.fn() }));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
+const { eraseSafetyCopyLocked: eraseSafety } = jest.requireMock('@/hooks/startupUpgrade') as {
+  eraseSafetyCopyLocked: jest.Mock;
+};
 
 /** Partage qui attend `finish()` : la feuille du système reste ouverte jusque-là. */
 const pendingShare = () => {
@@ -52,6 +57,8 @@ describe('useBackupExport', () => {
     await seed(db);
     mockDb = db;
     log.mockClear();
+    eraseSafety.mockReset();
+    eraseSafety.mockResolvedValue('erased');
   });
   afterEach(async () => {
     mockDb = null;
@@ -177,6 +184,55 @@ describe('useBackupExport', () => {
     expect(result.current.failed).toBe(false);
     expect(await settingsRepo(db).lastBackupDate()).not.toBeNull();
     expect(log).toHaveBeenCalledWith('LAST_BACKUP_SAVE_FAILED');
+    await unmount();
+  });
+
+  it('ADR-010 point 8 (111k) : copie de secours effacée une fois, après la date notée', async () => {
+    let dateAtErase: string | null = null;
+    eraseSafety.mockImplementation(async () => {
+      dateAtErase = await settingsRepo(db).lastBackupDate();
+      return 'erased';
+    });
+    const share = jest.fn(async () => undefined);
+    const { result, unmount } = await renderHook(() => useBackupExport(depsWith(share)));
+    await act(() => result.current.exportNow());
+    expect(eraseSafety).toHaveBeenCalledTimes(1);
+    expect(dateAtErase).not.toBeNull();
+    await unmount();
+  });
+
+  it('ADR-010 point 8 (111k) : sauvegarde en échec, rien n’est effacé', async () => {
+    const share = jest.fn(async () => Promise.reject(new Error('partage impossible')));
+    const { result, unmount } = await renderHook(() => useBackupExport(depsWith(share)));
+    await act(() => result.current.exportNow());
+    expect(result.current.failed).toBe(true);
+    expect(eraseSafety).not.toHaveBeenCalled();
+    await unmount();
+  });
+
+  it('ADR-010 point 8 (111k) : date non notée, rien n’est effacé', async () => {
+    mockDb = {
+      ...db,
+      execute: (sql, params) =>
+        /^INSERT INTO settings/.test(sql)
+          ? Promise.reject(new Error('disque plein'))
+          : db.execute(sql, params),
+    };
+    const share = jest.fn(async () => undefined);
+    const { result, unmount } = await renderHook(() => useBackupExport(depsWith(share)));
+    await act(() => result.current.exportNow());
+    expect(eraseSafety).not.toHaveBeenCalled();
+    await unmount();
+  });
+
+  it('ADR-010 point 8 (111k) : un effacement en échec n’annonce rien à l’écran', async () => {
+    eraseSafety.mockResolvedValue('failed');
+    const share = jest.fn(async () => undefined);
+    const { result, unmount } = await renderHook(() => useBackupExport(depsWith(share)));
+    await act(() => result.current.exportNow());
+    expect(eraseSafety).toHaveBeenCalledTimes(1);
+    expect(result.current.failed).toBe(false);
+    expect(result.current.busy).toBe(false);
     await unmount();
   });
 });

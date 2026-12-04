@@ -5,6 +5,7 @@ import { LegacyEraseFailure } from '@/data/legacy/legacyErase';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import {
   eraseLegacyLocked,
+  eraseSafetyCopyLocked,
   resetUpgradeForTests,
   runUpgrade,
   setAsideLegacyLocked,
@@ -19,6 +20,7 @@ jest.mock('@/data/legacy/expoLegacyFiles', () => ({
   expoSetAsideSafety: jest.fn(),
 }));
 jest.mock('@/data/legacy/expoLegacyErase', () => ({ expoEraseLegacy: jest.fn() }));
+jest.mock('@/data/legacy/expoSafetyErase', () => ({ expoEraseSafetyCopy: jest.fn() }));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 const expo = {
   ...(jest.requireMock('@/data/legacy/expoLegacyFiles') as Record<
@@ -26,6 +28,10 @@ const expo = {
     jest.Mock
   >),
   ...(jest.requireMock('@/data/legacy/expoLegacyErase') as Record<'expoEraseLegacy', jest.Mock>),
+  ...(jest.requireMock('@/data/legacy/expoSafetyErase') as Record<
+    'expoEraseSafetyCopy',
+    jest.Mock
+  >),
 };
 
 const gate = <T>() => {
@@ -174,6 +180,66 @@ describe('EX-23 Tout effacer : fichiers hérités sous le même verrou (ticket 1
     // Erreur inattendue : on ne sait pas ce qui a été effacé, donc `erased` vrai (prudence).
     await expect(eraseLegacyLocked()).resolves.toEqual({ outcome: 'failed', erased: true });
     expect(log.mock.calls).toEqual([['LEGACY_ERASE_FAILED']]);
+    setUpgrader(async () => ({ status: 'none' }));
+    await expect(runUpgrade()).resolves.toEqual({ status: 'none' });
+  });
+});
+
+describe('ADR-010 point 8 copie de secours effacée sous le même verrou (ticket 111k)', () => {
+  it('attend la fin d’une reprise en cours, puis `erased` et un code', async () => {
+    const upgrade = gate<UpgradeResult>();
+    setUpgrader(() => upgrade.wait);
+    expo.expoEraseSafetyCopy.mockResolvedValue('erased');
+    const running = runUpgrade();
+    const erase = eraseSafetyCopyLocked();
+    await flush();
+    expect(expo.expoEraseSafetyCopy).not.toHaveBeenCalled();
+    upgrade.release({ status: 'none' });
+    await running;
+    await expect(erase).resolves.toBe('erased');
+    expect(log.mock.calls).toEqual([['LEGACY_SAFETY_ERASED']]);
+  });
+
+  it('une reprise ou Tout effacer demandés pendant l’effacement attendent sa fin', async () => {
+    const erase = gate<string>();
+    expo.expoEraseSafetyCopy.mockImplementation(() => erase.wait);
+    expo.expoEraseLegacy.mockResolvedValue({ erased: false });
+    const upgrade = jest.fn(async (): Promise<UpgradeResult> => ({ status: 'none' }));
+    setUpgrader(upgrade);
+    const first = eraseSafetyCopyLocked();
+    const second = runUpgrade();
+    const third = eraseLegacyLocked();
+    await flush();
+    expect(upgrade).not.toHaveBeenCalled();
+    expect(expo.expoEraseLegacy).not.toHaveBeenCalled();
+    erase.release('skipped');
+    await expect(first).resolves.toBe('skipped');
+    await expect(second).resolves.toEqual({ status: 'none' });
+    await expect(third).resolves.toEqual({ outcome: 'done', erased: false });
+    expect(log.mock.calls[0]).toEqual(['LEGACY_SAFETY_SKIPPED']);
+  });
+
+  it.each([0, 4, 5] as const)(
+    'échec à l’étape %p : `failed`, `stepId` au journal',
+    async (step) => {
+      expo.expoEraseSafetyCopy.mockRejectedValueOnce(new LegacyEraseFailure(step));
+      await expect(eraseSafetyCopyLocked()).resolves.toBe('failed');
+      expect(log.mock.calls).toEqual([['LEGACY_SAFETY_FAILED', { stepId: step }]]);
+    },
+  );
+
+  it.each([
+    ['rejette', () => Promise.reject(new Error('/chemin/fictif/presence-secours.db'))],
+    [
+      'lève de façon synchrone',
+      () => {
+        throw new Error('/chemin/fictif/presence-secours.db');
+      },
+    ],
+  ])('un effacement qui %s : `failed`, un code sans message, verrou libéré', async (_, act) => {
+    expo.expoEraseSafetyCopy.mockImplementationOnce(act);
+    await expect(eraseSafetyCopyLocked()).resolves.toBe('failed');
+    expect(log.mock.calls).toEqual([['LEGACY_SAFETY_FAILED']]);
     setUpgrader(async () => ({ status: 'none' }));
     await expect(runUpgrade()).resolves.toEqual({ status: 'none' });
   });

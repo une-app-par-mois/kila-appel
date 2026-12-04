@@ -6,10 +6,23 @@ import { type FileTask, fileLock } from '@/hooks/fileLock';
 import {
   cleanupAtStartup,
   resetStartupCleanupForTests,
+  retrySafetyEraseAtStartup,
   useStartupCleanup,
 } from '@/hooks/useStartupCleanup';
 
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
+// Ticket 111k : base prête et date de la dernière sauvegarde imitées ; l'effacement aussi (testé
+// dans startupUpgrade.test et expoSafetyErase.test).
+let mockDb: object | null = null;
+const mockLastBackup = jest.fn();
+jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
+jest.mock('@/data/settingsRepo', () => ({
+  settingsRepo: () => ({ lastBackupDate: () => mockLastBackup() }),
+}));
+jest.mock('@/hooks/startupUpgrade', () => ({ eraseSafetyCopyLocked: jest.fn() }));
+const { eraseSafetyCopyLocked: eraseSafety } = jest.requireMock('@/hooks/startupUpgrade') as {
+  eraseSafetyCopyLocked: jest.Mock;
+};
 const mockClear = {
   sauvegardes: jest.fn(),
   restauration: jest.fn(),
@@ -129,5 +142,48 @@ describe('Nettoyage au démarrage (ticket 014c)', () => {
     await first.unmount();
     await renderHook(() => useStartupCleanup());
     for (const clear of allClears) expect(clear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ADR-010 point 8 nouvel essai au démarrage de l’effacement de la copie (ticket 111k)', () => {
+  const db = { fictive: true };
+  beforeEach(() => {
+    resetStartupCleanupForTests();
+    log.mockClear();
+    mockDb = null;
+    mockLastBackup.mockReset();
+    eraseSafety.mockReset();
+    eraseSafety.mockResolvedValue('erased');
+  });
+
+  it('une sauvegarde déjà faite : effacement relancé, une fois par processus', async () => {
+    mockLastBackup.mockResolvedValue('2026-11-30');
+    await retrySafetyEraseAtStartup(db as never);
+    await retrySafetyEraseAtStartup(db as never);
+    expect(eraseSafety).toHaveBeenCalledTimes(1);
+  });
+
+  it('aucune sauvegarde (`last_backup_at` absent) : rien n’est effacé', async () => {
+    mockLastBackup.mockResolvedValue(null);
+    await retrySafetyEraseAtStartup(db as never);
+    expect(eraseSafety).not.toHaveBeenCalled();
+  });
+
+  it('date illisible : rien n’est effacé, un code seul, ne rejette pas', async () => {
+    mockLastBackup.mockRejectedValue(new Error('/chemin/privé'));
+    await expect(retrySafetyEraseAtStartup(db as never)).resolves.toBeUndefined();
+    expect(eraseSafety).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual([['LEGACY_SAFETY_RETRY_READ_FAILED']]);
+  });
+
+  it('useStartupCleanup : attend la base prête, puis relance l’effacement', async () => {
+    mockLastBackup.mockResolvedValue('2026-11-30');
+    const hook = await renderHook(() => useStartupCleanup());
+    await act(async () => undefined);
+    expect(eraseSafety).not.toHaveBeenCalled();
+    mockDb = db;
+    await hook.rerender(undefined);
+    await act(async () => undefined);
+    expect(eraseSafety).toHaveBeenCalledTimes(1);
   });
 });

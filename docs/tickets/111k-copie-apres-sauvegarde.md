@@ -29,8 +29,31 @@ Effacer la copie de secours de l'ancienne version et `jvp.preferences` après un
 
 ## Décisions
 
+| Date | Ticket | Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | 111k | Plan de la zone sensible | (a) validé ; (b) corrections | (a) : `eraseSafetyCopyLocked()` sous la file `exclusive`, adaptateur dédié, effacement après un `setLastBackupDate` réussi, nouvel essai au démarrage si `last_backup_at` est posé ; rien tant que le témoin existe, annexes avant la base, arrêt au premier échec ; jamais `kila.db`, `presence.db`, `presence-illisible.db` | — | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 111k | Où écrire l'adaptateur dédié | (a) nouveau fichier `src/data/legacy/expoSafetyErase.ts` ; (b) dans `expoLegacyErase.ts` | (a) : `expoSafetyEraseFiles` (`exists` limité à la copie, au témoin et aux deux anciennes bases ; `remove` limité à la copie, ses annexes et leurs `.tmp` ; les deux fichiers MMKV exacts) et `expoEraseSafetyCopy` | Liste blanche lisible d'un coup d'œil ; aucun fichier commun avec le 111f qui code un adaptateur voisin ; passe par `fileAt` et `guarded`, sans importer expo-file-system | à relire |
+| 2026-12-04 | 111k | Les `.tmp` de la copie de secours (copie interrompue avant le témoin) | (a) effacés aussi, avant la copie, seulement sans témoin ; (b) laissés à la reprise suivante et à Tout effacer | (a) : témoin testé d'abord (`skipped`), puis `.tmp` des annexes, `.tmp` de la base, puis `eraseSafetyCopy` (qui revérifie le témoin) ; un échec est l'étape 4 | ABS-05 : ces copies partielles contiennent les anciennes données ; après « Commencer sans », aucune reprise ne les effacerait | à relire |
+| 2026-12-04 | 111k | L'export attend-il la fin de l'effacement ? | (a) oui, sous le verrou `export`, `busy` jusqu'à la fin ; (b) lancé sans attendre | (a) | L'effacement est court et ne rejette jamais ; aucun autre export, restauration ou purge ne commence pendant ; tests déterministes | à relire |
+| 2026-12-04 | 111k | Date notée mais rechargement des écrans (`notifyDataChanged`) en échec | (a) effacement quand même ; (b) rien | (a) | Seule la date notée compte : c'est elle que lit le nouvel essai au démarrage | à relire |
+| 2026-12-04 | 111k | Branchement du nouvel essai au démarrage | (a) dans `useStartupCleanup` (déjà monté par le layout), qui lit `useDatabase()` ; (b) dans `useReminders` ; (c) dans `useDatabase.ts` ou `_layout.tsx` | (a) : `retrySafetyEraseAtStartup(db)`, une fois par processus, dès que la base est prête ; ni `_layout.tsx` ni `useDatabase.ts` touchés | Le plan proposait le nettoyage du démarrage ; `useDatabase()` ne relance pas l'ouverture (déjà lancée par le layout) | à relire |
+| 2026-12-04 | 111k | Date de la dernière sauvegarde illisible au démarrage | (a) pas d'effacement, code `LEGACY_SAFETY_RETRY_READ_FAILED` ; (b) effacer quand même | (a) | Sans date lue, rien ne prouve qu'une sauvegarde a été faite ; nouvel essai au démarrage suivant | à relire |
+| 2026-12-04 | 111k | Journal quand aucun fichier n'existait | (a) `LEGACY_SAFETY_ERASED` quand même ; (b) un code de plus | (a) | Un fichier absent n'est pas une erreur ; codes du plan validé seulement | à relire |
+
 ## Questions pour le porteur
+
+Aucune.
 
 ## À reporter
 
+- CHANGELOG (Modifié) : « La copie de secours de l'ancienne version et ses réglages sont effacés après chaque sauvegarde réussie, avec un nouvel essai au démarrage si une sauvegarde a déjà été faite (111k). »
+- `docs/ARCHITECTURE.md` : « `src/data/legacy/expoSafetyErase.ts` : adaptateur dédié de la copie de secours (`expoSafetyEraseFiles`, `exists` et `remove` limités à `presence-secours.db`, ses annexes et leurs `.tmp`, aux deux fichiers MMKV ; présence seulement du témoin, de `presence.db` et de `presence-illisible.db`) et `expoEraseSafetyCopy` ; entrée commune `eraseSafetyCopyLocked()` sous la file `exclusive` de `startupUpgrade.ts`, appelée après un `setLastBackupDate` réussi (`useBackupExport.ts`) et au démarrage par `retrySafetyEraseAtStartup` (`useStartupCleanup.ts`) (111k). »
+- Pour le 111l (et le 111g) : appeler `eraseSafetyCopyLocked()` de `src/hooks/startupUpgrade.ts` **après** l'opération qui déclenche l'effacement (restauration réussie, mise de côté faite), jamais depuis une fonction déjà sous la file `exclusive` (elle y entre elle-même : un appel depuis l'intérieur attendrait sans fin). Elle rend `'erased'`, `'skipped'` (témoin présent) ou `'failed'`, ne rejette jamais, et note `LEGACY_SAFETY_ERASED`, `LEGACY_SAFETY_SKIPPED` ou `LEGACY_SAFETY_FAILED` (`stepId` 0, 4 ou 5). Dans une séquence déjà sous la file (par exemple `restoreSequence`), appeler `expoEraseSafetyCopy()` de `src/data/legacy/expoSafetyErase.ts` directement.
+- Politique de confidentialité et déclarations des stores (ABS-08) : inchangées, la politique décrit déjà l'effacement au premier des événements (`docs/CONFORMITE.md`, ligne « Reprise de l'ancienne version »).
+- Codes de journal nouveaux : `LEGACY_SAFETY_ERASED`, `LEGACY_SAFETY_SKIPPED`, `LEGACY_SAFETY_FAILED`, `LEGACY_SAFETY_RETRY_READ_FAILED`.
+
 ## Résultats
+
+- `./scripts/test.sh` vert : 293 suites, 5841 tests.
+- Tests ajoutés : `src/data/legacy/expoSafetyErase.test.ts` (liste blanche, SHA-256 de `kila.db`, `presence.db`, `presence-illisible.db` et des leurres, témoin présent, règle de `jvp.preferences`, annexes avant la base, arrêt au premier échec, dossier inconnu, erreurs sans chemin) ; `startupUpgrade.test.ts` (file `exclusive` avec la reprise et Tout effacer, codes et `stepId`, erreurs inattendues) ; `useBackupExport.test.tsx` (effacement après la date notée, rien après une sauvegarde ou une date en échec, rien à l'écran) ; `useStartupCleanup.test.tsx` (nouvel essai avec et sans `last_backup_at`, date illisible, attente de la base prête).
+- Non vérifié : sur un appareil (113) ; chemins réels de `presence-secours.db` et de `jvp.preferences` sous Android ; effet d'un vrai arrêt brutal pendant l'effacement.
