@@ -161,7 +161,7 @@ ${carte(`${ligne('Sauvegarde et restauration', 'Dernière : il y a 34 jours', 'd
 ${section('À propos')}
 ${carte(`${ligne('Confidentialité', '', 'data-go="confidentialite"')}${ligne("Conditions d'utilisation", '', 'data-go="conditions"')}${ligne('Mentions légales', '', 'data-go="mentions"')}${ligne('Licences', '', 'data-go="licences"')}`)}
 <p class="note">Jalon 6 (décision du porteur du 2026-12-03, ticket 093) : quatre lignes dans « À propos », chacune vers son écran.</p>
-<p class="note">Jalon 6 (décisions du porteur du 2026-12-04, EX-22, ticket 105b) : la ligne « Reprendre les anciennes données » n'apparaît que tant que les anciennes données mises de côté (« Commencer sans les anciennes données », ou restauration depuis l'écran <a class="lien" data-go="reprise-impossible">Reprise impossible</a>) sont sur l'appareil ; elle se place sous « Sauvegarde et restauration » et ouvre <a class="lien" data-go="reprendre-anciennes">Reprendre ?</a>. Décision automatique, à relire : sous-titre « Données de l'ancienne version, gardées sur l'appareil ».</p>
+<p class="note">Jalon 6 (décisions du porteur du 2026-12-04, EX-22, ticket 105b) : la ligne « Reprendre les anciennes données » n'apparaît que tant que les anciennes données mises de côté (« Commencer sans les anciennes données », ou restauration depuis l'écran <a class="lien" data-go="reprise-impossible">Reprise impossible</a>) sont sur l'appareil ; elle se place sous « Sauvegarde et restauration » et ouvre <a class="lien" data-go="reprendre-anciennes">Reprendre ?</a> ; après une reprise réussie depuis cet écran, elle disparaît (Q1). Décision automatique, à relire : sous-titre « Données de l'ancienne version, gardées sur l'appareil ».</p>
 <p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 084) : « Conservation » ouvre la page <a class="lien" data-go="conservation">Conservation</a> ; « Tout effacer » reste l'entrée de « Tout effacer ? » (double confirmation, EX-23).</p>`);
 
 // 10 — Saisons (EX-01)
@@ -282,22 +282,27 @@ ${go('bienvenue', 'Repartir de zéro', 'btn-s')}
 // Gabarit commun : titre, corps, notes de relecture. Aucun nom de membre ni de fichier à l'écran (ABS-04).
 const ecranReprise = (id, nom, exigences, onglet, entete, corps, notes) =>
   ecran(id, 1, nom, exigences, onglet, `${entete}${corps}${notes.map((n) => `<p class="note">${n}</p>`).join('')}`);
-const comptesReprise = '<div class="l-sous mono">3 saisons · 65 membres · 112 séances</div>';
-const corrections = (n, futur) => `<p>${n} correction${n > 1 ? 's' : ''} mineure${n > 1 ? 's' : ''} ${futur ? (n > 1 ? 'seront faites' : 'sera faite') : (n > 1 ? 'ont été faites' : 'a été faite')} : caractères invisibles retirés, dates invalides vidées, fins d'inscription ramenées à leur début.</p>`;
-const NOTE_CORRECTIONS = "Sans correction, la phrase des corrections disparaît ; « 1 correction mineure a été faite » au singulier. Jamais de nom : seulement le nombre (Q3 a).";
+// Comptes d'EX-20 partout (changé après contradiction, 2026-12-04).
+const comptesReprise = '<div class="l-sous mono">65 membres · 3 groupes · 112 séances</div>';
+// Seules les sortes de corrections qui ont eu lieu, chacune avec son nombre (changé après contradiction).
+const SORTES = { date: ['date invalide vidée', 'dates invalides vidées'], fin: ["fin d'inscription ramenée à son début", "fins d'inscription ramenées à leur début"], invisible: ['caractère invisible retiré', 'caractères invisibles retirés'] };
+const corrections = (liste, futur) => `<p>${futur ? 'Corrections qui seront faites' : 'Corrections faites'} : ${liste.map(([k, n]) => `${n} ${SORTES[k][n > 1 ? 1 : 0]}`).join(', ')}.</p>`;
+const EXEMPLE = [['date', 2], ['fin', 1]];
+const LIEU_NON_REPRIS = "<p>Le lieu et le nom de chaque séance n'ont pas été repris.</p>";
+const NOTE_CORRECTIONS = "Phrase des corrections : seules les sortes qui ont eu lieu, chacune avec son nombre (« 2 dates invalides vidées », « 1 fin d'inscription ramenée à son début », « 3 caractères invisibles retirés »), sans aucun nom ; absente sans correction (Q3 a ; changé après contradiction le 2026-12-04). Phrase du lieu et du nom de séance : décidée par le porteur le 2026-12-04 (Q2 a).";
 
-ecranReprise('reprise-en-cours', 'Reprise : en cours', 'EX-44, NF-08', null, titre('Reprise de vos données'),
-  `${carte(`<p>Ki&La reprend les données de l'ancienne version de l'appli : saisons, membres, groupes, créneaux, séances et présences.</p><p>Cela ne prend que quelques instants. Vos anciennes données restent intactes pendant la reprise.</p>`)}
-<p class="l-sous">Reprise en cours…</p>`, [
-  "Décisions automatiques, à relire (ticket 105b) : au premier lancement, avant tout autre écran ; aucun bouton, aucune barre de progression ; le retour du système est sans effet. La durée est mesurée au ticket 112 (NF-08). Aussi affiché pendant « Réessayer » de l'écran <a class=\"lien\" data-go=\"reprise-impossible\">Reprise impossible</a>. Une ancienne base vide ne montre aucun message : Bienvenue, comme une installation neuve.",
+ecranReprise('reprise-en-cours', 'Reprise : en cours', 'EX-44, NF-08', null, titre('Reprise des anciennes données'),
+  `${carte(`<p>Ki&La reprend les données de l'ancienne version de l'appli : saisons, membres, contacts d'urgence, groupes, créneaux, séances et présences.</p><p>Cela ne prend que quelques instants. Vos anciennes données restent intactes pendant la reprise.</p>`)}
+<p class="l-sous">Reprise des anciennes données en cours…</p>`, [
+  "Décisions automatiques, à relire (ticket 105b) : au premier lancement, avant tout autre écran ; aucun bouton, aucune barre de progression ; « reprise » n'est jamais employé seul, titre « Reprise des anciennes données » (changé après contradiction le 2026-12-04) ; le retour du système est sans effet. La durée est mesurée au ticket 112 (NF-08). Aussi affiché pendant « Réessayer » de l'écran <a class=\"lien\" data-go=\"reprise-impossible\">Reprise impossible</a>. Une ancienne base vide ne montre aucun message : Bienvenue, comme une installation neuve.",
 ]);
 
 ecranReprise('reprise-reussie', 'Reprise : réussie', 'EX-44, ABS-04', null, titre('Vos données ont été reprises'),
-  `${carte(`<div class="l-titre">Données de l'ancienne version</div>${comptesReprise}${corrections(4, false)}`)}
+  `${carte(`<div class="l-titre">Données de l'ancienne version</div>${comptesReprise}${corrections(EXEMPLE, false)}${LIEU_NON_REPRIS}`)}
 ${carte(`<div class="l-titre">Pensez à sauvegarder</div><p>Vos données ne vivent que sur cet appareil. Faites une sauvegarde dans Ki&La pour pouvoir les retrouver.</p>`)}
 ${go('donnees', 'Faire une sauvegarde')}
 ${go('accueil', 'Continuer', 'btn-s')}`, [
-  `Décisions automatiques, à relire (ticket 105b) : affiché une seule fois, juste après la reprise ; « Faire une sauvegarde » ouvre Sauvegarde, « Continuer » l'accueil. ${NOTE_CORRECTIONS}`,
+  `Décisions automatiques, à relire (ticket 105b) : affiché une seule fois, juste après la reprise ; « Faire une sauvegarde » ouvre Sauvegarde, « Continuer » l'accueil. Comptes d'EX-20 (changé après contradiction le 2026-12-04). ${NOTE_CORRECTIONS}`,
   "Décision du porteur du 2026-12-04 (ADR-010, point 8) : aucune promesse sur l'effacement de la copie de secours dans cet écran.",
 ]);
 
@@ -306,34 +311,35 @@ ecranReprise('reprise-impossible', 'Reprise : impossible', 'EX-22, EX-44, EX-45'
 ${go('reprise-en-cours', 'Réessayer')}
 ${go('reprise-impossible', 'Restaurer une sauvegarde', 'btn-s')}
 ${go('bienvenue', 'Commencer sans les anciennes données', 'btn-s')}
-<p class="aide">Vos anciennes données restent sur l'appareil. Vous pourrez réessayer de les reprendre depuis Paramètres. Seul Tout effacer les efface.</p>
+<p class="aide">Vos anciennes données restent sur l'appareil. Vous pourrez réessayer de les reprendre depuis Paramètres.</p>
 ${section('Si la place manque')}
 ${carte(`<p>Il n'y a pas assez de place sur l'appareil pour reprendre vos anciennes données. Libérez de la place, puis réessayez.</p><p class="l-sous">Rien n'a été modifié ni effacé.</p>`)}
 ${section('Restaurer une sauvegarde')}
 ${carte(`<div class="l-titre">Sauvegarde du 22/10/2026</div><div class="l-sous mono">65 membres · 3 groupes · 112 séances</div><p>Les données de ce fichier seront mises dans Ki&La.</p><p>Vos anciennes données restent sur l'appareil.</p>`, 'bandeau')}
 <div class="duo">${go('reprise-impossible', 'Annuler', 'btn-s tiers')}${go('accueil', 'Restaurer', 'btn-p deuxtiers')}</div>`, [
   "Décisions du porteur du 2026-12-04 (EX-22, ADR-010 point 5) : boutons « Réessayer », « Restaurer une sauvegarde », « Commencer sans les anciennes données » ; l'ancienne base n'est ni modifiée ni effacée. « Commencer sans les anciennes données » et une restauration réussie depuis cet écran mettent l'ancienne base de côté, intacte ; la ligne « Reprendre les anciennes données » apparaît alors dans <a class=\"lien\" data-go=\"parametres\">Paramètres</a> ; seul Tout effacer l'efface. La confirmation de la restauration dit « Vos anciennes données restent sur l'appareil ».",
-  "Décisions automatiques, à relire (ticket 105b) : « Réessayer » en bouton principal ; « Commencer sans les anciennes données » mène à Bienvenue sans confirmation, avec la phrase d'aide sous les boutons. Même message pour toute cause d'échec (ancienne base illisible, version ou schéma inconnus, texte trop long, vérification en échec), sauf la place manquante, qui remplace la première carte par la sienne. Un nouvel échec de « Réessayer » ramène ici. « Restaurer une sauvegarde » vérifie le fichier sur cet écran, comme l'écran <a class=\"lien\" data-go=\"illisible\">Base illisible</a> : « Vérification du fichier… », refus avec les messages de <a class=\"lien\" data-go=\"restauration\">Restauration</a>, ou la carte de résumé ci-dessus ; une sauvegarde de l'ancienne version a pour titre « Sauvegarde de l'ancienne version » et sa ligne de corrections. Bouton « Restaurer » et non « Remplacer mes données » : Ki&La n'a encore aucune donnée à remplacer ; en Encre et non en Marge, rien n'étant effacé.",
+  "Décisions automatiques, à relire (ticket 105b) : « Réessayer » en bouton principal ; « Commencer sans les anciennes données » mène à Bienvenue sans confirmation, avec la phrase d'aide sous les boutons (sans « Seul Tout effacer les efface », retiré après contradiction le 2026-12-04). Même message pour toute cause d'échec (ancienne base illisible, version ou schéma inconnus, texte trop long, vérification en échec), sauf la place manquante, qui remplace la première carte par la sienne. Un nouvel échec de « Réessayer » ramène ici. « Restaurer une sauvegarde » vérifie le fichier sur cet écran, comme l'écran <a class=\"lien\" data-go=\"illisible\">Base illisible</a> : « Vérification du fichier… », refus avec les messages de <a class=\"lien\" data-go=\"restauration\">Restauration</a>, ou la carte de résumé ci-dessus ; une sauvegarde de l'ancienne version a pour titre « Sauvegarde de l'ancienne version » et sa ligne de corrections. Bouton « Restaurer » et non « Remplacer mes données » : Ki&La n'a encore aucune donnée à remplacer ; en Encre et non en Marge, rien n'étant effacé.",
 ]);
 
 ecranReprise('restauration-ancienne', "Restauration d'une sauvegarde de l'ancienne version", 'EX-45, EX-20', 'parametres', titre('Restaurer ?', 'donnees'),
-  `${carte(`<div class="l-titre">Sauvegarde de l'ancienne version</div><div class="l-sous mono">65 membres · 3 groupes · 112 séances</div>${corrections(4, true)}<p>Toutes les données actuelles de l'appareil seront <b>remplacées</b> par celles de ce fichier.</p><p>L'appel en cours (Poussins mercredi) sera aussi remplacé.</p>`, 'bandeau')}
+  `${carte(`<div class="l-titre">Sauvegarde de l'ancienne version</div>${comptesReprise}<div class="l-sous">Dernière séance : <span class="mono">15/10/2026</span></div>${corrections(EXEMPLE, true)}${LIEU_NON_REPRIS}<p>Toutes les données actuelles de l'appareil seront <b>remplacées</b> par celles de ce fichier.</p><p>L'appel en cours (Poussins mercredi) sera aussi remplacé.</p>`, 'bandeau')}
 <div class="duo">${go('donnees', 'Annuler', 'btn-s tiers')}${go('accueil', 'Remplacer mes données', 'btn-p deuxtiers fond-marge')}</div>
 ${section('Si le fichier ne peut pas être repris')}
 ${carte(`<div class="l-titre">Cette sauvegarde de l'ancienne version ne peut pas être reprise</div><p class="l-sous">Rien n'a été modifié. Choisissez un autre fichier.</p>`)}
 ${go('restauration-ancienne', 'Choisir un fichier…', 'btn-s')}`, [
-  "Décisions automatiques, à relire (ticket 105b) : même écran et mêmes garanties que <a class=\"lien\" data-go=\"restauration\">Restauration</a> (EX-20) ; titre « Sauvegarde de l'ancienne version », sans date ; mêmes comptes que Restauration (membres, groupes, séances). " + NOTE_CORRECTIONS,
+  "Décisions automatiques, à relire (ticket 105b) : même écran et mêmes garanties que <a class=\"lien\" data-go=\"restauration\">Restauration</a> (EX-20) ; titre « Sauvegarde de l'ancienne version », sans date ; mêmes comptes que Restauration (membres, groupes, séances). Ligne « Dernière séance : 15/10/2026 », lue dans les données converties (changé après contradiction le 2026-12-04). " + NOTE_CORRECTIONS,
   "Décision automatique, à relire (ticket 105b) : un fichier de l'ancienne version reconnu mais impossible à reprendre (version ou schéma inconnus, texte trop long, vérification en échec) montre « Cette sauvegarde de l'ancienne version ne peut pas être reprise » ; les autres refus gardent les messages de Restauration.",
 ]);
 
 ecranReprise('reprendre-anciennes', 'Reprendre les anciennes données', 'EX-22, EX-44, EX-20', 'parametres', titre('Reprendre ?', 'parametres'),
   `<p class="l-sous">Vérification des anciennes données…</p>
-${carte(`<div class="l-titre">Données de l'ancienne version</div>${comptesReprise}${corrections(4, true)}<p>Toutes les données actuelles de l'appareil seront <b>remplacées</b> par celles de l'ancienne version.</p><p>L'appel en cours sera aussi remplacé.</p>`, 'bandeau')}
+${carte(`<div class="l-titre">Données de l'ancienne version</div>${comptesReprise}${corrections(EXEMPLE, true)}${LIEU_NON_REPRIS}<p>Toutes les données actuelles de l'appareil seront <b>remplacées</b> par celles de l'ancienne version.</p><p>L'appel en cours sera aussi remplacé.</p><p class="l-sous">Faites d'abord une sauvegarde pour garder les appels faits depuis.</p>`, 'bandeau')}
 <div class="duo">${go('parametres', 'Annuler', 'btn-s tiers')}${go('reprise-reussie', 'Remplacer mes données', 'btn-p deuxtiers fond-marge')}</div>
 ${section('Si la reprise échoue')}
 ${carte(`<div class="l-titre">Les anciennes données n'ont pas pu être reprises</div><p class="l-sous">Rien n'a été modifié.</p>`)}`, [
   "Décisions du porteur du 2026-12-04 : la reprise remplace les données actuelles, avec un résumé et une confirmation comme une restauration (EX-20) : comptes, corrections, « L'appel en cours sera aussi remplacé » ; un échec s'affiche sur place : « Rien n'a été modifié. »",
-  "Décisions automatiques, à relire (ticket 105b) : la vérification se fait sur cet écran (« Vérification des anciennes données… »), puis la carte ; la phrase de l'appel en cours n'apparaît que s'il y en a un ; « Annuler » et le retour ramènent à Paramètres ; après une réussite, l'écran <a class=\"lien\" data-go=\"reprise-reussie\">Vos données ont été reprises</a> ; l'échec remplace la carte de résumé, avec le seul bouton « Annuler ». Ki&La n'est jamais vide à ce moment (Bienvenue a créé une saison) : la carte dit toujours « remplacées ». Comptes saisons, membres, séances, comme l'écran de reprise réussie.",
+  "Décisions automatiques, à relire (ticket 105b) : la vérification se fait sur cet écran (« Vérification des anciennes données… »), puis la carte ; la phrase de l'appel en cours n'apparaît que s'il y en a un ; « Annuler » et le retour ramènent à Paramètres ; après une réussite, l'écran <a class=\"lien\" data-go=\"reprise-reussie\">Vos données ont été reprises</a> ; l'échec remplace la carte de résumé, avec le seul bouton « Annuler ». Ki&La n'est jamais vide à ce moment (Bienvenue a créé une saison) : la carte dit toujours « remplacées ». Comptes d'EX-20 (membres, groupes, séances) et phrase « Faites d'abord une sauvegarde pour garder les appels faits depuis. » (changés après contradiction le 2026-12-04). " + NOTE_CORRECTIONS,
+  "Décision du porteur du 2026-12-04 (Q1) : après une reprise réussie depuis cet écran, les anciennes données mises de côté deviennent la copie de secours et suivent la règle d'ADR-010 point 8 ; la ligne « Reprendre les anciennes données » disparaît de Paramètres.",
 ]);
 
 // ---------- Écrans ajoutés à la deuxième passe ----------
@@ -439,14 +445,14 @@ ecran('purge', 1, 'Purge des anciennes saisons', 'EX-24, ABS-05', 'parametres', 
 
 ecran('tout-effacer', 1, 'Tout effacer (double confirmation)', 'EX-23, ABS-05', 'parametres', `
 ${titre('Tout effacer ?', 'parametres')}
-${carte(`<p>Toutes les données de cet appareil seront effacées <b>définitivement</b> : membres, contacts d'urgence, groupes, créneaux, séances, présences et réglages.</p><p>Les données laissées par l'ancienne version de l'appli seront aussi effacées.</p><p class="l-sous">Sans sauvegarde, elles ne pourront pas être retrouvées.</p>`, 'bandeau')}
+${carte(`<p>Toutes les données de cet appareil seront effacées <b>définitivement</b> : membres, contacts d'urgence, groupes, créneaux, séances, présences et réglages.</p><p class="l-sous">Sans sauvegarde, elles ne pourront pas être retrouvées.</p><p>Vos anciennes données, laissées par l'ancienne version de l'appli, seront aussi effacées ; une sauvegarde de Ki&La ne les contient pas.</p>`, 'bandeau')}
 <label>Pour confirmer, tapez EFFACER</label><div class="champ mono vide">EFFACER</div>
 <div class="duo">${go('parametres', 'Garder', 'btn-s tiers')}${go('bienvenue', 'Tout effacer', 'btn-p deuxtiers fond-marge')}</div>
 <p class="note">Double confirmation : le bouton, puis le mot à taper.</p>
 <p class="note">Réponses du porteur du 2026-11-27 (ticket 015f) : avertissement tel quel ; « EFFACER » accepté sans tenir compte des majuscules ni des espaces autour, clavier en majuscules sans correction automatique ; première confirmation = « Tout effacer… » de Sauvegarde (bouton retiré au jalon 5b, voir la note ci-dessous), seconde = le mot puis le bouton rouge, sans boîte en plus ; tout est effacé sur la base ouverte, puis les copies du cache sont vidées ; ensuite Bienvenue, qui recrée la saison comme à une installation neuve (conservation revenue à 3 saisons) ; pendant l'effacement, boutons désactivés et retour bloqué ; en cas d'échec : « L'effacement n'a pas abouti. Rien n'a été effacé. »</p>
 <p class="note">Décisions automatiques, à relire (ticket 015f) : la ligne « Tout effacer » de Paramètres ouvre directement cet écran ; « Tout effacer » reste désactivé tant que le mot ne correspond pas, et pendant un export, une restauration ou une purge ; Entrée au clavier n'efface rien ; « Garder » et le retour ramènent à l'écran précédent ; un échec du vidage des copies est écrit au journal sans empêcher Bienvenue ; le champ montre « EFFACER » en gris tant qu'il est vide, comme la maquette.</p>
 <p class="note">Jalon 5b (décision du porteur du 2026-12-03, tickets 079 et 084) : le bouton « Tout effacer… » de Sauvegarde est retiré ; cet écran s'ouvre depuis la ligne « Tout effacer » de Paramètres, comme avant, et garde sa confirmation (le mot à taper, puis le bouton rouge, EX-23) ; « Garder » et le retour ramènent à Paramètres.</p>
-<p class="note">Jalon 6 (EX-23 précisée le 2026-12-04, ticket 105b) : la phrase « Les données laissées par l'ancienne version de l'appli seront aussi effacées. » n'apparaît que si des fichiers de l'ancienne version ou de la reprise existent encore sur l'appareil (ancienne base, copie de secours, réglages de l'ancienne version, anciennes données mises de côté) ; elle ne nomme aucun fichier. Sinon, l'écran reste tel qu'au-dessus de cette phrase.</p>`);
+<p class="note">Jalon 6 (EX-23 précisée le 2026-12-04, ticket 105b) : la phrase « Vos anciennes données, laissées par l'ancienne version de l'appli, seront aussi effacées ; une sauvegarde de Ki&La ne les contient pas. », placée après « Sans sauvegarde… » (changée après contradiction le 2026-12-04), n'apparaît que si des fichiers de l'ancienne version ou de la reprise existent encore sur l'appareil (ancienne base, copie de secours, réglages de l'ancienne version, anciennes données mises de côté) ; elle ne nomme aucun fichier. Sinon, l'écran reste tel qu'au-dessus de cette phrase.</p>`);
 
 // Pages légales (EX-40, EX-41, EX-43) : date de version, texte long à titres de section, lien vers la
 // version en ligne qui ouvre le navigateur du système (décision datée du porteur du 2026-12-03, ABS-01).
