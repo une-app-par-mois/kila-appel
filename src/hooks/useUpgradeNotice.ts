@@ -1,12 +1,13 @@
 // Message « Vos données ont été reprises » (ticket 111d, EX-44 ; maquette `reprise-reussie`).
 // Une seule fois par reprise : un drapeau **en mémoire**, jamais un réglage écrit (ABS-03). Le layout
 // racine le propose une fois la pile montée, pour une reprise `done` ou `resumed` seulement (jamais
-// `empty` : une ancienne base vide mène à Bienvenue, comme une installation neuve) ; « Continuer »
+// `empty`, ni un `resumed` vide : une ancienne base vide mène à Bienvenue, comme une installation neuve) ; « Continuer »
 // ou « Faire une sauvegarde » le consomme. Un nouveau lancement n'a plus de reprise à annoncer : la
 // reprise finie, l'ancienne base et le témoin sont effacés.
 import { useMemo, useState } from 'react';
 import { countData } from '@/data/dataCounts';
 import type { Corrections } from '@/data/legacy/presenceClean';
+import { isEmpty } from '@/data/legacy/presenceUpgrade';
 import type { StartupUpgrade } from '@/hooks/startupUpgrade';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
@@ -21,6 +22,8 @@ let pending: Corrections | null = null;
 export const offerUpgradeNotice = (upgrade: StartupUpgrade | undefined): boolean => {
   if (offered || upgrade === undefined) return false;
   if (upgrade.status !== 'done' && upgrade.status !== 'resumed') return false;
+  // Un `resumed` sans aucune ligne est une reprise vide finie après une interruption : comme `empty`.
+  if (isEmpty(upgrade.summary.counts)) return false;
   offered = true;
   pending = upgrade.summary.corrections;
   return true;

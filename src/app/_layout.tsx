@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { theme } from '@/config/theme';
 import { expoRestoreDeps } from '@/data/expoFiles';
+import { log } from '@/data/log';
 import {
   acceptEmptyDatabase,
   resetDatabase,
@@ -54,7 +55,13 @@ export default function RootLayout() {
   useReminderTap(showRecovery ? 'recovery' : ready ? 'ready' : 'starting');
   const upgrade = database.status === 'ready' ? database.upgrade : undefined;
   useEffect(() => {
-    if (ready && offerUpgradeNotice(upgrade)) router.push('/reprise');
+    if (!ready || !offerUpgradeNotice(upgrade)) return;
+    try {
+      router.push('/reprise');
+    } catch {
+      // ABS-04 : un code seul ; l'accueil reste affiché, sans le message.
+      log('UPGRADE_NOTICE_PUSH_FAILED');
+    }
   }, [ready, upgrade]);
   const content = () => {
     if (database.status === 'upgrading') return <LegacyUpgradeRunning />;

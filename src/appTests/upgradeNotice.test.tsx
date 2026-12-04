@@ -18,15 +18,19 @@ import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import { resetDatabaseForTests } from '@/hooks/useDatabase';
 import { resetStartupCleanupForTests } from '@/hooks/useStartupCleanup';
-import { resetUpgradeNoticeForTests } from '@/hooks/useUpgradeNotice';
+import { offerUpgradeNotice, resetUpgradeNoticeForTests } from '@/hooks/useUpgradeNotice';
+
+const mockLog = jest.requireMock('@/data/log').log as jest.Mock;
 
 let mockFile = '';
+// Nettoyage du démarrage (vidage du cache) : retardé par un test.
+let mockCleanup = async (): Promise<void> => undefined;
 jest.mock('@/data/expoDb', () => ({
   openExpoDb: async () => require('@/data/nodeDb').openNodeDb(mockFile),
   deleteAppDatabase: async () => undefined,
 }));
 jest.mock('@/data/expoFiles', () => ({
-  expoStorage: () => ({ clear: async () => undefined }),
+  expoStorage: () => ({ clear: () => mockCleanup() }),
   expoPicker: () => ({ clearPicked: async () => undefined }),
 }));
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
@@ -74,6 +78,8 @@ beforeEach(async () => {
   resetDatabaseForTests();
   resetStartupCleanupForTests();
   resetUpgradeNoticeForTests();
+  mockCleanup = async () => undefined;
+  mockLog.mockClear();
   jest.spyOn(legacy, 'expoLegacyPresent').mockResolvedValue(true);
   const db = await prepareDatabase(openNodeDb(mockFile));
   await seed(db);
@@ -154,6 +160,65 @@ describe('EX-44 « Vos données ont été reprises » (ticket 111d)', () => {
     expect(screen.queryByText(t.title)).toBeNull();
   });
 
+  it('`resumed` vide (tout à zéro hors réglages) : aucun message, comme `empty`', async () => {
+    const counts = { ...summary().counts };
+    for (const key of Object.keys(counts) as KilaTable[]) counts[key] = 0;
+    upgradeWith({
+      status: 'resumed',
+      summary: { ...summary(), counts: { ...counts, settings: 4 } },
+    });
+    await mount();
+    expect(await screen.findByText('pile fictive')).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.queryByText(t.title)).toBeNull();
+  });
+
+  it('une seule fois : la même reprise proposée deux fois rend faux la seconde', () => {
+    const upgrade = { status: 'done', summary: summary() } as const;
+    expect(offerUpgradeNotice(upgrade)).toBe(true);
+    expect(offerUpgradeNotice(upgrade)).toBe(false);
+    expect(offerUpgradeNotice({ status: 'resumed', summary: summary() })).toBe(false);
+  });
+
+  /** Nettoyage du démarrage retenu : un vidage par dossier du cache, relâchés ensemble. */
+  const holdCleanup = () => {
+    const waiting: (() => void)[] = [];
+    mockCleanup = () => new Promise<void>((resolve) => waiting.push(resolve));
+    return async () => {
+      expect(waiting.length).toBeGreaterThan(0);
+      await act(async () => {
+        for (const release of waiting) release();
+      });
+    };
+  };
+
+  it('nettoyage du démarrage retardé : aucun message avant sa fin', async () => {
+    const release = holdCleanup();
+    upgradeWith({ status: 'done', summary: summary() });
+    await mount();
+    await act(async () => undefined);
+    expect(screen.getByTestId('startup')).toBeTruthy();
+    expect(screen.queryByText(t.title)).toBeNull();
+    await release();
+    expect(await screen.findByRole('header', { name: t.title })).toBeTruthy();
+    expect(screen).toHavePathname('/reprise');
+  });
+
+  it('ouverture en échec : un code au journal, l’accueil reste', async () => {
+    const release = holdCleanup();
+    upgradeWith({ status: 'done', summary: summary() });
+    await mount();
+    await act(async () => undefined);
+    // Le routeur est lié au premier rendu : l'espion se pose après lui.
+    jest.spyOn(router, 'push').mockImplementationOnce(() => {
+      throw new Error('navigation fictive');
+    });
+    await release();
+    expect(await screen.findByText('pile fictive')).toBeTruthy();
+    expect(mockLog).toHaveBeenCalledWith('UPGRADE_NOTICE_PUSH_FAILED');
+    expect(screen.queryByText(t.title)).toBeNull();
+  });
+
   it('« Continuer » : l’accueil, et le message ne revient plus', async () => {
     upgradeWith({ status: 'done', summary: summary() });
     await mount();
@@ -192,6 +257,11 @@ describe('EX-44 « Vos données ont été reprises » (ticket 111d)', () => {
     });
     expect(await screen.findByText('pile fictive')).toBeTruthy();
     expect(screen.queryByText(t.title)).toBeNull();
+    // Consommé : rouvert, le message ne revient plus.
+    await act(async () => router.push('/reprise'));
+    await act(async () => undefined);
+    expect(screen.queryByText(t.title)).toBeNull();
+    expect(screen.getByText('pile fictive')).toBeTruthy();
   });
 
   it('ABS-03 : aucun réglage écrit pour retenir l’affichage', async () => {
