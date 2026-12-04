@@ -232,15 +232,19 @@ export const expoSetAsideLegacy = inExpoFolder(setAsideLegacy);
 export const expoSetAsideSafety = inExpoFolder(setAsideSafety);
 
 /**
- * Fichiers de la 1.1.3 à la racine du cache (111f) : entrées directes de `Paths.cache` seulement,
- * filtrées par `clearLegacyCache` (motifs exacts, fichiers seulement). Lancé avec le vidage des
- * copies du cache (`clearCacheCopies`), sous le verrou de l'appelant. Rejette sans chemin.
+ * Fichiers de l'ancienne version à la racine du cache (111f) : entrées directes de `Paths.cache`
+ * seulement, filtrées par `clearLegacyCache` (motifs exacts, fichiers seulement). Lancé avec le
+ * vidage des copies du cache (`clearCacheCopies`), sous le verrou de l'appelant. Rejette sans
+ * chemin. Le module rend une liste vide pour une racine absente ou illisible : elle est testée
+ * avant, pour ne pas prendre un échec pour un cache vide (revue de sécurité du 111f).
  */
 export const expoClearLegacyCache = (): Promise<void> =>
-  clearLegacyCache(() =>
-    new Directory(Paths.cache).list().map((entry) => ({
+  clearLegacyCache(() => {
+    const root = new Directory(Paths.cache);
+    if (!root.exists) throw new Error('Cache introuvable');
+    return root.list().map((entry) => ({
       name: entry.name,
       isFile: () => entry instanceof File && entry.exists,
       remove: () => entry.delete(),
-    })),
-  );
+    }));
+  });

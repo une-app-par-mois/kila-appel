@@ -119,9 +119,16 @@ class FakeDirectory {
   get name() {
     return nameOf(this.uri);
   }
-  // Ticket 111f : entrées directes, classées comme `listAsRecords` du module (lien suivi).
+  // Ticket 111f : entrées directes, classées comme `listAsRecords` du module (lien suivi). Racine
+  // absente ou illisible : liste vide, sans erreur, comme le module (`listFiles() ?: emptyList()`).
   list() {
-    return readdirSync(pathOf(this.uri)).map((name) => {
+    let names: string[];
+    try {
+      names = readdirSync(pathOf(this.uri));
+    } catch {
+      names = [];
+    }
+    return names.map((name) => {
       const uri = `${this.uri}${encodeURIComponent(name)}`;
       return isDir(pathOf(uri)) ? new FakeDirectory(uri) : new FakeFile(uri);
     });

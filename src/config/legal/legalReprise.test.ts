@@ -70,10 +70,10 @@ describe('114 ABS-05 ABS-08 autres passages de la politique', () => {
     );
   });
 
-  it('« Tout effacer » cite tous les fichiers de l’ancienne version', () => {
+  it('« Tout effacer » cite tous les fichiers de l’ancienne version, cache compris (111f)', () => {
     const items = section(privacy, 'Effacer')?.blocks[0];
-    expect(items?.kind === 'list' && items.items[2]).toContain(
-      'après une double confirmation, y compris tous les fichiers de l’ancienne version (ancienne base, copie de secours, réglages, ancienne base mise de côté). Les fichiers déjà exportés',
+    expect(items?.kind === 'list' && items.items[2]).toBe(
+      '« Tout effacer », dans les Paramètres, efface toutes les données de l’application sur cet appareil, après une double confirmation, y compris tous les fichiers de l’ancienne version (ancienne base, copie de secours, réglages, ancienne base mise de côté, copies laissées dans le cache). Les fichiers déjà exportés (sauvegarde, export CSV, rapport PDF) ne sont pas effacés : ils sont hors de l’application, sous votre garde.',
     );
   });
 

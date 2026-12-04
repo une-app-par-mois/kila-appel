@@ -9,6 +9,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -33,7 +34,10 @@ const at = (name: string) => join(cacheRoot(), name);
 const sha = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 const errorOf = (promise: Promise<unknown>) => promise.catch((e: Error) => e);
 
-/** Noms exacts écrits par la 1.1.3 à la racine du cache (commit 33e19ac, ADR-010 point 12). */
+/**
+ * Noms exacts écrits par l'ancienne version à la racine du cache (1.1.3 au commit 33e19ac, 1.0.0
+ * à l'étiquette v1.0.0 ; ADR-010, point 12).
+ */
 const BACKUP = 'kila-20261204-0930.jvpresence';
 const CSV = 'Présences du 01-09-2026 au 30-06-2027 - Tous les groupes.csv';
 const REPORT = 'Rapport de présence du 01-07-2026 au 30-09-2026.pdf';
@@ -49,6 +53,14 @@ const LEGACY = [
   'Feuille de présence du 01-09-2026 au 30-06-2027 - Tous les groupes.pdf',
   'Feuille de présence du 05-01-2027 au 05-01-2027 - Baby-gym.pdf',
   REPORT,
+  // Sans groupe (nom de groupe vide dans la 1.1.3).
+  'Présences du 01-09-2026 au 30-06-2027.csv',
+  'Feuille de présence du 01-09-2026 au 30-06-2027.pdf',
+  // Caractère de contrôle dans le nom du groupe : la 1.1.3 le garde (contradicteur).
+  'Présences du 01-09-2026 au 30-06-2027 - U11\u001Afilles.csv',
+  'Feuille de présence du 01-09-2026 au 30-06-2027 - U11\u001Afilles.pdf',
+  // Export CSV de la 1.0.0 : `presences-AAAAMMJJ.csv`.
+  'presences-20260905.csv',
 ];
 
 /** Leurres : proches des motifs, jamais effacés. */
@@ -69,6 +81,15 @@ const DECOYS = [
   'Feuille de présence du 1-9-2026 au 30-06-2027.pdf',
   'Mes présences du 01-09-2026 au 30-06-2027 - U11.csv',
   'Rapport de présence du 01-07-2026 au 30-09-2026.pdf.tmp',
+  // Caractères que la 1.1.3 remplace : jamais dans un nom de groupe.
+  'Présences du 01-09-2026 au 30-06-2027 - U11?.csv',
+  'Feuille de présence du 01-09-2026 au 30-06-2027 - U11:A.pdf',
+  'Présences du 01-09-2026 au 30-06-2027 - .csv',
+  'presences-2026095.csv',
+  'presences-20260905.pdf',
+  'Presences-20260905.csv',
+  'presences-20260905.csv.bak',
+  'presences-20260905-0930.csv',
 ];
 
 /** Sous-dossiers de Ki&La, jamais touchés, même avec un nom du motif à l'intérieur. */
@@ -152,15 +173,23 @@ describe('111f ABS-05 effacement à la racine du cache', () => {
     rmSync(outside, { recursive: true, force: true });
   });
 
-  it('un lien vers un fichier : la cible n’est jamais touchée (SHA-256)', async () => {
+  it('un lien vers un fichier : seul le lien disparaît, la cible reste (SHA-256, décision Q1)', async () => {
     const outside = mkdtempSync(join(tmpdir(), 'kila-111f-'));
     const target = join(outside, BACKUP);
     write(target, 'cible hors du cache');
     const before = sha(target);
     symlinkSync(target, at(BACKUP));
     await expoClearLegacyCache();
+    expect(readdirSync(cacheRoot())).not.toContain(BACKUP);
     expect(sha(target)).toBe(before);
     rmSync(outside, { recursive: true, force: true });
+  });
+
+  it('un lien cassé, nommé comme le motif, n’est pas effacé (entrée qui n’existe pas)', async () => {
+    symlinkSync(join(cacheRoot(), 'absent'), at(BACKUP));
+    await expoClearLegacyCache();
+    expect(readdirSync(cacheRoot())).toContain(BACKUP);
+    expect(log).not.toHaveBeenCalled();
   });
 
   it('échec partiel : les autres fichiers sont effacés, puis rejet sans chemin', async () => {
@@ -181,7 +210,7 @@ describe('111f ABS-05 effacement à la racine du cache', () => {
     expect(log.mock.calls).toEqual([['LEGACY_CACHE_CLEAR_FAILED']]);
   });
 
-  it('racine illisible : rejet sans chemin, code seul', async () => {
+  it('racine absente (liste vide pour le module natif) : rejet sans chemin, code seul', async () => {
     rmSync(cacheRoot(), { recursive: true, force: true });
     const error = await errorOf(expoClearLegacyCache());
     expect((error as Error).message).not.toMatch(/\//);
