@@ -10,6 +10,9 @@ Ki&La remplace `presence` 1.1.3 par une mise à jour de la même appli sur Googl
 
 ### Ajouté
 
+- Écrans de la reprise des anciennes données au démarrage : reprise en cours, reprise impossible avec « Réessayer » et « Commencer sans les anciennes données » — ticket 111h (PR #280).
+- Commencer sans les anciennes données : l'ancienne base est mise de côté, intacte, sans rien écraser ; un renommage interrompu est terminé au lancement suivant — ticket 111b (PR #279).
+- Après la reprise : relances programmées par l'ancienne version annulées, relances de Ki&La reprogrammées si elles étaient activées ; un appui sur une ancienne notification n'ouvre rien ; canal « Relances » coupé : bandeau de permission refusée — ticket 111 (PR #278).
 - Au premier lancement, les données de l'ancienne version sont reprises avant l'ouverture de la base, par un adaptateur limité aux fichiers de la reprise ; écran de démarrage pendant la reprise — ticket 110b (PR #275).
 - Documentation : README de Ki&La (installation par Google Play, vérification de l'AAB, vos données, pages légales en ligne) et section 2.0.0 du CHANGELOG — ticket 100 (PR #274).
 - Reprise des données de l'ancienne version : étapes reprises après une interruption, ancienne base effacée seulement après la vérification et le témoin — ticket 110a (PR #272).
@@ -128,6 +131,7 @@ Ki&La remplace `presence` 1.1.3 par une mise à jour de la même appli sur Googl
 
 ### Modifié
 
+- Politique de confidentialité et conditions : reprise des données de l'ancienne version ; notes de version 2.0.0 — ticket 114 (PR #281).
 - Tests : parcours des pages légales, délai de défilement adapté aux pages longues ; appel de 20 membres chronométré jusqu'à l'invitation qui suit l'enregistrement — ticket 107d (PR #268).
 - Tests de bout en bout : nouveau paquet ; `e2e.sh` refuse de désinstaller une appli installée depuis un store, désinstallée en gardant ses données ou archivée, et s'arrête si un parcours vise un autre paquet — tickets 107a (PR #263), 107b (PR #264, avec `pages-legales`), 107c (PR #265).
 - Nom de paquet `com.jitavision.presence` : Ki&La 2.0.0 est une mise à jour de l'appli publiée — ticket 106 (PR #260).

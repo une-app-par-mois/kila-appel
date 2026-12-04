@@ -1,6 +1,6 @@
 # 111h — Écrans « Reprise en cours » et « Reprise impossible »
 
-Statut : en cours · Jalon : 6 · Zone sensible : **oui** (écran de récupération, EX-22 ; ancienne base, ABS-05) · Trivial : non
+Statut : fait · Jalon : 6 · Zone sensible : **oui** (écran de récupération, EX-22 ; ancienne base, ABS-05) · Trivial : non
 
 Dépend de : 111b · Lot : J6-6 · Fichiers touchés : `src/app/_layout.tsx`, `src/ui/LegacyUpgrade.tsx`, `src/config/libelles/reprise.ts`, `src/config/libelles/index.ts`, `src/hooks/useDatabase.ts`, `src/hooks/databaseState.ts`, `src/hooks/useDatabaseLegacy.test.tsx`, `src/hooks/useDatabaseChoices.test.tsx`, `src/appTests/legacyUpgrade.test.tsx`, cette fiche — 10 fichiers.
 

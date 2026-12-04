@@ -31,3 +31,9 @@ Tout effacer efface aussi les fichiers de l'ancienne version : `presence.db`, `p
 ## À reporter
 
 ## Résultats
+
+## Reports du lot J6-6 (intégration du 2026-12-04)
+
+- Effacement des fichiers hérités : annexes d'abord, base en dernier.
+- Une annexe `presence-illisible.db-*` orpheline bloque « Commencer sans » et la reprise (`Destination déjà présente`) : à traiter.
+- Ce ticket débloque la piste interne (décision du porteur du 2026-12-04).

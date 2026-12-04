@@ -31,3 +31,11 @@ Le message « Vos données ont été reprises » (une seule fois, `done` et `res
 ## À reporter
 
 ## Résultats
+
+## Reports du lot J6-6 (intégration du 2026-12-04)
+
+- Décision du porteur du 2026-12-04 (114) : après une reprise réussie depuis « Reprendre », l'ancienne base mise de côté **devient la copie de secours** (maquette 105b) et suit la règle d'effacement ; elle n'est pas effacée tout de suite (le critère « Après réussite, l'ancienne base est effacée » est remplacé). `jvp.preferences` suit la même règle.
+- « Reprendre » n'utilise pas `exclusive` tel quel : il est **refusé** pendant une reprise, pas mis en file.
+- Quand `presence-illisible.db` redevient la copie de secours : annexes d'abord, base en dernier, avec un test.
+- Si `presence-illisible.db` existe déjà (cas `kept` après une mise de côté), « Reprendre » part de celle-ci.
+- La politique (114) décrit ce comportement : la tenir vraie.

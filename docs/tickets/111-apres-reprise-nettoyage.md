@@ -1,6 +1,6 @@
 # 111 — Après la reprise : relances héritées, cache hérité, copie de secours effacée à la première sauvegarde
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (effacement, notifications, sauvegarde) · Trivial : non
+Statut : fait · Jalon : 6 · Zone sensible : **oui** (effacement, notifications, sauvegarde) · Trivial : non
 
 Dépend de : 110 · Lot : J6-6 · Fichiers touchés (avant découpage) : `src/data/legacy/legacyCleanup.ts`, `src/data/legacy/legacyCleanup.test.ts`, `src/hooks/useStartupCleanup.ts`, `src/hooks/useStartupCleanup.test.tsx`, `src/hooks/useBackupExport.ts`, `src/hooks/useBackupExport.test.tsx`, `src/data/expoNotifications.ts`, `src/data/expoNotifications.test.ts`, cette fiche — 9 fichiers.
 

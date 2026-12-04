@@ -31,3 +31,7 @@ Chaque événement de la règle étendue (suppressions, retraits, séances effac
 ## À reporter
 
 ## Résultats
+
+## Reports du lot J6-6 (intégration du 2026-12-04)
+
+- Décision du porteur du 2026-12-04 (114) : **toute suppression ou modification de présences** efface aussi la copie de secours : rétablir une séance annulée (`sessionStatesRepo.ts`), préparer à nouveau, séance préparée qui devient l'appel (`sessionRecord.ts`), modifier un statut d'une séance enregistrée (`sessionsRepo.ts`). Redécouper si le ticket dépasse 10 fichiers.
