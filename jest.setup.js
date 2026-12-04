@@ -25,9 +25,13 @@ jest.mock('react-native-keyboard-controller', () =>
 // `none` pour les tests qui montent le layout (aucune ancienne base). Les tests de la reprise
 // prennent la vraie par `jest.unmock`, ou injectent la leur dans `useDatabaseState`.
 // Seule la reprise est remplacée : le reste du module est le vrai (contradicteur du 110b).
+// Ticket 111l : la mise de côté de la copie de secours, faite avant tout effacement de `kila.db`,
+// rend aussi `none` (aucune copie) ; les tests qui imitent `@/data/expoDb` en partie ne peuvent pas
+// passer par le vrai adaptateur. Ses tests le prennent par `jest.unmock`.
 jest.mock('./src/data/legacy/expoLegacyFiles', () => ({
   ...jest.requireActual('./src/data/legacy/expoLegacyFiles'),
   expoUpgradePresence: jest.fn(async () => ({ status: 'none' })),
+  expoSetAsideSafety: jest.fn(async () => 'none'),
 }));
 // Tout effacer (ticket 111i) efface aussi les fichiers de l'ancienne version, dans le dossier des
 // bases d'expo-sqlite. L'imitation de jest-expo y rend « mock », refusé (chemin non absolu) : un

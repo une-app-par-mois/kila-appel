@@ -8,6 +8,8 @@
 // opération sur les fichiers hérités à la fois, dans l'ordre des appels.
 // Ticket 111c (EX-22, EX-20) : la restauration depuis « Reprise impossible », une fois confirmée,
 // passe aussi par ce verrou (`restoreOverLegacyLocked`).
+// Ticket 111l (ABS-05) : copie de secours après une restauration et avant d'effacer `kila.db`. La
+// file n'est pas réentrante : sous `exclusive`, appels `expo…` directs, jamais une action `…Locked`.
 
 import type { Db } from '@/data/db';
 import { deleteAppDatabase } from '@/data/expoDb';
@@ -83,28 +85,25 @@ export const runUpgrade = (): Promise<UpgradeResult> => {
   return running;
 };
 
-/** Mise de côté sous le verrou ; issue au journal par un code (ABS-04 : jamais le message). */
-const setAsideWith = (code: string, act: () => Promise<LegacySetAsideOutcome>) =>
-  exclusive(act)
+/**
+ * « Commencer sans les anciennes données » (EX-22), sous le verrou : efface l'import, la copie de
+ * travail et le témoin, puis met `presence.db` de côté. Ne rejette jamais ; issue au journal par un
+ * code (ABS-04 : jamais le message).
+ */
+export const setAsideLegacyLocked = (): Promise<SetAsideChoice> =>
+  exclusive(expoSetAsideLegacy)
     .catch((): SetAsideChoice => 'failed')
     .then((outcome): SetAsideChoice => {
-      log(`${code}_${OUTCOME_CODES[outcome]}`);
+      log(`LEGACY_SET_ASIDE_${OUTCOME_CODES[outcome]}`);
       return outcome;
     });
 
-/**
- * « Commencer sans les anciennes données » (EX-22), sous le verrou : efface l'import, la copie de
- * travail et le témoin, puis met `presence.db` de côté. Ne rejette jamais.
- */
-export const setAsideLegacyLocked = (): Promise<SetAsideChoice> =>
-  setAsideWith('LEGACY_SET_ASIDE', expoSetAsideLegacy);
-
-/** Base abîmée juste après la reprise : copie de secours mise de côté. Ne rejette jamais. */
-export const setAsideSafetyCopy = (): Promise<SetAsideChoice> =>
-  setAsideWith('LEGACY_SAFETY_ASIDE', expoSetAsideSafety);
-
+/** Copie de secours après la restauration : `kept`, gardée ; `erase`, à effacer après publication. */
+export type SafetyAfterRestore = 'kept' | 'erase';
 /** Issue de la restauration depuis « Reprise impossible » : base remplie, à publier, ou échec. */
-export type LegacyRestore = { status: 'restored'; db: Db } | { status: 'failed' };
+export type LegacyRestore =
+  | { status: 'restored'; db: Db; safety: SafetyAfterRestore }
+  | { status: 'failed' };
 const RESTORE_FAILED: LegacyRestore = { status: 'failed' };
 
 type Fill = (db: Db) => Promise<void>;
@@ -183,7 +182,16 @@ const restoreSequence = async (open: () => Promise<Db>, fill: Fill): Promise<Leg
   // Données restaurées : un renommage en échec ne les retire pas, `presence.db` reste (`kept`).
   const aside = await expoSetAsideRestored().catch((): SetAsideChoice => 'failed');
   log(`LEGACY_RESTORE_ASIDE_${OUTCOME_CODES[aside]}`);
-  return { status: 'restored', db };
+  return { status: 'restored', db, safety: await safetyAfterRestore(aside) };
+};
+
+// 111l (décision du porteur du 2026-12-04) : ancienne base là, copie à effacer après publication ;
+// disparue (`none`), copie mise de côté si aucune ne l'est. Une mise de côté en échec la garde.
+const safetyAfterRestore = async (aside: SetAsideChoice): Promise<SafetyAfterRestore> => {
+  if (aside !== 'none') return aside === 'done' || aside === 'kept' ? 'erase' : 'kept';
+  const safety = await expoSetAsideSafety().catch((): SetAsideChoice => 'failed');
+  log(`LEGACY_RESTORE_SAFETY_ASIDE_${OUTCOME_CODES[safety]}`);
+  return safety === 'done' || safety === 'failed' ? 'kept' : 'erase';
 };
 
 /**
@@ -240,24 +248,49 @@ const SAFETY_CODES = {
   skipped: 'LEGACY_SAFETY_SKIPPED',
 } as const;
 
+/** Effacement de la copie de secours pour qui tient déjà le verrou ; codes au journal (ABS-04). */
+const eraseSafetyNow = (): Promise<SafetyErase> =>
+  Promise.resolve()
+    .then(expoEraseSafetyCopy)
+    .then(
+      (outcome): SafetyErase => {
+        log(SAFETY_CODES[outcome]);
+        return outcome;
+      },
+      (error: unknown): SafetyErase => {
+        if (error instanceof LegacyEraseFailure)
+          log('LEGACY_SAFETY_FAILED', { stepId: error.step });
+        else log('LEGACY_SAFETY_FAILED');
+        return 'failed';
+      },
+    );
+
 /**
  * ADR-010 point 8 (ticket 111k) : copie de secours et `jvp.preferences` effacés sous le verrou,
  * jamais pendant une reprise, une mise de côté ou Tout effacer ; rien tant que le témoin existe.
  * Entrée commune de la sauvegarde, du nouvel essai au démarrage, et des 111l et 111g. Ne rejette
  * jamais ; un code au journal, avec l'étape de l'échec (`stepId`, ABS-04).
  */
-export const eraseSafetyCopyLocked = (): Promise<SafetyErase> =>
-  exclusive(expoEraseSafetyCopy).then(
-    (outcome): SafetyErase => {
-      log(SAFETY_CODES[outcome]);
-      return outcome;
-    },
-    (error: unknown): SafetyErase => {
-      if (error instanceof LegacyEraseFailure) log('LEGACY_SAFETY_FAILED', { stepId: error.step });
-      else log('LEGACY_SAFETY_FAILED');
-      return 'failed';
-    },
-  );
+export const eraseSafetyCopyLocked = (): Promise<SafetyErase> => exclusive(eraseSafetyNow);
+
+export type SafetyShelter = 'done' | 'none' | 'erased' | 'failed';
+
+const shelterSafety = async (): Promise<SafetyShelter> => {
+  const aside = await Promise.resolve()
+    .then(expoSetAsideSafety)
+    .catch((): SetAsideChoice => 'failed');
+  if (aside !== 'none') log(`LEGACY_SAFETY_ASIDE_${OUTCOME_CODES[aside]}`);
+  if (aside !== 'kept') return aside === 'done' || aside === 'none' ? aside : 'failed';
+  const erased = await eraseSafetyNow();
+  return erased === 'erased' || erased === 'none' ? 'erased' : 'failed';
+};
+
+/**
+ * Avant tout effacement de `kila.db` (111l, décision du porteur du 2026-12-04), en une entrée du
+ * verrou : copie mise de côté si aucune base ne l'est, sinon effacée (doublon). Ne rejette jamais ;
+ * `failed` (`skipped` compris) : rien ne doit être effacé. Sans copie (cas courant), rien au journal.
+ */
+export const shelterSafetyCopyLocked = (): Promise<SafetyShelter> => exclusive(shelterSafety);
 
 /** Tests seulement : oublie la reprise retenue, celle en cours et le verrou. */
 export const resetUpgradeForTests = (): void => {

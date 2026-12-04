@@ -9,8 +9,8 @@ import {
   resetUpgradeForTests,
   runUpgrade,
   setAsideLegacyLocked,
-  setAsideSafetyCopy,
   setUpgrader,
+  shelterSafetyCopyLocked,
 } from './startupUpgrade';
 
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
@@ -89,7 +89,7 @@ describe('EX-22 verrou commun de la reprise et de la mise de côté (ticket 111b
     await expect(b).resolves.toBe('none');
   });
 
-  it('issue au journal par un code : DONE, KEPT, FAILED_BEFORE_MARKER, NONE', async () => {
+  it('issue au journal par un code : DONE, KEPT, FAILED_BEFORE_MARKER ; copie absente : rien (111l)', async () => {
     expo.expoSetAsideLegacy
       .mockResolvedValueOnce('done')
       .mockResolvedValueOnce('kept')
@@ -98,12 +98,11 @@ describe('EX-22 verrou commun de la reprise et de la mise de côté (ticket 111b
     await setAsideLegacyLocked();
     await setAsideLegacyLocked();
     await expect(setAsideLegacyLocked()).resolves.toBe('failedBeforeMarker');
-    await setAsideSafetyCopy();
+    await shelterSafetyCopyLocked();
     expect(log.mock.calls).toEqual([
       ['LEGACY_SET_ASIDE_DONE'],
       ['LEGACY_SET_ASIDE_KEPT'],
       ['LEGACY_SET_ASIDE_FAILED_BEFORE_MARKER'],
-      ['LEGACY_SAFETY_ASIDE_NONE'],
     ]);
   });
 
@@ -119,10 +118,48 @@ describe('EX-22 verrou commun de la reprise et de la mise de côté (ticket 111b
     expo.expoSetAsideLegacy.mockImplementationOnce(act);
     expo.expoSetAsideSafety.mockImplementationOnce(act);
     await expect(setAsideLegacyLocked()).resolves.toBe('failed');
-    await expect(setAsideSafetyCopy()).resolves.toBe('failed');
+    await expect(shelterSafetyCopyLocked()).resolves.toBe('failed');
     expect(log.mock.calls).toEqual([['LEGACY_SET_ASIDE_FAILED'], ['LEGACY_SAFETY_ASIDE_FAILED']]);
     setUpgrader(async () => ({ status: 'none' }));
     await expect(runUpgrade()).resolves.toEqual({ status: 'none' });
+  });
+});
+
+describe('ABS-05 copie de secours avant l’effacement de kila.db (ticket 111l)', () => {
+  it('base déjà mise de côté (`kept`) : copie effacée dans la même entrée du verrou', async () => {
+    const aside = gate<string>();
+    expo.expoSetAsideSafety.mockImplementation(() => aside.wait);
+    expo.expoEraseSafetyCopy.mockResolvedValue('erased');
+    expo.expoSetAsideLegacy.mockResolvedValue('none');
+    const order: string[] = [];
+    const shelter = shelterSafetyCopyLocked().then((outcome) => order.push(outcome));
+    const other = setAsideLegacyLocked().then(() => order.push('autre opération'));
+    await flush();
+    aside.release('kept');
+    await Promise.all([shelter, other]);
+    expect(order).toEqual(['erased', 'autre opération']);
+    expect(log.mock.calls.slice(0, 2)).toEqual([
+      ['LEGACY_SAFETY_ASIDE_KEPT'],
+      ['LEGACY_SAFETY_ERASED'],
+    ]);
+  });
+
+  it.each([
+    ['done', 'done'],
+    ['none', 'none'],
+  ])('mise de côté `%s` : issue `%s`, aucun effacement', async (aside, outcome) => {
+    expo.expoSetAsideSafety.mockResolvedValue(aside);
+    await expect(shelterSafetyCopyLocked()).resolves.toBe(outcome);
+    expect(expo.expoEraseSafetyCopy).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['sautée (témoin)', async () => 'skipped'],
+    ['en échec', () => Promise.reject(new LegacyEraseFailure(5))],
+  ])('`kept` puis effacement %s : `failed`', async (_, erase) => {
+    expo.expoSetAsideSafety.mockResolvedValue('kept');
+    expo.expoEraseSafetyCopy.mockImplementation(erase);
+    await expect(shelterSafetyCopyLocked()).resolves.toBe('failed');
   });
 });
 
