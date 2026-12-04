@@ -28,7 +28,7 @@ Le plus gros risque technique d'abord (jalon 0). Chaque jalon se termine par un 
 | 6 | Publication Android | EX-40 à EX-45 | Pages légales en ligne sur le site de l’éditeur (OVH) ; audit adverse sans problème critique ou élevé ouvert ; `CHECKLIST-RELEASE.md` coché ; AAB signé par la CI déposé en test interne puis en production |  29 (découpé le 2026-12-03 : 093 à 104 ; 105 à 116, avec 105b, 107a à 107c, 108b, 111b, ajoutés le 2026-12-04 pour la reprise de `presence` ; lot J6-1 fusionné ; lots J6-2 : 095, 096, 099, 105 ; J6-3 : 105b, 106, 108, 108b ; J6-4 : 107a, 107b, 107c, 109 ; J6-5 : 110, 116, 101 ; J6-6 : 111, 111b, 114, 100 ; J6-7 : 112, 102 ; J6-8 : 113, 115 ; J6-9 : 103, 104) | 46 |
 | 7 | Publication iOS | — | Test sur un vrai iPhone ; IPA signé par la CI sur TestFlight puis en production | 2 | 5 |
 
-Total jusqu'à la publication Android (jalons 0 à 6, avec le 5b) : **123 tickets, environ 134 h de porteur**, hors marge (total recompté le 2026-12-03 à la séance de lancement du jalon 5b : 4 + 12 + 13 + 27 + 31 + 18 + 14 + 4 tickets ; 6 + 19 + 18 + 6 + 24 + 29 + 22 + 10 heures ; jalon 5b à 1,6 h par ticket (14 × 1,6 = 22,4, arrondi à 22 h) ; jalon 5 recalé comme au jalon 4, 1,6 h par ticket : 18 × 1,6 = 28,8, arrondi à 29 h ; la fiche 066, découpée, n'est pas comptée ; les branches 047, 063 et 064, sans fiche, ne sont pas comptées).
+Total jusqu'à la publication Android (jalons 0 à 6, avec le 5b) : **152 tickets, environ 170 h de porteur**, hors marge (total recompté le 2026-12-04, ticket 105 : 4 + 12 + 13 + 27 + 31 + 18 + 18 + 29 tickets ; 6 + 19 + 18 + 6 + 24 + 29 + 22 + 46 heures ; jalon 5b fait avec 18 tickets, ses 22 h prévues gardées ; jalon 6 à 1,6 h par ticket : 29 × 1,6 = 46,4, arrondi à 46 h ; la fiche 066, découpée, n'est pas comptée ; les branches 047, 063 et 064, sans fiche, ne sont pas comptées. Total précédent, du 2026-12-03 : 123 tickets, environ 134 h).
 
 **Jalon 6, lot J6-1 fait (2026-12-04)** : 093 (#247), 094 (#248), 098 (#249), 097 (#250) fusionnés dans le groupe ; 094, 097 et 098 en zone sensible, relus par le porteur. Décisions du porteur du 2026-12-04 (`docs/DECISIONS.md`) : site chez **OVH** (plus de GitHub Pages ; le 096 produit les pages, le porteur les téléverse), page `/legal-notice/`, marque « JitaVision ». **Changement de cap** : kila-appel est publiée en **2.0.0 en mise à jour de `com.jitavision.presence`** (déjà sur Play depuis le 2026-09-24), avec **migration de ses données** au premier lancement, sauvegardes `.jvpresence` acceptées, clé d'envoi téléchargée depuis EAS, piste interne puis déploiement progressif. Cela contredit le cadrage (« nouvelle appli, ne reprend pas les données ») : tickets 105 et suivants à découper (analyse dans le scratchpad de la session, `migration-presence.md`), à faire avant la publication.
 
@@ -89,11 +89,12 @@ Démarches hors code, à lancer tôt à cause des délais.
 | --- | --- | --- |
 | Lancer Claude Code depuis `kila-appel/` pour que les garde-fous de `.claude/settings.json` s'appliquent | 0 | Prochaine session |
 | Installer Node 22 (déjà là), Android Studio ou les outils de plateforme Android, et Maestro sur le poste | 0, 1 | 6 déc. |
-| Choisir le nom de paquet (Android et iOS) | 0 | 6 déc. |
-| Créer la clé de signature Android (upload key) et la poser en secret GitHub ; activer la signature par Google Play | 6 | 15 janv. |
+| Choisir le nom de paquet (Android et iOS) : fait, `com.jitavision.kila` le 2026-11-26, remplacé par `com.jitavision.presence` le 2026-12-04 (mise à jour de l'ancienne appli, ADR-010) | 0 | 6 déc. |
+| Télécharger depuis EAS la clé d'envoi de `com.jitavision.presence` (profil production), comparer son empreinte SHA-256 au certificat de la clé d'importation de la Play Console, puis la poser dans l'environnement GitHub `release` ; garder la copie EAS jusqu'à l'acceptation de la 2.0.0 ; plus aucun build EAS (Q1 a du 2026-12-04, ADR-010 ; remplace « Créer la clé de signature ») | 6 | 15 janv. |
 | Téléverser les pages légales sur le site de l’éditeur (OVH) | 6 | 15 janv. |
 | Déclarer Jita Vision commerçant (DSA) sur Play Console et App Store Connect | 6, 7 | 31 janv. (date limite Google : 1er févr. 2027) |
-| Créer la fiche Play (nouvelle appli), public 16+ | 6 | 20 janv. |
+| Mettre à jour la fiche Play existante de `com.jitavision.presence` : textes, captures, URL de la politique, public 16+ comparé à la fiche actuelle, « aucune donnée collectée » ; aucune fiche créée (décision du 2026-12-04, ADR-010 ; remplace « Créer la fiche Play (nouvelle appli) ») | 6 | 20 janv. |
+| Ne jamais installer d'APK de test du paquet `com.jitavision.presence` sur l'A55 : l'ancienne appli y tient de vraies données ; seule la piste interne de Play l'y met à jour (décision du 2026-12-04) | 6 | Toujours |
 | Certificats et profils iOS dans le compte Apple de Jita Vision, posés en secrets GitHub | 7 | Février |
 | Trouver un iPhone pour le test iOS | 7 | Février |
 
@@ -103,9 +104,9 @@ Démarches hors code, à lancer tôt à cause des délais.
   - **bloquant** (perte ou fuite de données, plantage, appel impossible) : corrigé avant de fermer le jalon ;
   - **majeur** (fonction fausse ou inutilisable) : corrigé dans le jalon ou le suivant ;
   - **mineur** (aspect, texte) : planifié.
-- **Bêta** : le porteur seul, sur la piste de test interne de Play, pendant au moins une semaine de vrais appels avant la production.
-- **Critères de publication Android** : aucun défaut bloquant ou majeur ouvert ; critères de réussite du cadrage vérifiés (sauf iOS) ; audit adverse consigné dans `AUDIT.md` ; permissions du binaire conformes (SEC-02).
-- **Lancement progressif** : déploiement Play par paliers (par exemple 20 %, puis 100 %) ; retour arrière = arrêt du déploiement et nouvelle version corrective (une version publiée ne se retire pas des appareils).
+- **Bêta** : le porteur seul, sur la piste de test interne de Play, pendant au moins une semaine de vrais appels avant la production. Pour la 2.0.0, c'est la **mise à jour réelle** de l'ancienne appli installée depuis Play sur l'A55, avec ses vraies données (Q6 a du 2026-12-04).
+- **Critères de publication Android** : aucun défaut bloquant ou majeur ouvert ; critères de réussite du cadrage vérifiés (sauf iOS), dont la reprise des anciennes données (jeux fictifs du 112, mise à jour réelle sur l'émulateur du 113, puis piste interne) ; audit adverse consigné dans `AUDIT.md` ; permissions du binaire conformes (SEC-02) ; ticket 114 fusionné avant toute publication (ABS-08 tenue au niveau du jalon, vérifiée par la PR du jalon 6 vers `main`, décision du porteur du 2026-12-04).
+- **Lancement progressif** (Q6 a du 2026-12-04) : piste interne, puis production à **10 %** ; passage à **100 %** après **7 jours à 10 %** sans signalement d'utilisateur ni alerte dans Android Vitals (palier choisi le 2026-12-04, en attente du porteur, fiche 105). Retour en arrière : arrêt du déploiement dans la Console, puis une version **2.0.x** corrective (une version publiée ne se retire pas des appareils ; ADR-010).
 
 ## 6. Réévaluation
 

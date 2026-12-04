@@ -1,6 +1,6 @@
 # Cadrage — Ki&La (appel)
 
-Statut : ✅ validé le 2026-11-26 · Révision du glossaire (5 entrées « séance … » et « Attendu ») validée le 2026-11-26 · Révision des données manipulées (alertes traitées) validée le 2026-11-27
+Statut : ✅ validé le 2026-11-26 · Révision du glossaire (5 entrées « séance … » et « Attendu ») validée le 2026-11-26 · Révision des données manipulées (alertes traitées) validée le 2026-11-27 · Révision « reprise de l'ancienne appli » (publication, glossaire, données manipulées, zones sensibles, critère de réussite, risques) proposée le 2026-12-04, à valider par le porteur (ticket 105)
 
 Mois : 2026-11 · App n°1 · Origine de l'idée : moi
 
@@ -8,7 +8,7 @@ Niveau de méthode : **renforcé** (publication sur les stores, données de mine
 
 À remplir avant le design et le code. Ce document fait foi sur le périmètre.
 
-L'ancienne version (Expo, publiée en test sur Google Play et TestFlight) sert de référence fonctionnelle uniquement : aucun code n'en est repris.
+L'ancienne version (Expo, publiée en test sur Google Play et TestFlight) sert de référence fonctionnelle uniquement : aucun code n'en est repris ; ses données le sont (EX-44) ; son schéma est décrit sans code recopié (`docs/adr/ADR-010-reprise-presence.md` ; décision du porteur du 2026-12-04). Dans ce document, elle est l'**ancienne appli** (glossaire).
 
 ## Le besoin
 
@@ -79,6 +79,9 @@ Un mot par notion. Le terme du code (en anglais, décision du 2026-11-26) est le
 | sauvegarde | Fichier contenant toutes les données, exporté par l'encadrant ; seul moyen de les récupérer | `Backup` | export (seul), copie |
 | relance | Notification locale quand l'appel n'est pas fait à temps | `Reminder` | rappel, alerte |
 | purge | Effacement des saisons plus anciennes que la durée de conservation | `purge` | nettoyage |
+| ancienne appli | L'appli `com.jitavision.presence` 1.1.x de Jita Vision, que Ki&La 2.0.0 met à jour ; seul le module `src/data/legacy/` la connaît (ajouté le 2026-12-04) | `legacy` | ancienne base (pour l'appli entière) |
+| reprise des anciennes données | Conversion des données de l'ancienne appli dans la base de Ki&La, au premier lancement de la 2.0.0 (EX-44) ; la restauration d'une sauvegarde de l'ancienne appli passe par la même conversion (EX-45) (ajouté le 2026-12-04) | `legacyImport` | migration (réservé au schéma), import (réservé au CSV), reprise (seul) |
+| copie de secours | Copie brute de l'ancienne base faite avant la reprise des anciennes données, pour un retour en arrière ; effacée au premier de ces événements : première sauvegarde faite dans Ki&La, première suppression, Tout effacer (ajouté le 2026-12-04) | `legacySafetyCopy` | sauvegarde, backup, copie (seul) |
 
 ## Données manipulées
 
@@ -91,6 +94,7 @@ Un mot par notion. Le terme du code (en anglais, décision du 2026-11-26) est le
 | Commentaire de séance (pas de membre) | Non, en principe | Non | Base locale | Idem | Sauvegarde |
 | Alertes traitées : membre, longueur de la série, date (EX-26 ; décision du porteur du 2026-11-27) | Oui | Non | Base locale | Jusqu'à la suppression du membre (purge comprise) | Sauvegarde ; effacées avec le membre |
 | Saisons, groupes, créneaux (dont la date d'effet de leur horaire, EX-07, EX-08, et dont le nombre de groupes d'une séance), réglages | Non | Non | Base locale et préférences | Jusqu'à suppression | Sauvegarde |
+| Ancienne base de l'ancienne appli (`presence.db`), sa copie de secours et ses réglages (fichier MMKV) : les données ci-dessus, plus le lieu et le nom de chaque séance, la couleur des groupes (toujours vide), « actif » des créneaux, les horodatages techniques, les réglages dont la date de la dernière sauvegarde et l'URI du dernier dossier choisi (EX-44 ; décisions du porteur du 2026-12-04, Q2 a et Q4 a) | Oui, souvent de mineurs | Non | Dossier de l'appli sur l'appareil | `presence.db` : effacée dès la reprise vérifiée. Copie de secours et réglages (pour les réglages : question posée au porteur, ticket 105) : effacés au premier de ces événements : première sauvegarde faite dans Ki&La, première suppression (membre, saison, purge), Tout effacer. Ancienne base illisible mise de côté par « Commencer sans les anciennes données » : jusqu'à Tout effacer | Jamais exportée ; effacée par Tout effacer |
 | Sauvegarde exportée | Oui (tout ce qui précède) | Non | Là où l'encadrant la dépose ; **en clair**, avec avertissement à l'export | Sous la garde de l'encadrant | Hors de l'appli |
 
 ## Zones sensibles
@@ -100,13 +104,14 @@ Les parties du code où une erreur touche les données, la sécurité ou l'exact
 - Sauvegarde, restauration et migrations du schéma de la base.
 - Effacement : suppression d'un membre, d'une saison, purge, effacement de toutes les données.
 - Import CSV et exports (CSV, PDF) : fichier extérieur lu, données de mineurs qui sortent de l'appareil (ajouté le 2026-11-26).
+- Reprise des anciennes données : lecture d'un fichier qui n'a pas été écrit par Ki&La, conversion, effacement de l'ancienne base et de la copie de secours (ajouté le 2026-12-04, EX-44, EX-45).
 - Permissions et dépendances (règle « aucun réseau »), notifications (aucun nom de membre sur l'écran verrouillé), calculs affichés (taux de présence, séries d'absences, alertes).
 
 ## Plateforme et stack
 
 - **Format** : application Android et iOS, téléphone et tablette, publiée sur Google Play et l'App Store.
 - **Stack envisagée** : Expo + React Native + TypeScript, base SQLite locale. Pourquoi ce choix : un seul code pour les deux stores, et l'expérience de l'ancienne version (pièges déjà connus). Versions exactes vérifiées au premier ticket.
-- **Publication** : nouvelle appli, avec un nouveau nom de paquet et des fiches de store neuves ; elle ne remplace pas l'ancienne version de Jita Vision et n'en reprend pas les données (décision du 2026-11-26). Nom de paquet exact à fixer avant le premier build.
+- **Publication** : **mise à jour** de l'ancienne appli `com.jitavision.presence` de Jita Vision (version 2.0.0), qui reprend ses données au premier lancement (EX-44) ; fiches de store existantes reprises ; aucun nouveau nom de paquet (décision du porteur du 2026-12-04, remplace celle du 2026-11-26 : « nouvelle appli, avec un nouveau nom de paquet et des fiches de store neuves » ; `docs/adr/ADR-010-reprise-presence.md`).
 - **Mode de CI** : par jalon (décision du 2026-11-26).
 
 ## Critères de réussite
@@ -117,22 +122,25 @@ Les parties du code où une erreur touche les données, la sécurité ou l'exact
 - [ ] Le cycle sauvegarde → effacement de toutes les données → restauration redonne les mêmes données, sur un appareil Android réel (iOS vérifié sur simulateur seulement, décision du 2026-11-26).
 - [ ] Audit de sécurité sans problème critique ou élevé non corrigé.
 - [ ] Un encadrant non technique installe l'appli depuis le store et fait son premier appel seul.
+- [ ] La mise à jour de l'ancienne appli 1.1.3 vers la 2.0.0 reprend toutes les données : mêmes membres, séances, présences, contacts et statistiques, vérifié sur l'émulateur, puis par le porteur sur la piste interne de Play (ajouté le 2026-12-04).
 
 ## Risques identifiés
 
 - **Dérive du périmètre** (14 fonctionnalités, comme l'ancienne version qui a enchaîné 8 migrations en 4 jours) — parade : jalons avec critère de sortie, prétest sur appareil à chaque fin de jalon, toute nouveauté passe par `docs/IDEES.md`.
 - **Perte de données** (tout est local, la sauvegarde est le seul filet) — parade : sauvegarde en zone sensible, cycle complet testé sur appareil réel, rappel quand la dernière sauvegarde est ancienne.
 - **Fuite de données de mineurs** (sauvegarde en clair, appareil sans code) — parade : minimisation des champs, avertissement net à l'export, aucun nom dans les journaux ni les notifications.
+- **Perte à la reprise des anciennes données** (une erreur à la mise à jour toucherait les données réelles des utilisateurs de l'ancienne appli ; ajouté le 2026-12-04) — parades : reprise avant toute ouverture de la base de Ki&La ; ancienne base jamais modifiée tant que la reprise n'est pas vérifiée ; copie de secours ; reprise rejouable après une interruption ; échec qui garde tout et mène à l'écran de récupération ; jeux fictifs et mise à jour réelle sur l'émulateur ; piste interne puis déploiement progressif (`docs/PLAN.md` § 5). **Aucun APK de test du paquet `com.jitavision.presence` sur l'A55 du porteur**, où l'ancienne appli tient de vraies données (décision du porteur du 2026-12-04) : seule la piste interne de Play l'y met à jour.
 - **Refus ou retard sur les stores** (permissions apportées par des dépendances, politique de confidentialité, déclarations « aucune donnée collectée ») — parade : aucune dépendance installée avant la fonctionnalité qui l'utilise, permissions auditées sur le binaire construit, textes légaux tenus à jour dans le même lot que le code.
 
 ## Décisions du porteur
 
+- 2026-12-04 (décisions du jalon 6 et réponses Q1 à Q6 de l'analyse de la reprise, ticket 105 ; `docs/adr/ADR-010-reprise-presence.md`) : Ki&La sort en 2.0.0 en **mise à jour de `com.jitavision.presence`**, fiche Play reprise, et reprend ses données au premier lancement (remplace la décision du 2026-11-26) ; clé d'envoi téléchargée depuis EAS (Q1 a) ; lieu et nom de séance et horodatages gardés seulement dans la copie de secours, 4 réglages repris (Q2 a) ; corrections minimales comptées sans nom (Q3 a) ; ancienne base effacée après la reprise vérifiée, copie de secours bornée (Q4 a) ; sauvegardes `.jvpresence` acceptées à la restauration (Q5 a) ; piste interne puis déploiement progressif (Q6 a). **ABS-05 reste entière** : la copie de secours est effacée au premier de ces événements : première sauvegarde faite dans Ki&La, première suppression (membre, saison, purge), Tout effacer. **ABS-08 tenue au niveau du jalon** pour la reprise : rien n'est publié avant la fusion du ticket 114 (politique de confidentialité et déclarations), et la PR du jalon 6 vers `main` le vérifie. Glossaire : « ancienne appli », « reprise des anciennes données », « copie de secours ». Ligne « Ancienne base de l'ancienne appli » ajoutée aux données manipulées ; reprise ajoutée aux zones sensibles ; critère de réussite et risque « perte à la reprise » ajoutés.
 - 2026-11-28 (séance de lancement du lot J3-5, ticket 043, ABS-08) : ligne « Saisons, groupes, créneaux… » du tableau « Données manipulées » complétée par le nombre de groupes d'une séance (`sessions.group_count`) : donnée d'organisation, non personnelle, sauvegardée.
 - 2026-11-27 (séance de découpage du jalon 2) : ligne « Alertes traitées » ajoutée au tableau « Données manipulées » (table `alert_acks`, ADR-003, EX-26) : personnelle, non sensible, effacée avec le membre.
 - 2026-11-26 : révision du glossaire, ajout de séance enregistrée, préparée, annulée, non planifiée et du libellé « Attendu » (suite au PRD, EX-36 et EX-38).
-- 2026-11-26 : niveau renforcé ; dépôt public `une-app-par-mois/kila-appel` ; besoin, utilisateur, contexte et niveau technique ; périmètre F-01 à F-14 dans la v1, par jalons ; import par photo en boîte à idées ; Expo + React Native + TypeScript ; termes du code en anglais (glossaire validé tel quel) ; mode de CI par jalon ; pas de chiffrement dans l'appli ; données et conservation comme l'ancienne version ; zones sensibles ; critères de réussite (iOS sur simulateur) ; risques ; pas de verrouillage ; français seul ; nouvelle appli avec nouveau nom de paquet.
+- 2026-11-26 : niveau renforcé ; dépôt public `une-app-par-mois/kila-appel` ; besoin, utilisateur, contexte et niveau technique ; périmètre F-01 à F-14 dans la v1, par jalons ; import par photo en boîte à idées ; Expo + React Native + TypeScript ; termes du code en anglais (glossaire validé tel quel) ; mode de CI par jalon ; pas de chiffrement dans l'appli ; données et conservation comme l'ancienne version ; zones sensibles ; critères de réussite (iOS sur simulateur) ; risques ; pas de verrouillage ; français seul ; nouvelle appli avec nouveau nom de paquet (remplacé par la mise à jour de `com.jitavision.presence`, décision du 2026-12-04).
 
 ## Questions ouvertes
 
-- ~~Nom de paquet~~ : `com.jitavision.kila`, Android et iOS (décision du 2026-11-26).
+- ~~Nom de paquet~~ : `com.jitavision.presence`, Android et iOS (décision du porteur du 2026-12-04 ; remplace `com.jitavision.kila`, décision du 2026-11-26).
 - ~~Usage de la marque Ki&La~~ : nom Ki&La conservé, publication sous les comptes Jita Vision (décision du 2026-11-26, voir `docs/CONFORMITE.md`).
