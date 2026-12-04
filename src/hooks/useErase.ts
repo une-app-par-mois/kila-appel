@@ -123,16 +123,19 @@ export const useRetention = () => {
 export type EraseAllDeps = {
   clearCopies: () => Promise<void>;
   clearReminders: () => Promise<void>;
-  /** Fichiers hérités, sous le verrou de la reprise ; ne rejette jamais (`eraseLegacyLocked`). */
-  eraseLegacy: () => Promise<'done' | 'failed'>;
-  /** Un fichier hérité existe-t-il ? Rejette si on ne peut pas le savoir. */
+  /**
+   * Fichiers hérités, sous le verrou de la reprise ; ne rejette jamais (`eraseLegacyLocked`) ;
+   * `erased` : au moins un fichier a été effacé.
+   */
+  eraseLegacy: () => Promise<{ outcome: 'done' | 'failed'; erased: boolean }>;
+  /** Un fichier hérité existe-t-il (phrase de l'écran seulement) ? Rejette si on ne sait pas. */
   legacyPresent: () => Promise<boolean>;
 };
 
 /**
- * Issue de Tout effacer. `failed` : rien n'a été effacé (refus, ou base en échec sans fichier
- * hérité) ; `legacyFailed` : l'effacement s'est arrêté après avoir pu toucher aux fichiers hérités
- * (« Réessayez », décision du porteur du 2026-12-04).
+ * Issue de Tout effacer. `failed` : rien n'a été effacé (refus, ou base en échec alors qu'aucun
+ * fichier hérité n'a été effacé) ; `legacyFailed` : échec des fichiers hérités, ou base en échec
+ * après l'effacement de l'un d'eux (« Réessayez », décision du porteur du 2026-12-04).
  */
 export type EraseOutcome = 'done' | 'failed' | 'legacyFailed';
 
@@ -152,21 +155,18 @@ export const clearAllReminders = async (): Promise<void> => {
  * (111i), puis la base ; seulement si l'effacement réussit, les relances sont annulées et retirées
  * (028c), puis les copies du cache vidées (SEC-10), sous le même verrou ; un échec de l'un ou de
  * l'autre est journalisé et ne bloque rien. `legacy` : phrase des fichiers hérités, testée au
- * montage ; vraie si le test échoue.
+ * montage ; vraie si le test échoue ; elle ne sert qu'à l'affichage.
  */
 export const useEraseAll = (deps: EraseAllDeps) => {
   const db = useDatabase();
   const [erasing, setErasing] = useState(false);
   const [legacy, setLegacy] = useState(false);
-  // Présence des fichiers hérités : null tant qu'on ne sait pas (compte comme présents).
-  const legacyRef = useRef<boolean | null>(null);
   const depsRef = useRef(deps);
   depsRef.current = deps;
 
   useEffect(() => {
     let live = true;
     const found = (there: boolean) => {
-      legacyRef.current = there;
       if (live) setLegacy(there);
     };
     depsRef.current.legacyPresent().then(found, () => found(true));
@@ -188,12 +188,14 @@ export const useEraseAll = (deps: EraseAllDeps) => {
     }
     setErasing(true);
     try {
-      if ((await depsRef.current.eraseLegacy()) === 'failed') return 'legacyFailed';
+      // Ce que l'effacement dit avoir effacé fait foi, pas le relevé de l'ouverture (contradicteur).
+      const legacyErase = await depsRef.current.eraseLegacy();
+      if (legacyErase.outcome === 'failed') return 'legacyFailed';
       try {
         await eraseAll(db);
       } catch {
         log('ERASE_ALL_FAILED');
-        return legacyRef.current === false ? 'failed' : 'legacyFailed';
+        return legacyErase.erased ? 'legacyFailed' : 'failed';
       }
       // Relances d'abord : une appli tuée pendant le vidage ne garde pas de relance des données
       // effacées (revue de sécurité du 028c).

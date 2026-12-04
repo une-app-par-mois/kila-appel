@@ -45,7 +45,7 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
     mockDb = db;
     clearCopies = jest.fn(async () => undefined);
     clearReminders = jest.fn(async () => undefined);
-    eraseLegacy = jest.fn(async () => 'done');
+    eraseLegacy = jest.fn(async () => ({ outcome: 'done', erased: false }));
     legacyPresent = jest.fn(async () => false);
     log.mockClear();
   });
@@ -179,7 +179,7 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
     const seen: string[] = [];
     eraseLegacy.mockImplementation(async () => {
       seen.push(`hérités ${fileLock.holder()} ${await count(db, 'members')}`);
-      return 'done';
+      return { outcome: 'done', erased: true };
     });
     expect((await erase()).done).toBe('done');
     expect(seen).toEqual(['hérités erase 2']);
@@ -187,7 +187,7 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
   });
 
   it('EX-23 échec des fichiers hérités : `legacyFailed`, base intacte, rien vidé, verrou rendu', async () => {
-    eraseLegacy.mockResolvedValue('failed');
+    eraseLegacy.mockResolvedValue({ outcome: 'failed', erased: false });
     const changed = jest.fn();
     const off = onDataChanged(changed);
     const { done, result } = await erase();
@@ -201,20 +201,28 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
     expect(result.current.erasing).toBe(false);
   });
 
+  // Source de vérité : ce que l'effacement dit avoir effacé, jamais le relevé de l'ouverture.
   it.each([
-    [false, 'failed'],
-    [true, 'legacyFailed'],
-    ['rejet', 'legacyFailed'],
+    [false, true, 'failed'],
+    [true, false, 'legacyFailed'],
   ] as const)(
-    'EX-23 base en échec après les fichiers hérités (présents : %p) : `%s`',
-    async (there, outcome) => {
-      if (there === 'rejet') legacyPresent.mockRejectedValue(new Error('/x'));
-      else legacyPresent.mockResolvedValue(there);
+    'EX-23 base en échec après les fichiers hérités (effacés : %p, relevé : %p) : `%s`',
+    async (erased, there, outcome) => {
+      eraseLegacy.mockResolvedValue({ outcome: 'done', erased });
+      legacyPresent.mockResolvedValue(there);
       jest.spyOn(db, 'transaction').mockRejectedValue(new Error('panne'));
       expect((await erase()).done).toBe(outcome);
       expect(await count(db, 'members')).toBe(2);
     },
   );
+
+  it('EX-23 relevé jamais rendu, fichiers hérités effacés, base en échec : `legacyFailed` (revue, constat 2)', async () => {
+    legacyPresent.mockImplementation(() => new Promise<boolean>(() => undefined));
+    eraseLegacy.mockResolvedValue({ outcome: 'done', erased: true });
+    jest.spyOn(db, 'transaction').mockRejectedValue(new Error('panne'));
+    expect((await erase()).done).toBe('legacyFailed');
+    expect(await count(db, 'members')).toBe(2);
+  });
 
   it('EX-23 détection au montage, une seule fois ; un échec compte comme présent', async () => {
     const { result, rerender } = await mount();

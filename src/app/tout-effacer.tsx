@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
-import { expoLegacyFilesPresent } from '@/data/legacy/expoLegacyFiles';
+import { expoLegacyFilesPresent } from '@/data/legacy/expoLegacyErase';
 import { clearCacheCopies } from '@/hooks/cacheCopies';
 import { useFileLock } from '@/hooks/fileLock';
 import { eraseLegacyLocked } from '@/hooks/startupUpgrade';

@@ -213,8 +213,11 @@ describe('EX-23 Tout effacer : cas limites', () => {
       expect(await screen.findByText(t.legacyFailed)).toBeTruthy();
       expect(env.sha('presence.db')).toBe(base);
       expect(await members()).toBe(2);
-      for (const call of log.mock.calls) expect(call).toEqual([expect.stringMatching(/^[A-Z_]+$/)]);
-      expect(log).toHaveBeenCalledWith('LEGACY_ERASE_FAILED');
+      for (const call of log.mock.calls) {
+        expect(call[0]).toMatch(/^[A-Z_]+$/);
+        expect(JSON.stringify(call.slice(1))).not.toMatch(/\/|Dupont/);
+      }
+      expect(log).toHaveBeenCalledWith('LEGACY_ERASE_FAILED', { stepId: 2 });
       // Le bouton reste utilisable : un nouvel essai aboutit.
       jest.restoreAllMocks();
       await fireEvent.press(button('Tout effacer'));
