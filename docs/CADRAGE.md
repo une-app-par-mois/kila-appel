@@ -1,6 +1,6 @@
 # Cadrage — Ki&La (appel)
 
-Statut : ✅ validé le 2026-11-26 · Révision du glossaire (5 entrées « séance … » et « Attendu ») validée le 2026-11-26 · Révision des données manipulées (alertes traitées) validée le 2026-11-27 · Révision « reprise de l'ancienne version » (publication, glossaire, données manipulées, zones sensibles, critère de réussite, risques) proposée le 2026-12-04, à valider par le porteur (ticket 105)
+Statut : ✅ validé le 2026-11-26 · Révision du glossaire (5 entrées « séance … » et « Attendu ») validée le 2026-11-26 · Révision des données manipulées (alertes traitées) validée le 2026-11-27 · Révision « reprise de l'ancienne version » (publication, glossaire, données manipulées, zones sensibles, critère de réussite, risques) validée le 2026-12-04 (ticket 105)
 
 Mois : 2026-11 · App n°1 · Origine de l'idée : moi
 

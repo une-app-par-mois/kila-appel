@@ -1,6 +1,6 @@
 # PRD — Ki&La (appel)
 
-Statut : ✅ validé le 2026-11-26 · Révision 1 (EX-40 à EX-42, pages légales) validée le 2026-11-26 · Révision 2 (EX-43, EX-40 et EX-41 précisées, pages légales) validée le 2026-12-04 · Révision 3 (EX-44 et EX-45, reprise de l'ancienne version ; EX-22 et EX-23 précisées ; contact d'EX-43 corrigé) proposée le 2026-12-04, à valider par le porteur (ticket 105)
+Statut : ✅ validé le 2026-11-26 · Révision 1 (EX-40 à EX-42, pages légales) validée le 2026-11-26 · Révision 2 (EX-43, EX-40 et EX-41 précisées, pages légales) validée le 2026-12-04 · Révision 3 (EX-44 et EX-45, reprise de l'ancienne version ; EX-22 et EX-23 précisées ; contact d'EX-43 corrigé) validée le 2026-12-04 (ticket 105)
 
 Ce document dit précisément ce que fait la v1. Il s'appuie sur `docs/CADRAGE.md` (validé le 2026-11-26), qui fait foi sur le périmètre et le vocabulaire : les mots en gras ci-dessous sont ceux du glossaire. Chaque exigence a un identifiant (`EX-xx`), rattaché à une fonctionnalité `F-xx`, cité dans le code, les tests et les tickets.
 

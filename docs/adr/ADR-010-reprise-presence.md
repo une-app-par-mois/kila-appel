@@ -1,6 +1,6 @@
 # ADR-010 — Ki&La 2.0.0 met à jour l'appli `com.jitavision.presence` et reprend ses données
 
-Statut : proposé le 2026-12-04, à valider par le porteur (ticket 105)
+Statut : accepté le 2026-12-04 (validé par le porteur, ticket 105)
 
 ## Contexte
 
