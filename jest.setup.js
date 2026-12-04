@@ -29,3 +29,11 @@ jest.mock('./src/data/legacy/expoLegacyFiles', () => ({
   ...jest.requireActual('./src/data/legacy/expoLegacyFiles'),
   expoUpgradePresence: jest.fn(async () => ({ status: 'none' })),
 }));
+// Tout effacer (ticket 111i) efface aussi les fichiers de l'ancienne version, dans le dossier des
+// bases d'expo-sqlite. L'imitation de jest-expo y rend « mock », refusé (chemin non absolu) : un
+// dossier absolu fictif, jamais créé, où rien n'existe ni n'est effacé. Un fichier de test peut le
+// remplacer par son propre `jest.mock('expo-sqlite', …)`.
+jest.mock('expo-sqlite', () => ({
+  ...jest.requireActual('expo-sqlite'),
+  defaultDatabaseDirectory: '/kila-tests-sans-fichier/SQLite',
+}));

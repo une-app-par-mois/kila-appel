@@ -1,8 +1,10 @@
 // Ticket 111b, EX-22, EX-44 (zone sensible) : la reprise et la mise de côté de l'ancienne base
 // passent par un même verrou, un seul appel à la fois (décision du porteur du 2026-12-04). Les
 // actions ne rejettent jamais ; le journal ne reçoit que des codes (ABS-04).
+import { LegacyEraseFailure } from '@/data/legacy/legacyErase';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import {
+  eraseLegacyLocked,
   resetUpgradeForTests,
   runUpgrade,
   setAsideLegacyLocked,
@@ -16,11 +18,15 @@ jest.mock('@/data/legacy/expoLegacyFiles', () => ({
   expoSetAsideLegacy: jest.fn(),
   expoSetAsideSafety: jest.fn(),
 }));
+jest.mock('@/data/legacy/expoLegacyErase', () => ({ expoEraseLegacy: jest.fn() }));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
-const expo = jest.requireMock('@/data/legacy/expoLegacyFiles') as Record<
-  'expoUpgradePresence' | 'expoSetAsideLegacy' | 'expoSetAsideSafety',
-  jest.Mock
->;
+const expo = {
+  ...(jest.requireMock('@/data/legacy/expoLegacyFiles') as Record<
+    'expoUpgradePresence' | 'expoSetAsideLegacy' | 'expoSetAsideSafety',
+    jest.Mock
+  >),
+  ...(jest.requireMock('@/data/legacy/expoLegacyErase') as Record<'expoEraseLegacy', jest.Mock>),
+};
 
 const gate = <T>() => {
   let release: (value: T) => void = () => undefined;
@@ -109,6 +115,65 @@ describe('EX-22 verrou commun de la reprise et de la mise de côté (ticket 111b
     await expect(setAsideLegacyLocked()).resolves.toBe('failed');
     await expect(setAsideSafetyCopy()).resolves.toBe('failed');
     expect(log.mock.calls).toEqual([['LEGACY_SET_ASIDE_FAILED'], ['LEGACY_SAFETY_ASIDE_FAILED']]);
+    setUpgrader(async () => ({ status: 'none' }));
+    await expect(runUpgrade()).resolves.toEqual({ status: 'none' });
+  });
+});
+
+describe('EX-23 Tout effacer : fichiers hérités sous le même verrou (ticket 111e)', () => {
+  it('attend la fin d’une reprise en cours, puis `done` et un code', async () => {
+    const upgrade = gate<UpgradeResult>();
+    setUpgrader(() => upgrade.wait);
+    expo.expoEraseLegacy.mockResolvedValue({ erased: true });
+    const running = runUpgrade();
+    const erase = eraseLegacyLocked();
+    await flush();
+    expect(expo.expoEraseLegacy).not.toHaveBeenCalled();
+    upgrade.release({ status: 'none' });
+    await running;
+    await expect(erase).resolves.toEqual({ outcome: 'done', erased: true });
+    expect(log.mock.calls).toEqual([['LEGACY_ERASE_DONE']]);
+  });
+
+  it('une reprise demandée pendant l’effacement attend sa fin', async () => {
+    const erase = gate<{ erased: boolean }>();
+    expo.expoEraseLegacy.mockImplementation(() => erase.wait);
+    const upgrade = jest.fn(async (): Promise<UpgradeResult> => ({ status: 'none' }));
+    setUpgrader(upgrade);
+    const first = eraseLegacyLocked();
+    const second = runUpgrade();
+    await flush();
+    expect(upgrade).not.toHaveBeenCalled();
+    erase.release({ erased: false });
+    await expect(first).resolves.toEqual({ outcome: 'done', erased: false });
+    await expect(second).resolves.toEqual({ status: 'none' });
+  });
+
+  it.each([
+    [0, false],
+    [3, true],
+  ] as const)(
+    'échec à l’étape %p : `failed`, `stepId` au journal, `erased` %p',
+    async (step, erased) => {
+      expo.expoEraseLegacy.mockRejectedValueOnce(new LegacyEraseFailure(step, erased));
+      await expect(eraseLegacyLocked()).resolves.toEqual({ outcome: 'failed', erased });
+      expect(log.mock.calls).toEqual([['LEGACY_ERASE_FAILED', { stepId: step }]]);
+    },
+  );
+
+  it.each([
+    ['rejette', () => Promise.reject(new Error('/chemin/fictif/presence.db'))],
+    [
+      'lève de façon synchrone',
+      () => {
+        throw new Error('/chemin/fictif/presence.db');
+      },
+    ],
+  ])('un effacement qui %s : `failed`, un code sans message, verrou libéré', async (_, act) => {
+    expo.expoEraseLegacy.mockImplementationOnce(act);
+    // Erreur inattendue : on ne sait pas ce qui a été effacé, donc `erased` vrai (prudence).
+    await expect(eraseLegacyLocked()).resolves.toEqual({ outcome: 'failed', erased: true });
+    expect(log.mock.calls).toEqual([['LEGACY_ERASE_FAILED']]);
     setUpgrader(async () => ({ status: 'none' }));
     await expect(runUpgrade()).resolves.toEqual({ status: 'none' });
   });

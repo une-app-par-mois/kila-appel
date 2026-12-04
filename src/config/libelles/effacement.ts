@@ -104,11 +104,19 @@ export const effacement = {
     warningAfter:
       ' : membres, contacts d’urgence, groupes, créneaux, séances, présences et réglages.',
     warningNote: 'Sans sauvegarde, elles ne pourront pas être retrouvées.',
+    /**
+     * Phrase de la maquette (ticket 111i, EX-23, décision du porteur du 2026-12-04), affichée si un
+     * fichier de l'ancienne version existe, ou si on ne sait pas ; elle ne nomme aucun fichier.
+     */
+    legacyNote:
+      'Vos anciennes données, laissées par l’ancienne version de l’appli, seront aussi effacées ; une sauvegarde de Ki&La ne les contient pas.',
     /** Mot à taper (majuscules et espaces autour ignorés, réponse du porteur du 2026-11-27). */
     word: 'EFFACER',
     field: 'Pour confirmer, tapez EFFACER',
     cancel: 'Garder',
     confirm: 'Tout effacer',
     failed: 'L’effacement n’a pas abouti. Rien n’a été effacé.',
+    /** Échec après le début de l'effacement des fichiers hérités (texte validé le 2026-12-04, 111i). */
+    legacyFailed: 'L’effacement n’a pas abouti. Réessayez.',
   },
 };

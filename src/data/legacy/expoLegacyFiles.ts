@@ -54,7 +54,7 @@ const clean = (error: unknown): Error => {
   return new Error('Opération sur un fichier impossible');
 };
 
-const guarded = async <T>(work: () => T | Promise<T>): Promise<T> => {
+export const guarded = async <T>(work: () => T | Promise<T>): Promise<T> => {
   try {
     return await work();
   } catch (error) {
@@ -71,7 +71,7 @@ const nameIn = (dir: string, path: string): string => {
   return name;
 };
 
-const fileAt = (path: string) => new File(pathToUri(path));
+export const fileAt = (path: string) => new File(pathToUri(path));
 const NO_OVERWRITE = { overwrite: false };
 
 /**
