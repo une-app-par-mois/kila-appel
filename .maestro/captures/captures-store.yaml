@@ -1,8 +1,8 @@
-# Captures de la fiche Google Play (ticket 101), lancées par scripts/captures-store.sh seulement :
+# Captures de la fiche Google Play (ticket 101), lancées par scripts/store-android.sh seulement :
 # hors de la campagne (config.yaml ne lance que les parcours de .maestro/, pas ce dossier).
-# Données fictives seulement : les sauvegardes du calendrier (061) et des statistiques (023) que le
-# script dépose dans Téléchargements. PREFIXE : « telephone » ou « tablette » ; le numéro donne
-# l'ordre des captures sur la fiche.
+# Données fictives seulement : la sauvegarde des captures (scripts/e2e/sauvegarde-captures.mjs),
+# trois groupes neutres et 26 membres, que le script dépose dans Téléchargements. PREFIXE :
+# « telephone » ou « tablette » ; le numéro donne l'ordre des captures sur la fiche.
 # La restauration est écrite ici, sans le sous-parcours `restaurer` : à 731 ou 822 dp de haut, son
 # appui sur « Sauvegarde et restauration » tombe sur l'onglet « Nouvel appel » (ETAT.md) ; la ligne
 # est d'abord amenée au milieu de l'écran.
@@ -14,7 +14,7 @@ appId: com.jitavision.presence
     visible: 'Bienvenue'
     timeout: 15000
 
-# Sauvegarde : l'avertissement « en clair » en entier (ABS-06), puis la restauration du calendrier.
+# Sauvegarde : l'avertissement « en clair » en entier (ABS-06), puis la restauration.
 - tapOn: 'Paramètres'
 - scrollUntilVisible:
     element: 'Sauvegarde et restauration, .*'
@@ -32,32 +32,40 @@ appId: com.jitavision.presence
 - runFlow:
     file: ../sous-parcours/selecteur-telechargements.yaml
     env:
-      FICHIER: 'kila-e2e-calendrier.db'
+      FICHIER: 'kila-e2e-captures.db'
 - extendedWaitUntil:
     visible: 'Restaurer \?'
     timeout: 20000
-- assertVisible: '5 membres · 2 groupes · 0 séance'
+- assertVisible: '26 membres · 3 groupes · \d+ séances'
 - tapOn: 'Remplacer mes données'
 - extendedWaitUntil:
     notVisible: 'Restaurer \?'
     timeout: 30000
 
-# Accueil : la séance du jour (Poussins, préparée) et la frise des séances.
+# Accueil : la séance en cours du groupe du jour et la frise des séances.
 - extendedWaitUntil:
     visible: 'Faire l’appel'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: ${PREFIXE}-1-accueil
 
-# Appel : Sam Fictif excusé (préparation), Lou Modèle passé à Absent.
+# Appel, en haut de la liste (triée par nom) : chaque appui passe au statut suivant. Inès Démo
+# à Absent, Adam Essai à Excusé, Noa Essai à Retard.
 - tapOn: 'Faire l’appel'
 - extendedWaitUntil:
-    visible: 'Sam Fictif, Excusé'
+    visible: 'Inès Démo, Présent'
     timeout: 5000
-- tapOn: 'Lou Modèle, Présent'
+- tapOn: 'Inès Démo, Présent'
+- tapOn: 'Adam Essai, Présent'
+- tapOn: 'Adam Essai, Absent'
+- tapOn: 'Adam Essai, Retard'
+- tapOn: 'Noa Essai, Présent'
+- tapOn: 'Noa Essai, Absent'
 - extendedWaitUntil:
-    visible: 'Lou Modèle, Absent'
+    visible: 'Noa Essai, Retard'
     timeout: 5000
+- assertVisible: 'Inès Démo, Absent'
+- assertVisible: 'Adam Essai, Excusé'
 - waitForAnimationToEnd
 - takeScreenshot: ${PREFIXE}-2-appel
 - scrollUntilVisible:
@@ -67,37 +75,10 @@ appId: com.jitavision.presence
     visible: 'Appel enregistré'
     timeout: 5000
 
-# Restauration des statistiques (22 séances), pour l'Historique et les taux.
-- tapOn: 'Paramètres'
-- runFlow:
-    when:
-      notVisible: 'Choisir un fichier…|Ce fichier n’est pas protégé'
-    commands:
-      - scrollUntilVisible:
-          element: 'Sauvegarde et restauration, .*'
-          centerElement: true
-      - tapOn: 'Sauvegarde et restauration, .*'
-- scrollUntilVisible:
-    element: 'Choisir un fichier…'
-    centerElement: true
-- tapOn: 'Choisir un fichier…'
-- runFlow:
-    file: ../sous-parcours/selecteur-telechargements.yaml
-    env:
-      FICHIER: 'kila-e2e-statistiques.db'
-- extendedWaitUntil:
-    visible: 'Restaurer \?'
-    timeout: 20000
-- assertVisible: '8 membres · 5 groupes · 22 séances'
-- tapOn: 'Remplacer mes données'
-- extendedWaitUntil:
-    notVisible: 'Restaurer \?'
-    timeout: 30000
-
 # Historique des appels.
 - tapOn: 'Historique'
 - extendedWaitUntil:
-    visible: 'Poussins, .*'
+    visible: 'Groupe du .*'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: ${PREFIXE}-3-historique
@@ -109,7 +90,7 @@ appId: com.jitavision.presence
     timeout: 10000
 - tapOn: 'Saison'
 - extendedWaitUntil:
-    visible: 'Du 01/09/2026 au \d\d/\d\d/\d{4}'
+    visible: 'Du \d\d/\d\d/\d{4} au \d\d/\d\d/\d{4}'
     timeout: 5000
 - waitForAnimationToEnd
 - takeScreenshot: ${PREFIXE}-4-statistiques

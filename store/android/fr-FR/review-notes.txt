@@ -7,7 +7,7 @@ L’appli n’a pas accès à Internet, c’est normal : elle fonctionne entièr
 2. Touchez « Créer un groupe », saisissez un nom (par exemple « Groupe test »), puis « Créer le groupe ».
 3. Touchez « Ajouter des membres », puis « Nouveau membre » : saisissez un prénom et un nom fictifs, puis « Créer le membre ». Recommencez pour deux ou trois membres.
 4. Touchez l’onglet « Nouvel appel », choisissez le groupe, puis « Faire l’appel ».
-5. Chaque membre est Présent au départ : touchez un membre pour passer à Absent, Retard ou Excusé, puis « Enregistrer l’appel ».
+5. Chaque membre est Présent au départ ; chaque appui sur un membre passe au statut suivant : Absent, Retard, Excusé. Touchez ensuite « Enregistrer l’appel ».
 6. L’appel apparaît dans l’onglet « Historique » et les taux dans l’onglet « Stats ».
 
 La relance (Paramètres › Relance) demande la permission des notifications ; ce sont des notifications locales, programmées sur l’appareil.

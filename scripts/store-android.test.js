@@ -60,6 +60,22 @@ describe('101 textes de la fiche Play', () => {
     expect(notes).toMatch(/Internet/);
   });
 
+  it('101 statuts de l’appel et public : phrases décidées par le porteur (2026-12-04)', () => {
+    const full = text('full-description.txt');
+    expect(full).toContain(
+      'Tous les membres sont présents au départ ; chaque appui passe au statut suivant : Absent, Retard, Excusé.',
+    );
+    expect(full).toContain(
+      'Ki&La s’adresse aux encadrants. Les membres du groupe n’utilisent pas l’appli.',
+    );
+  });
+
+  it('101 textes neutres : ni âge, ni périscolaire, ni classement ou podium', () => {
+    for (const name of ['short-description.txt', 'full-description.txt', 'review-notes.txt']) {
+      expect(text(name)).not.toMatch(/\bans\b|périscolaire|classement|podium|enfant/i);
+    }
+  });
+
   it('101 rien sur la reprise des données (114), aucune formule interdite par Play', () => {
     for (const name of ['title.txt', 'short-description.txt', 'full-description.txt']) {
       const value = text(name);
@@ -69,6 +85,60 @@ describe('101 textes de la fiche Play', () => {
       );
       expect(value).not.toMatch(/\p{Extended_Pictographic}/u);
     }
+  });
+});
+
+// Sauvegarde propre aux captures (décision changée après contradiction) : écrite par
+// scripts/e2e/sauvegarde-captures.mjs, relue ici avec node:sqlite.
+describe('101 sauvegarde fictive des captures', () => {
+  const { DatabaseSync } = require('node:sqlite');
+  const { spawnSync } = require('node:child_process');
+  const { tmpdir } = require('node:os');
+  let dir;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(join(tmpdir(), 'sauvegarde-captures-'));
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const write = (...args) =>
+    spawnSync(
+      process.execPath,
+      [
+        '--experimental-transform-types',
+        '--disable-warning=ExperimentalWarning',
+        join(__dirname, 'e2e', 'sauvegarde-captures.mjs'),
+        ...args,
+      ],
+      { encoding: 'utf8', timeout: 60_000 },
+    );
+
+  it('101 groupes neutres, 16 membres dans le groupe du jour, créneau de 90 min à l’heure pile', () => {
+    const file = join(dir, 'captures.db');
+    const r = write(file, '2026-12-04', '14:07');
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    const db = new DatabaseSync(file, { readOnly: true });
+    const groups = db.prepare('SELECT name FROM groups ORDER BY id').all();
+    expect(groups.map((g) => g.name)).toEqual(['Groupe du vendredi', 'Groupe du mardi', 'Adultes']);
+    const slots = db.prepare('SELECT weekday, start_time, duration_min FROM slots').all();
+    expect(slots.map((s) => ({ ...s }))).toEqual([
+      { weekday: 5, start_time: '14:00', duration_min: 90 },
+    ]);
+    const count = (sql) => Number(Object.values(db.prepare(sql).get())[0]);
+    expect(count('SELECT COUNT(*) FROM enrollments WHERE group_id = 1')).toBe(16);
+    expect(count('SELECT COUNT(*) FROM members')).toBe(26);
+    expect(count('SELECT COUNT(*) FROM sessions')).toBeGreaterThanOrEqual(15);
+    expect(count("SELECT COUNT(*) FROM attendances WHERE status <> 'present'")).toBeGreaterThan(10);
+    const names = db.prepare('SELECT first_name, last_name, birth_date FROM members').all();
+    for (const m of names) {
+      expect(m.last_name).toMatch(/^(Exemple|Fictif|Modèle|Essai|Témoin|Démo)$/);
+      expect(m.birth_date).toBeNull();
+    }
+    db.close();
+  });
+
+  it('101 refuse une date ou une heure illisible', () => {
+    expect(write(join(dir, 'a.db'), '04/12/2026', '14:07').status).toBe(2);
+    expect(write(join(dir, 'b.db'), '2026-12-04', '14h').status).toBe(2);
   });
 });
 
