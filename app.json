@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ki&La",
     "slug": "kila-appel",
-    "version": "0.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/images/icon.png",
@@ -74,7 +74,8 @@
       "./plugins/withoutUrlScheme.js",
       "./plugins/withoutFirebase.js",
       "./plugins/withSplashPaper.js",
-      "./plugins/withLightSystemBars.js"
+      "./plugins/withLightSystemBars.js",
+      "./plugins/withReleaseSigning.js"
     ]
   }
 }
