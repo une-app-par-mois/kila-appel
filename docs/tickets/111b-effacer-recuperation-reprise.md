@@ -65,21 +65,33 @@ Ce que l'utilisateur voit de la reprise, et ce que « Tout effacer » efface en 
 
 ## Décisions
 
-| Question | Options | Choix | Raison | État |
-| --- | --- | --- | --- | --- |
+| date | ticket | question | options | choix | raison | état |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | 111b | Découpage du 111b (13 fichiers prévus, plus de 10) | (a) 111b données et 111h écrans ; (b) entier avec dérogation ; (c) libellés dans `recuperation.ts` | (a) : le 111b garde la mise de côté (`legacySetAside.ts`), le verrou commun et les actions de `startupUpgrade.ts`, le branchement expo et ses leurres ; le 111h prend le layout, les écrans, les libellés et `useDatabase.ts` | — | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 111b | « Commencer sans » quand `presence-illisible.db` existe déjà | (a) rien n'est écrasé, `presence.db` reste en place (issue `kept`) et `kila.db` s'ouvre, puis `kept` au démarrage suivant ; (b) échec, l'écran reste | (a) | Rien n'est perdu ni écrasé (sans le témoin, `presence.db` n'est jamais effacée) ; (b) bloquerait l'utilisateur jusqu'au 111c | à relire |
+| 2026-12-04 | 111b | Moment où un renommage interrompu est terminé | (a) avant chaque reprise, dans `expoUpgradePresence` (démarrage et « Réessayer ») ; (b) au démarrage seulement | (a) | « Réessayer » lirait sinon une `presence.db` privée de son `-wal` déjà renommé | à relire |
+| 2026-12-04 | 111b | Source d'un renommage interrompu | (a) `presence.db` si elle existe, sinon `presence-secours.db` ; (b) le noter dans un fichier | (a) | La copie de secours n'est renommée que si `presence.db` n'existe plus (après la reprise) ; aucun fichier de plus | à relire |
+| 2026-12-04 | 111b | Fin d'un renommage interrompu impossible | (a) reprise en échec (`invalid`), code `LEGACY_SET_ASIDE_FINISH_FAILED`, rien d'autre de touché ; (b) reprise lancée quand même | (a) | Une reprise sur une base privée de ses annexes donnerait des données fausses | à relire |
+| 2026-12-04 | 111b | Annexes mises de côté sans leur base ni aucune source | (a) gardées telles quelles ; (b) effacées | (a) | Aucun effacement hors des cas prévus (ABS-05, Tout effacer au 111e) | à relire |
+| 2026-12-04 | 111b | Verrou commun | (a) file d'attente : chaque opération attend la fin de la précédente ; (b) refus d'une opération pendant une autre | (a) | Un appui pendant la reprise n'est jamais perdu, et deux opérations ne se chevauchent jamais ; `runUpgrade` rend toujours la reprise en cours | à relire |
 
 ## Questions pour le porteur
 
+Aucune.
+
 ## À reporter
 
-- CHANGELOG (Ajouté) : « Message de reprise des données, écran si la reprise est impossible ; Tout effacer efface aussi l'ancienne base et sa copie (111b). »
-- `docs/PRD.md` : EX-23 citée avec les fichiers hérités (déjà prévu au 105).
+- CHANGELOG (Ajouté) : « Commencer sans les anciennes données : l'ancienne base est mise de côté, intacte, sans rien écraser ; un renommage interrompu est terminé au lancement suivant (111b). »
+- `docs/ARCHITECTURE.md` : « `src/data/legacy/legacySetAside.ts` : mise de côté de l'ancienne base et de la copie de secours en `presence-illisible.db` (annexes d'abord, sans écrasement) ; `src/hooks/startupUpgrade.ts` : verrou commun de la reprise et des mises de côté (111b). »
+- `docs/PRD.md` : EX-23 citée avec les fichiers hérités (déjà prévu au 105, reste pour le 111e).
 
 ## Actions du porteur hors du dépôt
 
 - Valider le plan.
 
 ## Résultats
+
+- 2026-12-04 (111b, données) : `legacySetAside.ts` (mise de côté, fin d'un renommage interrompu), verrou commun et actions `startWithoutLegacy`, `setAsideSafetyCopy` dans `startupUpgrade.ts`, branchement expo (`expoSetAsideLegacy`, `expoSetAsideSafety`, `expoLegacyPresent`, fin du renommage dans `expoUpgradePresence`). Tests : `legacySetAside.test.ts` (11), `expoLegacySetAside.test.ts` (10, leurres compris : `expoLegacyFiles.test.ts` est à 299 lignes), `startupUpgrade.test.ts` (6). `./scripts/test.sh` vert. Les écrans sont au 111h.
 
 ## Reports du lot J6-2 (intégration du 2026-12-04)
 
