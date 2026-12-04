@@ -3,9 +3,10 @@
 // changer ne purge rien. Les candidates sont calculées au jour de l'horloge partagée ; la purge
 // prend le verrou commun (aucun export ni aucune restauration pendant, ni l'inverse) et revérifie
 // la liste au jour où elle part. Tout effacer (ticket 015f, EX-23, SEC-10) : même verrou, puis
-// retrait des relances (ticket 028c), puis vidage des copies du cache. ABS-04 : le journal ne reçoit que
-// des codes.
-import { useCallback, useMemo, useRef, useState } from 'react';
+// retrait des relances (ticket 028c), puis vidage des copies du cache. Ticket 111i (EX-23) : les
+// fichiers de l'ancienne version sont effacés d'abord ; un échec arrête avant la base. ABS-04 : le
+// journal ne reçoit que des codes.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { eraseAll } from '@/data/eraseAll';
 import { DataError } from '@/data/errors';
 import { cancelAllReminders, dismissAllReminders } from '@/data/expoNotifications';
@@ -115,13 +116,28 @@ export const useRetention = () => {
 };
 
 /**
- * Ce dont Tout effacer a besoin hors de la base : vider les copies du cache (SEC-10) et retirer
- * les relances (SEC-11, ticket 028c).
+ * Ce dont Tout effacer a besoin hors de la base : vider les copies du cache (SEC-10), retirer les
+ * relances (SEC-11, ticket 028c), effacer les fichiers de l'ancienne version et savoir s'il en
+ * reste (ticket 111i, EX-23).
  */
 export type EraseAllDeps = {
   clearCopies: () => Promise<void>;
   clearReminders: () => Promise<void>;
+  /**
+   * Fichiers hérités, sous le verrou de la reprise ; ne rejette jamais (`eraseLegacyLocked`) ;
+   * `erased` : au moins un fichier a été effacé.
+   */
+  eraseLegacy: () => Promise<{ outcome: 'done' | 'failed'; erased: boolean }>;
+  /** Un fichier hérité existe-t-il (phrase de l'écran seulement) ? Rejette si on ne sait pas. */
+  legacyPresent: () => Promise<boolean>;
 };
+
+/**
+ * Issue de Tout effacer. `failed` : rien n'a été effacé (refus, ou base en échec alors qu'aucun
+ * fichier hérité n'a été effacé) ; `legacyFailed` : échec des fichiers hérités, ou base en échec
+ * après l'effacement de l'un d'eux (« Réessayez », décision du porteur du 2026-12-04).
+ */
+export type EraseOutcome = 'done' | 'failed' | 'legacyFailed';
 
 /**
  * SEC-11 (ticket 028c) : annule les relances programmées, puis retire celles qui sont affichées.
@@ -135,33 +151,51 @@ export const clearAllReminders = async (): Promise<void> => {
 
 /**
  * EX-23, SEC-11, ABS-05 : Tout effacer, sur la base ouverte (jamais la suppression du fichier,
- * réservée à une base abîmée). Sous le verrou commun ; seulement si l'effacement réussit, les
- * relances sont annulées et retirées (028c), puis les copies du cache vidées (SEC-10), sous le même
- * verrou ; un échec de l'un ou de l'autre est journalisé et ne bloque rien.
+ * réservée à une base abîmée). Sous le verrou commun : d'abord les fichiers de l'ancienne version
+ * (111i), puis la base ; seulement si l'effacement réussit, les relances sont annulées et retirées
+ * (028c), puis les copies du cache vidées (SEC-10), sous le même verrou ; un échec de l'un ou de
+ * l'autre est journalisé et ne bloque rien. `legacy` : phrase des fichiers hérités, testée au
+ * montage ; vraie si le test échoue ; elle ne sert qu'à l'affichage.
  */
 export const useEraseAll = (deps: EraseAllDeps) => {
   const db = useDatabase();
   const [erasing, setErasing] = useState(false);
+  const [legacy, setLegacy] = useState(false);
   const depsRef = useRef(deps);
   depsRef.current = deps;
 
+  useEffect(() => {
+    let live = true;
+    const found = (there: boolean) => {
+      if (live) setLegacy(there);
+    };
+    depsRef.current.legacyPresent().then(found, () => found(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+
   /**
-   * Vrai si tout est effacé ; faux si rien ne l'a été : refusé (verrou pris, base absente,
-   * `ERASE_ALL_REFUSED`) ou en échec (`ERASE_ALL_FAILED`). Le vidage n'a pas de limite de temps :
-   * un appel système bloqué garderait l'écran figé (risque faible, `delete()` est synchrone).
+   * `done` si tout est effacé ; sinon `failed` ou `legacyFailed` (voir `EraseOutcome`) : refusé
+   * (verrou pris, base absente, `ERASE_ALL_REFUSED`) ou en échec (`LEGACY_ERASE_FAILED`,
+   * `ERASE_ALL_FAILED`). Le vidage n'a pas de limite de temps : un appel système bloqué garderait
+   * l'écran figé (risque faible, `delete()` est synchrone).
    */
-  const eraseNow = useCallback(async (): Promise<boolean> => {
+  const eraseNow = useCallback(async (): Promise<EraseOutcome> => {
     if (!db || !fileLock.acquire('erase')) {
       log('ERASE_ALL_REFUSED');
-      return false;
+      return 'failed';
     }
     setErasing(true);
     try {
+      // Ce que l'effacement dit avoir effacé fait foi, pas le relevé de l'ouverture (contradicteur).
+      const legacyErase = await depsRef.current.eraseLegacy();
+      if (legacyErase.outcome === 'failed') return 'legacyFailed';
       try {
         await eraseAll(db);
       } catch {
         log('ERASE_ALL_FAILED');
-        return false;
+        return legacyErase.erased ? 'legacyFailed' : 'failed';
       }
       // Relances d'abord : une appli tuée pendant le vidage ne garde pas de relance des données
       // effacées (revue de sécurité du 028c).
@@ -181,8 +215,8 @@ export const useEraseAll = (deps: EraseAllDeps) => {
     }
     // Valeurs lues avant l'effacement périmées (accueil qui garde sa valeur), puis rechargement.
     notifyDataErased();
-    return true;
+    return 'done';
   }, [db]);
 
-  return { erasing, eraseNow };
+  return { erasing, legacy, eraseNow };
 };

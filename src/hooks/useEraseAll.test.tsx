@@ -4,6 +4,7 @@
 // useEraseAll (ticket 015f, EX-23, SEC-10, SEC-11, ABS-04, ABS-05) : tout effacer sous le verrou
 // commun, sur la base ouverte, puis vidage des copies du cache et des relances (ticket 028c) sous
 // le même verrou. Vraie base node:sqlite et jeu fictif ; expo-notifications imité en mémoire.
+// Ticket 111i : fichiers de l'ancienne version effacés d'abord ; un échec arrête avant la base.
 import { act, renderHook } from '@testing-library/react-native';
 import type { fakeNotifications } from '@/__fixtures__/expoModules';
 import { TABLES } from '@/__fixtures__/purgeSeed';
@@ -35,6 +36,8 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
   let db: Db;
   let clearCopies: jest.Mock;
   let clearReminders: jest.Mock;
+  let eraseLegacy: jest.Mock;
+  let legacyPresent: jest.Mock;
   beforeEach(async () => {
     db = await prepareDatabase(openNodeDb());
     await seed(db);
@@ -42,6 +45,8 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
     mockDb = db;
     clearCopies = jest.fn(async () => undefined);
     clearReminders = jest.fn(async () => undefined);
+    eraseLegacy = jest.fn(async () => ({ outcome: 'done', erased: false }));
+    legacyPresent = jest.fn(async () => false);
     log.mockClear();
   });
   afterEach(async () => {
@@ -52,9 +57,11 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
     await db.close();
   });
 
+  const mount = () =>
+    renderHook(() => useEraseAll({ clearCopies, clearReminders, eraseLegacy, legacyPresent }));
   const erase = async () => {
-    const { result } = await renderHook(() => useEraseAll({ clearCopies, clearReminders }));
-    let done: boolean | null = null;
+    const { result } = await mount();
+    let done: string | null = null;
     await act(async () => {
       done = await result.current.eraseNow();
     });
@@ -68,7 +75,7 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
     const off = onDataChanged(changed);
     const { done, result } = await erase();
     off();
-    expect(done).toBe(true);
+    expect(done).toBe('done');
     for (const table of TABLES) expect(await count(db, table)).toBe(0);
     expect(await schema(db)).toEqual(before);
     expect(await db.query('PRAGMA user_version')).toEqual([{ user_version: LATEST_VERSION }]);
@@ -100,7 +107,7 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
     async (task) => {
       fileLock.acquire(task);
       const { done } = await erase();
-      expect(done).toBe(false);
+      expect(done).toBe('failed');
       expect(await count(db, 'members')).toBe(2);
       expect(clearCopies).not.toHaveBeenCalled();
       expect(clearReminders).not.toHaveBeenCalled();
@@ -115,7 +122,7 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
     const off = onDataChanged(changed);
     const { done, result } = await erase();
     off();
-    expect(done).toBe(false);
+    expect(done).toBe('failed');
     expect(await count(db, 'members')).toBe(2);
     expect(clearCopies).not.toHaveBeenCalled();
     expect(clearReminders).not.toHaveBeenCalled();
@@ -128,7 +135,7 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
   it('EX-23 base pas encore ouverte : rien d’effacé, ERASE_ALL_REFUSED', async () => {
     mockDb = null;
     const { done } = await erase();
-    expect(done).toBe(false);
+    expect(done).toBe('failed');
     expect(clearCopies).not.toHaveBeenCalled();
     expect(log.mock.calls).toEqual([['ERASE_ALL_REFUSED']]);
     expect(fileLock.holder()).toBeNull();
@@ -137,7 +144,7 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
   it('SEC-10 échec du vidage : ERASE_COPIES_FAILED, effacement réussi, verrou rendu', async () => {
     clearCopies.mockRejectedValue(new Error('cache'));
     const { done } = await erase();
-    expect(done).toBe(true);
+    expect(done).toBe('done');
     expect(await count(db, 'members')).toBe(0);
     expect(log).toHaveBeenCalledWith('ERASE_COPIES_FAILED');
     expect(fileLock.holder()).toBeNull();
@@ -151,7 +158,7 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
     clearReminders.mockImplementation(record('relances'));
     clearCopies.mockImplementation(record('copies'));
     const { done } = await erase();
-    expect(done).toBe(true);
+    expect(done).toBe('done');
     expect(seen).toEqual([
       { what: 'relances', holder: 'erase', seasons: 0 },
       { what: 'copies', holder: 'erase', seasons: 0 },
@@ -161,11 +168,72 @@ describe('useEraseAll : tout effacer (EX-23, SEC-11)', () => {
   it('SEC-11 échec du retrait des relances : ERASE_REMINDERS_FAILED, Bienvenue quand même', async () => {
     clearReminders.mockRejectedValue(new Error('relances'));
     const { done } = await erase();
-    expect(done).toBe(true);
+    expect(done).toBe('done');
     expect(await count(db, 'members')).toBe(0);
     expect(clearCopies).toHaveBeenCalledTimes(1);
     expect(log.mock.calls).toEqual([['ERASE_ALL_DONE'], ['ERASE_REMINDERS_FAILED']]);
     expect(fileLock.holder()).toBeNull();
+  });
+
+  it('EX-23 fichiers hérités effacés d’abord, sous le verrou, puis la base (111i)', async () => {
+    const seen: string[] = [];
+    eraseLegacy.mockImplementation(async () => {
+      seen.push(`hérités ${fileLock.holder()} ${await count(db, 'members')}`);
+      return { outcome: 'done', erased: true };
+    });
+    expect((await erase()).done).toBe('done');
+    expect(seen).toEqual(['hérités erase 2']);
+    expect(await count(db, 'members')).toBe(0);
+  });
+
+  it('EX-23 échec des fichiers hérités : `legacyFailed`, base intacte, rien vidé, verrou rendu', async () => {
+    eraseLegacy.mockResolvedValue({ outcome: 'failed', erased: false });
+    const changed = jest.fn();
+    const off = onDataChanged(changed);
+    const { done, result } = await erase();
+    off();
+    expect(done).toBe('legacyFailed');
+    expect(await count(db, 'members')).toBe(2);
+    expect(clearCopies).not.toHaveBeenCalled();
+    expect(clearReminders).not.toHaveBeenCalled();
+    expect(changed).not.toHaveBeenCalled();
+    expect(fileLock.holder()).toBeNull();
+    expect(result.current.erasing).toBe(false);
+  });
+
+  // Source de vérité : ce que l'effacement dit avoir effacé, jamais le relevé de l'ouverture.
+  it.each([
+    [false, true, 'failed'],
+    [true, false, 'legacyFailed'],
+  ] as const)(
+    'EX-23 base en échec après les fichiers hérités (effacés : %p, relevé : %p) : `%s`',
+    async (erased, there, outcome) => {
+      eraseLegacy.mockResolvedValue({ outcome: 'done', erased });
+      legacyPresent.mockResolvedValue(there);
+      jest.spyOn(db, 'transaction').mockRejectedValue(new Error('panne'));
+      expect((await erase()).done).toBe(outcome);
+      expect(await count(db, 'members')).toBe(2);
+    },
+  );
+
+  it('EX-23 relevé jamais rendu, fichiers hérités effacés, base en échec : `legacyFailed` (revue, constat 2)', async () => {
+    legacyPresent.mockImplementation(() => new Promise<boolean>(() => undefined));
+    eraseLegacy.mockResolvedValue({ outcome: 'done', erased: true });
+    jest.spyOn(db, 'transaction').mockRejectedValue(new Error('panne'));
+    expect((await erase()).done).toBe('legacyFailed');
+    expect(await count(db, 'members')).toBe(2);
+  });
+
+  it('EX-23 détection au montage, une seule fois ; un échec compte comme présent', async () => {
+    const { result, rerender } = await mount();
+    expect(result.current.legacy).toBe(false);
+    await rerender({});
+    expect(legacyPresent).toHaveBeenCalledTimes(1);
+    legacyPresent.mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('/x'));
+    for (let i = 0; i < 2; i += 1) {
+      const next = await mount();
+      expect(next.result.current.legacy).toBe(true);
+    }
   });
 
   it('ABS-04 le journal ne reçoit que des codes, jamais un nom fictif', async () => {
