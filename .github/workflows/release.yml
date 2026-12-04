@@ -1,44 +1,151 @@
-# Publication d'une version : build sur GitHub (jamais sur une machine perso),
-# empreintes SHA-256 et attestation de provenance, puis release.
-# Déclenché par un tag vX.Y.Z poussé après la checklist de release.
+# Publication d'une version Android (ticket 099, ADR-009, SEC-14, SEC-15) : AAB signé par la clé
+# d'envoi, construit sur GitHub (jamais sur une machine perso), empreintes SHA-256, attestation de
+# provenance, release GitHub en brouillon. Le porteur dépose l'AAB à la main dans la Play Console,
+# puis publie la release après le passage à 100 %.
+# Déclenché par un tag vX.Y.Z poussé par le porteur, sur un commit de main. Un échec se corrige
+# par un nouveau tag (v2.0.1), jamais en déplaçant le tag.
+# Invariants vérifiés par scripts/release-workflow.test.js : à garder à jour ensemble.
 name: Release
 
 on:
   push:
     tags: ["v*.*.*"]
 
-permissions:
-  contents: write      # créer la release
-  id-token: write      # attestation de provenance
-  attestations: write
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  release:
+  checks:
+    name: Contrôles (origine du tag, version, tests)
+    if: github.repository == 'une-app-par-mois/kila-appel'
     runs-on: ubuntu-24.04
-    # Desktop multi-OS : passer à une matrice (ubuntu-24.04, windows-2025, macos-15),
-    # téléverser chaque build en artefact, puis publier dans un job final.
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Ajouter ici la mise en place de la stack (setup-node, setup-python…).
-
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Le commit du tag est sur main
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "::error::Le commit du tag ne descend pas de main : release refusée."
+            exit 1
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      # Q8 : tag bien formé et égal à la version d'app.json, avant toute installation.
+      - name: Tag égal à la version d'app.json
+        run: node scripts/version-code.js "$GITHUB_REF_NAME"
+      - run: npm ci
       - name: Tests
         run: ./scripts/test.sh
 
+  build:
+    name: AAB signé (environnement release)
+    needs: checks
+    if: github.repository == 'une-app-par-mois/kila-appel'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # Secrets de l'environnement release : lus après l'approbation du porteur (SEC-15).
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci
+      # Seule étape qui lit des secrets. Aucune trace du shell, aucun affichage de variable.
+      # build.sh contrôle la clé (SEC-14, empreinte épinglée SEC-15), puis l'AAB (SEC-02).
       - name: Build
-        run: ./scripts/build.sh
-
+        env:
+          KILA_UPLOAD_STORE_BASE64: ${{ secrets.KILA_UPLOAD_STORE_BASE64 }}
+          KILA_UPLOAD_STORE_PASSWORD: ${{ secrets.KILA_UPLOAD_STORE_PASSWORD }}
+          KILA_UPLOAD_KEY_ALIAS: ${{ secrets.KILA_UPLOAD_KEY_ALIAS }}
+          KILA_UPLOAD_KEY_PASSWORD: ${{ secrets.KILA_UPLOAD_KEY_PASSWORD }}
+        run: |
+          umask 077
+          store="$RUNNER_TEMP/kila-upload.keystore"
+          printf '%s' "$KILA_UPLOAD_STORE_BASE64" | base64 --decode > "$store"
+          unset KILA_UPLOAD_STORE_BASE64
+          export KILA_UPLOAD_STORE_FILE="$store"
+          ./scripts/build.sh "$GITHUB_REF_NAME"
+      - name: Effacer la clé d’envoi
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/kila-upload.keystore"
       - name: Empreintes SHA-256
         run: |
+          version="${GITHUB_REF_NAME#v}"
           cd dist
-          sha256sum -- * > SHA256SUMS.txt
+          sha256sum -- "kila-$version.aab" > SHA256SUMS.txt
           cat SHA256SUMS.txt
-
-      - name: Attestation de provenance
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          subject-path: "dist/*"
+          name: kila-aab
+          path: |
+            dist/kila-*.aab
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
 
-      - name: Publier la release
+  publish:
+    name: Attestation et release en brouillon
+    needs: build
+    if: github.repository == 'une-app-par-mois/kila-appel'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # créer la release
+      id-token: write # attestation de provenance
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kila-aab
+          path: dist
+      # Q8 : exactement l'AAB du tag et SHA256SUMS.txt, aucun APK ; empreinte revérifiée.
+      - name: Contenu de la release
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          expected="$(printf '%s\n' SHA256SUMS.txt "kila-$version.aab" | sort)"
+          actual="$(find dist -mindepth 1 -printf '%P\n' | sort)"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::dist/ doit contenir exactement l'AAB du tag et SHA256SUMS.txt."
+            exit 1
+          fi
+          listed="$(cut -d ' ' -f 3- dist/SHA256SUMS.txt)"
+          if [ "$listed" != "kila-$version.aab" ]; then
+            echo "::error::SHA256SUMS.txt doit lister le seul AAB du tag."
+            exit 1
+          fi
+          cd dist
+          sha256sum --strict --check SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/kila-*.aab"
+      - name: Release en brouillon
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "dist/kila-$version.aab" dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+            --verify-tag --draft --generate-notes

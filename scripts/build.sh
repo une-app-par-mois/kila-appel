@@ -40,6 +40,9 @@ if [ -z "$upload_sha256" ]; then
   grep "^keytool error" <<<"$listing" >&2 || true
   fail "SEC-14 : clé d'envoi illisible (magasin, mot de passe ou alias)."
 fi
+# Certificat épinglé dans config/upload-cert-sha256.txt : une autre clé est refusée (SEC-15).
+node scripts/upload-cert.js "$upload_sha256" ||
+  fail "SEC-15 : la clé d'envoi n'est pas celle épinglée dans config/upload-cert-sha256.txt."
 
 # 2. Version : app.json seule source ; versionCode tiré du tag, qui doit lui être égal (Q8).
 version="$(node -p "require('./app.json').expo.version")"
