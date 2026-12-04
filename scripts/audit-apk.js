@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Audit du binaire Android construit, pas du manifeste source (SEC-02, ABS-01, ABS-07).
-// Usage : node scripts/audit-apk.js <fichier.apk>
+// Usage : node scripts/audit-apk.js <fichier.apk|fichier.aab> (AAB : scripts/audit-aab.js, 098)
 // Compare `aapt2 dump permissions` à config/permissions-attendues.txt et vérifie le manifeste
 // compilé (allowBackup=false, aucun lien profond, aucun composant Firebase ni datatransport,
 // composants gms limités à config/composants-google-attendus.txt, méta-données de la WebView).
@@ -8,6 +8,7 @@
 const { execFileSync } = require('node:child_process');
 const { existsSync, readdirSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
+const { withAuditable } = require('./audit-aab');
 
 const INTERNET = 'android.permission.INTERNET';
 const ANDROID_NS = 'http://schemas.android.com/apk/res/android';
@@ -219,16 +220,11 @@ const findAapt2 = () => {
   return join(tools, latest, 'aapt2');
 };
 
-const main = (apk) => {
-  if (!apk || !existsSync(apk)) {
-    console.error('Usage : node scripts/audit-apk.js <fichier.apk>');
-    return 1;
-  }
-  const aapt2 = findAapt2();
-  // Arguments passés sans shell : aucun risque d'injection par le nom du fichier.
-  const run = (...args) => execFileSync(aapt2, args, { encoding: 'utf8' });
-  const readList = (file) =>
-    parseExpected(readFileSync(join(__dirname, '..', 'config', file), 'utf8'));
+/**
+ * Écarts d'un APK lu par `run` (aapt2) ; `readList` donne une liste figée de config/.
+ * Renvoie aussi la sortie des permissions, affichée par le journal du build.
+ */
+const auditBinary = (apk, run, readList) => {
   const dump = run('dump', 'permissions', apk);
   const xmltree = run('dump', 'xmltree', '--file', 'AndroidManifest.xml', apk);
   const problems = [
@@ -236,6 +232,20 @@ const main = (apk) => {
     ...auditManifest(xmltree, readList('composants-google-attendus.txt')),
     ...auditWebViewMetadata(xmltree),
   ];
+  return { dump, problems };
+};
+
+const main = (binary) => {
+  if (!binary || !existsSync(binary)) {
+    console.error('Usage : node scripts/audit-apk.js <fichier.apk|fichier.aab>');
+    return 1;
+  }
+  const aapt2 = findAapt2();
+  // Arguments passés sans shell : aucun risque d'injection par le nom du fichier.
+  const run = (...args) => execFileSync(aapt2, args, { encoding: 'utf8' });
+  const readList = (file) =>
+    parseExpected(readFileSync(join(__dirname, '..', 'config', file), 'utf8'));
+  const { dump, problems } = withAuditable(binary, (apk) => auditBinary(apk, run, readList));
   console.log(dump);
   if (problems.length > 0) {
     console.error(`Audit du binaire : ${problems.length} écart(s)`);
@@ -251,6 +261,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  auditBinary,
   auditManifest,
   auditPermissions,
   auditWebViewMetadata,
