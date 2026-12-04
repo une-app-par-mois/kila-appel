@@ -35,6 +35,9 @@ jobs:
       - name: APK de version (JavaScript embarqué, clé de débogage publique)
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
+      # Bibliothèques Android affichées dans l'appli (EX-42, ticket 097) : à jour, licences acceptées.
+      - name: Registre des bibliothèques Android à jour (CONFORMITE §7)
+        run: node scripts/licences-natives.js --check
       - name: Audit du binaire (permissions, INTERNET, allowBackup, lien profond)
         run: node scripts/audit-apk.js android/app/build/outputs/apk/release/app-release.apk
       - name: Empreinte SHA-256
