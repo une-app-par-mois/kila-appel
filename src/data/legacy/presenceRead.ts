@@ -19,9 +19,11 @@ import {
 
 /**
  * Causes d'un refus : `unreadable` (ne s'ouvre pas, fichier vide ou chiffré, `quick_check` en
- * échec), `version` (`user_version` différent de 8), `schema` (écart de schéma ou valeur mal typée).
+ * échec), `version` (`user_version` différent de 8), `schema` (écart de schéma ou valeur mal typée),
+ * `too_large` (base de plus de 50 Mo ou texte de plus de 64 Kio : un nouvel essai serait vain,
+ * ticket 110a).
  */
-export type LegacyRejectReason = 'unreadable' | 'version' | 'schema';
+export type LegacyRejectReason = 'unreadable' | 'version' | 'schema' | 'too_large';
 
 export type PresenceRead =
   | { ok: true; rows: PresenceRows }
@@ -63,17 +65,29 @@ const wellTyped = (table: TableSpec) =>
       const check =
         column[1] === 'INTEGER'
           ? `(typeof(${c}) = 'integer' AND ${c} BETWEEN ${-MAX_SAFE} AND ${MAX_SAFE})`
-          : `(typeof(${c}) = 'text' AND length(CAST(${c} AS BLOB)) <= ${MAX_TEXT_BYTES})`;
+          : `typeof(${c}) = 'text'`;
       return isNullable(column) ? `(${c} IS NULL OR ${check})` : check;
     })
     .join(' AND ');
 
+/** Condition vraie pour une ligne dont un texte dépasse MAX_TEXT_BYTES (lignes déjà bien typées). */
+const tooLong = (table: TableSpec) =>
+  table.columns
+    .filter((column) => column[1] === 'TEXT')
+    .map((column) => `coalesce(length(CAST(${quote(column[0])} AS BLOB)), 0) > ${MAX_TEXT_BYTES}`)
+    .join(' OR ') || '0';
+
+const countWhere = async (db: Db, name: string, condition: string) => {
+  const [row] = await db.query<{ n: number }>(
+    `SELECT count(*) AS n FROM ${name} WHERE ${condition}`,
+  );
+  return row?.n ?? 0;
+};
+
 const readTable = async (db: Db, table: TableSpec) => {
   const name = quote(table.name);
-  const [bad] = await db.query<{ n: number }>(
-    `SELECT count(*) AS n FROM ${name} WHERE NOT (${wellTyped(table)})`,
-  );
-  if ((bad?.n ?? 0) > 0) reject('schema');
+  if ((await countWhere(db, name, `NOT (${wellTyped(table)})`)) > 0) reject('schema');
+  if ((await countWhere(db, name, tooLong(table))) > 0) reject('too_large');
   const fields = table.columns.map((c) => `${quote(c[0])} AS ${quote(c[3])}`).join(', ');
   const order = keyColumns(table).map(quote).join(', ');
   return db.query(`SELECT ${fields} FROM ${name} ORDER BY ${order}`);
@@ -102,7 +116,7 @@ const inspect = async (db: Db): Promise<PresenceRows> => {
   }
   if (version !== PRESENCE_VERSION) reject('version');
   if (!(await matchesPresenceSchema(db))) reject('schema');
-  if ((await declaredBytes(db)) > MAX_LEGACY_BYTES) reject('unreadable');
+  if ((await declaredBytes(db)) > MAX_LEGACY_BYTES) reject('too_large');
   const check = await db.query<{ quick_check: string }>('PRAGMA quick_check');
   if (check.length !== 1 || check[0]?.quick_check !== 'ok') reject('unreadable');
   const rows: Record<string, unknown[]> = {};

@@ -81,7 +81,7 @@ const SQLITE_NAMES: Readonly<Record<number, string>> = {
 };
 
 /** Code primaire d'une erreur de SQLite : `errcode` (node:sqlite) ou « Error code N » (expo). */
-const sqliteCode = (error: unknown): number | undefined => {
+export const sqliteCode = (error: unknown): number | undefined => {
   if (typeof error !== 'object' || error === null) return undefined;
   const { errcode, message } = error as { errcode?: unknown; message?: unknown };
   if (typeof errcode === 'number') return errcode & 0xff;
