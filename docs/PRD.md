@@ -1,6 +1,6 @@
 # PRD — Ki&La (appel)
 
-Statut : ✅ validé le 2026-11-26 · Révision 1 (EX-40 à EX-42, pages légales) validée le 2026-11-26
+Statut : ✅ validé le 2026-11-26 · Révision 1 (EX-40 à EX-42, pages légales) validée le 2026-11-26 · Révision 2 (EX-43, EX-40 et EX-41 précisées, pages légales) proposée le 2026-12-04, à valider par le porteur (ticket 093)
 
 Ce document dit précisément ce que fait la v1. Il s'appuie sur `docs/CADRAGE.md` (validé le 2026-11-26), qui fait foi sur le périmètre et le vocabulaire : les mots en gras ci-dessous sont ceux du glossaire. Chaque exigence a un identifiant (`EX-xx`), rattaché à une fonctionnalité `F-xx`, cité dans le code, les tests et les tickets.
 
@@ -96,13 +96,14 @@ Priorité : toutes les exigences sont dans la v1 (décision du 2026-11-26). Le j
 | EX-38 | F-13 | **Annuler** une séance | « Que s'est-il passé ? », trois issues : « La séance a été annulée » (séance **annulée**), « Aucune séance prévue ce jour-là » (séance **non planifiée** : vacances, salle fermée), « Garder la séance ». Annulée et non planifiée : aucune relance, rien dans les statistiques, distinguées dans l'historique, et rétablissables (une préparation revient intacte). Possible tant que la séance n'a pas commencé, appel enregistré ou non ; impossible une fois la séance commencée et l'appel enregistré, refusé aussi par la base. Précisé par le porteur le 2026-11-30 : possible tant qu'aucun appel n'est enregistré, même pour une séance passée, depuis la séance du moment et depuis un appel manquant ; une séance non planifiée n'a pas de motif (ABS-03). Précisé par le porteur le 2026-12-01 : possible aussi depuis la préparation d'une séance à venir et par un appui long sur sa pastille de la frise (jusqu'à J+7). |
 | EX-37 | F-14 | Afficher le podium d'un groupe | Classement des membres d'un groupe par taux de présence sur la période, ex æquo au même rang. |
 
-### Transverse — pages légales (révision 1 du 2026-11-26)
+### Transverse — pages légales (révision 1 du 2026-11-26, révision 2 du 2026-12-04)
 
 | ID | Exigence | Critères d'acceptation |
 | --- | --- | --- |
-| EX-40 | Consulter la politique de confidentialité | Accessible depuis Paramètres, lisible hors ligne dans l'appli ; même texte que la version en ligne exigée par les stores. Contenu : document de conformité. |
-| EX-41 | Consulter les conditions d'utilisation | Accessible depuis Paramètres, lisible hors ligne ; dit notamment que les données ne vivent que sur l'appareil et que la sauvegarde est le seul moyen de les retrouver. |
+| EX-40 | Consulter la politique de confidentialité | Accessible depuis Paramètres, lisible hors ligne dans l'appli ; même texte que la version en ligne exigée par les stores. Contenu : document de conformité. Affiche sa date de version et, en bas, un lien « Lire la version en ligne » qui ouvre le navigateur du système (décision datée du porteur du 2026-12-03 au titre d'ABS-01 : l'appli n'émet elle-même aucune requête, la permission INTERNET reste absente). |
+| EX-41 | Consulter les conditions d'utilisation | Accessible depuis Paramètres, lisible hors ligne ; dit notamment que les données ne vivent que sur l'appareil et que la sauvegarde est le seul moyen de les retrouver. Affiche sa date de version et, en bas, un lien « Lire la version en ligne » qui ouvre le navigateur du système (décision datée du porteur du 2026-12-03 au titre d'ABS-01 : l'appli n'émet elle-même aucune requête, la permission INTERNET reste absente). |
 | EX-42 | Consulter les licences tierces | Accessible depuis Paramètres, hors ligne : chaque bibliothèque, police et ressource redistribuée, avec sa licence et sa mention obligatoire. |
+| EX-43 | Consulter les mentions légales | Accessible depuis Paramètres (ligne « Mentions légales », entre « Conditions d'utilisation » et « Licences »), lisible hors ligne ; nomme l'éditeur (entreprise individuelle : nom et adresse), le contact (adresse électronique propre à l'appli et téléphone professionnel) et le directeur de la publication ; dit que l'appli n'héberge aucune donnée : tout reste sur l'appareil. La version en ligne nomme son hébergeur. Affiche sa date de version et, en bas, un lien « Lire la version en ligne » qui ouvre le navigateur du système (décision datée du porteur du 2026-12-03 au titre d'ABS-01 : l'appli n'émet elle-même aucune requête, la permission INTERNET reste absente). Aucune valeur réelle dans ce document : le porteur les fournit au ticket 094. |
 
 ## 4. Règles métier
 
@@ -138,6 +139,7 @@ Serveur, compte, synchronisation, chiffrement dans l'appli, verrouillage à l'ou
 
 - 2026-11-26 : les maquettes affichaient des pages légales (Confidentialité, Conditions, Licences) sans exigence au PRD. Ajout d'EX-40 à EX-42, révision 1 validée par le porteur.
 - 2026-11-26 : EX-36 et EX-38 introduisaient des notions absentes du glossaire : **séance enregistrée**, **préparée**, **annulée**, **non planifiée** et le libellé « Attendu ». Ajoutées au glossaire du cadrage, révision validée par le porteur le 2026-11-26.
+- 2026-12-04 (ticket 093) : la maquette n'avait pas de page « Mentions légales », et « Confidentialité » et « Conditions d'utilisation » ouvraient le même écran. Ajout d'EX-43, EX-40 et EX-41 précisées (date de version, lien vers la version en ligne) ; maquette à quatre lignes et trois écrans légaux distincts ; révision 2 à valider par le porteur.
 
 ## 9. Questions ouvertes
 
@@ -152,3 +154,4 @@ Serveur, compte, synchronisation, chiffrement dans l'appli, verrouillage à l'ou
 - 2026-11-30 (séance de découpage du jalon 4) : EX-07 précisée (séances non enregistrées d'un créneau modifié ou supprimé effacées, confirmation qui le dit) ; EX-36 précisée (préparation même le jour même, avant l'heure de début ; enregistrement à partir du début) ; EX-38 précisée (annulation tant qu'aucun appel n'est enregistré, même pour une séance passée, depuis la séance du moment et un appel manquant ; pas de motif pour une séance non planifiée) ; EX-35 (F-12, frise) avancée au jalon 4.
 - 2026-12-01 (séance de lancement du lot J4-10) : EX-38 précisée (annulation d'une séance à venir aussi depuis sa préparation et par un appui long sur sa pastille de la frise, jusqu'à J+7 ; tickets 062 et 062b).
 - 2026-12-03 (séance de lancement du jalon 5b, ticket 079) : EX-39 réécrite (appel sans créneau par un créneau ponctuel d'une seule date, date préremplie à aujourd'hui et modifiable vers le passé, début après maintenant refusé le jour même, créneau gardé si l'appel est abandonné) ; EX-09 précisée (place, titres et boutons de la carte de la séance sur l'accueil, bouton « Nouvel appel » quand aucune séance n'est proposée) ; maquette et PRD validés par le porteur le 2026-12-03.
+- 2026-12-03 et 2026-12-04 (séance de découpage du jalon 6 et lancement du lot J6-1, ticket 093) : ligne « Mentions légales » de plus dans Paramètres et EX-43 ; éditeur publié en entreprise individuelle, contact propre à l'appli et téléphone professionnel ; chaque page légale porte sa date de version et un lien cliquable vers sa version en ligne, qui ouvre le navigateur du système (décision datée au titre d'ABS-01) ; la version en ligne est servie sur un site qui nomme son hébergeur.
