@@ -68,6 +68,9 @@ EX-40 et EX-41 demandent le même texte dans l'appli et en ligne ; le CONFORMITE
 | Contact publié | (a) alias propre à l'appli (Q2 a) ; (b) adresse de contact de l'éditeur | (b), adresse donnée par le porteur | Réponse du porteur du 2026-12-04, remplace Q2 (a) | décidée par le porteur le 2026-12-04 |
 | Hébergeur de la version en ligne | (a) GitHub Pages avec nom de domaine (Q5 c) ; (b) OVH | (b) OVH SAS, nommé dans les mentions légales | Réponse du porteur du 2026-12-04, remplace Q5 (c) | décidée par le porteur le 2026-12-04 |
 | Revue du code (2026-12-04) | — | Modèle des familles : purge proposée et non automatique, alertes traitées ajoutées ; politique : Tout effacer et restauration sur les données de l'application, fichiers exportés non effacés, copies temporaires du cache, conservation des données d'organisation, contenu exact de la copie des relances, liste complétée (lieu et nom du créneau, appel en cours, date de la dernière sauvegarde) ; tests sur des expressions entières | Faits vérifiés dans le code (`cacheCopies.ts`, `expoNotifications.ts`, `migrations.ts`) | à relire |
+| Transfert vers un nouveau téléphone (revue de sécurité, E1) | (a) le décrire ; (b) le bloquer | (a) : sur Android 12 et plus, `allowBackup: false` coupe la sauvegarde vers le compte Google, pas l'outil de transfert (câble ou Wi-Fi), qui peut copier les données en clair ; conditions et politique le disent ; EX-41 formulé « seul moyen que l'application fournit » | Réponse du porteur | décidée par le porteur le 2026-12-04 |
+| Coordonnées de l'éditeur dans le dépôt public et l'APK (revue de sécurité, M2) | (a) accepter ; (b) les sortir du dépôt | (a) : nom, adresse, téléphone et SIREN restent dans `legalNotice.ts` seulement (test sur tout `src/`) | Réponse du porteur | décidée par le porteur le 2026-12-04 |
+| Phrase « Sans sauvegarde, rien ne peut être retrouvé » (revue de sécurité, M1) | (a) la remplacer ; (b) la garder | (a) « L'application ne garde aucune copie de ce qui est supprimé ; une sauvegarde exportée, elle, garde ce qu'elle contenait. » | Une sauvegarde déjà exportée ou un transfert gardent les données | à relire |
 
 ## Questions pour le porteur
 
@@ -78,6 +81,9 @@ EX-40 et EX-41 demandent le même texte dans l'appli et en ligne ; le CONFORMITE
 - CHANGELOG (Ajouté) : « Textes de la politique de confidentialité, des conditions d'utilisation, des mentions légales et du modèle d'information des familles (094). »
 - CONFORMITE : décision ABS-08 du ticket (aucun champ ni aucune collecte ajoutés, déclarations des stores inchangées : « aucune donnée collectée ») ; § 8, actions « Rédiger la politique et les conditions » et « modèle de mention » faites (publication au 096) ; § 1, § 2.2, § 3, § 4 et § 8 : remplacer « GitHub Pages » par le site `kila.jitavision.com`, hébergé chez OVH (réponse du porteur du 2026-12-04 ; à poser aussi pour l'intitulé du ticket 096, « site-github-pages », et la ligne Q5 de `docs/DECISIONS.md`).
 - Publication en ligne (096) : seulement après la fusion du 095, puisque la politique décrit déjà le lien vers la version en ligne.
+- 095 : contrôle statique, `Linking.openURL` n'est appelé qu'avec `pageUrl(...)` ou un lien `tel:` (revue de sécurité du 094).
+- 096 : `escapeHtml` de `src/domain/safeHtml.ts` sur chaque champ, `version` compris, avec un test `<script>` et `&` (« Ki&La » contient `&`).
+- CONFORMITE : renouvellement du nom de domaine du site (action récurrente du porteur).
 - Architecture : `src/config/legal/`, source unique des textes légaux de l'appli et du site (type `LegalDocument`, texte brut ; `site.ts` : adresse de base et chemins des pages).
 
 ## Actions du porteur hors du dépôt
@@ -87,7 +93,7 @@ EX-40 et EX-41 demandent le même texte dans l'appli et en ligne ; le CONFORMITE
 
 ## Résultats
 
-Tests : `src/config/legal/legal.test.ts` (46 cas après la revue), vu en échec (modules absents) puis vert ; `./scripts/test.sh` vert.
+Tests : `src/config/legal/legal.test.ts` (48 cas après les revues), vu en échec (modules absents) puis vert ; `./scripts/test.sh` vert.
 
 Textes et dates de version : politique de confidentialité, conditions d'utilisation, mentions légales, modèle d'information des familles, tous au 2026-12-04. **Validation du porteur : à faire** (date à noter ici).
 
@@ -123,3 +129,5 @@ Notes « à reprendre dans la politique (jalon 6) » du CONFORMITE, une à une :
 - Conditions : ajoutés le public de 16 ans et plus, « seul moyen de les retrouver » (EX-41), la perte du téléphone.
 - Conditions : adresse de la politique retirée du texte (elle vit dans `site.ts`, texte brut).
 - Mentions légales et modèle d'information des familles : nouveaux (aucune version en ligne).
+
+Non vérifié (revue de sécurité) : le transfert vers un nouveau téléphone (outil de transfert d'Android, Android 12 et plus) n'a pas été essayé sur un appareil ; le texte le décrit d'après le comportement documenté d'`allowBackup`.

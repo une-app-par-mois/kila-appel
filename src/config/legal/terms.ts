@@ -1,5 +1,5 @@
 // Conditions d'utilisation (ticket 094, EX-41) : données sur l'appareil seulement, la sauvegarde est
-// le seul moyen de les retrouver ; appli gratuite, fournie telle quelle ; public de 16 ans et plus
+// le seul moyen que l'appli fournit pour les retrouver (transfert d'Android décrit, 2026-12-04) ; appli gratuite, fournie telle quelle ; public de 16 ans et plus
 // (CONFORMITE § 3) ; droit français. Seule la version Android est décrite (iOS au jalon 7).
 import { publisher } from './legalNotice';
 import { type LegalDocument, list, paragraph } from './types';
@@ -13,7 +13,7 @@ export const terms: LegalDocument = {
       title: 'En bref',
       blocks: [
         paragraph(
-          'L’application est gratuite, sans compte et sans serveur : vos données restent sur votre téléphone, et personne ne peut les retrouver à votre place, pas même l’éditeur. La sauvegarde que vous exportez est le seul moyen de les retrouver.',
+          'L’application est gratuite, sans compte et sans serveur : vos données restent sur votre téléphone, et personne ne peut les retrouver à votre place, pas même l’éditeur. La sauvegarde que vous exportez est le seul moyen que l’application fournit pour les retrouver ; l’outil de transfert d’Android peut aussi copier les données vers un nouveau téléphone.',
         ),
         paragraph('Ces conditions décrivent l’application Android.'),
       ],
@@ -47,18 +47,18 @@ export const terms: LegalDocument = {
           'Tout est enregistré sur l’appareil, dans l’espace privé de l’application. L’application n’émet aucune requête réseau : l’éditeur ne reçoit rien, ne peut rien lire et ne peut rien vous restituer. Le détail est dans la politique de confidentialité, qui fait partie de ces conditions.',
         ),
         paragraph(
-          'Les seuls fichiers qui sortent sont ceux que vous exportez vous-même, et vous en choisissez la destination. À partir de cet instant, leur garde vous revient.',
+          'L’application n’envoie rien elle-même. Les fichiers que vous exportez sortent par votre geste, et vous en choisissez la destination ; à partir de cet instant, leur garde vous revient. Si vous passez à un nouveau téléphone avec l’outil de transfert d’Android (câble ou Wi-Fi), il peut aussi copier les données de l’application, en clair, vers ce téléphone.',
         ),
       ],
     },
     {
-      title: 'La sauvegarde est le seul moyen de retrouver vos données',
+      title: 'La sauvegarde est le seul moyen que l’application fournit pour retrouver vos données',
       blocks: [
         paragraph(
-          'C’est le point le plus important de ce texte. Vos données ne vivent que sur votre appareil, et la sauvegarde automatique d’Android est désactivée pour l’application. Désinstaller l’application, réinitialiser le téléphone, effacer les données de l’application ou perdre le téléphone les fait disparaître définitivement, y compris pour l’éditeur, qui n’en a aucune copie.',
+          'C’est le point le plus important de ce texte. Vos données ne vivent que sur votre appareil, et la sauvegarde d’Android vers le compte Google est désactivée pour l’application. Désinstaller l’application, réinitialiser le téléphone, effacer les données de l’application ou perdre le téléphone les fait disparaître définitivement de ce téléphone, y compris pour l’éditeur, qui n’en a aucune copie.',
         ),
         paragraph(
-          'La sauvegarde que vous exportez est le seul moyen de les retrouver. Il vous revient de sauvegarder régulièrement et de garder le fichier ailleurs que sur le seul téléphone.',
+          'La sauvegarde que vous exportez est le seul moyen que l’application fournit pour les retrouver ; l’outil de transfert d’Android peut aussi copier les données vers un nouveau téléphone, mais l’application ne s’y engage pas. Il vous revient de sauvegarder régulièrement et de garder le fichier ailleurs que sur le seul téléphone.',
         ),
         paragraph(
           'Ce fichier est en clair : il n’est protégé par aucun mot de passe. Il contient les noms, les prénoms, les dates de naissance et les contacts d’urgence de vos membres, et toutes leurs présences ; toute personne qui l’obtient peut le lire. Sa garde vous revient entièrement.',

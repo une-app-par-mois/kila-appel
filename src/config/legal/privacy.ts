@@ -62,7 +62,7 @@ export const privacy: LegalDocument = {
           'Pour préparer un export ou vérifier un fichier choisi, l’application écrit des copies temporaires, en clair, dans son cache privé : sauvegarde, export CSV, rapport PDF, fichier choisi pour une restauration ou un import. Elles sont effacées au démarrage de l’application et par « Tout effacer ».',
         ),
         paragraph(
-          'La sauvegarde automatique d’Android est désactivée pour l’application : aucune copie de ces données ne part vers le compte Google du téléphone. Désinstaller l’application ou effacer ses données les supprime donc définitivement.',
+          'La sauvegarde d’Android vers le compte Google est désactivée pour l’application : aucune copie de ces données ne part vers le compte Google du téléphone. En revanche, si vous passez à un nouveau téléphone avec l’outil de transfert d’Android (câble ou Wi-Fi), il peut copier les données de l’application, en clair, vers ce téléphone. Désinstaller l’application ou effacer ses données les supprime définitivement de ce téléphone.',
         ),
       ],
     },
@@ -86,7 +86,7 @@ export const privacy: LegalDocument = {
           '« Tout effacer », dans les Paramètres, efface toutes les données de l’application sur cet appareil, après une double confirmation. Les fichiers déjà exportés (sauvegarde, export CSV, rapport PDF) ne sont pas effacés : ils sont hors de l’application, sous votre garde.',
         ),
         paragraph(
-          'Une suppression efface vraiment : les valeurs effacées sont aussi écrasées dans le fichier de la base. Sans sauvegarde, rien ne peut être retrouvé.',
+          'Une suppression efface vraiment : les valeurs effacées sont aussi écrasées dans le fichier de la base. L’application ne garde aucune copie de ce qui est supprimé ; une sauvegarde exportée, elle, garde ce qu’elle contenait.',
         ),
       ],
     },
@@ -100,7 +100,7 @@ export const privacy: LegalDocument = {
           'La notification nomme le groupe, jamais un membre. Le nom du groupe s’affiche sur l’écran verrouillé, parfois devant d’autres personnes ; l’écran Relance le rappelle.',
         ),
         paragraph(
-          'Pour les reprogrammer après un redémarrage, le système garde une copie des relances programmées dans l’espace privé de l’application : noms des groupes, heure de début, identifiant du créneau et date, jamais un nom de membre. Cette copie est retirée par « Tout effacer » et par une restauration, et n’est pas incluse dans la sauvegarde automatique d’Android.',
+          'Pour les reprogrammer après un redémarrage, le système garde une copie des relances programmées dans l’espace privé de l’application : noms des groupes, heure de début, identifiant du créneau et date, jamais un nom de membre. Cette copie est retirée par « Tout effacer » et par une restauration, et n’est pas incluse dans la sauvegarde d’Android vers le compte Google.',
         ),
         paragraph(
           'La permission d’afficher des notifications n’est demandée qu’à l’activation de la relance. Vous désactivez la relance dans l’application, et retirez la permission à tout moment dans les réglages du téléphone.',

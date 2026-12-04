@@ -1,7 +1,8 @@
 // Textes légaux (ticket 094, EX-40, EX-41, EX-43, CONFORMITE § 8) : source unique de l'appli et du
 // site. Les tests vérifient la forme des valeurs de l'éditeur, jamais leur valeur.
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { walkSources } from '@/__fixtures__/sourceFiles';
 import { familyNotice } from './familyNotice';
 import { legalNotice, publisher } from './legalNotice';
 import { privacy } from './privacy';
@@ -172,17 +173,26 @@ describe('CONFORMITE § 2.2 modèle de mention pour les familles', () => {
 });
 
 describe('Retours de la revue du ticket 094', () => {
-  it('la marque n’est écrite en dur que dans legalNotice.ts', () => {
-    const sources = readdirSync(__dirname).filter(
-      (f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'legalNotice.ts',
-    );
-    for (const file of sources) {
-      const source = readFileSync(join(__dirname, file), 'utf8');
-      expect([file, source.includes(publisher.brand) || /Jita ?Vision/.test(source)]).toEqual([
-        file,
-        false,
-      ]);
-    }
+  it('les valeurs de l’éditeur ne sont écrites en dur que dans legalNotice.ts (tout src/)', () => {
+    const src = join(__dirname, '..', '..');
+    const numbersOnly = (v: string) => v.replace(/\D/g, '');
+    const needles = [
+      publisher.brand,
+      publisher.email,
+      publisher.phone,
+      numbersOnly(publisher.phone),
+      publisher.siren,
+      numbersOnly(publisher.siren),
+      publisher.address,
+    ];
+    const offenders = walkSources(src)
+      .filter((path) => !path.endsWith(join('legal', 'legalNotice.ts')))
+      .filter((path) => !path.endsWith(join('legal', 'legal.test.ts')))
+      .filter((path) => {
+        const source = readFileSync(path, 'utf8');
+        return needles.some((v) => source.includes(v)) || /Jita ?Vision/.test(source);
+      });
+    expect(offenders).toEqual([]);
     expect(documentText(terms)).toContain(publisher.brand);
   });
 
@@ -226,5 +236,21 @@ describe('Retours de la revue du ticket 094', () => {
     expect(plain(privacy)).toContain(
       'noms des groupes, heure de début, identifiant du créneau et date',
     );
+  });
+});
+
+describe('Revue de sécurité du ticket 094 (décisions du porteur du 2026-12-04)', () => {
+  it('E1 EX-41 : la sauvegarde est le seul moyen que l’application fournit ; transfert décrit', () => {
+    const text = plain(terms);
+    expect(text).toContain("le seul moyen que l'application fournit");
+    expect(text).toContain("l'outil de transfert d'android");
+    expect(text).not.toContain('les seuls fichiers qui sortent');
+    expect(plain(privacy)).toContain("l'outil de transfert d'android");
+  });
+
+  it('M1 : aucune phrase qui promet qu’une suppression est irrécupérable partout', () => {
+    const text = plain(privacy);
+    expect(text).not.toContain('sans sauvegarde, rien ne peut être retrouvé');
+    expect(text).toContain("l'application ne garde aucune copie de ce qui est supprimé");
   });
 });

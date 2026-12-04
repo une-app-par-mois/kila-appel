@@ -4,7 +4,8 @@
 // l'hébergeur nommé est celui de la version en ligne.
 import type { LegalDocument } from './types';
 
-/** Éditeur de Ki&La, entrepreneur individuel (jalon 6, Q1 c) ; contact propre à l'appli (Q2 a). */
+/** Éditeur de Ki&La, entrepreneur individuel (jalon 6, Q1 c) ; contact : adresse de l'éditeur, qui remplace
+ * Q2 (a) (réponse du porteur du 2026-12-04). */
 export const publisher = {
   name: 'Dimitri Lefebvre',
   brand: 'JitaVision',
