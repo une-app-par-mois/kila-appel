@@ -10,6 +10,8 @@ Ki&La remplace `presence` 1.1.3 par une mise à jour de la même appli sur Googl
 
 ### Ajouté
 
+- Au premier lancement, les données de l'ancienne version sont reprises avant l'ouverture de la base, par un adaptateur limité aux fichiers de la reprise ; écran de démarrage pendant la reprise — ticket 110b (PR #275).
+- Documentation : README de Ki&La (installation par Google Play, vérification de l'AAB, vos données, pages légales en ligne) et section 2.0.0 du CHANGELOG — ticket 100 (PR #274).
 - Reprise des données de l'ancienne version : étapes reprises après une interruption, ancienne base effacée seulement après la vérification et le témoin — ticket 110a (PR #272).
 - Restauration d'une sauvegarde de l'ancienne version (`.jvpresence`), aussi depuis l'écran « Base illisible » — ticket 116 (PR #270).
 - Reprise des anciennes données : conversion vers une base Ki&La en une seule transaction, corrigée au minimum, vérifiée (comptes, clés, intégrité, mêmes contrôles qu'une restauration) ; un seul échec annule tout — ticket 109 (PR #266).
