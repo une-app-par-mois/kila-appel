@@ -5,9 +5,9 @@ import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import {
   resetUpgradeForTests,
   runUpgrade,
+  setAsideLegacyLocked,
   setAsideSafetyCopy,
   setUpgrader,
-  startWithoutLegacy,
 } from './startupUpgrade';
 
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
@@ -41,7 +41,7 @@ describe('EX-22 verrou commun de la reprise et de la mise de côté (ticket 111b
     setUpgrader(() => upgrade.wait);
     expo.expoSetAsideLegacy.mockResolvedValue('done');
     const running = runUpgrade();
-    const aside = startWithoutLegacy();
+    const aside = setAsideLegacyLocked();
     await flush();
     expect(expo.expoSetAsideLegacy).not.toHaveBeenCalled();
     upgrade.release({ status: 'failed', cause: 'invalid' });
@@ -55,7 +55,7 @@ describe('EX-22 verrou commun de la reprise et de la mise de côté (ticket 111b
     expo.expoSetAsideLegacy.mockImplementation(() => aside.wait);
     const upgrade = jest.fn(async (): Promise<UpgradeResult> => ({ status: 'none' }));
     setUpgrader(upgrade);
-    const first = startWithoutLegacy();
+    const first = setAsideLegacyLocked();
     const second = runUpgrade();
     await flush();
     expect(upgrade).not.toHaveBeenCalled();
@@ -68,8 +68,8 @@ describe('EX-22 verrou commun de la reprise et de la mise de côté (ticket 111b
   it('deux mises de côté se suivent, jamais en même temps', async () => {
     const first = gate<string>();
     expo.expoSetAsideLegacy.mockImplementationOnce(() => first.wait).mockResolvedValue('none');
-    const a = startWithoutLegacy();
-    const b = startWithoutLegacy();
+    const a = setAsideLegacyLocked();
+    const b = setAsideLegacyLocked();
     await flush();
     expect(expo.expoSetAsideLegacy).toHaveBeenCalledTimes(1);
     first.release('done');
@@ -77,15 +77,20 @@ describe('EX-22 verrou commun de la reprise et de la mise de côté (ticket 111b
     await expect(b).resolves.toBe('none');
   });
 
-  it('issue au journal par un code : DONE, KEPT, NONE', async () => {
-    expo.expoSetAsideLegacy.mockResolvedValueOnce('done').mockResolvedValueOnce('kept');
+  it('issue au journal par un code : DONE, KEPT, FAILED_BEFORE_MARKER, NONE', async () => {
+    expo.expoSetAsideLegacy
+      .mockResolvedValueOnce('done')
+      .mockResolvedValueOnce('kept')
+      .mockResolvedValueOnce('failedBeforeMarker');
     expo.expoSetAsideSafety.mockResolvedValueOnce('none');
-    await startWithoutLegacy();
-    await startWithoutLegacy();
+    await setAsideLegacyLocked();
+    await setAsideLegacyLocked();
+    await expect(setAsideLegacyLocked()).resolves.toBe('failedBeforeMarker');
     await setAsideSafetyCopy();
     expect(log.mock.calls).toEqual([
       ['LEGACY_SET_ASIDE_DONE'],
       ['LEGACY_SET_ASIDE_KEPT'],
+      ['LEGACY_SET_ASIDE_FAILED_BEFORE_MARKER'],
       ['LEGACY_SAFETY_ASIDE_NONE'],
     ]);
   });
@@ -101,7 +106,7 @@ describe('EX-22 verrou commun de la reprise et de la mise de côté (ticket 111b
   ])('une mise de côté qui %s : `failed`, un code sans message, verrou libéré', async (_, act) => {
     expo.expoSetAsideLegacy.mockImplementationOnce(act);
     expo.expoSetAsideSafety.mockImplementationOnce(act);
-    await expect(startWithoutLegacy()).resolves.toBe('failed');
+    await expect(setAsideLegacyLocked()).resolves.toBe('failed');
     await expect(setAsideSafetyCopy()).resolves.toBe('failed');
     expect(log.mock.calls).toEqual([['LEGACY_SET_ASIDE_FAILED'], ['LEGACY_SAFETY_ASIDE_FAILED']]);
     setUpgrader(async () => ({ status: 'none' }));

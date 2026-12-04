@@ -12,6 +12,7 @@ import {
   dismissNotificationAsync,
   getAllScheduledNotificationsAsync,
   getLastNotificationResponse,
+  getNotificationChannelAsync,
   getPermissionsAsync,
   getPresentedNotificationsAsync,
   requestPermissionsAsync,
@@ -20,24 +21,28 @@ import {
   setNotificationChannelAsync,
   setNotificationHandler,
 } from 'expo-notifications';
+import { Platform } from 'react-native';
 import { labels } from '@/config/libelles';
 import { toLocalDate } from '@/data/localDates';
 import { log } from '@/data/log';
-import { isIsoDate } from '@/domain/formats';
-import type { IsoDate } from '@/domain/occurrences';
+import {
+  type PermissionState,
+  permissionStateOf,
+  type ReminderTarget,
+  reminderIdOf,
+  targetOf,
+  targetOfTapped,
+} from '@/data/reminderRules';
 import type { PlannedReminder } from '@/domain/reminders';
-import { isId } from '@/domain/validation';
 
 // Conversion des dates locales, testée avec l'adaptateur (expoNotifications.test.ts).
 export { firstOccurrence, toLocalDate } from '@/data/localDates';
 
 /** Canal Android des relances ; créé par `createReminderChannel` avant de programmer (028b). */
 export const REMINDER_CHANNEL = 'relances';
-/** Séance visée par une relance : seules données portées par la notification (SEC-12). */
-export type ReminderTarget = { slotId: number; date: IsoDate };
+export type { PermissionState, ReminderTarget } from '@/data/reminderRules';
 export type ReminderPermission = { granted: boolean; canAskAgain: boolean };
 
-type Response = Parameters<Parameters<typeof addNotificationResponseReceivedListener>[0]>[0];
 type Presented = Awaited<ReturnType<typeof getPresentedNotificationsAsync>>[number];
 
 const MINUTE_MS = 60_000;
@@ -70,7 +75,7 @@ export const scheduleReminders = async (
     if (fire.getTime() <= currentMinute || fire.getTime() - Date.now() < MIN_LEAD_MS) continue;
     try {
       await scheduleNotificationAsync({
-        identifier: `relance-${slotId}-${date}`,
+        identifier: reminderIdOf(reminder),
         content: {
           title: labels.reminder.title(reminder.groupNames),
           body: labels.reminder.body(reminder.startTime),
@@ -102,15 +107,6 @@ export const cancelAllReminders = async (): Promise<boolean> => {
   }
 };
 
-/** CONV-14 : cible lue dans les données d'une notification, validée ; sinon null. */
-const targetOf = (notification: Presented): ReminderTarget | null => {
-  const data = notification.request.content.data ?? {};
-  const { slotId, date } = data as { slotId?: unknown; date?: unknown };
-  if (typeof slotId !== 'number' || !isId(slotId)) return null;
-  if (typeof date !== 'string' || !isIsoDate(date)) return null;
-  return { slotId, date };
-};
-
 /** Retire les notifications affichées choisies par `stale` ; chaque échec est journalisé. */
 const dismissPresented = async (stale: (n: Presented) => boolean): Promise<void> => {
   let presented: Presented[];
@@ -136,7 +132,7 @@ const dismissPresented = async (stale: (n: Presented) => boolean): Promise<void>
 export const dismissStaleReminders = async (due: ReminderTarget[]): Promise<void> => {
   const keep = new Set(due.map((t) => `${t.slotId}|${t.date}`));
   await dismissPresented((n) => {
-    const t = targetOf(n);
+    const t = targetOf(n.request);
     return t !== null && !keep.has(`${t.slotId}|${t.date}`);
   });
 };
@@ -156,22 +152,31 @@ export const reminderPermission = async (): Promise<ReminderPermission> => {
 };
 
 /**
- * EX-29 (ticket 029) : état affiché par le réglage. « blocked » : refusée sans nouvelle demande
- * possible ; « unknown » : lecture en échec (journalisée), le réglage suit alors la préférence.
+ * 111 : vrai si l'encadrant a coupé le canal `relances` (dans Ki&La ou dans la 1.1.3). Absent
+ * (pas encore créé) ou lecture en échec (journalisée) : faux, la permission seule compte. Pas de
+ * lecture sur iOS, qui n'a pas de canaux (la dépendance y écrirait un message de débogage).
  */
-export type PermissionState = 'granted' | 'undetermined' | 'denied' | 'blocked' | 'unknown';
-
-/** EX-29 : permission lue, jamais demandée ici. */
-export const reminderPermissionState = async (): Promise<PermissionState> => {
+const reminderChannelOff = async (): Promise<boolean> => {
+  if (Platform.OS !== 'android') return false;
   try {
-    const { granted, canAskAgain, status } = await getPermissionsAsync();
-    if (granted) return 'granted';
-    if (status === 'undetermined') return 'undetermined';
-    return canAskAgain ? 'denied' : 'blocked';
+    const channel = await getNotificationChannelAsync(REMINDER_CHANNEL);
+    return channel?.importance === AndroidImportance.NONE;
+  } catch {
+    log('REMINDER_CHANNEL_READ_FAILED');
+    return false;
+  }
+};
+
+/** EX-29 : permission lue, jamais demandée ici ; canal coupé lu seulement si elle est accordée. */
+export const reminderPermissionState = async (): Promise<PermissionState> => {
+  let permission: Awaited<ReturnType<typeof getPermissionsAsync>>;
+  try {
+    permission = await getPermissionsAsync();
   } catch {
     log('REMINDER_PERMISSION_FAILED');
     return 'unknown';
   }
+  return permissionStateOf(permission, permission.granted && (await reminderChannelOff()));
 };
 
 /** Réponse à la demande : un échec (exception) se distingue d'un refus (revue du 029). */
@@ -212,27 +217,11 @@ export const createReminderChannel = async (name: string): Promise<boolean> => {
   }
 };
 
-/**
- * SEC-12 (revue du 028c) : seule une relance programmée par l'appli compte. Une appli tierce peut
- * lancer l'activité avec une fausse notification push : déclencheur `push` refusé, et identifiant
- * exigé tel que `scheduleReminders` l'écrit.
- */
-const targetOfResponse = (response: Response): ReminderTarget | null => {
-  const { request } = response.notification;
-  // CONV-14 : donnée du module natif, lue sans se fier à son type.
-  const trigger = request.trigger as unknown as { type?: unknown } | null | undefined;
-  if (trigger?.type === 'push') return null;
-  const target = targetOf(response.notification);
-  if (target === null || request.identifier !== `relance-${target.slotId}-${target.date}`)
-    return null;
-  return target;
-};
-
 /** Appli ouverte par une relance : sa cible validée, ou null. */
 export const lastReminderTarget = (): ReminderTarget | null => {
   try {
     const response = getLastNotificationResponse();
-    return response === null ? null : targetOfResponse(response);
+    return response === null ? null : targetOfTapped(response.notification.request);
   } catch {
     log('REMINDER_RESPONSE_FAILED');
     return null;
@@ -245,7 +234,7 @@ export const onReminderTarget = (
 ): (() => void) => {
   try {
     const subscription = addNotificationResponseReceivedListener((response) =>
-      onTarget(targetOfResponse(response)),
+      onTarget(targetOfTapped(response.notification.request)),
     );
     return () => subscription.remove();
   } catch {
@@ -275,26 +264,30 @@ export const showRemindersInForeground = (): void => {
 };
 
 /**
- * Identifiants des relances programmées (`relance-…` seulement), pour n'annuler que celles qui ne
- * sont plus prévues (028b, décision du porteur du 2026-11-27) ; null en cas d'échec (journalisé).
+ * Identifiants de toutes les notifications programmées par l'appli, pour n'annuler que celles qui
+ * ne sont plus prévues (028b, décision du porteur du 2026-11-27) ; null en cas d'échec (journalisé).
+ * 111 : les relances de la 1.1.3 (identifiants UUID, même canal) en sont : `useReminders` les
+ * annule à chaque passe, une annulation en échec est rejouée à la suivante.
  */
 export const scheduledReminderIds = async (): Promise<string[] | null> => {
   try {
     const requests = await getAllScheduledNotificationsAsync();
-    return requests.map((r) => r.identifier).filter((id) => id.startsWith('relance-'));
+    return requests.map((r) => r.identifier);
   } catch {
     log('REMINDER_LIST_FAILED');
     return null;
   }
 };
 
-/** Annule une relance programmée ; faux en cas d'échec (journalisé par un code). */
+/**
+ * Annule une notification programmée ; faux en cas d'échec. L'appelant journalise les échecs
+ * d'une passe en une ligne (`REMINDER_CANCEL_FAILED`, `failedCount`, 111).
+ */
 export const cancelReminder = async (identifier: string): Promise<boolean> => {
   try {
     await cancelScheduledNotificationAsync(identifier);
     return true;
   } catch {
-    log('REMINDER_CANCEL_FAILED');
     return false;
   }
 };

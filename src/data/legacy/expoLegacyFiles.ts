@@ -11,12 +11,7 @@ import { checkSystemPath, openExpoCopy } from '@/data/expoDb';
 import { pathToUri, refused } from '@/data/expoFiles';
 import { log } from '@/data/log';
 import { toIsoDate } from '@/domain/formats';
-import {
-  finishSetAside,
-  type SetAsideOutcome,
-  setAsideLegacy,
-  setAsideSafety,
-} from './legacySetAside';
+import { finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
 import { sqliteCode } from './presenceConvert';
 import { type UpgradeResult, upgradePresence } from './presenceUpgrade';
 import {
@@ -220,8 +215,8 @@ export const expoLegacyPresent = async (): Promise<boolean> => {
 
 /** Mise de côté dans le dossier des bases d'expo ; lève sans chemin si ce dossier est inconnu. */
 const inExpoFolder =
-  (act: (files: LegacyFiles, dir: string) => Promise<SetAsideOutcome>) =>
-  async (): Promise<SetAsideOutcome> => {
+  <T>(act: (files: LegacyFiles, dir: string) => Promise<T>) =>
+  async (): Promise<T> => {
     const folder = expoFolder();
     if (folder === null) throw new Error('Dossier des bases inconnu');
     return act(folder.files, folder.dir);
