@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+## [2.0.0] — date posée au tag
+
+Ki&La remplace `presence` 1.1.3 par une mise à jour de la même appli sur Google Play, et reprend ses données au premier lancement. Android seulement.
+
 ### Ajouté
 
 - Reprise des données de l'ancienne version : étapes reprises après une interruption, ancienne base effacée seulement après la vérification et le témoin — ticket 110a (PR #272).
@@ -186,8 +190,3 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Statistiques, export et rapport : une présence d'un groupe supprimé ne compte plus pour l'autre groupe de la séance ; le nombre de groupes d'une séance est figé à l'enregistrement de l'appel (migration 2) (RM-03) — tickets 043 et 043b (PR #114, #116).
 - Fiche d'un membre : une date de naissance future en quittant l'écran ne fait plus perdre les autres champs valides — ticket 032b (PR #109).
 - Fiche d’un membre : une sortie de champ juste après la frappe enregistre la nouvelle saisie, pas celle du rendu précédent — ticket 008b.
-
-
-## [0.1.0] — [AAAA-MM-JJ]
-
-- Première version publiée.
