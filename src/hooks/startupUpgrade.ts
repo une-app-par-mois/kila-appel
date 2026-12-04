@@ -12,15 +12,24 @@ import {
   expoSetAsideSafety,
   expoUpgradePresence,
 } from '@/data/legacy/expoLegacyFiles';
-import type { SetAsideOutcome } from '@/data/legacy/legacySetAside';
+import type { LegacySetAsideOutcome } from '@/data/legacy/legacySetAside';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import { log } from '@/data/log';
 
 /** Issue de la reprise qui mène à l'ouverture de `kila.db` (tout sauf l'échec). */
 export type StartupUpgrade = Exclude<UpgradeResult, { status: 'failed' }>;
 export type Upgrade = () => Promise<UpgradeResult>;
-/** Issue d'une mise de côté ; `failed` : un fichier n'a pu être ni effacé ni renommé. */
-export type SetAsideChoice = SetAsideOutcome | 'failed';
+/** Issue d'une mise de côté ; `failed` : un renommage a échoué (ou une erreur inattendue). */
+export type SetAsideChoice = LegacySetAsideOutcome | 'failed';
+
+// Code de journal de chaque issue (ABS-04 : jamais de message).
+const OUTCOME_CODES: Record<SetAsideChoice, string> = {
+  done: 'DONE',
+  none: 'NONE',
+  kept: 'KEPT',
+  failedBeforeMarker: 'FAILED_BEFORE_MARKER',
+  failed: 'FAILED',
+};
 
 let upgrader: Upgrade | null = null;
 let running: Promise<UpgradeResult> | null = null;
@@ -59,23 +68,19 @@ export const runUpgrade = (): Promise<UpgradeResult> => {
 };
 
 /** Mise de côté sous le verrou ; issue au journal par un code (ABS-04 : jamais le message). */
-const setAsideWith = (code: string, act: () => Promise<SetAsideOutcome>) =>
-  exclusive(act).then(
-    (outcome): SetAsideChoice => {
-      log(`${code}_${outcome.toUpperCase()}`);
+const setAsideWith = (code: string, act: () => Promise<LegacySetAsideOutcome>) =>
+  exclusive(act)
+    .catch((): SetAsideChoice => 'failed')
+    .then((outcome): SetAsideChoice => {
+      log(`${code}_${OUTCOME_CODES[outcome]}`);
       return outcome;
-    },
-    (): SetAsideChoice => {
-      log(`${code}_FAILED`);
-      return 'failed';
-    },
-  );
+    });
 
 /**
- * « Commencer sans les anciennes données » (EX-22) : efface l'import et le témoin, puis met
- * `presence.db` de côté. Ne rejette jamais.
+ * « Commencer sans les anciennes données » (EX-22), sous le verrou : efface l'import, la copie de
+ * travail et le témoin, puis met `presence.db` de côté. Ne rejette jamais.
  */
-export const startWithoutLegacy = (): Promise<SetAsideChoice> =>
+export const setAsideLegacyLocked = (): Promise<SetAsideChoice> =>
   setAsideWith('LEGACY_SET_ASIDE', expoSetAsideLegacy);
 
 /** Base abîmée juste après la reprise : copie de secours mise de côté. Ne rejette jamais. */

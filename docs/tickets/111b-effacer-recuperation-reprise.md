@@ -74,6 +74,9 @@ Ce que l'utilisateur voit de la reprise, et ce que « Tout effacer » efface en 
 | 2026-12-04 | 111b | Fin d'un renommage interrompu impossible | (a) reprise en échec (`invalid`), code `LEGACY_SET_ASIDE_FINISH_FAILED`, rien d'autre de touché ; (b) reprise lancée quand même | (a) | Une reprise sur une base privée de ses annexes donnerait des données fausses | à relire |
 | 2026-12-04 | 111b | Annexes mises de côté sans leur base ni aucune source | (a) gardées telles quelles ; (b) effacées | (a) | Aucun effacement hors des cas prévus (ABS-05, Tout effacer au 111e) | à relire |
 | 2026-12-04 | 111b | Verrou commun | (a) file d'attente : chaque opération attend la fin de la précédente ; (b) refus d'une opération pendant une autre | (a) | Un appui pendant la reprise n'est jamais perdu, et deux opérations ne se chevauchent jamais ; `runUpgrade` rend toujours la reprise en cours | à relire |
+| 2026-12-04 | 111b | Copie de travail `presence-lecture.db` dans « Commencer sans » (revue de sécurité) | (a) effacée avec ses annexes, avec l'import, avant le témoin ; (b) laissée à la reprise suivante | (a) | — | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 111b | Échec avant la disparition du témoin (revue de sécurité) | (a) issue distincte `failedBeforeMarker`, `kila.db` jamais ouverte alors (111h) ; (b) même issue que l'échec du renommage | (a) | ADR-010 point 4 : `kila.db` ne s'ouvre qu'une fois le témoin disparu | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 111b | Nom de l'action verrouillée de `startupUpgrade.ts` (contradicteur, constat 7) | (a) `setAsideLegacyLocked` ; (b) `startWithoutLegacy`, homonyme de l'action de `useDatabase` | (a) | Deux fonctions du même nom prêtaient à confusion | changée après contradiction |
 
 ## Questions pour le porteur
 
@@ -84,6 +87,10 @@ Aucune.
 - CHANGELOG (Ajouté) : « Commencer sans les anciennes données : l'ancienne base est mise de côté, intacte, sans rien écraser ; un renommage interrompu est terminé au lancement suivant (111b). »
 - `docs/ARCHITECTURE.md` : « `src/data/legacy/legacySetAside.ts` : mise de côté de l'ancienne base et de la copie de secours en `presence-illisible.db` (annexes d'abord, sans écrasement) ; `src/hooks/startupUpgrade.ts` : verrou commun de la reprise et des mises de côté (111b). »
 - `docs/PRD.md` : EX-23 citée avec les fichiers hérités (déjà prévu au 105, reste pour le 111e).
+- 111d (revue du 111b) : « Reprendre les anciennes données » n'utilise pas `exclusive` tel quel : il doit être **refusé** pendant une reprise, pas mis en file ; quand `presence-illisible.db` redevient la copie de secours, annexes d'abord et base en dernier, avec un test ; si `presence-illisible.db` existe déjà, « Reprendre » part de celle-ci.
+- 111e (revue du 111b) : effacement des fichiers hérités, annexes d'abord et base en dernier ; une annexe `presence-illisible.db-*` orpheline bloque « Commencer sans » et la reprise : à traiter.
+- 111f (revue du 111b) : « Repartir de zéro » avec `kept` laisse `presence-secours.db` comme seule trace des données reprises ; à protéger de l'effacement automatique.
+- `ETAT.md` : aucune construction sur la piste interne avant le 111e (décision du porteur du 2026-12-04).
 
 ## Actions du porteur hors du dépôt
 
@@ -91,7 +98,7 @@ Aucune.
 
 ## Résultats
 
-- 2026-12-04 (111b, données) : `legacySetAside.ts` (mise de côté, fin d'un renommage interrompu), verrou commun et actions `startWithoutLegacy`, `setAsideSafetyCopy` dans `startupUpgrade.ts`, branchement expo (`expoSetAsideLegacy`, `expoSetAsideSafety`, `expoLegacyPresent`, fin du renommage dans `expoUpgradePresence`). Tests : `legacySetAside.test.ts` (11), `expoLegacySetAside.test.ts` (10, leurres compris : `expoLegacyFiles.test.ts` est à 299 lignes), `startupUpgrade.test.ts` (6). `./scripts/test.sh` vert. Les écrans sont au 111h.
+- 2026-12-04 (111b, données) : `legacySetAside.ts` (mise de côté, fin d'un renommage interrompu), verrou commun et actions `setAsideLegacyLocked` (ex-`startWithoutLegacy`), `setAsideSafetyCopy` dans `startupUpgrade.ts`, branchement expo (`expoSetAsideLegacy`, `expoSetAsideSafety`, `expoLegacyPresent`, fin du renommage dans `expoUpgradePresence`). Tests : `legacySetAside.test.ts` (16 après la revue : copie de travail effacée, `failedBeforeMarker`, ordre des sources de `finishSetAside` ; mutation `[SAFETY, LEGACY]` tuée), `expoLegacySetAside.test.ts` (10, leurres compris : `expoLegacyFiles.test.ts` est à 299 lignes), `startupUpgrade.test.ts` (6). `./scripts/test.sh` vert. Les écrans sont au 111h.
 
 ## Reports du lot J6-2 (intégration du 2026-12-04)
 

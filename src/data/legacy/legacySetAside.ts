@@ -5,7 +5,15 @@
 // dernier, jamais par-dessus un fichier existant (`LegacyFiles.move`). Un renommage interrompu
 // (annexes mises de côté sans leur base) est terminé avant la reprise suivante (`finishSetAside`).
 // Tout passe par l'interface `LegacyFiles` ; l'appelant tient le verrou de la reprise.
-import { ANNEXES, IMPORT, inDir, type LegacyFiles, MARKER, SAFETY } from './presenceUpgradeFiles';
+import {
+  ANNEXES,
+  IMPORT,
+  inDir,
+  type LegacyFiles,
+  MARKER,
+  SAFETY,
+  WORK,
+} from './presenceUpgradeFiles';
 
 const LEGACY = 'presence.db';
 const ASIDE = 'presence-illisible.db';
@@ -15,6 +23,12 @@ const ASIDE = 'presence-illisible.db';
  * de côté, la source reste où elle est (rien n'est écrasé).
  */
 export type SetAsideOutcome = 'done' | 'none' | 'kept';
+/**
+ * Issue de « Commencer sans » ; `failedBeforeMarker` : un effacement a échoué avant la disparition
+ * du témoin, rien n'est renommé et `kila.db` ne doit pas s'ouvrir (ADR-010 point 4, décision du
+ * porteur du 2026-12-04).
+ */
+export type LegacySetAsideOutcome = SetAsideOutcome | 'failedBeforeMarker';
 
 /** Renomme `source` en `presence-illisible.db` : annexes présentes, puis la base. */
 const moveAside = async (files: LegacyFiles, dir: string, source: string) => {
@@ -37,14 +51,23 @@ const setAside = async (files: LegacyFiles, dir: string, source: string) => {
 };
 
 /**
- * « Commencer sans les anciennes données » (contrat du 110a) : efface `kila-import.db` et ses
- * annexes, puis le témoin, et seulement ensuite met `presence.db` de côté. `kila.db` n'est jamais
- * touchée. Lève si un fichier ne peut être ni effacé ni renommé.
+ * « Commencer sans les anciennes données » (contrat du 110a) : efface `kila-import.db`, la copie de
+ * travail (décision du porteur du 2026-12-04) et leurs annexes, puis le témoin, et seulement
+ * ensuite met `presence.db` de côté. `kila.db` n'est jamais touchée. Un effacement en échec rend
+ * `failedBeforeMarker` ; un renommage en échec lève.
  */
-export const setAsideLegacy = async (files: LegacyFiles, dir: string): Promise<SetAsideOutcome> => {
+export const setAsideLegacy = async (
+  files: LegacyFiles,
+  dir: string,
+): Promise<LegacySetAsideOutcome> => {
   const folder = inDir(files, dir);
-  await folder.removeAll(IMPORT);
-  await files.remove(folder.at(MARKER));
+  try {
+    await folder.removeAll(IMPORT);
+    await folder.removeAll(WORK);
+    await files.remove(folder.at(MARKER));
+  } catch {
+    return 'failedBeforeMarker';
+  }
   return setAside(files, dir, LEGACY);
 };
 
