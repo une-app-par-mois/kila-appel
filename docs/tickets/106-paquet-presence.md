@@ -69,6 +69,12 @@ Aucune.
 - **Ticket 106b (lot J6-4, décision du porteur du 2026-12-04)** : contrôle explicite de l'`applicationId` (`com.jitavision.presence`) dans `scripts/audit-apk.js` (et l'AAB, report du 099 ci-dessous). Non fait ici.
 - **Maestro et `e2e.sh`** : aucune campagne `e2e.sh` ni Maestro tant que le 107c n'est pas fusionné. Au lot J6-4, le 107a (la garde) passe avant les 107b et 107c.
 - **Pour le 110** : un APK installé par-dessus `presence` entre le 106 et le 110 créerait une `kila.db` vide à côté de `presence.db`. Ne jamais déduire que la reprise est faite de la seule présence de `kila.db`.
+- **Pour le 111** (revue de sécurité du 106) :
+  - `sync` annule à chaque passe tout identifiant programmé qui ne commence pas par `relance-` : la 1.1.3 programme ses relances avec des UUID sur le même canal `relances`, et une annulation unique qui échoue les laisserait pour toujours. Prévoir un test avec un identifiant UUID.
+  - Le réglage de la relance montre l'état effectif du canal `relances` (l'utilisateur a pu le couper dans la 1.1.3), pas seulement la permission.
+- **Pour le 113** : vérifier sur l'émulateur si les alarmes de la 1.1.3 survivent à la mise à jour du paquet.
+- **Hors jalon 6, avant la publication iOS** : `supportsTablet` passe de false (1.1.3) à true. Il faudra des captures iPad, et le risque ITMS-90474 est à vérifier (portrait seul, sans `requireFullScreen`).
+- **Pour l'intégration** : dans `docs/ARCHITECTURE.md` l. 320 et `docs/CADRAGE.md` l. 82, « seul module qui connaît `com.jitavision.presence` » devient inexact : le nom est désormais aussi dans `app.json`, `config/permissions-attendues.txt` et `IOS_INBOX`.
 
 ## Actions du porteur hors du dépôt
 
@@ -86,6 +92,7 @@ Aucune.
   - `aapt2 dump permissions` : `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `com.jitavision.presence.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (déclarée et utilisée) ; INTERNET absente.
   - `android/` supprimé après le build.
 - `git grep -l com.jitavision.kila` : conforme au premier critère.
+- Corrections après la revue de sécurité : deux tests ajoutés à `appConfig.test.ts`, `supportsTablet === true` et la permission dynamique attendue lue sous la forme `${expo.android.package}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Chaque test a été vu en échec par mutation : `supportsTablet` à false dans `app.json`, puis l'ancien nom `kila` dans `config/permissions-attendues.txt`. Les valeurs ont ensuite été remises.
 
 ## Reports du lot J6-2 (intégration du 2026-12-04)
 
