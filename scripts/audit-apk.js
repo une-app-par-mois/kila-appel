@@ -21,9 +21,12 @@ const parseExpected = (text) =>
     .map((line) => line.trim())
     .filter((line) => line !== '' && !line.startsWith('#'));
 
+/** Noms lus sur les lignes `package:` de `aapt2 dump permissions` (une seule attendue). */
+const packageLines = (dump) => [...dump.matchAll(/^package: ?(.*)$/gm)].map((m) => m[1].trim());
+
 /** Écarts entre les permissions du binaire et la liste attendue. */
 const auditPermissions = (dump, expected) => {
-  if (!/^package: /m.test(dump)) return ['Sortie aapt2 illisible'];
+  if (packageLines(dump).length === 0) return ['Sortie aapt2 illisible'];
   const actual = [...dump.matchAll(/^uses-permission(?:-sdk-23)?: name='([^']+)'/gm)].map(
     (m) => m[1],
   );
@@ -44,7 +47,9 @@ const expectedPackage = () =>
  */
 const auditPackage = (dump, expected) => {
   if (!expected) return ['Paquet attendu absent (expo.android.package de app.json)'];
-  const actual = dump.match(/^package: ?(.*)$/m)?.[1].trim();
+  const lines = packageLines(dump);
+  if (lines.length > 1) return ['Plusieurs lignes package dans la sortie aapt2'];
+  const actual = lines[0];
   if (!actual) return ['Paquet du binaire absent'];
   return actual === expected
     ? []
