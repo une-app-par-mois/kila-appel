@@ -44,6 +44,10 @@ export const commun = {
     noActiveSeason: 'Aucune saison active',
     groups: 'Groupes',
     about: 'À propos',
+    /** Lignes d'« À propos », dans l'ordre de la maquette (ticket 093) ; titre de chaque page (095). */
+    privacy: 'Confidentialité',
+    terms: 'Conditions d’utilisation',
+    notice: 'Mentions légales',
     licences: 'Licences',
     groupCount: (n: number) => (n === 0 ? 'Aucun groupe' : plural(n, 'groupe', 'groupes')),
     members: 'Membres',
@@ -70,6 +74,16 @@ export const commun = {
     nativeDetailSubtitle: (e: { license: string; version: string; holder?: string }) =>
       [nativeLicenceName(e), e.version, e.holder].filter(Boolean).join(' · '),
     notice: 'NOTICE',
+  },
+  /** Pages légales (ticket 095, maquette du 093) : texte de src/config/legal/, lien en ligne. */
+  legal: {
+    version: (date: string) => `Version du ${date}`,
+    bullet: (item: string) => `•  ${item}`,
+    onlineLink: 'Lire la version en ligne',
+    opensInBrowser: 'S’ouvre dans le navigateur ↗',
+    linkAccessibility: 'Lire la version en ligne, s’ouvre dans le navigateur',
+    openFailed:
+      'Impossible d’ouvrir le navigateur. Notez l’adresse ci-dessus pour l’ouvrir ailleurs.',
   },
   /** Erreurs attendues, sans terme technique (CONV-15). */
   errors: {

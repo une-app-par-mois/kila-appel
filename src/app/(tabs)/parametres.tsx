@@ -2,7 +2,8 @@
 // existant (décision du porteur du 2026-11-26). Réglages : relance (ticket 029, état effectif,
 // EX-29 : la permission y est lue, jamais demandée) et alertes d'assiduité (ticket 022) ;
 // Conservation (tickets 015b et 084) ouvre sa page ; Tout effacer (ticket 015f) ouvre directement
-// l'écran Tout effacer, sa seule entrée depuis le jalon 5b (ticket 084).
+// l'écran Tout effacer, sa seule entrée depuis le jalon 5b (ticket 084). À propos : les trois pages
+// légales puis Licences, dans l'ordre de la maquette du 093 (ticket 095).
 import { useRouter } from 'expo-router';
 import { labels } from '@/config/libelles';
 import { toIsoDate } from '@/domain/formats';
@@ -131,6 +132,9 @@ export default function Settings() {
       </Card>
       <Section title={t.about} />
       <Card>
+        <ListRow title={t.privacy} onPress={() => router.push('/legal/privacy')} />
+        <ListRow title={t.terms} onPress={() => router.push('/legal/terms')} />
+        <ListRow title={t.notice} onPress={() => router.push('/legal/notice')} />
         <ListRow title={t.licences} onPress={() => router.push('/licences')} />
       </Card>
     </Screen>
