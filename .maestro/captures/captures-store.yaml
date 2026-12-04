@@ -1,0 +1,115 @@
+# Captures de la fiche Google Play (ticket 101), lancées par scripts/captures-store.sh seulement :
+# hors de la campagne (config.yaml ne lance que les parcours de .maestro/, pas ce dossier).
+# Données fictives seulement : les sauvegardes du calendrier (061) et des statistiques (023) que le
+# script dépose dans Téléchargements. PREFIXE : « telephone » ou « tablette » ; le numéro donne
+# l'ordre des captures sur la fiche.
+# La restauration est écrite ici, sans le sous-parcours `restaurer` : à 731 ou 822 dp de haut, son
+# appui sur « Sauvegarde et restauration » tombe sur l'onglet « Nouvel appel » (ETAT.md) ; la ligne
+# est d'abord amenée au milieu de l'écran.
+appId: com.jitavision.presence
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Bienvenue'
+    timeout: 15000
+
+# Sauvegarde : l'avertissement « en clair » en entier (ABS-06), puis la restauration du calendrier.
+- tapOn: 'Paramètres'
+- scrollUntilVisible:
+    element: 'Sauvegarde et restauration, .*'
+    centerElement: true
+- tapOn: 'Sauvegarde et restauration, .*'
+- extendedWaitUntil:
+    visible: 'Ce fichier n’est pas protégé'
+    timeout: 5000
+- waitForAnimationToEnd
+- takeScreenshot: ${PREFIXE}-5-sauvegarde
+- scrollUntilVisible:
+    element: 'Choisir un fichier…'
+    centerElement: true
+- tapOn: 'Choisir un fichier…'
+- runFlow:
+    file: ../sous-parcours/selecteur-telechargements.yaml
+    env:
+      FICHIER: 'kila-e2e-calendrier.db'
+- extendedWaitUntil:
+    visible: 'Restaurer \?'
+    timeout: 20000
+- assertVisible: '5 membres · 2 groupes · 0 séance'
+- tapOn: 'Remplacer mes données'
+- extendedWaitUntil:
+    notVisible: 'Restaurer \?'
+    timeout: 30000
+
+# Accueil : la séance du jour (Poussins, préparée) et la frise des séances.
+- extendedWaitUntil:
+    visible: 'Faire l’appel'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${PREFIXE}-1-accueil
+
+# Appel : Sam Fictif excusé (préparation), Lou Modèle passé à Absent.
+- tapOn: 'Faire l’appel'
+- extendedWaitUntil:
+    visible: 'Sam Fictif, Excusé'
+    timeout: 5000
+- tapOn: 'Lou Modèle, Présent'
+- extendedWaitUntil:
+    visible: 'Lou Modèle, Absent'
+    timeout: 5000
+- waitForAnimationToEnd
+- takeScreenshot: ${PREFIXE}-2-appel
+- scrollUntilVisible:
+    element: 'Enregistrer l’appel'
+- tapOn: 'Enregistrer l’appel'
+- extendedWaitUntil:
+    visible: 'Appel enregistré'
+    timeout: 5000
+
+# Restauration des statistiques (22 séances), pour l'Historique et les taux.
+- tapOn: 'Paramètres'
+- runFlow:
+    when:
+      notVisible: 'Choisir un fichier…|Ce fichier n’est pas protégé'
+    commands:
+      - scrollUntilVisible:
+          element: 'Sauvegarde et restauration, .*'
+          centerElement: true
+      - tapOn: 'Sauvegarde et restauration, .*'
+- scrollUntilVisible:
+    element: 'Choisir un fichier…'
+    centerElement: true
+- tapOn: 'Choisir un fichier…'
+- runFlow:
+    file: ../sous-parcours/selecteur-telechargements.yaml
+    env:
+      FICHIER: 'kila-e2e-statistiques.db'
+- extendedWaitUntil:
+    visible: 'Restaurer \?'
+    timeout: 20000
+- assertVisible: '8 membres · 5 groupes · 22 séances'
+- tapOn: 'Remplacer mes données'
+- extendedWaitUntil:
+    notVisible: 'Restaurer \?'
+    timeout: 30000
+
+# Historique des appels.
+- tapOn: 'Historique'
+- extendedWaitUntil:
+    visible: 'Poussins, .*'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${PREFIXE}-3-historique
+
+# Statistiques de la saison.
+- tapOn: 'Stats'
+- extendedWaitUntil:
+    visible: 'Saison'
+    timeout: 10000
+- tapOn: 'Saison'
+- extendedWaitUntil:
+    visible: 'Du 01/09/2026 au \d\d/\d\d/\d{4}'
+    timeout: 5000
+- waitForAnimationToEnd
+- takeScreenshot: ${PREFIXE}-4-statistiques

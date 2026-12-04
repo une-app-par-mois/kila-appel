@@ -1,6 +1,6 @@
 # 101 — Fiche Google Play dans le dépôt : textes, notes de revue, captures, visuel (mise à jour de la fiche de `com.jitavision.presence`)
 
-Statut : à faire · Jalon : 6 · Zone sensible : non (aucune donnée réelle : chaque capture vérifiée) · Trivial : non
+Statut : en revue (branche `ticket/101-fiche-play`) · Jalon : 6 · Zone sensible : non (aucune donnée réelle : chaque capture vérifiée) · Trivial : non
 
 Dépend de : 095 (pages légales dans les captures) · Lot : J6-5 · Fichiers touchés : `store/android/fr-FR/title.txt`, `short-description.txt`, `full-description.txt`, `review-notes.txt`, `.maestro/captures-store.yaml`, `scripts/captures-store.sh`, `store/android/feature-graphic.svg` (source du visuel 1024x500, exporté en PNG), `store/android/README.md` (liste des fichiers et tailles exigées), cette fiche — 9 fichiers (captures PNG générées, rangées dans `store/android/captures/`, hors du compte).
 
@@ -47,19 +47,43 @@ La fiche Play de `com.jitavision.presence` existe depuis le 2026-09-24 ; la 2.0.
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Où ranger le parcours des captures ? | `.maestro/captures/` ; racine de `.maestro/` | `.maestro/captures/captures-store.yaml` | `config.yaml` lance `flows: '*'` : à la racine, la campagne le jouerait | à relire |
+| Taille des captures téléphone | 1080x2160 ; 1080x1920 | 1080x1920 (9:16) à 420 dpi, soit 411x731 dp | Aide Play relue le 2026-12-04 : le grand côté doit être **inférieur** au double du petit (1080x2160 est refusé) ; 9:16 et 1 080 px au moins pour les recommandations | à relire |
+| Taille des captures tablette | 16:10 natif (1600x2560) ; 9:16 | 1440x2560 (9:16) à 320 dpi, soit 720x1280 dp, AVD `Tablet_API_36` déjà sur le poste | Aide Play : grands écrans en 9:16, de 1 080 à 7 680 px ; l'appli est en portrait | à relire |
+| Nombre de captures | 2 tablette (fiche) ; 4 | 5 téléphone, 5 tablette | L'aide Play demande au moins 4 captures, téléphone comme grand écran, pour les recommandations | à relire |
+| Données des captures | une sauvegarde ; deux | Calendrier (061) pour l'accueil et l'appel, puis statistiques (023) pour l'historique et les taux | Le jeu du 023 n'a que 2 membres actifs dans Poussins : un appel trop maigre ; le jeu du calendrier montre la frise et les statuts | à relire |
+| Restauration dans le parcours | sous-parcours `restaurer` ; étapes écrites dans le parcours | Étapes écrites, ligne amenée au centre (`centerElement`) | `restaurer` touche « Nouvel appel » à 822 dp de haut (ETAT.md) | à relire |
+| Barre d'état des captures | telle quelle ; mode démonstration | Mode démonstration de SystemUI (10:00, batterie pleine, Wi-Fi plein, sans notification), quitté à la fin | Aide Play : barre de notification nettoyée, icônes pleines | à relire |
+| Capture du podium | oui ; non | Non : accueil, appel, historique, statistiques, sauvegarde | Un classement peut passer pour un jeu ; public 16 ans et plus, rien qui attire les enfants (CONFORMITE § 3) | à relire |
+| Visuel 1024x500 | SVG exporté (fiche) ; script ImageMagick | `scripts/visuels-store.sh` : carreaux, marge, symbole de l'avant-plan adaptatif, « Ki&La », « L’appel de votre groupe », « Hors ligne · sans compte », Plex et couleurs de la charte | Le rendu SVG d'ImageMagick du poste ne suit pas les couleurs (`scripts/icones.sh`) ; un script refait le PNG à l'identique | à relire |
+| Icône 512 | 24 bits ; 32 bits | `store/android/icon-512.png`, PNG 32 bits réduit depuis `assets/images/icon.png` | L'aide Play demande un PNG 32 bits (avec alpha), 1 024 Ko au plus | à relire |
+| `store/android/README.md` (fiche) | le créer ; liste des fichiers et tailles dans l'en-tête de `scripts/store-android.test.js` | En-tête du test, qui les vérifie | Plafond de 10 fichiers du ticket ; une seule source, celle qui est testée | à relire |
+| Avertissement de la sauvegarde dans la description | phrase résumée ; texte de l'écran | Texte de l'écran Sauvegarde cité au caractère près ; le test le compare au libellé de `src/config/libelles/donnees.ts` | ABS-06 : jamais réduit | à relire |
+| Public dans la description | rien ; une phrase | « Ki&La s’adresse aux encadrants, à partir de 16 ans. Les membres du groupe n’utilisent pas l’appli. » | Cohérence avec le public déclaré (16 ans et plus, CONFORMITE § 3) | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
 - CHANGELOG : rien (hors appli).
-- Architecture : `store/android/`.
+- Architecture : `store/android/` (fiche Play : `fr-FR/` textes et notes de revue, `feature-graphic.png`, `icon-512.png`, `captures/`) ; `scripts/visuels-store.sh` (visuel et icône 512, ImageMagick) ; `scripts/captures-store.sh` et `.maestro/captures/` (captures sur émulateur seulement, hors campagne).
 
 ## Actions du porteur hors du dépôt
 
 - Valider textes et visuels ; les saisir dans la fiche existante de `com.jitavision.presence` (aucune création) ; coller les notes de revue dans « Accès à l'appli » ; relever le public déclaré sur la fiche actuelle.
 
 ## Résultats
+
+- Aide Play Console relue le 2026-12-04 (« Ajouter des éléments graphiques d'aperçu ») : captures en JPEG ou PNG 24 bits sans alpha, de 320 à 3 840 px, grand côté inférieur au double du petit ; recommandations : 4 captures, 9:16, 1 080 px au moins ; grands écrans : 9:16, de 1 080 à 7 680 px ; visuel 1024x500 PNG 24 bits sans alpha ; icône 512x512 PNG 32 bits, 1 024 Ko au plus.
+- Longueurs : titre 26/30, description courte 79/80, longue 2 535/4 000 (vérifiées par `scripts/store-android.test.js`).
+- Captures prises sur l'émulateur (APK du lot J6-4), données fictives seulement, relues une à une :
+  - `telephone-1-accueil` (Poussins en cours, frise, Stage en appel manquant ; Alix Exemple, Sam Fictif, Lou Modèle) ;
+  - `telephone-2-appel` (Alix Exemple Présent, Sam Fictif Excusé, Lou Modèle Absent) ;
+  - `telephone-3-historique` (Poussins, Benjamins, séance annulée, groupe supprimé ; aucun nom de membre) ;
+  - `telephone-4-statistiques` (87 %, 21 séances, Adultes, Benjamins, Poussins, Vétérans) ;
+  - `telephone-5-sauvegarde` (avertissement « en clair » en entier) ;
+  - les mêmes en `tablette-1` à `tablette-5`.
+- Émulateur téléphone remis à 411x914, densité 160 ; émulateur tablette arrêté après les captures.
 
 ## Reports du lot J6-4 (intégration du 2026-12-04)
 

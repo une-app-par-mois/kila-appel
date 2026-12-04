@@ -1,0 +1,36 @@
+Ki&La fait l’appel de votre groupe en moins de 30 secondes, debout, d’une main. Pour tout encadrant d’un groupe qui se réunit régulièrement : club de sport, association, atelier, accueil périscolaire.
+
+100 % hors ligne. L’appli ne se connecte jamais à Internet : elle marche au gymnase comme dans une salle sans réseau. Aucun compte, aucune inscription, aucune publicité. Aucune donnée n’est collectée : tout reste sur votre appareil.
+
+FAIRE L’APPEL
+• Tous les membres sont présents au départ : un appui passe un membre à Absent, Retard ou Excusé.
+• Le brouillon est gardé à chaque appui, même si l’appli se ferme.
+• Un commentaire facultatif par séance.
+
+ORGANISER LA SAISON
+• Saisons, groupes et membres ; un membre peut suivre plusieurs groupes.
+• Créneaux de la semaine, créneaux ponctuels (stage, rattrapage) et séances communes à plusieurs groupes.
+• Frise des séances sur l’accueil ; préparer un appel à l’avance, annuler une séance.
+• Contacts d’urgence de chaque membre, avec une recherche rapide.
+
+SUIVRE L’ASSIDUITÉ
+• Historique des appels, appels manquants signalés, correction et suppression.
+• Alerte après plusieurs absences de suite non excusées (3 par défaut, réglable).
+• Taux de présence par groupe et par membre sur la période choisie, et classement d’assiduité d’un groupe.
+• Relance facultative : une notification locale si l’appel n’est pas fait après le début d’un créneau.
+
+ENTRER ET SORTIR VOS DONNÉES
+• Import des membres depuis un fichier CSV, avec un aperçu et le repérage des doublons.
+• Export CSV des présences et rapport PDF des statistiques, envoyés par le menu de partage de votre appareil, seulement quand vous le décidez.
+• Sauvegarde complète dans un fichier, et restauration.
+
+LA SAUVEGARDE EST EN CLAIR
+L’écran de sauvegarde le dit sans détour : « Ce fichier n’est pas protégé. Il contient les noms, dates de naissance et contacts d’urgence de vos membres, et toutes leurs présences, en clair. Toute personne qui l’obtient peut les lire. Gardez-le en lieu sûr : sa garde vous revient. »
+Sans compte ni serveur, personne d’autre que vous n’a de copie de vos données : exportez une sauvegarde régulièrement.
+
+VOS DONNÉES RESTENT À VOUS
+• Supprimer efface vraiment, présences comprises ; archiver et supprimer sont deux gestes distincts.
+• « Tout effacer » vide l’appli en une fois.
+• Politique de confidentialité, conditions d’utilisation et mentions légales lisibles dans l’appli, sans connexion.
+
+Ki&La s’adresse aux encadrants, à partir de 16 ans. Les membres du groupe n’utilisent pas l’appli.
