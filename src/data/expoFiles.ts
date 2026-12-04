@@ -20,7 +20,7 @@ const FILE_SCHEME = 'file://';
 // Dossier où expo-document-picker copie le fichier choisi avec `copyToCacheDirectory`.
 const PICKER_DIR = 'DocumentPicker';
 /** iOS : dossier où le sélecteur (`asCopy`) dépose sa copie ; identifiant de app.json (testé). */
-export const IOS_INBOX = 'com.jitavision.kila-Inbox';
+export const IOS_INBOX = 'com.jitavision.presence-Inbox';
 const IOS_CACHES = '/Library/Caches';
 // Type générique : sur iOS, un type connu ajouterait son extension (« .db.sqlite »).
 const SHARE_MIME_TYPE = 'application/octet-stream';

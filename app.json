@@ -7,14 +7,14 @@
     "userInterfaceStyle": "light",
     "icon": "./assets/images/icon.png",
     "ios": {
-      "bundleIdentifier": "com.jitavision.kila",
+      "bundleIdentifier": "com.jitavision.presence",
       "supportsTablet": true,
       "config": {
         "usesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.jitavision.kila",
+      "package": "com.jitavision.presence",
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",

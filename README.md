@@ -55,7 +55,7 @@ L'empreinte affichée doit être identique à celle de `SHA256SUMS.txt`. Chaque 
 
 | Permission | Pourquoi |
 | --- | --- |
-| `com.jitavision.kila.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Ajoutée par AndroidX, de niveau signature : seule l'appli l'utilise, pour ses récepteurs internes. Aucune boîte de dialogue, aucun accès à vos données. |
+| `com.jitavision.presence.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Ajoutée par AndroidX, de niveau signature : seule l'appli l'utilise, pour ses récepteurs internes. Aucune boîte de dialogue, aucun accès à vos données. |
 | `android.permission.POST_NOTIFICATIONS` | Afficher la relance avant une séance (F-06), une notification **locale** programmée sur le téléphone. Demandée seulement quand vous activez la relance (boîte de dialogue à partir d'Android 13). Refusée, l'appli marche comme avant, sans relance. |
 | `android.permission.RECEIVE_BOOT_COMPLETED` | Reprogrammer les relances après un redémarrage du téléphone, qui les efface. Aucune boîte de dialogue, aucun accès à vos données. |
 

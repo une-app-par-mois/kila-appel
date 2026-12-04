@@ -30,7 +30,7 @@ jest.mock('expo-document-picker', () => {
     () => joinPath(app, 'Library', 'Caches'),
     () => mockChoice,
     () => undefined,
-    () => joinPath(app, 'tmp', 'com.jitavision.kila-Inbox'),
+    () => joinPath(app, 'tmp', 'com.jitavision.presence-Inbox'),
   );
 });
 jest.mock('expo-sqlite', () =>
@@ -82,7 +82,7 @@ describe('EX-20 NF-04 restauration par le vrai adaptateur de fichiers', () => {
       { useNewConnection: true },
       expect.stringContaining('/app data/Library/Caches/restauration/'),
     );
-    expect(readdirSync(join(app, 'tmp', 'com.jitavision.kila-Inbox'))).toEqual([]);
+    expect(readdirSync(join(app, 'tmp', 'com.jitavision.presence-Inbox'))).toEqual([]);
     expect(existsSync(join(cache, 'DocumentPicker'))).toBe(false);
     expect(readdirSync(join(cache, 'restauration'))).toEqual([]);
     expect(existsSync(join(cache, 'sauvegardes', 'export'))).toBe(true);
