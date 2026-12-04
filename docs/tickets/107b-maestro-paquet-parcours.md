@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : non · Trivial : oui (remplacement mécanique)
 
-Dépend de : 106 · Lot : J6-4 · Fichiers touchés : `.maestro/sauvegarde-restauration.yaml`, `.maestro/seance-annulee.yaml`, `.maestro/seance-preparee.yaml`, `.maestro/stage-plusieurs-groupes.yaml`, `.maestro/statistiques.yaml`, `.maestro/volume-nf08.yaml`, `.maestro/pages-legales.yaml` (ajouté, décision du lot J6-4), cette fiche — 7 fichiers.
+Dépend de : 106 · Lot : J6-4 · Fichiers touchés : `.maestro/sauvegarde-restauration.yaml`, `.maestro/seance-annulee.yaml`, `.maestro/seance-preparee.yaml`, `.maestro/stage-plusieurs-groupes.yaml`, `.maestro/statistiques.yaml`, `.maestro/volume-nf08.yaml`, `.maestro/pages-legales.yaml` (ajouté, décision du lot J6-4), cette fiche — 8 fichiers.
 
 Exigences : aucune nouvelle (tests existants gardés tels quels).
 
