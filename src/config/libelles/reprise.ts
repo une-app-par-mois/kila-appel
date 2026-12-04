@@ -1,6 +1,8 @@
 // Textes des écrans de la reprise des données de l'ancienne version au démarrage (ticket 111h,
 // EX-22, EX-44 ; maquettes « Reprise : en cours » et « Reprise : impossible » du 105b, mot pour
-// mot). Aucun code ni nom de fichier (ABS-04).
+// mot). Aucun code ni nom de fichier (ABS-04). Ticket 111d (EX-44) : message « Vos données ont
+// été reprises » (maquette « Reprise : réussie » du 105b, mot pour mot).
+import { type CorrectionCounts, correctionParts, countParts } from './donnees';
 
 export const reprise = {
   legacyUpgrade: {
@@ -35,5 +37,23 @@ export const reprise = {
     restoreConfirm: 'Restaurer',
     /** Sous les boutons. */
     help: 'Vos anciennes données restent sur l’appareil. Vous pourrez réessayer de les reprendre depuis Paramètres.',
+  },
+  /** Ticket 111d : une seule fois après une reprise `done` ou `resumed` (maquette `reprise-reussie`). */
+  upgradeDone: {
+    title: 'Vos données ont été reprises',
+    cardTitle: 'Données de l’ancienne version',
+    /** Comptes d'EX-20 pour TalkBack, lus d'un bloc, sans le point médian (« 1 membre, 3 groupes… »). */
+    countsSpoken: (members: number, groups: number, sessions: number) =>
+      countParts(members, groups, sessions).join(', '),
+    /** Seules les sortes qui ont eu lieu ; null sans correction. */
+    corrections: (corrections: CorrectionCounts) => {
+      const done = correctionParts(corrections);
+      return done.length === 0 ? null : `Corrections faites : ${done.join(', ')}.`;
+    },
+    remindTitle: 'Pensez à sauvegarder',
+    remind:
+      'Vos données ne vivent que sur cet appareil. Faites une sauvegarde dans Ki&La pour pouvoir les retrouver.',
+    save: 'Faire une sauvegarde',
+    continue: 'Continuer',
   },
 } as const;

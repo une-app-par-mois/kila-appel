@@ -1,6 +1,6 @@
 # 111d — Message « Vos données ont été reprises »
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : en cours · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111b, 111c, 111j · Lot : J6-6d · Fichiers touchés (estimation) : `src/app/reprise.tsx` (nouveau), `src/app/_layout.tsx`, `src/config/libelles/reprise.ts`, `src/hooks/useDatabase.ts` ou un module voisin (drapeau en mémoire), tests, fiche — environ 6 fichiers
 
@@ -26,11 +26,33 @@ Le message « Vos données ont été reprises » (une seule fois, `done` et `res
 
 ## Décisions
 
+| Date | Ticket | Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | 111d | Comment retenir « une seule fois » ? | (a) drapeau en mémoire ; (b) réglage écrit | (a) : `offerUpgradeNotice` (`src/hooks/useUpgradeNotice.ts`) ne propose le message qu'une fois par lancement, pour `done` et `resumed` ; « Continuer » ou « Faire une sauvegarde » le consomme | ABS-03 : aucun réglage de plus ; au lancement suivant, la reprise finie n'a plus rien à annoncer (témoin et ancienne base effacés) | à relire (prévue par la pré-analyse) |
+| 2026-12-05 | 111d | Où vit le message ? | (a) route `src/app/reprise.tsx`, ouverte par `_layout.tsx` (`router.push`) une fois la pile montée ; (b) à la place de la pile, comme « Reprise en cours » | (a) | la pile est déjà prête ; « Continuer » revient à l'accueil sous le message, « Faire une sauvegarde » le remplace par Sauvegarde | à relire (prévue par la pré-analyse) |
+| 2026-12-05 | 111d | Libellés | (a) `upgradeDone` dans `src/config/libelles/reprise.ts`, comptes et sortes de corrections factorisés dans `donnees.ts` (`countParts`, `correctionParts`) ; (b) copie des mots | (a) | un mot par notion : mêmes comptes et mêmes corrections que Restauration (116) | à relire (prévue par la pré-analyse) |
+| 2026-12-05 | 111d | D'où viennent les comptes ? | (a) lus dans `kila.db` (membres, groupes, séances **enregistrées**) par `src/data/dataCounts.ts` ; (b) `summary.counts` de la reprise (séances de tout état) | (a) ; lecture en échec : le message sans la ligne des comptes, code `UPGRADE_NOTICE_LOAD_FAILED` | maquette et DECISIONS du 105b : « comptes d'EX-20 », les mêmes que Restauration, qui ne compte que les séances enregistrées ; `summary.counts.sessions` compterait aussi les séances préparées ou annulées | à relire |
+| 2026-12-05 | 111d | Lecture d'un bloc par TalkBack | (a) ligne des comptes `accessible`, libellé « 1 membre, 3 groupes, 112 séances » ; (b) texte tel quel, avec « · » | (a) | un seul arrêt du lecteur d'écran, sans lire le point médian | à relire |
+| 2026-12-05 | 111d | Retour Android sur le message | (a) comme « Continuer » (consomme, accueil) ; (b) sans effet ; (c) retour simple sans consommer | (a) | la maquette n'a pas de flèche ; le retour quitte le message comme « Continuer » | à relire |
+| 2026-12-05 | 111d | `/reprise` ouvert sans message à annoncer (lien profond, déjà vu) | (a) l'accueil ; (b) écran vide | (a) | même règle que l'invitation à sauvegarder (014d) | à relire |
+| 2026-12-05 | 111d | Pendant la lecture des comptes | (a) titre seul, puis tout l'écran ; (b) tout l'écran, comptes ensuite | (a) | TalkBack ne lit pas une carte qui change sous lui | à relire |
+| 2026-12-05 | 111d | Corrections des réglages (`settings.corrections`, `unreadable`) | (a) non annoncées ; (b) une phrase de plus | (a) | la maquette n'a que les trois sortes (dates, fins d'inscription, caractères invisibles) ; rien d'absent n'est ajouté | à relire |
+| 2026-12-05 | 111d | Destination des boutons | (a) maquette : « Faire une sauvegarde » → Sauvegarde (`/donnees`), « Continuer » → accueil ; (b) les deux vers Données (consigne du lancement) | (a) | la maquette fait foi (105b, DECISIONS du 2026-12-04) ; la consigne disait « les deux ouvrent Données », ce qui la contredirait | à relire |
+| 2026-12-05 | 111d | Retrait de la marque `legacy_safety_erase_pending` au début d'une reprise | (a) laissé au 111m ; (b) fait ici | (a) | la reprise du démarrage ne le demande pas (aucune marque possible avant la première ouverture de `kila.db`) ; c'est « Reprendre » (111m) qui en a besoin, et `startupUpgrade.ts` est hors de ce ticket | à relire |
+
 ## Questions pour le porteur
+
+Aucune. La destination des boutons suit la maquette (décision ci-dessus) : la consigne du lancement (« les deux ouvrent Données ») est à confirmer à l'intégration.
 
 ## À reporter
 
+- CHANGELOG (2.0.0, Ajouté) : « Message « Vos données ont été reprises », une seule fois après la reprise des anciennes données : comptes des membres, groupes et séances, corrections faites, « Faire une sauvegarde » et « Continuer » — ticket 111d (PR #…). »
+- ARCHITECTURE (journal) : « 2026-12-05, ticket 111d (PR #…) : `src/app/reprise.tsx` (message « Vos données ont été reprises »), ouvert par `_layout.tsx` (`router.push('/reprise')`) une fois la pile montée si `offerUpgradeNotice(database.upgrade)` (drapeau en mémoire de `src/hooks/useUpgradeNotice.ts`, `done` et `resumed` seulement, consommé par « Continuer » ou « Faire une sauvegarde », jamais écrit : ABS-03) ; comptes d'EX-20 lus par `src/data/dataCounts.ts` (`countData`) ; `countParts` et `correctionParts` exportés par `src/config/libelles/donnees.ts`, partagés avec Restauration. »
+
 ## Résultats
+
+- `src/appTests/upgradeNotice.test.tsx` (12 tests) : `done` (textes de la maquette, comptes, corrections, ordre des boutons), lecture d'un bloc (libellé sans « · »), accords singulier et pluriel, sans correction, `resumed`, `empty`/`none`/`kept` sans message, « Continuer » puis plus de message, « Faire une sauvegarde » vers `/donnees` puis plus de message, retour Android, aucun réglage écrit (ABS-03).
+- Non vérifié : rendu sur un appareil et lecture réelle par TalkBack (pas d'émulateur pour ce ticket) ; reprise réelle d'une `presence` 1.1.3 (ticket 112).
 
 ## Reports du lot J6-6 (intégration du 2026-12-04)
 
