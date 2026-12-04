@@ -6,6 +6,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- Reprise des anciennes données : conversion vers une base Ki&La en une seule transaction, corrigée au minimum, vérifiée (comptes, clés, intégrité, mêmes contrôles qu'une restauration) ; un seul échec annule tout — ticket 109 (PR #266).
 - Reprise des anciennes données : lecture d'une copie de la base de l'ancienne version (`presence` 1.1.x, schéma 8), refusée sans message technique si elle ne correspond pas exactement, si une valeur est mal typée, abîmée ou trop grande ; aucune écriture — ticket 108 (PR #261).
 - Reprise des réglages de l'ancienne version : seuil d'alerte, conservation, relance et son délai, par un lecteur MMKV maison, sans dépendance — ticket 108b (PR #259).
 - Maquettes de la reprise des données de l'ancienne version : en cours, réussie, impossible, restauration d'une sauvegarde de l'ancienne version, « Reprendre les anciennes données » — ticket 105b (PR #258).
@@ -119,6 +120,7 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Modifié
 
+- Tests de bout en bout : nouveau paquet ; `e2e.sh` refuse de désinstaller une appli installée depuis un store, désinstallée en gardant ses données ou archivée, et s'arrête si un parcours vise un autre paquet — tickets 107a (PR #263), 107b (PR #264, avec `pages-legales`), 107c (PR #265).
 - Nom de paquet `com.jitavision.presence` : Ki&La 2.0.0 est une mise à jour de l'appli publiée — ticket 106 (PR #260).
 - Cadrage : Ki&La 2.0.0 reprend l’appli `presence` et ses données ; PRD révision 3 (EX-44, EX-45) ; ADR-010 — ticket 105 (PR #254).
 - Accueil : le bouton « Urgence » est lu « Urgence : rechercher le contact d’un membre », pour la commande vocale — ticket 092 (PR #240).

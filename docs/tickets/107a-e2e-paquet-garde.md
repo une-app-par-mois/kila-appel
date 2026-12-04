@@ -1,6 +1,6 @@
 # 107a — Tests de bout en bout (1/3) : `e2e.sh` au nouveau paquet, jamais sur une appli installée depuis un store ; 7 parcours
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (le script désinstalle l'appli : risque d'effacer de vraies données de `presence`) · Trivial : non
+Statut : fusionné dans le groupe (PR #263) · Jalon : 6 · Zone sensible : **oui** (le script désinstalle l'appli : risque d'effacer de vraies données de `presence`) · Trivial : non
 
 Dépend de : 106 · Lot : J6-4 · Fichiers touchés : `scripts/e2e.sh`, `.maestro/alerte-traitee.yaml`, `.maestro/appel-20-membres.yaml`, `.maestro/brouillon-fermeture-forcee.yaml`, `.maestro/export-csv.yaml`, `.maestro/import-csv.yaml`, `.maestro/rapport-pdf.yaml`, `.maestro/relance-reglage.yaml`, `scripts/e2e-garde.test.js`, cette fiche — 10 fichiers.
 

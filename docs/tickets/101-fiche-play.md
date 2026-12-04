@@ -60,3 +60,7 @@ La fiche Play de `com.jitavision.presence` existe depuis le 2026-09-24 ; la 2.0.
 - Valider textes et visuels ; les saisir dans la fiche existante de `com.jitavision.presence` (aucune création) ; coller les notes de revue dans « Accès à l'appli » ; relever le public déclaré sur la fiche actuelle.
 
 ## Résultats
+
+## Reports du lot J6-4 (intégration du 2026-12-04)
+
+- **Porteur (2026-12-04)** : titre « Ki&La : appel et présences » ; garde propre au script de captures (émulateur seulement : `ro.kernel.qemu` = 1 et numéro `emulator-*`, aucune option pour un appareil réel, arrêt si `presence` vient d'un store), `e2e.sh` inchangé.

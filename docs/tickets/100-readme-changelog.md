@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : non · Trivial : non
 
-Dépend de : 099 (§ Installer et vérification) · Lot : J6-3 · Fichiers touchés : `README.md`, `CHANGELOG.md`, cette fiche — 3 fichiers.
+Dépend de : 099 (§ Installer et vérification) · Lot : J6-5b (avec le 110b ; décidé à l’intégration du lot J6-4) · Fichiers touchés : `README.md`, `CHANGELOG.md`, cette fiche — 3 fichiers.
 
 Créé à la séance de découpage du jalon 6 (2026-12-03). Réponse du porteur Q8 (a).
 
