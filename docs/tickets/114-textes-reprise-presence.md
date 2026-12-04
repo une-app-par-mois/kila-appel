@@ -1,0 +1,64 @@
+# 114 — Textes légaux et notes de version de la 2.0.0 (reprise de `presence`)
+
+Statut : à faire · Jalon : 6 · Zone sensible : **oui** (textes légaux, RGPD, déclarations des stores, ABS-08 ; chaque texte validé par le porteur avant la fusion) · Trivial : non
+
+Dépend de : 094, 096, 105, 110 · Lot : J6-6 · Fichiers touchés : `src/config/legal/privacy.ts`, `src/config/legal/terms.ts`, `src/config/legal/legal.test.ts`, `site/privacy-policy/index.html`, `site/terms-of-use/index.html` (régénérés par `scripts/site.mjs`), `docs/CONFORMITE.md`, `store/android/fr-FR/release-notes.txt` (« Quoi de neuf », 500 caractères au plus), cette fiche — 8 fichiers.
+
+Exigences : EX-40, EX-41, EX-44, EX-45 ; ABS-06 (aucun chiffrement promis), **ABS-08** (une évolution qui touche aux données met à jour la politique et les déclarations dans le même lot) ; réponses du porteur du 2026-12-04 Q2 (a), Q4 (a), Q5 (a).
+
+Créé le 2026-12-04 (découpage de la migration de `presence`, analyse § 3 « ABS-03 », § 5).
+
+## But et contexte
+
+La 2.0.0 lit l'ancienne base de `presence`, en garde une copie de secours un temps, et accepte les sauvegardes `.jvpresence`. La politique de confidentialité doit le dire (ABS-08) : quelles données, où, combien de temps, comment les effacer. Les utilisateurs de `presence` doivent aussi savoir, à la mise à jour, ce qui change pour eux.
+
+## À lire
+
+- `src/config/legal/` et `legal.test.ts` (094) ; `docs/CONFORMITE.md` § 3, § 8
+- `docs/CADRAGE.md` (ligne « Ancienne base de `presence` et sa copie de secours », 105) ; ADR-010
+- 110, 111 (faits à décrire)
+
+## Ce qui change
+
+- **Politique** : section sur la reprise de l'ancienne version — l'ancienne base est lue sur l'appareil seulement, effacée dès la reprise vérifiée ; la copie de secours reste sur l'appareil jusqu'à la première sauvegarde faite dans Ki&La, puis est effacée ; Tout effacer efface tout ; les réglages repris ; ce qui n'est pas repris (lieu et nom de séance, gardés seulement dans la copie de secours jusqu'à son effacement, Q2 a + Q4 a) ; les sauvegardes `.jvpresence` acceptées à la restauration ; sur iOS (jalon 7), le dossier de l'appli entre dans la sauvegarde iCloud de l'appareil. Aucune promesse de chiffrement (ABS-06). « Aucune donnée collectée » inchangé.
+- **Conditions** : version de l'appli et reprise des données, si elles y figurent.
+- **Notes de version** (Play Console, « Quoi de neuf ») : nouveau nom, données reprises automatiquement, faire une sauvegarde dans Ki&La après la mise à jour.
+- **CONFORMITE** : déclaration « Sécurité des données » de la fiche existante relue (toujours « aucune donnée collectée ») ; ligne datée.
+- `site/` régénéré (`scripts/site.mjs`, 096).
+
+## Critères d'acceptation
+
+- [ ] `legal.test.ts` exige les phrases de la reprise (ancienne base, copie de secours, durée, effacement) et refuse toute mention de chiffrement de la sauvegarde.
+- [ ] `node scripts/site.mjs --check` vert après régénération.
+- [ ] Notes de version de 500 caractères au plus (test).
+- [ ] Textes validés par le porteur (noté dans la PR).
+
+## Tests attendus (test d'abord)
+
+- `legal.test.ts` complété d'abord, vu en échec. `./scripts/test.sh` vert.
+
+## Hors périmètre
+
+- Fiche Play complète (101). Téléversement chez OVH (porteur, 096).
+
+## Questions prévues
+
+- **Page en ligne commune aux deux versions** (conformité, réservée au porteur) : `/privacy-policy/` décrit aujourd'hui `presence` 1.1.3, encore utilisée sur iPhone jusqu'au jalon 7. Options : (a) **la politique de la 2.0.0 contient une courte section pour la version 1.1.x encore installée sur iPhone**, téléversée le jour de la mise en production Android (recommandé : une seule adresse, vraie pour tous) ; (b) deux pages (`/privacy-policy/` pour Ki&La, une autre adresse pour la 1.1.x) et changement d'adresse dans App Store Connect ; (c) garder la page de `presence` jusqu'au jalon 7 (la politique en ligne ne décrirait pas la version Android publiée).
+- Plan de zone sensible à valider à la séance de lancement du lot J6-6.
+
+## Décisions
+
+| Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- |
+
+## Questions pour le porteur
+
+## À reporter
+
+- CHANGELOG (Modifié) : « Politique de confidentialité et conditions : reprise des données de l'ancienne version ; notes de version 2.0.0 (114). »
+
+## Actions du porteur hors du dépôt
+
+- Valider chaque texte. Téléverser `site/` chez OVH le jour de la mise en production (096). Coller les notes de version dans la Play Console.
+
+## Résultats
