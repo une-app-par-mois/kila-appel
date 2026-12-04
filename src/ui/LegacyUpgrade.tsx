@@ -3,16 +3,27 @@
 // racine à la place de la pile, rien d'autre n'est ouvert. Aucun code ni nom de fichier (ABS-04).
 // - en cours : texte seul, aucun bouton ; le retour Android est sans effet ;
 // - impossible : un même message pour toute cause, sauf la place manquante (sa carte remplace la
-//   première) ; « Réessayer » (masqué pour `too_large`, décision du porteur du 2026-12-04), puis
-//   « Commencer sans les anciennes données », sans confirmation ; « Restaurer une sauvegarde »
-//   vient au 111c. Retour Android sans effet pendant « Commencer sans ».
+//   première) ; « Réessayer » (masqué pour `too_large`, décision du porteur du 2026-12-04),
+//   « Restaurer une sauvegarde » (ticket 111j : vérification, refus et confirmation sur cet écran,
+//   comme « Base illisible »), puis « Commencer sans les anciennes données », sans confirmation.
+//   Retour Android sans effet pendant un choix en cours.
 import { useEffect } from 'react';
 import { BackHandler, StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
 import type { UpgradeCause } from '@/data/legacy/presenceUpgradeFiles';
+import { useFileLock } from '@/hooks/fileLock';
+import type { Notice } from '@/hooks/restoreFlow';
+import type { LegacyRestoreControls, LegacyRestoreView } from '@/hooks/useLegacyRestore';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import {
+  RestoreActions,
+  RestoreRefusal,
+  RestoreSummary,
+  RestoreVerifying,
+  refusalOf,
+} from '@/ui/RestoreSummary';
 import { Screen } from '@/ui/Screen';
 
 const t = labels.legacyUpgrade;
@@ -41,15 +52,77 @@ export const LegacyUpgradeRunning = () => {
 
 type FailedProps = {
   cause: UpgradeCause;
-  /** « Commencer sans les anciennes données » en cours : boutons désactivés. */
+  /** Un choix en cours (« Commencer sans », restauration après sa confirmation). */
   pending: boolean;
+  /** Restauration depuis cet écran (ticket 111j). */
+  restore: LegacyRestoreControls;
+  /** Nettoyage du démarrage fini : la restauration peut commencer. */
+  cleaned: boolean;
   onRetry: () => void;
   onStartWithout: () => void;
 };
 
-export const LegacyUpgradeFailed = ({ cause, pending, onRetry, onStartWithout }: FailedProps) => {
+/** Vérification, refus ou échec d'une restauration, au-dessus des boutons. */
+const RestoreStatus = ({ state }: { state: LegacyRestoreView }) => {
+  if (state.step === 'verifying') return <RestoreVerifying />;
+  const refused = state.step === 'idle' ? null : refusalOf(state);
+  return refused === null ? null : <RestoreRefusal message={refused} />;
+};
+
+type ConfirmProps = {
+  notice: Notice & { replaces?: boolean };
+  busy: boolean;
+  restore: LegacyRestoreControls;
+};
+
+/**
+ * Confirmation de la restauration (ticket 111j), seule à l'écran : sans données dans Ki&La, le
+ * texte de la maquette et « Restaurer » en Encre ; avec (`replaces`), « remplacées » et
+ * « Remplacer mes données » en Marge (décision du porteur du 2026-12-04). Aucune ligne d'appel en
+ * cours : `kila.db` n'est pas lue.
+ */
+const RestoreConfirm = ({ notice, busy, restore }: ConfirmProps) => {
+  const replaces = notice.replaces === true;
+  return (
+    <Screen title={t.failedTitle}>
+      <RestoreSummary
+        summary={notice.summary}
+        draft={null}
+        into={replaces ? undefined : t.restoreInto}
+        erase={t.legacyKept}
+      />
+      <RestoreActions
+        busy={busy}
+        onCancel={restore.cancel}
+        onConfirm={restore.confirm}
+        confirm={replaces ? undefined : { label: t.restoreConfirm, variant: 'primary' }}
+      />
+    </Screen>
+  );
+};
+
+export const LegacyUpgradeFailed = (props: FailedProps) => {
+  const { cause, pending, restore, cleaned } = props;
+  const { state } = restore;
+  const lock = useFileLock();
   useBlockBack(pending);
+  if (state.step === 'confirm' || state.step === 'restoring') {
+    const busy = state.step !== 'confirm' || pending;
+    return <RestoreConfirm notice={state} busy={busy} restore={restore} />;
+  }
   const tooLarge = cause === 'too_large';
+  // Tout est désactivé tant qu'un choix est en cours ou qu'une opération tient le verrou des
+  // fichiers ; pendant le sélecteur et la vérification aussi, l'issue de la restauration est
+  // attendue (revue du 111c).
+  const busy = pending || lock !== null || state.step === 'picking' || state.step === 'verifying';
+  const onRetry = () => {
+    restore.dismiss();
+    props.onRetry();
+  };
+  const onStartWithout = () => {
+    restore.dismiss();
+    props.onStartWithout();
+  };
   return (
     <Screen title={t.failedTitle}>
       {cause === 'space' ? (
@@ -65,13 +138,15 @@ export const LegacyUpgradeFailed = ({ cause, pending, onRetry, onStartWithout }:
           </Text>
         </Card>
       )}
-      {!tooLarge && <Button label={t.retry} onPress={onRetry} disabled={pending} />}
+      <RestoreStatus state={state} />
+      {!tooLarge && <Button label={t.retry} onPress={onRetry} disabled={busy} />}
       <Button
-        label={t.startWithout}
+        label={t.restore}
         variant="secondary"
-        onPress={onStartWithout}
-        disabled={pending}
+        onPress={() => void restore.choose()}
+        disabled={busy || !cleaned}
       />
+      <Button label={t.startWithout} variant="secondary" onPress={onStartWithout} disabled={busy} />
       <Text style={styles.sub}>{t.help}</Text>
     </Screen>
   );

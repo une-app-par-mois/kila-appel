@@ -9,7 +9,7 @@ import { theme } from '@/config/theme';
 import { toDisplayDate } from '@/domain/formats';
 import type { Notice, RefusalReason } from '@/hooks/restoreFlow';
 import { Card } from '@/ui/Card';
-import { DuoRow, SCREEN_SIDES } from '@/ui/DuoRow';
+import { DuoRow, type DuoVariant, SCREEN_SIDES } from '@/ui/DuoRow';
 
 const t = labels.restore;
 
@@ -51,12 +51,19 @@ const LegacyLines = ({ legacy }: { legacy: NonNullable<Notice['summary']['legacy
   );
 };
 
+type SummaryProps = Notice & {
+  /** Phrase de plus : données abîmées (récupération), anciennes données gardées (reprise). */
+  erase?: string;
+  /** Remplace la phrase « remplacées » quand Ki&La n'a aucune donnée (ticket 111j). */
+  into?: string;
+};
+
 /**
- * Résumé de la sauvegarde avant de remplacer. `erase` : phrase de plus (variante abîmée de
- * l'écran de récupération) ; l'appel en cours n'est annoncé que s'il y en a un. Une sauvegarde de
- * l'ancienne version a son titre, sans date, et ses lignes (ticket 116).
+ * Résumé de la sauvegarde avant de remplacer. `erase` : phrase de plus ; l'appel en cours n'est
+ * annoncé que s'il y en a un. Une sauvegarde de l'ancienne version a son titre, sans date, et ses
+ * lignes (ticket 116). `into` : « Reprise impossible » sans données dans Ki&La (ticket 111j).
  */
-export const RestoreSummary = ({ summary, draft, erase }: Notice & { erase?: string }) => {
+export const RestoreSummary = ({ summary, draft, erase, into }: SummaryProps) => {
   const date = summary.backupDate === null ? null : toDisplayDate(summary.backupDate);
   const { legacy } = summary;
   return (
@@ -66,29 +73,41 @@ export const RestoreSummary = ({ summary, draft, erase }: Notice & { erase?: str
         {t.counts(summary.members, summary.groups, summary.recordedSessions)}
       </Text>
       {legacy && <LegacyLines legacy={legacy} />}
-      <Text style={styles.text}>
-        {t.replaceBefore}
-        <Text style={styles.strong}>{t.replaceStrong}</Text>
-        {t.replaceAfter}
-      </Text>
+      {into !== undefined ? (
+        <Text style={styles.text}>{into}</Text>
+      ) : (
+        <Text style={styles.text}>
+          {t.replaceBefore}
+          <Text style={styles.strong}>{t.replaceStrong}</Text>
+          {t.replaceAfter}
+        </Text>
+      )}
       {erase !== undefined && <Text style={styles.text}>{erase}</Text>}
       {draft !== null && <Text style={styles.text}>{t.draft(draft.groupName)}</Text>}
     </Card>
   );
 };
 
-type ActionsProps = { busy: boolean; onCancel: () => void; onConfirm: () => void };
+type ActionsProps = {
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  /** Bouton de confirmation ; par défaut « Remplacer mes données » en Marge. */
+  confirm?: { label: string; variant: DuoVariant };
+};
+
+const REPLACE = { label: t.confirm, variant: 'destructive' } as const;
 
 /**
  * « Annuler » et « Remplacer mes données », désactivés pendant la restauration. Rangée hors de la
- * carte, dans `Screen` (Restauration, récupération).
+ * carte, dans `Screen` (Restauration, récupération, « Reprise impossible »).
  */
-export const RestoreActions = ({ busy, onCancel, onConfirm }: ActionsProps) => (
+export const RestoreActions = ({ busy, onCancel, onConfirm, confirm = REPLACE }: ActionsProps) => (
   <DuoRow
     testID="restore-actions"
     fixed={SCREEN_SIDES}
     secondary={{ label: t.cancel, onPress: onCancel, disabled: busy }}
-    primary={{ label: t.confirm, variant: 'destructive', onPress: onConfirm, disabled: busy }}
+    primary={{ ...confirm, onPress: onConfirm, disabled: busy }}
   />
 );
 

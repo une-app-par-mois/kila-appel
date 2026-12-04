@@ -39,8 +39,35 @@ Brancher le bouton « Restaurer une sauvegarde » de l'écran « Reprise impossi
 
 ## Décisions
 
+| Date | Ticket | Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | 111j | Où vit l'état de l'écran | (a) nouveau hook `useLegacyRestore.ts`, appelé par `_layout.tsx` comme `useRecovery` ; (b) dans `useRecovery` | (a) ; `useRecovery.ts`, `upgradeChoices.ts` et `startupUpgrade.ts` ne changent pas | La séquence du 111c reste telle quelle | à relire |
+| 2026-12-04 | 111j | Carte sans données dans Ki&La | — | Texte de la maquette mot pour mot (« Les données de ce fichier seront mises dans Ki&La. », « Vos anciennes données restent sur l'appareil. »), bouton « Restaurer » en Encre | Maquette `reprise-impossible` | à relire |
+| 2026-12-04 | 111j | Carte avec `replaces` | — | « Toutes les données actuelles de l'appareil seront **remplacées** par celles de ce fichier. », puis « Vos anciennes données restent sur l'appareil. », bouton « Remplacer mes données » en Marge ; note ajoutée à la maquette | Écart de maquette | décidée par le porteur le 2026-12-04 |
+| 2026-12-04 | 111j | Contenu de la carte | — | Aucune ligne d'appel en cours ; un `.jvpresence` a le titre « Sauvegarde de l'ancienne version » et les lignes du 116 (`LegacyLines`) | `kila.db` n'est pas lue tant que le témoin existe | à relire |
+| 2026-12-04 | 111j | Issues | — | `rejected` et `failed` : carte au-dessus des trois boutons, actifs, effacée au choix suivant ou quand le statut de la base change ; `done` : rien (accueil) ; `ignored`, `declined`, `cancelled` : retour sans message | Comme « Base illisible » (014f) | à relire |
+| 2026-12-04 | 111j | Boutons désactivés | — | Tous tant que `useFileLock()` est pris ou que `pending` est vrai ; « Réessayer » et « Commencer sans » aussi du choix du fichier à son issue ; « Restaurer une sauvegarde » aussi tant que le nettoyage du démarrage n'est pas fini | Revue du 111c ; même garde que `Recovery` | à relire |
+| 2026-12-04 | 111j | Retour Android à la confirmation | (a) vaut Annuler (écouteur qui rend faux à `decide`) ; (b) laissé au système, qui ferme l'appli (écran racine) | (a) ; bloqué pendant la recopie et `pending` | Le critère dit « Annuler, le retour Android… rendent faux » : sur l'écran racine, sans écouteur, le retour fermerait l'appli au lieu d'annuler | à relire |
+| 2026-12-04 | 111j | Titre et mise en page de la confirmation | (a) titre de « Reprise impossible » gardé, seule la carte et ses deux boutons ; (b) carte sous les trois choix | (a) | Comme « Base illisible » (décision du 014f) | à relire |
+| 2026-12-04 | 111j | Position et style de « Restaurer une sauvegarde » | — | Entre « Réessayer » et « Commencer sans », secondaire ; premier bouton quand « Réessayer » est masqué (`too_large`) | Maquette `reprise-impossible` | à relire |
+| 2026-12-04 | 111j | Action qui lève (jamais attendu) | (a) carte de l'échec, choix de nouveau possibles ; (b) rien | (a) | Jamais un écran figé sur « sélecteur » | à relire |
+| 2026-12-04 | 111j | Phrases de la carte dans `RestoreSummary` | (a) prop `into` qui remplace la phrase « remplacées », phrase de plus par `erase` ; bouton de `RestoreActions` paramétrable (défaut inchangé) ; (b) carte propre à l'écran | (a) | Une seule carte de résumé (titres, comptes, lignes de l'ancienne version) ; Restauration et récupération inchangées | à relire |
+| 2026-12-04 | 111j | Journal | — | Aucun code ajouté par l'écran ; ceux du 111c et de `restoreOnce` ; tests : ni chemin ni nom au journal | ABS-04 | à relire |
+
 ## Questions pour le porteur
+
+Aucune.
 
 ## À reporter
 
+- **CHANGELOG** : « Reprise : « Restaurer une sauvegarde » sur l'écran « Reprise impossible » (Ki&La ou ancienne version) : vérification et confirmation sur l'écran, « remplacées » et « Remplacer mes données » quand l'appareil a déjà des données (111j). »
+- **ARCHITECTURE** : « `src/hooks/useLegacyRestore.ts` : état de la restauration depuis « Reprise impossible » (états montrés, décision de l'encadrant, retour Android), appelé par `_layout.tsx` comme `useRecovery` ; il branche `restoreOverLegacy` (111c) sur `LegacyUpgradeFailed`. `RestoreSummary` prend une phrase `into` et `RestoreActions` un bouton de confirmation paramétrable. »
+- **DECISIONS** : les lignes du tableau « Décisions » ci-dessus.
+- **Pour la clôture du lot** : à vérifier sur le téléphone, avec des fichiers hérités, « Reprise impossible » → « Restaurer une sauvegarde » (Ki&La et `.jvpresence`, avec et sans `kila.db`).
+
 ## Résultats
+
+- Fichiers (10, sans la maquette produite) : `src/hooks/useLegacyRestore.ts` (nouveau), `src/ui/LegacyUpgrade.tsx`, `src/ui/RestoreSummary.tsx` (phrase `into`, bouton de confirmation paramétrable), `src/config/libelles/reprise.ts`, `src/app/_layout.tsx`, `src/appTests/legacyRestore.test.tsx` (nouveau), `src/appTests/legacyRestoreSuccess.test.tsx` (nouveau), `src/appTests/legacyUpgrade.test.tsx`, `scripts/maquettes.mjs` (notes de `reprise-impossible`, `design/maquettes/index.html` régénéré), cette fiche.
+- Tests (écran, action imitée) : ordre des choix par cause (`invalid`, `space`, `too_large`) ; carte sans données (texte de la maquette, « Restaurer » en Encre, aucun appel en cours, boutons désactivés pendant la recopie) ; carte avec `replaces` sur un `.jvpresence` (« remplacées », lignes du 116, « Remplacer mes données » en Marge, Annuler) ; retour Android à la confirmation (Annuler) et pendant la recopie (bloqué, puis libéré) ; sélecteur fermé et action ignorée ; refus (message de Restauration, boutons actifs, effacé au choix suivant et par « Réessayer ») ; échec ; action qui lève ; double appui ; nettoyage du démarrage ; verrou des fichiers. Journal sans nom ni chemin vérifié après chaque test.
+- Tests (bout en bout, vraie action du 111c) : sans `kila.db`, carte « Restaurer » puis l'accueil, ancienne base mise de côté intacte, témoin effacé ; avec `kila.db`, carte « remplacées » et Annuler ne touche à rien.
+- `./scripts/test.sh` vert.
