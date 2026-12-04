@@ -73,3 +73,10 @@ Ce que l'utilisateur voit de la reprise, et ce que « Tout effacer » efface en 
 - **Libellés** (105b, maquette validée le 2026-12-04) : `reprise-impossible` (dont la variante « place manquante »), la phrase de `tout-effacer` et la ligne de `parametres` sont repris mot pour mot. La phrase d'aide ne promet rien sur l'effacement (« Seul Tout effacer les efface » retiré après contradiction).
 - **Après « Reprendre les anciennes données »** (Q1 du porteur) : l'ancienne base mise de côté devient la copie de secours, et la ligne disparaît de Paramètres.
 - **Texte trop long** (105b, 108) : une base refusée pour un texte de plus de 64 Kio ne laisse que « Restaurer une sauvegarde » ou « Commencer sans les anciennes données ».
+
+## Reports du lot J6-4 (intégration du 2026-12-04)
+
+- **Dépend du 110b** (découpage du 110).
+- **109** : raisons de refus `too_long`, `required`, `date`, `reference`, `phone`, `rule`, `verification` ; corrections `{ date, fin, invisible }` (maquette 105b) ; `settings.corrections` et `settings.unreadable`, à afficher ou non.
+- **110a** : cause `too_large` (texte de plus de 64 Kio ou base de plus de 50 Mo) : ne pas proposer « Réessayer » en vain ; cause `space` : variante « place manquante ». Une `kila.db` sans témoin à côté de `presence.db` est un état à rendre ici (installation par-dessus, restauration depuis « reprise impossible »).
+- **110b** : l'issue de la reprise (comptes, corrections) reste en mémoire seulement ; si l'appli est tuée avant le message, il est perdu.

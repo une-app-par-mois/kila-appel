@@ -1,6 +1,6 @@
 # 107c — Tests de bout en bout (3/3) : 6 sous-parcours au nouveau paquet
 
-Statut : à faire · Jalon : 6 · Zone sensible : non · Trivial : oui (remplacement mécanique)
+Statut : fusionné dans le groupe (PR #265) · Jalon : 6 · Zone sensible : non · Trivial : oui (remplacement mécanique)
 
 Dépend de : 106 · Lot : J6-4 · Fichiers touchés : `.maestro/sous-parcours/feuille-partage.yaml`, `.maestro/sous-parcours/groupe-20-membres.yaml`, `.maestro/sous-parcours/nouvel-appel.yaml`, `.maestro/sous-parcours/relance-ouvrir.yaml`, `.maestro/sous-parcours/restaurer.yaml`, `.maestro/sous-parcours/selecteur-telechargements.yaml`, cette fiche — 7 fichiers.
 

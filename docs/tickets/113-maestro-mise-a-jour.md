@@ -71,3 +71,9 @@ Les tests Jest prouvent la logique ; seule une vraie mise à jour Android prouve
 - **Vrai `jvp.preferences`** (108b) : varint de tête, booléens, doubles, sur Android ; le format iOS n'est pas vérifié.
 - **Relances** (revue de sécurité du 106) : vérifier sur l'émulateur si les alarmes de la 1.1.3 survivent à la mise à jour du paquet.
 - Rappel : aucun APK de test `com.jitavision.presence` sur l'A55 ; seule la piste interne de Play le met à jour.
+
+## Reports du lot J6-4 (intégration du 2026-12-04)
+
+- **109** : format réel des horodatages (`cree_le`, `archive_le`, `traite_le`) d'une vraie 1.1.3 (ISO et format SQLite acceptés, lus en UTC) ; lignes orphelines (`reference`) ; une séance validée puis annulée garde-t-elle ses Absent ou Retard (refus `rule`, décision du porteur) ?
+- **110b** : chemins réels (`defaultDatabaseDirectory`, `Paths.document/mmkv/jvp.preferences`).
+- **107a** : la garde ne couvre que `e2e.sh` ; un `maestro test .maestro` lancé directement sur un téléphone ferait `clearState` sur `presence`. Ne jamais le lancer ainsi.

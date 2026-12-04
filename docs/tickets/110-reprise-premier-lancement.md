@@ -1,6 +1,6 @@
 # 110 — Reprise au premier lancement : copie de secours, conversion, renommage, reprise après interruption
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** (ouverture de la base au démarrage, effacement de l'ancienne base, données de mineurs) · Trivial : non
+Statut : découpé en 110a et 110b (décision du porteur du 2026-12-04) ; reste la spécification détaillée · Jalon : 6 · Zone sensible : **oui** (ouverture de la base au démarrage, effacement de l'ancienne base, données de mineurs) · Trivial : non
 
 Dépend de : 109 · Lot : J6-5 · Fichiers touchés : `src/data/legacy/presenceUpgrade.ts`, `src/data/legacy/presenceUpgrade.test.ts`, `src/data/legacy/presenceUpgradeResume.test.ts`, `src/data/legacy/expoLegacyFiles.ts` (adaptateur des fichiers), `src/data/legacy/expoLegacyFiles.test.ts`, `src/hooks/useDatabase.ts`, `src/hooks/useDatabaseLegacy.test.tsx`, cette fiche — 8 fichiers.
 
@@ -92,3 +92,9 @@ Refus (base illisible, version, schéma, valeur refusée, vérification en éche
 - **Libellés** (105b, maquette validée le 2026-12-04) : les écrans `reprise-en-cours`, `reprise-reussie`, `reprise-impossible`, `reprendre-anciennes` et la ligne de `parametres` sont repris mot pour mot.
 - **Après « Reprendre les anciennes données »** (105b, Q1 du porteur) : l'ancienne base mise de côté devient la copie de secours (règle d'ADR-010 point 8), et la ligne disparaît de Paramètres.
 - **« Dernière séance »** (105b) : la ligne de la sauvegarde de l'ancienne version est lue dans les données converties (aussi pour le 116).
+
+## Reports du lot J6-4 (intégration du 2026-12-04)
+
+- **Découpage** (porteur) : 110a (étapes 1 à 6, témoin, nouvel essai après interruption, cause `too_large`), 110b (adaptateur expo, liste blanche, démarrage). Voir leurs fiches.
+- **109** : `convertPresence(target, rows, settings, { today })` exige une base migrée (`LATEST_VERSION`) et vide, sinon `NOT_EMPTY_TARGET` (erreur de l’appelant). Toute erreur qui n’est ni un refus ni une contrainte remonte : le 110 reconnaît le disque plein (SQLITE_FULL, code 13 : `errcode` de node:sqlite, « Error code 13 » d’expo-sqlite) pour la variante « place manquante ». `PRAGMA foreign_keys = ON` reste sur la connexion. Une base sans saison active est acceptée.
+- **Témoin et renommage** : décisions du porteur, voir la fiche 110a.
