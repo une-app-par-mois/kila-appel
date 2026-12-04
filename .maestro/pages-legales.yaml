@@ -1,0 +1,47 @@
+# Pages légales (ticket 095, EX-40, EX-41, EX-43) : Paramètres › À propos ouvre les trois pages,
+# lisibles hors ligne ; chacune affiche sa date de version et, en bas, le lien vers sa version en
+# ligne. Le lien n’est jamais ouvert ici (navigateur hors de l’appli) : vérifié à la main sur l’A55.
+# Titres de section en capitales et adresse lue dans le lien : non cherchés par leur texte.
+appId: com.jitavision.kila
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Bienvenue'
+    timeout: 15000
+- tapOn: 'Paramètres'
+
+# Confidentialité (EX-40).
+- scrollUntilVisible:
+    element: 'Confidentialité'
+- tapOn: 'Confidentialité'
+- extendedWaitUntil:
+    visible: 'Version du \d{2}/\d{2}/\d{4}'
+    timeout: 5000
+- scrollUntilVisible:
+    element: 'Lire la version en ligne, s’ouvre dans le navigateur'
+- back
+
+# Conditions d'utilisation (EX-41).
+- scrollUntilVisible:
+    element: 'Conditions d’utilisation'
+- tapOn: 'Conditions d’utilisation'
+- extendedWaitUntil:
+    visible: 'Version du \d{2}/\d{2}/\d{4}'
+    timeout: 5000
+- scrollUntilVisible:
+    element: 'Lire la version en ligne, s’ouvre dans le navigateur'
+- back
+
+# Mentions légales (EX-43).
+- scrollUntilVisible:
+    element: 'Mentions légales'
+- tapOn: 'Mentions légales'
+- extendedWaitUntil:
+    visible: 'Version du \d{2}/\d{2}/\d{4}'
+    timeout: 5000
+- assertVisible: '.*entrepreneur individuel.*'
+- scrollUntilVisible:
+    element: 'Lire la version en ligne, s’ouvre dans le navigateur'
+- back
+- assertVisible: 'Licences'
