@@ -18,6 +18,7 @@ import { slotsRepo } from '@/data/slotsRepo';
 import { type HistoryPeriod, newestFirst, periodStart } from '@/domain/history';
 import { type LocalNow, slotDates } from '@/domain/occurrences';
 import { notifyDataChanged } from '@/hooks/dataChanged';
+import { afterErasingChange } from '@/hooks/safetyCopyTrigger';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 import { loadMissingRollCalls, type MissingRollCall } from '@/hooks/useRollCall';
@@ -183,17 +184,21 @@ export const useSessionDetail = (id: number, now: LocalNow) => {
     if (!db) throw new DataError('DB_NOT_READY');
     return sessionsRepo(db, date);
   }, [db, date]);
+  // ABS-05 (111o) : la copie de secours est effacée après l'écriture et le rechargement des écrans,
+  // sans l'attendre : toujours après une suppression, après une correction si un statut change.
   const correct = useCallback(
     async (correction: Correction) => {
-      await repo().correct(id, correction);
+      const { statusChanged } = await repo().correct(id, correction);
       notifyDataChanged();
+      if (statusChanged && db) void afterErasingChange(db);
     },
-    [repo, id],
+    [repo, id, db],
   );
   const remove = useCallback(async () => {
     await repo().remove(id);
     notifyDataChanged();
-  }, [repo, id]);
+    if (db) void afterErasingChange(db);
+  }, [repo, id, db]);
   return {
     session: value?.session ?? null,
     reappears: value?.reappears ?? false,

@@ -182,7 +182,7 @@ describe('SEC-06 borne de 2 000 statuts (ticket 054b2)', () => {
 
   it('SEC-06 2 000 statuts acceptés : appel, correction et préparation', async () => {
     const ids = await enrolled(2000);
-    const id = await recordSession(db, NOW, freeCall(statusesOf(ids, 'present')));
+    const { id } = await recordSession(db, NOW, freeCall(statusesOf(ids, 'present')));
     expect(await count(db, 'attendances', 'session_id = ?', [id])).toBe(2000);
 
     await sessionsRepo(db, NOW.date).correct(id, {

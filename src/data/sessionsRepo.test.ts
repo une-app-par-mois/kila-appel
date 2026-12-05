@@ -38,7 +38,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
   const sessionsOn = (date: string) => count(db, 'sessions', 'date = ?', [date]);
 
   it('EX-15 enregistre la séance, son groupe figé et une présence par membre, d’un bloc', async () => {
-    const id = await sessionsRepo(db, TODAY).record(call(), TIME);
+    const { id } = await sessionsRepo(db, TODAY).recordCall(call(), TIME);
     expect(
       await db.query(
         'SELECT season_id, slot_id, date, start_time, state, comment FROM sessions WHERE id = ?',
@@ -71,7 +71,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
   });
 
   it('RM-03 fige le nombre de groupes de la séance ; supprimer le groupe ne le change pas', async () => {
-    const id = await sessionsRepo(db, TODAY).record(call(), TIME);
+    const { id } = await sessionsRepo(db, TODAY).recordCall(call(), TIME);
     const groupCount = () => db.query('SELECT group_count FROM sessions WHERE id = ?', [id]);
     expect(await groupCount()).toEqual([{ group_count: 1 }]);
     await db.execute('DELETE FROM groups WHERE id = ?', [s.groupId]);
@@ -85,7 +85,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
       `CREATE TRIGGER test_second_group AFTER INSERT ON session_groups WHEN NEW.group_id = ${s.groupId}
        BEGIN INSERT INTO session_groups (session_id, group_id) VALUES (NEW.session_id, 2); END`,
     );
-    const id = await sessionsRepo(db, TODAY).record(call(), TIME);
+    const { id } = await sessionsRepo(db, TODAY).recordCall(call(), TIME);
     expect(await db.query('SELECT group_count FROM sessions WHERE id = ?', [id])).toEqual([
       { group_count: 2 },
     ]);
@@ -94,14 +94,14 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
   it('RM-05 une seule séance par créneau et par date ; sans créneau (EX-39), plusieurs possibles', async () => {
     const repo = sessionsRepo(db, TODAY);
     // La séance du jeu fictif : créneau du jeu, le 2026-11-25.
-    await expect(repo.record(call({ date: '2026-11-25' }), TIME)).rejects.toMatchObject({
+    await expect(repo.recordCall(call({ date: '2026-11-25' }), TIME)).rejects.toMatchObject({
       code: 'ALREADY_RECORDED',
     });
     expect(await sessionsOn('2026-11-25')).toBe(1);
     expect(await repo.sessionState(s.slotId, '2026-11-25')).toBe('recorded');
     expect(await repo.sessionState(s.slotId, '2026-12-02')).toBeNull();
-    await repo.record(call({ slotId: null, date: '2026-11-25', startTime: '10:05' }), TIME);
-    await repo.record(call({ slotId: null, date: '2026-11-25', startTime: '18:40' }), TIME);
+    await repo.recordCall(call({ slotId: null, date: '2026-11-25', startTime: '10:05' }), TIME);
+    await repo.recordCall(call({ slotId: null, date: '2026-11-25', startTime: '18:40' }), TIME);
     expect(await sessionsOn('2026-11-25')).toBe(3);
   });
 
@@ -114,7 +114,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
       [noah, s.groupId],
     );
     await expect(
-      sessionsRepo(db, TODAY).record(
+      sessionsRepo(db, TODAY).recordCall(
         call({
           statuses: [
             { memberId: s.memberId, status: 'present' },
@@ -130,7 +130,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
 
   it('EX-04 date hors de la saison active refusée ; groupe archivé, d’une autre saison ou inconnu refusé', async () => {
     const repo = sessionsRepo(db, TODAY);
-    await expect(repo.record(call({ date: '2027-08-04' }), TIME)).rejects.toMatchObject({
+    await expect(repo.recordCall(call({ date: '2027-08-04' }), TIME)).rejects.toMatchObject({
       code: 'DATE_OUTSIDE_SEASON',
     });
     const [other] = await db.query<{ id: number }>('SELECT id FROM groups WHERE season_id = ?', [
@@ -138,7 +138,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
     ]);
     for (const groupId of [other?.id ?? 0, 9999]) {
       await expect(
-        repo.record(call({ groupIds: [groupId], slotId: null }), TIME),
+        repo.recordCall(call({ groupIds: [groupId], slotId: null }), TIME),
       ).rejects.toMatchObject({
         code: 'NOT_FOUND',
       });
@@ -146,7 +146,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
     // Sans brouillon de l'appel : un brouillon qui ne peut plus être repris bloquerait (052a).
     await db.execute('DELETE FROM roll_call_drafts');
     await db.execute("UPDATE groups SET archived_at = '2026-11-01' WHERE id = ?", [s.groupId]);
-    await expect(repo.record(call(), TIME)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(repo.recordCall(call(), TIME)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(await count(db, 'sessions')).toBe(1);
   });
 
@@ -157,11 +157,11 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
       [s.seasonId],
     );
     await expect(
-      repo.record(call({ groupIds: [lundi], statuses: [] }), TIME),
+      repo.recordCall(call({ groupIds: [lundi], statuses: [] }), TIME),
     ).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
-    await expect(repo.record(call({ slotId: 9999 }), TIME)).rejects.toMatchObject({
+    await expect(repo.recordCall(call({ slotId: 9999 }), TIME)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
     expect(await count(db, 'sessions')).toBe(1);
@@ -172,7 +172,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
       "INSERT INTO groups (season_id, name) VALUES (?, 'Benjamins lundi')",
       [s.seasonId],
     );
-    const id = await sessionsRepo(db, TODAY).record(
+    const { id } = await sessionsRepo(db, TODAY).recordCall(
       call({ slotId: null, groupIds: [lundi], statuses: [], comment: null }),
       TIME,
     );
@@ -186,26 +186,26 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
       { date: '2026-12-09' }, // mercredi suivant : futur
       { startTime: '09:00' },
     ]) {
-      await expect(repo.record(call(bad), TIME)).rejects.toMatchObject({
+      await expect(repo.recordCall(call(bad), TIME)).rejects.toMatchObject({
         code: 'NOT_A_SLOT_SESSION',
       });
     }
     await db.execute("UPDATE slots SET schedule_from = '2026-11-26' WHERE id = ?", [s.slotId]);
-    await expect(repo.record(call({ date: '2026-11-18' }), TIME)).rejects.toMatchObject({
+    await expect(repo.recordCall(call({ date: '2026-11-18' }), TIME)).rejects.toMatchObject({
       code: 'NOT_A_SLOT_SESSION',
     });
     expect(await count(db, 'sessions')).toBe(1);
-    await repo.record(call({ date: '2026-11-18', slotId: null, startTime: '09:00' }), TIME);
-    await repo.record(call(), TIME);
+    await repo.recordCall(call({ date: '2026-11-18', slotId: null, startTime: '09:00' }), TIME);
+    await repo.recordCall(call(), TIME);
     expect(await count(db, 'sessions')).toBe(3);
   });
 
   it('EX-39 appel sans créneau : date future refusée (décision du 2026-11-27)', async () => {
     const repo = sessionsRepo(db, TODAY);
     await expect(
-      repo.record(call({ slotId: null, date: '2026-12-03', startTime: '10:05' }), TIME),
+      repo.recordCall(call({ slotId: null, date: '2026-12-03', startTime: '10:05' }), TIME),
     ).rejects.toMatchObject({ code: 'DATE_IN_FUTURE' });
-    await repo.record(call({ slotId: null, date: TODAY, startTime: '10:05' }), TIME);
+    await repo.recordCall(call({ slotId: null, date: TODAY, startTime: '10:05' }), TIME);
     expect(await count(db, 'sessions', 'slot_id IS NULL')).toBe(1);
   });
 
@@ -213,7 +213,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
     const repo = sessionsRepo(db, TODAY);
     expect(await repo.isGroupRecorded(s.groupId, '2026-11-25')).toBe(true);
     expect(await repo.isGroupRecorded(s.groupId, '2026-11-24')).toBe(false);
-    await repo.record(call({ slotId: null, date: '2026-11-24', startTime: '10:05' }), TIME);
+    await repo.recordCall(call({ slotId: null, date: '2026-11-24', startTime: '10:05' }), TIME);
     expect(await repo.isGroupRecorded(s.groupId, '2026-11-24')).toBe(true);
   });
 
@@ -233,7 +233,7 @@ describe('Dépôt des séances (EX-15, RM-03, RM-05)', () => {
 
   it('EX-28 EX-36 EX-38 séances des créneaux avec leur état, futures comprises (relances)', async () => {
     const repo = sessionsRepo(db, '2026-11-25');
-    await repo.record(call({ slotId: null, date: '2026-11-24', startTime: '10:05' }), TIME);
+    await repo.recordCall(call({ slotId: null, date: '2026-11-24', startTime: '10:05' }), TIME);
     for (const [date, state] of [
       ['2026-12-23', 'unscheduled'],
       ['2026-12-09', 'prepared'],
