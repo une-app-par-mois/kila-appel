@@ -21,7 +21,8 @@ const FAILED: LegacyResumeState = { step: 'failed' };
  * EX-44 : la séquence est lancée une seule fois, base prête. La décision est une promesse :
  * « non » par Annuler, par le retour ou par la fermeture de l'écran. Tout refus ou échec, même
  * un rejet jamais attendu, donne la carte d'échec. Après une réussite : le message du 111d est
- * proposé avec les corrections, sauf si l'ancienne base était vide (aucun membre, groupe ni séance).
+ * toujours proposé avec les corrections, même pour une ancienne base vide (comptes à 0 ; décision
+ * du porteur du 2026-12-05).
  */
 export const useLegacyResume = (deps: LegacyResumeDeps, nav: LegacyResumeNav) => {
   const db = useDatabase();
@@ -74,10 +75,9 @@ export const useLegacyResume = (deps: LegacyResumeDeps, nav: LegacyResumeNav) =>
   // Effet passif : il passe après celui qui lève le blocage du retour (usePreventRemove).
   useEffect(() => {
     if (state.step !== 'done') return;
-    const { members, groups, recordedSessions, legacy } = state.summary;
-    const empty = members + groups + recordedSessions === 0;
-    if (!empty && legacy !== undefined) offerResumeNotice(legacy.corrections);
-    navRef.current.onDone(!empty && legacy !== undefined);
+    const { legacy } = state.summary;
+    if (legacy !== undefined) offerResumeNotice(legacy.corrections);
+    navRef.current.onDone(legacy !== undefined);
   }, [state]);
 
   return {

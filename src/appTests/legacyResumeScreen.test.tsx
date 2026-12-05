@@ -244,11 +244,16 @@ describe('EX-44 écran « Reprendre ? » (ticket 111n)', () => {
     expect(offerUpgradeNotice({ status: 'done', summary } as never)).toBe(true);
   });
 
-  it('ancienne base vide : l’accueil, sans message', async () => {
+  // Décision du porteur du 2026-12-05 (contradiction sur D4) : toujours le message, zéros compris.
+  it('ancienne base vide : le message, avec les comptes à 0', async () => {
+    await mockDb?.close();
+    mockDb = await prepareDatabase(openNodeDb());
     sequence(notice([0, 0, 0]), null);
-    const router = await open();
+    await open();
     await fireEvent.press(await screen.findByRole('button', { name: 'Remplacer mes données' }));
-    await waitFor(() => expect(router.getPathname()).toBe('/'));
-    expect(screen.queryByText('Vos données ont été reprises')).toBeNull();
+    expect(
+      await screen.findByRole('header', { name: 'Vos données ont été reprises' }),
+    ).toBeTruthy();
+    expect(await screen.findByText('0 membre · 0 groupe · 0 séance')).toBeTruthy();
   });
 });
