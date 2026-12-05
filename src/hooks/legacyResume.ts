@@ -88,7 +88,10 @@ const resumeOnce = async (
     ui.show({ step: 'verifying' });
     const checked = await verify(deps, dir, source);
     if (checked === null) return FAILED;
-    const notice: Notice = { summary: checked.summary, draft: await draftGroupName(db) };
+    // EX-14, maquette `reprendre-anciennes` (décision du porteur du 2026-12-05) : l'existence de
+    // l'appel en cours seulement, jamais le nom de ses groupes.
+    const draft = (await draftGroupName(db)) === null ? null : { groupName: null };
+    const notice: Notice = { summary: checked.summary, draft };
     ui.show({ step: 'confirm', ...notice, replaces: true });
     if (!(await ui.decide())) {
       log('LEGACY_RESUME_CANCELLED');

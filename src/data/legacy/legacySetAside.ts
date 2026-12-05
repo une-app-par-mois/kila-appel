@@ -159,9 +159,21 @@ const putAnnexesBack = async (files: LegacyFiles, dir: string, source: string) =
 };
 
 /**
+ * Promotion en échec : base pas renommée (source encore là), la copie présente est une copie
+ * partielle faite par ce déplacement (son absence a été vérifiée avant) : effacée, puis les
+ * annexes reprennent le nom de la source (constat 2 de la revue de sécurité du 111m).
+ */
+const undoPromotion = async (files: LegacyFiles, dir: string, source: LegacySource) => {
+  const folder = inDir(files, dir);
+  if (!(await folder.exists(source))) return;
+  await files.remove(folder.at(SAFETY));
+  await putAnnexesBack(files, dir, source);
+};
+
+/**
  * Renomme `source` en `presence-secours.db` : annexes, puis la base, jamais par-dessus un fichier
- * (copie et annexes déjà effacées par l'appelant). Échec : les annexes reprennent le nom de la
- * source si c'est possible (sinon le démarrage termine la promotion), puis l'erreur remonte.
+ * (copie et annexes déjà effacées par l'appelant). Échec : `undoPromotion` si c'est possible
+ * (sinon le démarrage termine la promotion), puis l'erreur remonte.
  */
 export const promoteToSafety = async (
   files: LegacyFiles,
@@ -178,7 +190,7 @@ export const promoteToSafety = async (
     }
     await files.move(folder.at(source), folder.at(SAFETY));
   } catch (error) {
-    if (!(await folder.exists(SAFETY))) await putAnnexesBack(files, dir, source).catch(() => {});
+    await undoPromotion(files, dir, source).catch(() => {});
     throw error;
   }
 };

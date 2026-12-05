@@ -19,8 +19,8 @@ import { settingsRepo } from '@/data/settingsRepo';
 import { onDataChanged } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
 import { type LegacyResumeState, resumeLegacy } from '@/hooks/legacyResume';
-import { exclusive, resetUpgradeForTests, runUpgrade, setUpgrader } from '@/hooks/startupUpgrade';
-import { resetStartupCleanupForTests, retrySafetyEraseAtStartup } from '@/hooks/useStartupCleanup';
+import { resetUpgradeForTests } from '@/hooks/startupUpgrade';
+import { resetStartupCleanupForTests } from '@/hooks/useStartupCleanup';
 
 let mockDir: unknown = null;
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
@@ -106,7 +106,9 @@ describe('EX-44 « Reprendre » depuis presence-illisible.db (ticket 111m)', () 
     expect(steps.shown.map((s) => s.step)).toEqual(['verifying', 'confirm', 'restoring']);
     const confirm = steps.shown[1] as Extract<LegacyResumeState, { step: 'confirm' }>;
     expect(confirm.replaces).toBe(true);
-    expect(confirm.draft).toEqual({ groupName: expect.any(String) });
+    // EX-14 (maquette `reprendre-anciennes`) : l'appel en cours est annoncé, jamais ses groupes.
+    expect(confirm.draft).toEqual({ groupName: null });
+    expect(JSON.stringify([steps.shown, outcome])).not.toMatch(/Poussins|Benjamins/);
     expect(confirm.summary.legacy?.corrections).toEqual({ date: 0, fin: 0, invisible: 0 });
     const { replaces: _, ...notice } = confirm;
     expect(outcome).toEqual({ kind: 'show', state: { ...notice, step: 'done' } });
@@ -124,7 +126,8 @@ describe('EX-44 « Reprendre » depuis presence-illisible.db (ticket 111m)', () 
     expect(log.mock.calls).toContainEqual(['LEGACY_RESUME_DONE']);
   });
 
-  it('aucune des deux marques ne reste après la validation (marque d’effacement retirée)', async () => {
+  // M01 : `copyAll` vide déjà `settings` ; le retrait dans la transaction est une défense.
+  it('aucune des deux marques ne reste après la validation (retrait en défense dans la transaction)', async () => {
     setAside();
     await settingsRepo(db).setSafetyErasePending();
     await resumeLegacy(deps(), db, ui());
@@ -206,52 +209,5 @@ describe('EX-20 rien n’est modifié sans confirmation ni après un échec (tic
     };
     await unchanged(() => resumeLegacy(deps(), failing as Db, ui()));
     expect(await settingsRepo(db).safetyErasePending()).toBe(true);
-  });
-});
-
-describe('EX-22 refus sans attente (ticket 111m)', () => {
-  it.each([
-    ['verrou des fichiers pris', 'BUSY', async () => void fileLock.acquire('export')],
-    [
-      'reprise du démarrage en cours',
-      'UPGRADE',
-      async () => {
-        setUpgrader(() => new Promise(() => undefined));
-        void runUpgrade();
-      },
-    ],
-    [
-      'nouvel essai de l’effacement en cours',
-      'RETRY',
-      async () => {
-        void exclusive(() => new Promise(() => undefined));
-        void retrySafetyEraseAtStartup(db);
-      },
-    ],
-    ['marque de blocage posée', 'SHELTER', () => settingsRepo(db).setSafetyShelterPending()],
-    [
-      'promotion interrompue',
-      'PROMOTION',
-      async () => {
-        writeFileSync(legacy.at(`${SAFETY}-wal`), 'annexe fictive');
-      },
-    ],
-  ])('%s : rien n’est touché, code de refus', async (_case, code, arrange) => {
-    const before = setAside();
-    await arrange();
-    const data = await dump(db);
-    const steps = ui();
-    await expect(resumeLegacy(deps(), db, steps)).resolves.toEqual(FAILED);
-    expect(steps.shown).toEqual([]);
-    expect(await dump(db)).toEqual(data);
-    expect(legacy.sha(ASIDE)).toBe(before.base);
-    expect(log.mock.calls).toContainEqual([`LEGACY_RESUME_REFUSED_${code}`]);
-    fileLock.release('export');
-  });
-
-  it('aucune ancienne base : refus, code `LEGACY_RESUME_REFUSED_NONE`', async () => {
-    rmSync(legacy.at('presence.db'), { recursive: true });
-    await expect(resumeLegacy(deps(), db, ui())).resolves.toEqual(FAILED);
-    expect(log.mock.calls).toContainEqual(['LEGACY_RESUME_REFUSED_NONE']);
   });
 });

@@ -47,15 +47,21 @@ const asAside = async () => {
   for (const x of ['-wal', '']) await files.move(env.at(`presence.db${x}`), env.at(`${ASIDE}${x}`));
   return before;
 };
-/** Déplacement natif qui échoue pour la cible `name`. */
-const failMoveTo = (name: string) => {
+/**
+ * Déplacement natif qui échoue pour la cible `name` ; `partial` : comme le repli copie puis
+ * effacement coupé pendant la copie, un fichier partiel reste sous ce nom.
+ */
+const failMoveTo = (name: string, partial = false) => {
   const original = fs.File.prototype.move;
   jest.spyOn(fs.File.prototype, 'move').mockImplementation(async function (
     this: { uri: string },
     ...args: never[]
   ) {
     const to = (args as unknown as [{ uri: string }])[0];
-    if (to.uri.endsWith(`/${name}`)) throw new Error(`panne fictive ${env.dir}`);
+    if (to.uri.endsWith(`/${name}`)) {
+      if (partial) writeFileSync(env.at(name), 'copie partielle fictive');
+      throw new Error(`panne fictive ${env.dir}`);
+    }
     return original.apply(this, args);
   });
 };
@@ -127,6 +133,24 @@ describe('EX-44 l’ancienne base devient la copie de secours (ticket 111m)', ()
   });
 });
 
+describe('ABS-05 promotion en échec pendant la séance (constats 2 et 5 de la revue, 111m)', () => {
+  it('base coupée pendant sa copie : copie partielle effacée, la source retrouve son -wal', async () => {
+    const before = withWal('presence.db');
+    failMoveTo(SAFETY, true);
+    await expect(expoPromoteToSafety('presence.db')).rejects.toThrow();
+    expect(env.list()).toEqual(['kila.db', 'presence.db', 'presence.db-wal']);
+    expect([env.sha('presence.db'), env.sha('presence.db-wal')]).toEqual([before.base, before.wal]);
+  });
+
+  it('M09 annexe coupée pendant sa copie : le doublon côté copie est effacé, la source fait foi', async () => {
+    const before = withWal('presence.db');
+    failMoveTo(`${SAFETY}-wal`, true);
+    await expect(expoPromoteToSafety('presence.db')).rejects.toThrow();
+    expect(env.list()).toEqual(['kila.db', 'presence.db', 'presence.db-wal']);
+    expect(env.sha('presence.db-wal')).toBe(before.wal);
+  });
+});
+
 describe('ABS-05 promotion interrompue : défense complète (décision du porteur du 2026-12-05)', () => {
   /** Arrêt brutal après le renommage des annexes, avant celui de la base. */
   const interrupted = async (source: string) => {
@@ -138,6 +162,22 @@ describe('ABS-05 promotion interrompue : défense complète (décision du porteu
     await expect(expoPromotionUnfinished()).resolves.toBe(false);
     await interrupted('presence.db');
     await expect(expoPromotionUnfinished()).resolves.toBe(true);
+  });
+
+  it('M36 annexes de la copie sans aucune ancienne base : pas une promotion interrompue', async () => {
+    rmSync(env.at('presence.db'), { recursive: true });
+    writeFileSync(env.at(`${SAFETY}-wal`), 'annexe fictive');
+    await expect(expoPromotionUnfinished()).resolves.toBe(false);
+  });
+
+  it('M11 deux anciennes bases : la promotion se termine depuis presence-illisible.db', async () => {
+    const before = await asAside();
+    writeFileSync(env.at('presence.db'), 'autre base fictive');
+    await interrupted(ASIDE);
+    await expoUpgradePresence();
+    expect(env.list()).toEqual(['kila.db', SAFETY, `${SAFETY}-wal`, 'presence.db']);
+    expect([env.sha(SAFETY), env.sha(`${SAFETY}-wal`)]).toEqual([before.base, before.wal]);
+    expect(readFileSync(env.at('presence.db'), 'utf8')).toBe('autre base fictive');
   });
 
   it('aucun effacement de la copie tant qu’elle n’est pas terminée (`skipped`)', async () => {
