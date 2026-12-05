@@ -132,6 +132,7 @@ Ki&La remplace `presence` 1.1.3 par une mise à jour de la même appli sur Googl
 - Reprise : « Restaurer une sauvegarde » sur l'écran « Reprise impossible » (Ki&La ou ancienne version) : vérification et confirmation sur l'écran, « remplacées » et « Remplacer mes données » quand l'appareil a déjà des données (111j).
 - Message « Vos données ont été reprises », une seule fois après la reprise des anciennes données : comptes des membres, groupes et séances, corrections faites, « Faire une sauvegarde » et « Continuer » (111d).
 - « Reprendre les anciennes données » : l'ancienne base mise de côté (ou restée à côté des données de Ki&La) est copiée, vérifiée, confirmée puis reprise en une transaction ; elle devient ensuite la copie de secours. Une promotion interrompue est terminée au démarrage et bloque tout effacement de la copie (111m).
+- Reprise : écran « Reprendre ? » et ligne « Reprendre les anciennes données » des Paramètres, qui reprennent les données de l'ancienne version mises de côté, avec résumé, confirmation et message « Vos données ont été reprises » (ticket 111n, EX-44, EX-22). 
 
 ### Modifié
 
@@ -208,3 +209,5 @@ Ki&La remplace `presence` 1.1.3 par une mise à jour de la même appli sur Googl
 - Statistiques, export et rapport : une présence d'un groupe supprimé ne compte plus pour l'autre groupe de la séance ; le nombre de groupes d'une séance est figé à l'enregistrement de l'appel (migration 2) (RM-03) — tickets 043 et 043b (PR #114, #116).
 - Fiche d'un membre : une date de naissance future en quittant l'écran ne fait plus perdre les autres champs valides — ticket 032b (PR #109).
 - Fiche d’un membre : une sortie de champ juste après la frappe enregistre la nouvelle saisie, pas celle du rendu précédent — ticket 008b.
+- Une promotion de l'ancienne base en copie de secours coupée pendant la copie de la base est détectée et réparée au démarrage ; tant qu'elle ne l'est pas, la copie n'est ni effacée ni mise de côté, « Reprendre » est refusé, et l'appli s'ouvre quand même (111q). 
+- Politique de confidentialité : la copie de secours est gardée jusqu'à « Tout effacer » dans le cas rare où elle ne concorde pas avec l'ancienne base (111q, ABS-08).
