@@ -3,7 +3,9 @@
 // EX-29 : la permission y est lue, jamais demandée) et alertes d'assiduité (ticket 022) ;
 // Conservation (tickets 015b et 084) ouvre sa page ; Tout effacer (ticket 015f) ouvre directement
 // l'écran Tout effacer, sa seule entrée depuis le jalon 5b (ticket 084). À propos : les trois pages
-// légales puis Licences, dans l'ordre de la maquette du 093 (ticket 095).
+// légales puis Licences, dans l'ordre de la maquette du 093 (ticket 095). « Reprendre les anciennes
+// données » (ticket 111n, EX-22) : sous « Sauvegarde et restauration », seulement si une ancienne
+// base est à reprendre.
 import { useRouter } from 'expo-router';
 import { labels } from '@/config/libelles';
 import { toIsoDate } from '@/domain/formats';
@@ -11,6 +13,7 @@ import { useAlertThreshold } from '@/hooks/useAlerts';
 import { toLastBackup, useLastBackup } from '@/hooks/useBackupExport';
 import { useRetention } from '@/hooks/useErase';
 import { useGroups } from '@/hooks/useGroups';
+import { useResumeAvailable } from '@/hooks/useLegacyResume';
 import { useLocalNow } from '@/hooks/useLocalNow';
 import { useMembers } from '@/hooks/useMembers';
 import { reminderStatus, useReminderSettings } from '@/hooks/useReminderSettings';
@@ -38,6 +41,7 @@ export default function Settings() {
   const status = reminder === null ? null : reminderStatus(reminder);
   // Horloge partagée (ticket 012) : « aujourd'hui » devient « hier » après minuit, page ouverte.
   const now = useLocalNow();
+  const resumable = useResumeAvailable();
   return (
     <Screen
       title={t.title}
@@ -123,6 +127,13 @@ export default function Settings() {
           }
           onPress={() => router.push('/donnees')}
         />
+        {resumable && (
+          <ListRow
+            title={labels.resumeLegacy.row}
+            subtitle={labels.resumeLegacy.rowSubtitle}
+            onPress={() => router.push('/reprendre-anciennes')}
+          />
+        )}
         <ListRow
           title={labels.retention.section}
           subtitle={retention === null ? undefined : labels.retention.settingsRow(retention)}
