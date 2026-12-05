@@ -2,7 +2,8 @@
 // récupération (ticket 014f) : carte de résumé de la confirmation (maquette « Restaurer ? »),
 // boutons « Annuler » et « Remplacer mes données » (`DuoRow`, ticket 091a), carte d'un refus ou
 // d'un échec. Ticket 116 (EX-45) : variante d'une sauvegarde de l'ancienne version (maquette
-// `restauration-ancienne`) et son refus.
+// `restauration-ancienne`) et son refus. Ticket 111n (EX-44) : variante de « Reprendre ? » (maquette
+// `reprendre-anciennes`) par des props facultatives.
 import { StyleSheet, Text } from 'react-native';
 import { labels } from '@/config/libelles';
 import { theme } from '@/config/theme';
@@ -35,11 +36,17 @@ export const refusalOf = (state: { step: string; reason?: RefusalReason }): stri
  * Lignes propres à l'ancienne version (maquette `restauration-ancienne`) : dernière séance s'il y
  * en a une, corrections s'il y en a eu, lieu et nom de séance non repris.
  */
-const LegacyLines = ({ legacy }: { legacy: NonNullable<Notice['summary']['legacy']> }) => {
+const LegacyLines = ({
+  legacy,
+  lastSession,
+}: {
+  legacy: NonNullable<Notice['summary']['legacy']>;
+  lastSession: boolean;
+}) => {
   const corrections = t.legacy.corrections(legacy.corrections);
   return (
     <>
-      {legacy.lastSession !== null && (
+      {lastSession && legacy.lastSession !== null && (
         <Text style={styles.note}>
           {t.legacy.lastSession}
           <Text style={styles.digits}>{toDisplayDate(legacy.lastSession)}</Text>
@@ -56,34 +63,53 @@ type SummaryProps = Notice & {
   note?: string;
   /** Remplace la phrase « remplacées » quand Ki&La n'a aucune donnée (ticket 111j). */
   into?: string;
+  /** Ticket 111n (maquette `reprendre-anciennes`) : titre de la carte à la place du sien. */
+  title?: string;
+  /** Ticket 111n : suite de « … seront remplacées » à la place de « par celles de ce fichier. ». */
+  replaceAfter?: string;
+  /** Ticket 111n : faux, pas de ligne « Dernière séance ». */
+  lastSession?: boolean;
+  /** Ticket 111n : phrase secondaire en dernier, après celle de l'appel en cours. */
+  footnote?: string;
 };
 
 /**
  * Résumé de la sauvegarde avant de remplacer. `note` : phrase de plus ; l'appel en cours n'est
  * annoncé que s'il y en a un. Une sauvegarde de l'ancienne version a son titre, sans date, et ses
  * lignes (ticket 116). `into` : « Reprise impossible » sans données dans Ki&La (ticket 111j).
+ * `title`, `replaceAfter`, `lastSession` et `footnote` : écran « Reprendre ? » (ticket 111n).
  */
-export const RestoreSummary = ({ summary, draft, note, into }: SummaryProps) => {
+export const RestoreSummary = ({
+  summary,
+  draft,
+  note,
+  into,
+  title,
+  replaceAfter = t.replaceAfter,
+  lastSession = true,
+  footnote,
+}: SummaryProps) => {
   const date = summary.backupDate === null ? null : toDisplayDate(summary.backupDate);
   const { legacy } = summary;
   return (
     <Card warning testID="restore-summary">
-      <Text style={styles.title}>{legacy ? t.legacy.title : t.backupOf(date)}</Text>
+      <Text style={styles.title}>{title ?? (legacy ? t.legacy.title : t.backupOf(date))}</Text>
       <Text style={styles.counts}>
         {t.counts(summary.members, summary.groups, summary.recordedSessions)}
       </Text>
-      {legacy && <LegacyLines legacy={legacy} />}
+      {legacy && <LegacyLines legacy={legacy} lastSession={lastSession} />}
       {into !== undefined ? (
         <Text style={styles.text}>{into}</Text>
       ) : (
         <Text style={styles.text}>
           {t.replaceBefore}
           <Text style={styles.strong}>{t.replaceStrong}</Text>
-          {t.replaceAfter}
+          {replaceAfter}
         </Text>
       )}
       {note !== undefined && <Text style={styles.text}>{note}</Text>}
       {draft !== null && <Text style={styles.text}>{t.draft(draft.groupName)}</Text>}
+      {footnote !== undefined && <Text style={styles.footnote}>{footnote}</Text>}
     </Card>
   );
 };
@@ -143,5 +169,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: theme.colors.texteSecondaire,
     marginTop: theme.spacing,
+  },
+  // Paragraphe secondaire de la carte (`l-sous` de la maquette `reprendre-anciennes`).
+  footnote: {
+    fontFamily: theme.fonts.text,
+    fontSize: 14,
+    color: theme.colors.texteSecondaire,
+    marginTop: theme.spacing * 2,
   },
 });
