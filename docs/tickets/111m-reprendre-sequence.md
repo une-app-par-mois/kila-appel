@@ -1,6 +1,6 @@
 # 111m — Séquence de « Reprendre les anciennes données »
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#299) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111l, 111d · Lot : J6-6e · Fichiers touchés (estimation) : `src/data/legacy/legacySetAside.ts`, `expoLegacyRestore.ts`, `expoLegacyFiles.ts`, `expoSafetyErase.ts`, `src/hooks/legacyResumeLocked.ts` et `legacyResume.ts` (nouveaux), `startupUpgrade.ts`, `useStartupCleanup.ts`, tests, fiche — environ 12 fichiers (la politique est au 111p)
 

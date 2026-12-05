@@ -131,6 +131,7 @@ Ki&La remplace `presence` 1.1.3 par une mise à jour de la même appli sur Googl
 - Reprise : restaurer une sauvegarde (Ki&La ou ancienne version) depuis « Reprise impossible », partie données : effacement avant le témoin, restauration en une transaction (par `kila-import.db` quand `kila.db` manque), ancienne base mise de côté intacte (111c ; l'écran viendra au 111j).
 - Reprise : « Restaurer une sauvegarde » sur l'écran « Reprise impossible » (Ki&La ou ancienne version) : vérification et confirmation sur l'écran, « remplacées » et « Remplacer mes données » quand l'appareil a déjà des données (111j).
 - Message « Vos données ont été reprises », une seule fois après la reprise des anciennes données : comptes des membres, groupes et séances, corrections faites, « Faire une sauvegarde » et « Continuer » (111d).
+- « Reprendre les anciennes données » : l'ancienne base mise de côté (ou restée à côté des données de Ki&La) est copiée, vérifiée, confirmée puis reprise en une transaction ; elle devient ensuite la copie de secours. Une promotion interrompue est terminée au démarrage et bloque tout effacement de la copie (111m).
 
 ### Modifié
 
@@ -169,6 +170,8 @@ Ki&La remplace `presence` 1.1.3 par une mise à jour de la même appli sur Googl
 - La copie de secours de l'ancienne version et ses réglages sont effacés après chaque sauvegarde réussie, avec un nouvel essai au démarrage tant que cet effacement n'a pas abouti (111k).
 - La copie de secours de l'ancienne version et ses réglages sont aussi effacés après chaque suppression ou correction de l'organisation : membre modifié ou supprimé, retrait d'un groupe, inscription annulée, contact modifié ou supprimé, groupe, créneau ou saison supprimé, créneau modifié qui efface des séances, purge (111g).
 - La copie de secours de l'ancienne version est effacée après une restauration depuis l'écran Restauration ; après une restauration depuis « Reprise impossible », elle est mise de côté si l'ancienne base a disparu ; avant tout effacement d'une base abîmée, elle est mise de côté, ou effacée si une ancienne base l'est déjà. Une mise de côté en échec bloque tout effacement de la copie jusqu'à sa réussite, retentée au démarrage ; la politique de confidentialité le dit (111l).
+- La copie de secours de l'ancienne version est aussi effacée après la suppression d'une séance, une correction qui change un statut, une préparation remplacée, une séance rétablie ou l'appel d'une séance préparée (111o).
+- Politique de confidentialité : « Reprendre les anciennes données » et ancienne base restée à côté (cas `kept`) ; l'ancienne base reprise devient la copie de secours ; copie de l'ancienne base citée parmi les copies temporaires du cache (111p, ABS-08).
 
 ### Sécurité
 

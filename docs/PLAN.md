@@ -30,6 +30,8 @@ Le plus gros risque technique d'abord (jalon 0). Chaque jalon se termine par un 
 
 Total jusqu'à la publication Android (jalons 0 à 6, avec le 5b) : **152 tickets, environ 170 h de porteur**, hors marge (total recompté le 2026-12-04, ticket 105 : 4 + 12 + 13 + 27 + 31 + 18 + 18 + 29 tickets ; 6 + 19 + 18 + 6 + 24 + 29 + 22 + 46 heures ; jalon 5b fait avec 18 tickets, ses 22 h prévues gardées ; jalon 6 à 1,6 h par ticket : 29 × 1,6 = 46,4, arrondi à 46 h ; la fiche 066, découpée, n'est pas comptée ; les branches 047, 063 et 064, sans fiche, ne sont pas comptées. Total précédent, du 2026-12-03 : 123 tickets, environ 134 h). **Recompté le 2026-12-04 (intégration du lot J6-3)** : 154 tickets, environ 174 h (jalon 6 : 31 tickets, 50 h, avec 099b et 106b). **Recompté le 2026-12-04 (intégration du lot J6-4)** : 156 tickets, environ 177 h (jalon 6 : 33 tickets, 53 h, avec 107d, 110a et 110b, le 110 découpé).
 
+**Jalon 6, lot J6-6e fait (2026-12-05)** : 111o (#298), 111m (#299), 111p (#300) fusionnés ; ticket de suivi 111q créé (décision du porteur) : 48 tickets au jalon 6, soit **171 tickets, environ 203 h**. Prochain : lot J6-6f (111n, 111q).
+
 **Jalon 6, découpage du lot J6-6e (2026-12-05)** : le porteur découpe le 111m en 111m (séquence de « Reprendre ») et 111p (politique de confidentialité) : 47 tickets au jalon 6, soit **170 tickets, environ 201 h** (1,6 h de plus, arrondi). Lots : J6-6e = 111m, 111o, 111p (fusionné après le 111m) ; J6-6f = 111n.
 
 **Jalon 6, lot J6-6d fait (2026-12-05)** : 111g (#293), 111d (#294), 111l (#295) fusionnés (169 tickets, environ 199 h, inchangé). Prochain : lot J6-6e (111m, 111n, 111o).

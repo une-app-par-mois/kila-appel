@@ -44,3 +44,4 @@ Les idées hors périmètre, notées pour plus tard. **Une idée n'est jamais co
 | 2026-12-04 | Retour Android à la confirmation d'une restauration : il vaut Annuler sur « Reprise impossible » (111j) mais ferme l'appli sur « Base illisible » (014f, `useRecovery` sans écouteur) ; aligner les deux écrans sur un ticket. | contradicteur du 111j | à trier |
 | 2026-12-05 | Renommer `eraseSafetyCopyAfterBackup` (`useStartupCleanup.ts`), qui sert aussi aux suppressions et corrections (par exemple `eraseSafetyCopyAfterChange`), avec ses appels dans `useBackupExport.ts` et `safetyCopyTrigger.ts`. | revue du 111g | à trier |
 | 2026-12-05 | Réunir `countData` (`src/data/dataCounts.ts`, 111d) et `summarize` (`src/data/backupCheck.ts`), qui comptent la même chose. | revue du 111d | à trier |
+| 2026-12-05 | Retirer `useSessionState.restore`, appelé par aucun écran (« Rétablir » passe par `ClosedSession.tsx`). | revue du 111o | à trier |
