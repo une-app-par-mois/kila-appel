@@ -6,7 +6,9 @@
 // ni `presence.db`, ni `presence-illisible.db`, dont il ne fait que tester la présence. Passe par
 // `fileAt` et `guarded`, sans importer expo-file-system. Erreurs sans chemin. Ticket 111l (revue de
 // sécurité, défense b) : rien non plus si des annexes de `presence-illisible.db` existent sans leur
-// base (mise de côté de la copie interrompue, que la reprise suivante termine).
+// base (mise de côté de la copie interrompue, que la reprise suivante termine). Ticket 111m
+// (décision du porteur du 2026-12-05) : rien non plus si des annexes de la copie existent sans leur
+// base à côté d'une ancienne base (promotion interrompue, terminée au démarrage suivant).
 import { checkSystemPath } from '@/data/expoDb';
 import { refused } from '@/data/expoFiles';
 import { log } from '@/data/log';
@@ -17,6 +19,7 @@ import {
   LegacyEraseFailure,
   type SafetyEraseOutcome,
 } from './legacyErase';
+import { promotionUnfinished } from './legacySetAside';
 import { ANNEXES, LEGACY_SOURCES, MARKER, SAFETY } from './presenceUpgradeFiles';
 
 const TMP = '.tmp';
@@ -98,7 +101,7 @@ const watched = (files: ErasableFiles, settingsPath: string) => {
 
 /**
  * ADR-010 point 8 : rien tant que le témoin existe, ni si des annexes mises de côté sont sans leur
- * base (`skipped`, 111l) ; sinon les `.tmp`, puis la copie de
+ * base (`skipped`, 111l), ni pendant une promotion interrompue (111m) ; sinon les `.tmp`, puis la copie de
  * secours (annexes, puis la base), puis `jvp.preferences`, gardé tant qu'une ancienne base existe.
  * `none` si aucun fichier n'existait. Lève `LegacyEraseFailure` au premier échec : étape 0
  * (dossier des bases inconnu), 4 ou 5. L'appelant passe par la file `exclusive`.
@@ -112,6 +115,10 @@ export const expoEraseSafetyCopy = async (): Promise<SafetyCopyErase> => {
     if (await files.exists(`${dir}/${MARKER}`)) return 'skipped';
     if (await asideUnfinished(files, dir)) {
       log('LEGACY_SAFETY_ASIDE_UNFINISHED');
+      return 'skipped';
+    }
+    if (await promotionUnfinished(files, dir)) {
+      log('LEGACY_SAFETY_PROMOTION_UNFINISHED');
       return 'skipped';
     }
     for (const name of SAFETY_TMP) await files.remove(`${dir}/${name}`);

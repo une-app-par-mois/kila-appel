@@ -38,12 +38,12 @@ describe('EX-14 draftGroupName : nom du groupe de l’appel en cours', () => {
     expect(await draftGroupName(db)).toBeNull();
   });
 
-  it('EX-14 seul src/hooks/useRestore.ts l’importe (hors tests)', () => {
+  it('EX-14 seuls useRestore.ts et legacyResume.ts (111m) l’importent (hors tests)', () => {
     const importing = walkSources(join(root, 'src'))
       .map((path) => relative(root, path))
       .filter((file) => !TEST_FILE.test(file) && file !== SELF)
       .filter((file) => /draftGroupName/.test(readFileSync(join(root, file), 'utf8')));
-    expect(importing).toEqual(['src/hooks/useRestore.ts']);
+    expect(importing.sort()).toEqual(['src/hooks/legacyResume.ts', 'src/hooks/useRestore.ts']);
   });
 
   it('EX-14 n’exporte que draftGroupName et DraftGroup', () => {

@@ -10,6 +10,7 @@ import {
   IMPORT,
   inDir,
   type LegacyFiles,
+  type LegacySource,
   MARKER,
   SAFETY,
   WORK,
@@ -121,4 +122,84 @@ export const finishSetAside = async (files: LegacyFiles, dir: string): Promise<b
     }
   }
   return false;
+};
+
+// Ticket 111m (EX-44, ABS-05 ; décisions du porteur du 2026-12-04 et du 2026-12-05) : après
+// « Reprendre les anciennes données », l'ancienne base devient la copie de secours.
+
+/**
+ * Promotion interrompue : annexes de `presence-secours.db` sans leur base, alors qu'une ancienne
+ * base existe (son `-wal` serait perdu par un effacement de la copie). `exists` seul : partagé avec
+ * l'adaptateur d'effacement.
+ */
+export const promotionUnfinished = async (
+  files: Pick<LegacyFiles, 'exists'>,
+  dir: string,
+): Promise<boolean> => {
+  const at = (name: string) => `${dir}/${name}`;
+  if (await files.exists(at(SAFETY))) return false;
+  let annex = false;
+  for (const suffix of ANNEXES) annex = annex || (await files.exists(at(SAFETY + suffix)));
+  if (!annex) return false;
+  for (const source of [ASIDE, LEGACY]) if (await files.exists(at(source))) return true;
+  return false;
+};
+
+/**
+ * Annexes de la copie remises : une annexe aussi présente sous le nom de la source est un doublon
+ * (copie ou déplacement coupé pendant sa copie), effacé ; les autres reprennent le nom de la source.
+ */
+const putAnnexesBack = async (files: LegacyFiles, dir: string, source: string) => {
+  const folder = inDir(files, dir);
+  for (const suffix of await folder.annexes(SAFETY)) {
+    const [copy, original] = [folder.at(SAFETY + suffix), folder.at(source + suffix)];
+    if (await files.exists(original)) await files.remove(copy);
+    else await files.move(copy, original);
+  }
+};
+
+/**
+ * Renomme `source` en `presence-secours.db` : annexes, puis la base, jamais par-dessus un fichier
+ * (copie et annexes déjà effacées par l'appelant). Échec : les annexes reprennent le nom de la
+ * source si c'est possible (sinon le démarrage termine la promotion), puis l'erreur remonte.
+ */
+export const promoteToSafety = async (
+  files: LegacyFiles,
+  dir: string,
+  source: LegacySource,
+): Promise<void> => {
+  const folder = inDir(files, dir);
+  if ((await folder.exists(SAFETY)) || (await folder.annexes(SAFETY)).length > 0) {
+    throw new Error('Copie de secours présente');
+  }
+  try {
+    for (const suffix of await folder.annexes(source)) {
+      await files.move(folder.at(source + suffix), folder.at(SAFETY + suffix));
+    }
+    await files.move(folder.at(source), folder.at(SAFETY));
+  } catch (error) {
+    if (!(await folder.exists(SAFETY))) await putAnnexesBack(files, dir, source).catch(() => {});
+    throw error;
+  }
+};
+
+/**
+ * Démarrage, avant la reprise et à côté de `finishSetAside` : termine une promotion interrompue
+ * (source : `presence-illisible.db`, sinon `presence.db`, comme « Reprendre »). Les annexes en
+ * double sont d'abord effacées (celle de la source fait foi) ; s'il n'en reste aucune, rien n'est
+ * renommé (restes d'une copie, source intacte). Vrai si une promotion a été terminée.
+ */
+export const finishPromotion = async (files: LegacyFiles, dir: string): Promise<boolean> => {
+  if (!(await promotionUnfinished(files, dir))) return false;
+  const folder = inDir(files, dir);
+  const source = (await folder.exists(ASIDE)) ? ASIDE : LEGACY;
+  for (const suffix of await folder.annexes(SAFETY)) {
+    if (await folder.exists(source + suffix)) await files.remove(folder.at(SAFETY + suffix));
+  }
+  if ((await folder.annexes(SAFETY)).length === 0) return false;
+  for (const suffix of await folder.annexes(source)) {
+    await files.move(folder.at(source + suffix), folder.at(SAFETY + suffix));
+  }
+  await files.move(folder.at(source), folder.at(SAFETY));
+  return true;
 };

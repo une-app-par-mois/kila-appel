@@ -12,6 +12,9 @@
 // marque de `kila.db` qui bloque son effacement tant qu'une mise de côté reste à faire (décision du
 // porteur du 2026-12-05). La file n'est pas réentrante : sous `exclusive`, appels `expo…` directs,
 // jamais une action `…Locked`.
+// Ticket 111m : « Reprendre les anciennes données » (legacyResumeLocked.ts) est refusé pendant une
+// reprise (`upgradeRunning`) ; sa validation change la génération des effacements de la copie
+// (safetyGeneration.ts) : un effacement demandé avant et exécuté après rend `skipped`.
 
 import type { Db } from '@/data/db';
 import { expoEraseLegacy } from '@/data/legacy/expoLegacyErase';
@@ -27,6 +30,7 @@ import type { LegacySetAsideOutcome } from '@/data/legacy/legacySetAside';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import { log } from '@/data/log';
 import { settingsRepo } from '@/data/settingsRepo';
+import { resetSafetyGenerationForTests, safetyGeneration } from '@/hooks/safetyGeneration';
 
 /** Issue de la reprise qui mène à l'ouverture de `kila.db` (tout sauf l'échec). */
 export type StartupUpgrade = Exclude<UpgradeResult, { status: 'failed' }>;
@@ -79,6 +83,9 @@ export const runUpgrade = (): Promise<UpgradeResult> => {
   return running;
 };
 
+/** 111m : vrai tant qu'une reprise lancée par `runUpgrade` n'est pas finie. */
+export const upgradeRunning = (): boolean => running !== null;
+
 /**
  * « Commencer sans les anciennes données » (EX-22), sous le verrou : efface l'import, la copie de
  * travail et le témoin, puis met `presence.db` de côté. Ne rejette jamais ; issue au journal par un
@@ -121,7 +128,7 @@ export const eraseLegacyLocked = (): Promise<LegacyErase> =>
 
 /**
  * Issue de l'effacement de la copie de secours (111k) ; `skipped` : le témoin existe, ou des annexes
- * mises de côté sans leur base ; `none` : aucun fichier n'existait ; `blocked` : une mise de côté
+ * mises de côté sans leur base, ou « Reprendre » validé depuis la demande (111m) ; `none` : aucun fichier n'existait ; `blocked` : une mise de côté
  * reste à faire (marque du 111l), rien n'est effacé.
  */
 export type SafetyErase = 'erased' | 'none' | 'skipped' | 'blocked' | 'failed';
@@ -148,8 +155,8 @@ const eraseSafetyNow = (): Promise<SafetyErase> =>
       },
     );
 
-/** 111l : marque de `kila.db` posée, ou illisible (par prudence). */
-const shelterPending = (db: Db) =>
+/** 111l : marque de `kila.db` posée, ou illisible (par prudence). Partagée avec le 111m. */
+export const shelterPending = (db: Db) =>
   settingsRepo(db)
     .safetyShelterPending()
     .catch(() => true);
@@ -158,11 +165,19 @@ const shelterPending = (db: Db) =>
  * ADR-010 point 8 (ticket 111k) : copie de secours et `jvp.preferences` effacés sous le verrou,
  * jamais pendant une reprise, une mise de côté ou Tout effacer ; rien tant que le témoin existe, ni
  * tant que la marque du 111l est posée dans `db` (`blocked`). Entrée commune de la sauvegarde, du
- * nouvel essai au démarrage, et des 111l et 111g. Ne rejette jamais ; un code au journal, avec
- * l'étape de l'échec (`stepId`, ABS-04).
+ * nouvel essai au démarrage, et des 111l et 111g. `since` (111m) : génération du moment de la
+ * demande ; une validation de « Reprendre » survenue depuis rend `skipped`. Ne rejette jamais ; un
+ * code au journal, avec l'étape de l'échec (`stepId`, ABS-04).
  */
-export const eraseSafetyCopyLocked = (db: Db): Promise<SafetyErase> =>
+export const eraseSafetyCopyLocked = (
+  db: Db,
+  since: number = safetyGeneration(),
+): Promise<SafetyErase> =>
   exclusive(async (): Promise<SafetyErase> => {
+    if (since !== safetyGeneration()) {
+      log('LEGACY_SAFETY_SUPERSEDED');
+      return 'skipped';
+    }
     if (!(await shelterPending(db))) return eraseSafetyNow();
     log('LEGACY_SAFETY_BLOCKED');
     return 'blocked';
@@ -215,4 +230,5 @@ export const resetUpgradeForTests = (): void => {
   upgrader = null;
   running = null;
   tail = Promise.resolve();
+  resetSafetyGenerationForTests();
 };
