@@ -8,13 +8,8 @@
 import type { Db } from '@/data/db';
 import { openAppDatabase } from '@/data/open';
 import { expoFolder, expoLegacyOpener } from './expoLegacyFiles';
-import {
-  clearUpgradeFiles,
-  type LegacySetAsideOutcome,
-  promoteToSafety,
-  promotionUnfinished,
-  setAsideLegacy,
-} from './legacySetAside';
+import { promoteToSafety, promotionUnfinished } from './legacyPromotion';
+import { clearUpgradeFiles, type LegacySetAsideOutcome, setAsideLegacy } from './legacySetAside';
 import { MMKV_MAX_BYTES, readMmkv } from './mmkvRead';
 import { KILA_DEFAULT_SETTINGS } from './presenceBackup';
 import { PRESENCE_SETTING_KEYS, type PresenceSettings, presenceSettings } from './presenceSettings';

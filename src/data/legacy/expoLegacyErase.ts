@@ -9,7 +9,15 @@ import { log } from '@/data/log';
 import { expoFolder, fileAt } from './expoLegacyFiles';
 import { type ErasableFiles, eraseLegacy, LegacyEraseFailure } from './legacyErase';
 import { guarded } from './legacyGuarded';
-import { ANNEXES, IMPORT, LEGACY_SOURCES, MARKER, SAFETY, WORK } from './presenceUpgradeFiles';
+import {
+  ANNEXES,
+  IMPORT,
+  LEGACY_SOURCES,
+  MARKER,
+  PROMOTION_MARK,
+  SAFETY,
+  WORK,
+} from './presenceUpgradeFiles';
 
 const TMP = '.tmp';
 const withAnnexes = (name: string) => [name, ...ANNEXES.map((suffix) => name + suffix)];
@@ -23,6 +31,7 @@ export const ERASABLE: ReadonlySet<string> = new Set([
   ...[...LEGACY_SOURCES, SAFETY, WORK, IMPORT].flatMap(withAnnexes),
   MARKER,
   MARKER + TMP,
+  PROMOTION_MARK,
   ...withAnnexes(SAFETY).map((name) => name + TMP),
 ]);
 

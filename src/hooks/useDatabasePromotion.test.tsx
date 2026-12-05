@@ -48,9 +48,10 @@ const SAFETY = 'presence-secours.db';
 const fakeDb = { query: jest.fn() } as unknown as Db;
 let env: ReturnType<typeof legacyDir>;
 
-/** Promotion coupée : `-wal` renommé, base copiée entière, source pas effacée. */
+/** Promotion coupée : marque posée (111r), `-wal` renommé, base copiée entière, source pas effacée. */
 const cutPromotion = async () => {
   freezeWriting(env.at('presence.db'), 'wal', ['CREATE TABLE fictive (x)']);
+  writeFileSync(env.at('promotion-en-cours'), 'presence.db');
   const files = expoLegacyFiles(env.dir, env.settingsPath);
   await files.move(env.at('presence.db-wal'), env.at(`${SAFETY}-wal`));
   copyFileSync(env.at('presence.db'), env.at(SAFETY));

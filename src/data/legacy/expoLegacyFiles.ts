@@ -30,6 +30,7 @@ import {
   type LegacyFiles,
   type LegacySource,
   MARKER,
+  PROMOTION_MARK,
   SAFETY,
   SPACE_MARGIN,
   WORK,
@@ -44,6 +45,7 @@ export const LEGACY_NAMES: ReadonlySet<string> = new Set([
   ...[...LEGACY_SOURCES, SAFETY, WORK, IMPORT, APP].flatMap(withAnnexes),
   MARKER,
   MARKER + TMP,
+  PROMOTION_MARK,
   ...withAnnexes(SAFETY).map((name) => name + TMP),
 ]);
 

@@ -38,9 +38,13 @@ const FAILED = { status: 'failed', cause: 'invalid' };
 let env: ReturnType<typeof legacyDir>;
 let files: ReturnType<typeof expoLegacyFiles>;
 
-/** Promotion interrompue du 111m : le `-wal` porte déjà le nom de la copie, la base pas encore. */
+/**
+ * Promotion interrompue du 111m : la marque « promotion en cours » posée (111r), le `-wal` porte
+ * déjà le nom de la copie, la base pas encore.
+ */
 const interrupted = async () => {
   freezeWriting(env.at('presence.db'), 'wal', ['CREATE TABLE fictive (x)']);
+  writeFileSync(env.at('promotion-en-cours'), 'presence.db');
   await files.move(env.at('presence.db-wal'), env.at(`${SAFETY}-wal`));
 };
 /** Promotion coupée dont la copie n'est pas le début de la source (`MISMATCH`). */

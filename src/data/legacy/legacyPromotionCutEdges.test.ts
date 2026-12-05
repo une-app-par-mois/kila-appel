@@ -38,8 +38,12 @@ const withWal = (name: string) => {
   ]);
   return { base: env.sha(name), wal: env.sha(`${name}-wal`) };
 };
-/** Arrêt après la copie complète de la base, avant l'effacement de la source (repli coupé). */
+/**
+ * Arrêt après la copie complète de la base, avant l'effacement de la source (repli coupé) ; la
+ * marque « promotion en cours » posée avant, comme `promoteToSafety` (111r).
+ */
 const cut = async (source: string) => {
+  writeFileSync(env.at('promotion-en-cours'), source);
   await files.move(env.at(`${source}-wal`), env.at(`${SAFETY}-wal`));
   copyFileSync(env.at(source), env.at(SAFETY));
 };
@@ -87,13 +91,15 @@ describe('ABS-05 deux anciennes bases, promotion coupée depuis presence-illisib
     expect([env.sha(SAFETY), env.sha(`${SAFETY}-wal`)]).toEqual([aside.base, aside.wal]);
     expect(env.sha('presence.db')).toBe(other);
     expect(log.mock.calls).toContainEqual(['LEGACY_PROMOTION_REPAIRED']);
-    // Ensuite, presence.db sans annexe forme le motif par les noms : la copie promue n'est pas son
-    // début, rien n'est effacé et l'état reste bloqué (garde-fou de Q1).
-    await expect(expoPromotionUnfinished()).resolves.toBe(true);
+    // Ensuite, presence.db sans annexe forme le motif par les noms, mais la marque est retirée
+    // (111r) : rien ne bloque, et le filet du démarrage ne touche à rien, car la copie promue n'est
+    // pas le début de presence.db (avant le 111r : état bloqué, constat 1 de la seconde revue).
+    expect(env.list()).not.toContain('promotion-en-cours');
+    await expect(expoPromotionUnfinished()).resolves.toBe(false);
     const after = snapshot();
     await expoUpgradePresence();
     expect(snapshot()).toEqual(after);
-    expect(log.mock.calls).toContainEqual(['LEGACY_PROMOTION_CUT_MISMATCH']);
+    expect(log.mock.calls).not.toContainEqual(['LEGACY_PROMOTION_CUT_MISMATCH']);
   });
 });
 

@@ -5,6 +5,7 @@
 // 2026-12-05) : après « Reprendre », l'ancienne base devient la copie de secours, annexes d'abord,
 // base en dernier, sans écrasement. Promotion interrompue : défense complète (effacement bloqué,
 // fin au démarrage, annexes remises en cas d'échec). Vrais fichiers sur node:fs (expo imité).
+// 111r : les préparations d'une promotion interrompue posent la marque « promotion en cours ».
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { freezeWriting, legacyDir } from '@/__fixtures__/legacyFiles';
 import { expoLegacyFiles, expoUpgradePresence } from './expoLegacyFiles';
@@ -152,8 +153,11 @@ describe('ABS-05 promotion en échec pendant la séance (constats 2 et 5 de la r
 });
 
 describe('ABS-05 promotion interrompue : défense complète (décision du porteur du 2026-12-05)', () => {
-  /** Arrêt brutal après le renommage des annexes, avant celui de la base. */
+  /** Marque « promotion en cours », posée par `promoteToSafety` avant tout renommage (111r). */
+  const mark = (source: string) => writeFileSync(env.at('promotion-en-cours'), source);
+  /** Arrêt brutal après le renommage des annexes, avant celui de la base (marque posée). */
   const interrupted = async (source: string) => {
+    mark(source);
     await files.move(env.at(`${source}-wal`), env.at(`${SAFETY}-wal`));
   };
 
@@ -204,6 +208,7 @@ describe('ABS-05 promotion interrompue : défense complète (décision du porteu
 
   it('annexe en double (déplacement coupé pendant sa copie) : celle de la source fait foi', async () => {
     const before = withWal('presence.db');
+    mark('presence.db');
     writeFileSync(env.at(`${SAFETY}-wal`), 'copie partielle fictive');
     await expoUpgradePresence();
     expect(env.list()).toEqual(['kila.db', 'presence.db', 'presence.db-wal']);

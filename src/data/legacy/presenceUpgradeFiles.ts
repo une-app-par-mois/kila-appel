@@ -36,6 +36,12 @@ export const IMPORT = 'kila-import.db';
 export const APP = 'kila.db';
 /** Témoin (décision du porteur du 2026-12-04) : sans lui, l'ancienne base n'est jamais effacée. */
 export const MARKER = 'reprise-a-terminer';
+/**
+ * Marque « promotion en cours » (111r, décision du porteur du 2026-12-05) : posée avant le premier
+ * renommage de la promotion, retirée quand elle est finie. Contient seulement le nom de la source
+ * (`LEGACY_SOURCES`), aucune donnée personnelle.
+ */
+export const PROMOTION_MARK = 'promotion-en-cours';
 const TMP = '.tmp';
 
 /** Fichiers annexes de SQLite, que l'on copie et efface avec leur base. */

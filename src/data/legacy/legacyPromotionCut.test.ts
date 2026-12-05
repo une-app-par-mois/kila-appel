@@ -7,6 +7,7 @@
 // est effacée seulement si ses octets sont le début de la source (garde-fou de Q1), puis la
 // promotion interrompue du 111m est terminée ; pendant la séance, la copie n'est pas effacée et
 // « Reprendre » est refusé. La source n'est jamais effacée. Vrais fichiers sur node:fs (expo imité).
+// 111r : les préparations posent la marque « promotion en cours », comme `promoteToSafety`.
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { freezeWriting, legacyDir } from '@/__fixtures__/legacyFiles';
 import { expoLegacyFiles, expoUpgradePresence } from './expoLegacyFiles';
@@ -35,6 +36,9 @@ const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 const ASIDE = 'presence-illisible.db';
 const SAFETY = 'presence-secours.db';
 const REPAIRED = ['LEGACY_PROMOTION_REPAIRED'];
+const MARK = 'promotion-en-cours';
+/** Marque « promotion en cours » de `source`, posée par `promoteToSafety` avant tout renommage (111r). */
+const mark = (source: string) => writeFileSync(env.at(MARK), source);
 let env: ReturnType<typeof legacyDir>;
 let files: ReturnType<typeof expoLegacyFiles>;
 
@@ -55,6 +59,7 @@ const asAside = async () => {
  * copiée en partie (`partial`) ou en entier, source pas effacée.
  */
 const cut = async (source: string, partial: boolean) => {
+  mark(source);
   await files.move(env.at(`${source}-wal`), env.at(`${SAFETY}-wal`));
   if (partial) writeFileSync(env.at(SAFETY), startOf(source));
   else copyFileSync(env.at(source), env.at(SAFETY));
@@ -133,6 +138,7 @@ describe('ABS-05 promotion coupée dans le repli « copie puis effacement » (11
 
   it('arrêt avant la copie de la base : promotion interrompue du 111m, terminée', async () => {
     const before = withWal('presence.db');
+    mark('presence.db');
     await files.move(env.at('presence.db-wal'), env.at(`${SAFETY}-wal`));
     await expoUpgradePresence();
     expect([env.sha(SAFETY), env.sha(`${SAFETY}-wal`)]).toEqual([before.base, before.wal]);
@@ -141,6 +147,7 @@ describe('ABS-05 promotion coupée dans le repli « copie puis effacement » (11
 
   it('arrêt pendant le repli d’une annexe : doublon de l’annexe effacé, la source fait foi', async () => {
     const before = withWal('presence.db');
+    mark('presence.db');
     copyFileSync(env.at('presence.db-wal'), env.at(`${SAFETY}-wal`));
     await expoUpgradePresence();
     expect(env.list()).toEqual(['kila.db', 'presence.db', 'presence.db-wal']);
@@ -173,7 +180,8 @@ describe('ABS-05 motif pendant la séance : `undoPromotion` en échec (111q)', (
     failOn('move', SAFETY, 'presence.db');
     failOn('delete', SAFETY);
     await expect(expoPromoteToSafety('presence.db')).rejects.toThrow();
-    expect(env.list()).toEqual(['kila.db', SAFETY, `${SAFETY}-wal`, 'presence.db']);
+    // 111r : `undoPromotion` en échec, la marque reste.
+    expect(env.list()).toEqual(['kila.db', SAFETY, `${SAFETY}-wal`, 'presence.db', MARK]);
     await expect(expoPromotionUnfinished()).resolves.toBe(true);
     await expect(expoEraseSafetyCopy()).resolves.toBe('skipped');
     expect(log.mock.calls).toContainEqual(['LEGACY_SAFETY_PROMOTION_UNFINISHED']);
@@ -225,11 +233,16 @@ describe('ABS-05 aucun effet sur les états légitimes (111q)', () => {
 
 describe('ABS-05 garde-fou : la copie est le début de la source (Q1, porteur, 2026-12-05)', () => {
   const MISMATCH = ['LEGACY_PROMOTION_CUT_MISMATCH'];
-  /** Promotion réussie depuis presence-illisible.db (avec son -wal) ; presence.db sans annexe. */
+  /**
+   * Promotion réussie depuis presence-illisible.db (avec son -wal) ; presence.db sans annexe. 111r :
+   * marque posée pour presence.db, pour vérifier le garde-fou avec la marque (sans marque, rien ne
+   * bloque : `legacyPromotionMark.test.ts`).
+   */
   const twoBases = async (other: Uint8Array | string) => {
     await asAside();
     writeFileSync(env.at('presence.db'), other);
     await expoPromoteToSafety(ASIDE);
+    mark('presence.db');
   };
   /** Rien n'est effacé, l'état reste bloqué (effacement de la copie et « Reprendre » refusés). */
   const blocked = async (act: () => Promise<unknown>) => {

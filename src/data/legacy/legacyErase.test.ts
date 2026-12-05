@@ -34,13 +34,15 @@ const ORDER = [
   ...withAnnexes('presence-secours.db'),
   'jvp.preferences.crc',
   'jvp.preferences',
+  // 111r : la marque « promotion en cours », en dernier.
+  'promotion-en-cours',
 ];
 const DECOYS = ['kila.db', 'kila.db-journal', 'kila.db-wal', 'autre.db', 'presence.db.bak'];
 const MMKV_DECOYS = ['autre.crc', 'jvp.preferences.bak'];
 
 /** Dossier complet : tous les fichiers hérités, `kila.db` et ses annexes, des leurres. */
 const fullDir = () => {
-  for (const name of ORDER.slice(0, -2)) {
+  for (const name of ORDER.filter((n) => !n.startsWith('jvp.'))) {
     if (!existsSync(env.at(name))) writeFileSync(env.at(name), `${name} fictif`);
   }
   writeFileSync(`${env.settingsPath}.crc`, 'crc fictif');
@@ -70,7 +72,7 @@ describe('EX-23 Tout effacer : fichiers de l’ancienne version (ticket 111e)', 
     expectIntact(kept);
   });
 
-  it('ordre : travail, témoin, anciennes bases, copie de secours, réglages ; annexes d’abord', async () => {
+  it('ordre : travail, témoin, anciennes bases, copie de secours, réglages, marque ; annexes d’abord', async () => {
     fullDir();
     const calls: string[] = [];
     await eraseLegacy(nodeLegacyFiles(removals(calls)), env.dir, env.settingsPath);
@@ -89,9 +91,12 @@ describe('EX-23 Tout effacer : fichiers de l’ancienne version (ticket 111e)', 
     expect(env.sha('kila.db')).toBe(kila);
   });
 
-  /** Étape de chaque fichier (stepId du journal) : 1 travail, 2 témoin, 3 bases, 4 copie, 5 réglages. */
+  /**
+   * Étape de chaque fichier (stepId du journal) : 1 travail, 2 témoin, 3 bases, 4 copie,
+   * 5 réglages, 6 marque « promotion en cours » (111r).
+   */
   const stepOf = (index: number) => {
-    const ends = [13, 14, 22, 26, 28];
+    const ends = [13, 14, 22, 26, 28, 29];
     return ends.findIndex((end) => index < end) + 1;
   };
   it.each(ORDER.map((name, index) => [name, index] as const))(
@@ -150,7 +155,8 @@ describe('ADR-010 point 8 : effaceur de la copie de secours et de jvp.preference
     await expect(
       eraseSafetyCopy(files, env.dir, env.settingsPath, { keepSettings: 'never' }),
     ).resolves.toBe('erased');
-    expect(calls).toEqual(ORDER.slice(-6));
+    // Sans la marque « promotion en cours » (111r), que seul Tout effacer efface.
+    expect(calls).toEqual(ORDER.slice(-7, -1));
     expect(env.list()).toEqual(['presence-illisible.db', 'presence.db']);
     expect(settings()).toEqual([]);
   });

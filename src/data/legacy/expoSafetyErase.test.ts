@@ -5,7 +5,7 @@
 // `jvp.preferences` par l'adaptateur dédié (zone sensible). expo-file-system et expo-sqlite sont
 // imités sur node:fs (ADR-008). L'adaptateur ne peut effacer ni `kila.db`, ni `presence.db`, ni
 // `presence-illisible.db` ; leurres intacts (SHA-256) ; erreurs sans chemin. Fichiers fictifs.
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { legacyDir } from '@/__fixtures__/legacyFiles';
 import { sha256 } from '@/__fixtures__/presenceDb';
@@ -78,8 +78,8 @@ const protectedFiles = () => {
 };
 /**
  * Copie de secours avec toutes ses annexes ; l'ancienne base présente reçoit les mêmes annexes, car
- * la copie est faite octet pour octet, annexes comprises (110a). Sinon, ce serait une promotion
- * coupée, dont la copie n'est pas effacée (111q).
+ * la copie est faite octet pour octet, annexes comprises (110a). Sinon, avec la marque « promotion
+ * en cours » (111r), ce serait une promotion coupée, dont la copie n'est pas effacée (111q).
  */
 const putSafetyCopy = () => {
   for (const name of SAFETY_REMOVABLE) writeFileSync(env.at(name), 'copie fictive');
@@ -95,7 +95,19 @@ describe('ADR-010 point 8 liste blanche de la copie de secours (ticket 111k)', (
   it('effaçables : la copie de secours, ses annexes et leurs `.tmp`, rien d’autre', () => {
     const tmp = SAFETY_FILES.map((name) => `${name}.tmp`);
     expect([...SAFETY_REMOVABLE].sort()).toEqual([...SAFETY_FILES, ...tmp].sort());
-    expect(Object.keys(files).sort()).toEqual(['exists', 'remove']);
+    expect(Object.keys(files).sort()).toEqual(['exists', 'read', 'remove']);
+  });
+
+  it('111r : la marque « promotion en cours » se teste et se lit, jamais ne s’efface', async () => {
+    const mark = env.at('promotion-en-cours');
+    writeFileSync(mark, 'presence.db');
+    await expect(files.exists(mark)).resolves.toBe(true);
+    expect(new TextDecoder().decode(await files.read(mark))).toBe('presence.db');
+    await expect(files.remove(mark)).rejects.toThrow(REFUSED);
+    expect(readFileSync(mark, 'utf8')).toBe('presence.db');
+    for (const other of [env.at('presence.db'), env.settingsPath, env.at('presence-secours.db')]) {
+      await expect(files.read(other)).rejects.toThrow(REFUSED);
+    }
   });
 
   it('refuse d’effacer kila.db, presence.db, presence-illisible.db et les leurres', async () => {

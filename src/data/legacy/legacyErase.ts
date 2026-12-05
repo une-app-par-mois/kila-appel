@@ -2,13 +2,15 @@
 // points 4, 5 et 8 ; zone sensible). Ordre décidé par le porteur le 2026-12-04 : fichiers de
 // travail, témoin, anciennes bases, copie de secours, puis réglages MMKV ; les annexes avant
 // chaque base, la base en dernier ; arrêt au premier échec (un fichier absent n'en est pas un).
-// `kila.db` n'est jamais nommée ici. Aucun journal : l'appelant ne note qu'un code (ABS-04).
+// La marque « promotion en cours » (111r) en dernier. `kila.db` n'est jamais nommée ici. Aucun
+// journal : l'appelant ne note qu'un code (ABS-04).
 import {
   ANNEXES,
   IMPORT,
   LEGACY_SOURCES,
   type LegacyFiles,
   MARKER,
+  PROMOTION_MARK,
   SAFETY,
   WORK,
 } from './presenceUpgradeFiles';
@@ -42,9 +44,10 @@ const folderOf = (files: ErasableFiles, dir: string) => {
 
 /**
  * Étape de l'effacement, notée au journal (`stepId`, contradicteur du 111e) : 0 dossier des bases
- * inconnu, 1 fichiers de travail, 2 témoin, 3 anciennes bases, 4 copie de secours, 5 réglages.
+ * inconnu, 1 fichiers de travail, 2 témoin, 3 anciennes bases, 4 copie de secours, 5 réglages,
+ * 6 marque « promotion en cours » (111r).
  */
-export type EraseStep = 0 | 1 | 2 | 3 | 4 | 5;
+export type EraseStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Échec de l'effacement, sans chemin (ABS-04) : l'étape, et si un fichier a déjà été effacé. */
 export class LegacyEraseFailure extends Error {
@@ -134,6 +137,8 @@ export const eraseLegacy = async (
     });
     // Défense : le témoin vient d'être effacé ; s'il est encore là, rien n'est fini.
     if (outcome !== 'erased') throw new LegacyEraseFailure(2);
+    // (e) La marque « promotion en cours », après les anciennes bases et la copie (111r).
+    await stepped(6, () => folder.remove(PROMOTION_MARK));
   } catch (error) {
     const step = error instanceof LegacyEraseFailure ? error.step : 1;
     throw new LegacyEraseFailure(step, counted.erased());

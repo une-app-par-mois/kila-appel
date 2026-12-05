@@ -55,6 +55,11 @@ const ui = (meanwhile: () => unknown = () => undefined) => {
   };
   return { shown, show: (s: LegacyResumeState) => shown.push(s), decide };
 };
+/** Promotion interrompue : marque « promotion en cours » (111r), annexe de la copie sans sa base. */
+const interrupted = () => {
+  writeFileSync(legacy.at('promotion-en-cours'), ASIDE);
+  writeFileSync(legacy.at(`${SAFETY}-wal`), 'annexe fictive');
+};
 const move = (from: string, to: string) => {
   copyFileSync(legacy.at(from), legacy.at(to));
   rmSync(legacy.at(from), { recursive: true });
@@ -117,11 +122,7 @@ describe('EX-22 refus sans attente (ticket 111m)', () => {
       },
     ],
     ['marque de blocage posée', 'SHELTER', () => settingsRepo(db).setSafetyShelterPending()],
-    [
-      'promotion interrompue',
-      'PROMOTION',
-      async () => writeFileSync(legacy.at(`${SAFETY}-wal`), 'annexe fictive'),
-    ],
+    ['promotion interrompue', 'PROMOTION', async () => interrupted()],
     // M25 : une lecture en échec compte comme une promotion interrompue (par prudence).
     [
       'promotion illisible',
@@ -171,11 +172,5 @@ describe('EX-22 gardes repris sous le verrou (constat 1 de la revue de sécurit�
     ));
 
   it('promotion interrompue apparue pendant la confirmation : `PROMOTION`', () =>
-    refused('PROMOTION', () =>
-      resumeLegacy(
-        deps(),
-        db,
-        ui(() => writeFileSync(legacy.at(`${SAFETY}-wal`), 'annexe fictive')),
-      ),
-    ));
+    refused('PROMOTION', () => resumeLegacy(deps(), db, ui(interrupted))));
 });

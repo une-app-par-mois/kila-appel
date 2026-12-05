@@ -107,7 +107,7 @@ describe('ABS-05 liste blanche des fichiers de la reprise (ticket 110b)', () => 
     const SUFFIXES = ['', '-journal', '-wal', '-shm'];
     const expected = [...bases, ...more].flatMap((n) => SUFFIXES.map((x) => n + x));
     const tmp = SUFFIXES.map((x) => `presence-secours.db${x}.tmp`);
-    expected.push('reprise-a-terminer', 'reprise-a-terminer.tmp', ...tmp);
+    expected.push('reprise-a-terminer', 'reprise-a-terminer.tmp', 'promotion-en-cours', ...tmp);
     expect([...LEGACY_NAMES].sort()).toEqual(expected.sort());
     for (const name of LEGACY_NAMES)
       await expect(files.exists(env.at(name))).resolves.toBe(name === 'presence.db');
