@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
-Dépend de : 111l, 111d · Lot : J6-6e · Fichiers touchés (estimation) : `src/hooks/startupUpgrade.ts` (`resumeLegacyLocked`), `src/data/legacy/legacySetAside.ts` (promotion en copie de secours), `src/data/legacy/expoLegacyRestore.ts`, `src/config/legal/privacy.ts`, `legalReprise.test.ts`, `site/privacy-policy/index.html`, tests, fiche — environ 10 fichiers
+Dépend de : 111l, 111d · Lot : J6-6e · Fichiers touchés (estimation) : `src/data/legacy/legacySetAside.ts`, `expoLegacyRestore.ts`, `expoLegacyFiles.ts`, `expoSafetyErase.ts`, `src/hooks/legacyResumeLocked.ts` et `legacyResume.ts` (nouveaux), `startupUpgrade.ts`, `useStartupCleanup.ts`, tests, fiche — environ 12 fichiers (la politique est au 111p)
 
 Exigences : EX-44, EX-22, EX-45, ABS-05, ABS-08 ; ADR-010.
 
@@ -27,7 +27,7 @@ La partie données de « Reprendre les anciennes données » : vérification d'u
 - Plan de zone sensible validé (ci-dessus).
 - Une copie de secours existe déjà au moment de la promotion : elle est effacée d'abord (« toute restauration efface ») ; si cet effacement échoue, pas de promotion : la source reste où elle est (ligne des Paramètres comprise), un code va au journal.
 - Cas `kept` : après « Reprendre » réussi, `presence.db` devient la copie de secours, comme l'ancienne base mise de côté.
-- Politique de confidentialité (ABS-08) complétée : « Tant qu'elle existe, ou tant que l'ancienne base est restée à côté des données de Ki&La, … » ; la phrase M1 devient « … effacée par « Tout effacer », ou avec la copie de secours après sa reprise ». Texte exact montré au porteur avant la fusion.
+- Politique de confidentialité (ABS-08) : au **111p** (découpage du 2026-12-05). Texte décidé le 2026-12-04 : complétée : « Tant qu'elle existe, ou tant que l'ancienne base est restée à côté des données de Ki&La, … » ; la phrase M1 devient « … effacée par « Tout effacer », ou avec la copie de secours après sa reprise ». Texte exact montré au porteur avant la fusion.
 
 ## Décisions du porteur applicables (2026-12-04, séance du lot J6-6)
 
@@ -54,3 +54,10 @@ La partie données de « Reprendre les anciennes données » : vérification d'u
 ## À reporter
 
 ## Résultats
+
+## Décisions du porteur (2026-12-05, séance du lot J6-6e)
+
+- Découpage : 111m (séquence et défense de la promotion interrompue) et 111p (politique de confidentialité et page du site), fusionné juste après le 111m.
+- Promotion interrompue (annexes déjà renommées, base pas encore) : défense complète. Aucun effacement de la copie tant que des annexes de `presence-secours.db` existent sans leur base alors qu'une ancienne base existe (`skipped`, comme `asideUnfinished` du 111l) ; promotion terminée au démarrage suivant, à côté de `finishSetAside` ; « Reprendre » refusé tant qu'elle n'est pas terminée ; échec pendant la séance : annexes remises sous le nom de la source si possible.
+- Réglages repris : ceux de l'ancienne version (`jvp.preferences`, `expoLegacySettings`), comme la reprise du démarrage et « Reprise impossible ».
+- Pour le 111n, le 111m livre `resumeLegacy(deps, db, ui)` (états et issues testés au niveau du hook) et `expoResumeSource()`.
