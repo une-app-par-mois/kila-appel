@@ -219,12 +219,15 @@ describe('ABS-05 promotion interrompue : défense complète (décision du porteu
     expect(log.mock.calls).not.toContainEqual(['LEGACY_PROMOTION_FINISHED']);
   });
 
-  it('fin impossible au démarrage : `failed`/`invalid`, un code, rien n’est ouvert', async () => {
-    withWal('presence.db');
+  // 111q (décision du porteur du 2026-12-05) : l'appli s'ouvre, l'état reste bloqué.
+  it('fin impossible au démarrage : un code, la reprise continue, rien n’est effacé', async () => {
+    const before = withWal('presence.db');
     await interrupted('presence.db');
     failMoveTo(SAFETY);
-    await expect(expoUpgradePresence()).resolves.toEqual({ status: 'failed', cause: 'invalid' });
+    const result = await expoUpgradePresence();
+    expect(result).not.toEqual({ status: 'failed', cause: 'invalid' });
     expect(log.mock.calls).toContainEqual(['LEGACY_PROMOTION_FINISH_FAILED']);
-    expect(existsSync(env.at('presence.db'))).toBe(true);
+    expect([env.sha('presence.db'), env.sha(`${SAFETY}-wal`)]).toEqual([before.base, before.wal]);
+    await expect(expoPromotionUnfinished()).resolves.toBe(true);
   });
 });

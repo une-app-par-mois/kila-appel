@@ -102,10 +102,16 @@ export const setAsideLegacy = async (
 /**
  * Copie de secours mise de côté : avant tout effacement de `kila.db` (111h, 111l), après une
  * restauration depuis « Reprise impossible » si l'ancienne base a disparu, et au démarrage quand
- * cette mise de côté avait échoué (111l).
+ * cette mise de côté avait échoué (111l). `failed` pendant une promotion coupée, sans rien
+ * déplacer (111q, décision du porteur du 2026-12-05).
  */
-export const setAsideSafety = (files: LegacyFiles, dir: string): Promise<SetAsideOutcome> =>
-  setAside(files, dir, SAFETY);
+export const setAsideSafety = async (
+  files: LegacyFiles,
+  dir: string,
+): Promise<SetAsideOutcome | 'failed'> => {
+  if ((await promotionCut(files, dir)) !== null) return 'failed';
+  return setAside(files, dir, SAFETY);
+};
 
 /**
  * Termine un renommage interrompu : annexes de `presence-illisible.db` sans leur base, à côté de
@@ -215,6 +221,16 @@ export const promoteToSafety = async (
   }
 };
 
+/** `sameStart` ; null si la lecture échoue (code `LEGACY_PROMOTION_CUT_READ_FAILED`). */
+const sameStartOrLog = async (files: LegacyFiles, copy: string, source: string) => {
+  try {
+    return await files.sameStart(copy, source);
+  } catch {
+    log('LEGACY_PROMOTION_CUT_READ_FAILED');
+    return null;
+  }
+};
+
 /**
  * Démarrage, sous le verrou de la reprise, après `finishSetAside` et avant toute ouverture de
  * `kila.db` : termine une promotion interrompue (source : `presence-illisible.db`, sinon
@@ -225,7 +241,8 @@ export const promoteToSafety = async (
  * décisions du porteur du 2026-12-05). Puis les annexes en double sont effacées (celle de la
  * source fait foi) ; s'il n'en reste aucune, rien n'est renommé (restes d'une copie, source
  * intacte). Rend `finished`, `repaired` (promotion coupée réparée puis terminée), ou null si rien
- * n'a été renommé. Une lecture en échec lève, sans rien effacer.
+ * n'a été renommé. Une lecture en échec rend null, avec un code, sans rien effacer ; les autres
+ * échecs lèvent (l'appelant les note et continue : décision du porteur du 2026-12-05).
  */
 export const finishPromotion = async (
   files: LegacyFiles,
@@ -234,8 +251,9 @@ export const finishPromotion = async (
   const folder = inDir(files, dir);
   const cut = await promotionCut(files, dir);
   if (cut !== null) {
-    if (!(await files.sameStart(folder.at(SAFETY), folder.at(cut)))) {
-      log('LEGACY_PROMOTION_CUT_MISMATCH');
+    const same = await sameStartOrLog(files, folder.at(SAFETY), folder.at(cut));
+    if (same !== true) {
+      if (same === false) log('LEGACY_PROMOTION_CUT_MISMATCH');
       return null;
     }
     await files.remove(folder.at(SAFETY));

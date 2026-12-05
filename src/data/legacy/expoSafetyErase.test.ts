@@ -61,6 +61,8 @@ const protectedFiles = () => {
     env.at('kila.db'),
     env.at('kila.db-wal'),
     env.at('presence.db-journal'),
+    env.at('presence.db-wal'),
+    env.at('presence.db-shm'),
     env.at('presence-illisible.db'),
     env.at('presence-illisible.db-journal'),
     env.at('presence-illisible.db-wal'),

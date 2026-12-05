@@ -153,9 +153,12 @@ describe('ABS-05 promotion coupée dans le repli « copie puis effacement » (11
       const before = withWal('presence.db');
       await cut('presence.db', false);
       failOn(method, SAFETY);
-      await expect(expoUpgradePresence()).resolves.toEqual({ status: 'failed', cause: 'invalid' });
+      // Décision du porteur du 2026-12-05 : l'appli s'ouvre, l'état reste bloqué.
+      const first = await expoUpgradePresence();
+      expect(first).not.toEqual({ status: 'failed', cause: 'invalid' });
       expect(log.mock.calls).toContainEqual(['LEGACY_PROMOTION_FINISH_FAILED']);
       expect([env.sha('presence.db'), env.sha(`${SAFETY}-wal`)]).toEqual([before.base, before.wal]);
+      await expect(expoPromotionUnfinished()).resolves.toBe(true);
       jest.restoreAllMocks();
       await expoUpgradePresence();
       expect(env.list()).toEqual(['kila.db', SAFETY, `${SAFETY}-wal`]);
@@ -254,16 +257,18 @@ describe('ABS-05 garde-fou : la copie est le début de la source (Q1, porteur, 2
     expect(log.mock.calls).toContainEqual(MISMATCH);
   });
 
-  it('lecture qui lève : rien effacé, `failed`/`invalid`, un code sans chemin', async () => {
+  it('lecture qui lève : rien effacé, la reprise continue, un code sans chemin', async () => {
     withWal('presence.db');
     await cut('presence.db', true);
     jest.spyOn(fs.File.prototype, 'open').mockImplementation(() => {
       throw new Error(`panne fictive ${env.dir}`);
     });
     await blocked(async () => {
-      await expect(expoUpgradePresence()).resolves.toEqual({ status: 'failed', cause: 'invalid' });
+      const result = await expoUpgradePresence();
+      expect(result).not.toEqual({ status: 'failed', cause: 'invalid' });
     });
-    expect(log.mock.calls).toContainEqual(['LEGACY_PROMOTION_FINISH_FAILED']);
+    expect(log.mock.calls).toContainEqual(['LEGACY_PROMOTION_CUT_READ_FAILED']);
+    expect(log.mock.calls).not.toContainEqual(['LEGACY_PROMOTION_FINISH_FAILED']);
     expect(JSON.stringify(log.mock.calls)).not.toContain(env.dir);
   });
 });
