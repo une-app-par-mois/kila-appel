@@ -87,4 +87,25 @@ describe('EX-22 ligne « Reprendre les anciennes données » (ticket 111n)', () 
     await act(async () => notifyDataChanged());
     await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
   });
+
+  it('pas de clignement : la ligne reste affichée pendant la relecture au retour sur l’onglet', async () => {
+    mockSource = async () => 'presence.db';
+    await renderRouter(routes, { initialUrl: '/parametres' });
+    expect(await screen.findByText(TITLE)).toBeTruthy();
+    mockSource = () => new Promise(() => undefined);
+    await act(() => appRouter.push('/'));
+    await act(() => appRouter.push('/parametres'));
+    expect(screen.getByText(TITLE)).toBeTruthy();
+  });
+
+  it('lecture en échec après une ligne affichée : la ligne disparaît', async () => {
+    mockSource = async () => 'presence.db';
+    await renderRouter(routes, { initialUrl: '/parametres' });
+    expect(await screen.findByText(TITLE)).toBeTruthy();
+    mockSource = async () => {
+      throw new Error('lecture');
+    };
+    await act(async () => notifyDataChanged());
+    await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
+  });
 });

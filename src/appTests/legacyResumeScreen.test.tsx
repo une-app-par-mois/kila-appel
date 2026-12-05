@@ -13,6 +13,7 @@ import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
 import type { LegacyResumeState, LegacyResumeUi } from '@/hooks/legacyResume';
 import type { Outcome } from '@/hooks/restoreFlow';
+import { resetLegacyResumeForTests } from '@/hooks/useLegacyResume';
 import { offerUpgradeNotice, resetUpgradeNoticeForTests } from '@/hooks/useUpgradeNotice';
 
 let mockDb: Db | null = null;
@@ -72,6 +73,7 @@ const open = async () => {
 
 beforeEach(async () => {
   resetUpgradeNoticeForTests();
+  resetLegacyResumeForTests();
   mockCalls.mockClear();
   mockDb = await prepareDatabase(openNodeDb());
   await seed(mockDb);

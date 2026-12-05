@@ -20,7 +20,7 @@ const t = labels.resumeLegacy;
 export default function ResumeLegacy() {
   const router = useRouter();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/parametres'));
-  const { state, confirm, cancel } = useLegacyResume(expoRestoreDeps, {
+  const { state, confirmed, confirm, cancel } = useLegacyResume(expoRestoreDeps, {
     // Accueil sans retour possible vers la confirmation ; « Continuer » du message y ramène.
     onDone: (notice) => {
       if (router.canDismiss()) router.dismissAll();
@@ -28,15 +28,16 @@ export default function ResumeLegacy() {
       if (notice) router.push('/reprise');
     },
   });
+  // Sans effet une fois « Remplacer mes données » appuyé (revue de sécurité du 2026-12-05).
   const leave = () => {
-    cancel();
-    back();
+    if (cancel()) back();
   };
   const restoring = state.step === 'restoring';
-  // Retour du système et geste sans effet pendant la recopie.
-  usePreventRemove(restoring);
-  const busy = restoring || state.step === 'done';
-  const shown = state.step === 'confirm' || busy ? state : null;
+  // Retour du système et geste sans effet dès la confirmation et pendant la recopie.
+  usePreventRemove(restoring || confirmed);
+  const busy = restoring || confirmed || state.step === 'done';
+  const shown =
+    state.step === 'confirm' || state.step === 'restoring' || state.step === 'done' ? state : null;
   const verifying = state.step === 'verifying';
   const failed = state.step === 'failed' || state.step === 'rejected';
 
