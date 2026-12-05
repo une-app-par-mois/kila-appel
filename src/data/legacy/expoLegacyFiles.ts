@@ -6,7 +6,7 @@
 // sans préfixe ni motif ; le fichier des réglages en lecture seule. Erreurs sans chemin (ABS-04).
 // Seule exception (111f) : la racine du cache, où seuls les fichiers des motifs exacts de la 1.1.3
 // (`legacyCache.ts`) sont effacés.
-import { Directory, File, Paths } from 'expo-file-system';
+import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { defaultDatabaseDirectory } from 'expo-sqlite';
 import type { OpenDb } from '@/data/backupCheck';
 import { checkSystemPath, openExpoCopy } from '@/data/expoDb';
@@ -14,7 +14,10 @@ import { checkChild, pathToUri, refused, uriToPath } from '@/data/expoFiles';
 import { log } from '@/data/log';
 import { toIsoDate } from '@/domain/formats';
 import { clearLegacyCache } from './legacyCache';
-import { finishPromotion, finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
+import { guarded } from './legacyGuarded';
+import { promotionBlocksStartup } from './legacyPromotionStartup';
+import { type ByteReader, startsWith } from './legacySameStart';
+import { finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
 import { sqliteCode } from './presenceConvert';
 import { MAX_LEGACY_BYTES } from './presenceRead';
 import { type UpgradeResult, upgradePresence } from './presenceUpgrade';
@@ -50,25 +53,6 @@ const OPENABLE = new Set([WORK, IMPORT, APP]);
 /** Fichier MMKV de l'ancienne version, à côté du dossier des bases (à confirmer au 113). */
 const SETTINGS = 'mmkv/jvp.preferences';
 
-const SPACE = /ENOSPC|No space left on device/;
-
-/** Erreur native remplacée : elle peut citer le chemin. Disque plein : code `ENOSPC` seul. */
-const clean = (error: unknown): Error => {
-  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
-  if (code === 'ENOSPC' || (typeof message === 'string' && SPACE.test(message))) {
-    return Object.assign(new Error('Place insuffisante'), { code: 'ENOSPC' });
-  }
-  return new Error('Opération sur un fichier impossible');
-};
-
-export const guarded = async <T>(work: () => T | Promise<T>): Promise<T> => {
-  try {
-    return await work();
-  } catch (error) {
-    throw clean(error);
-  }
-};
-
 /** Nom d'un chemin de la liste blanche du dossier `dir` ; sinon refus, sans le chemin. */
 const nameIn = (dir: string, path: string): string => {
   checkSystemPath(path);
@@ -80,6 +64,17 @@ const nameIn = (dir: string, path: string): string => {
 
 export const fileAt = (path: string) => new File(pathToUri(path));
 const NO_OVERWRITE = { overwrite: false };
+
+/** Lecteur par blocs d'un `FileHandle` en lecture seule (111q) ; taille inconnue : refus. */
+const readerOf = (file: File): ByteReader => {
+  const handle = file.open(FileMode.ReadOnly);
+  const { size } = handle;
+  if (size === null) {
+    handle.close();
+    throw new Error('Taille inconnue');
+  }
+  return { size, read: (length) => handle.readBytes(length), close: () => handle.close() };
+};
 
 /**
  * `LegacyFiles` sur expo-file-system, limité au dossier `dir` et à la liste blanche ;
@@ -137,6 +132,8 @@ export const expoLegacyFiles = (dir: string, settingsPath: string): LegacyFiles 
         if (file.exists) file.delete();
       });
     },
+    sameStart: (copy, source) =>
+      guarded(() => startsWith((path) => readerOf(allowed(path)), copy, source)),
     freeSpace: async () => {
       const free = await guarded(() => Paths.availableDiskSpace);
       if (!Number.isFinite(free) || free < 0) throw new Error('Place libre inconnue');
@@ -201,13 +198,8 @@ export const expoUpgradePresence = async (): Promise<UpgradeResult> => {
     log('LEGACY_SET_ASIDE_FINISH_FAILED');
     return { status: 'failed', cause: 'invalid' };
   }
-  // 111m : promotion en copie de secours interrompue, terminée avant que la reprise ne la touche.
-  try {
-    if (await finishPromotion(files, dir)) log('LEGACY_PROMOTION_FINISHED');
-  } catch {
-    log('LEGACY_PROMOTION_FINISH_FAILED');
-    return { status: 'failed', cause: 'invalid' };
-  }
+  // 111m, 111q : promotion inachevée terminée avant la reprise (`promotionBlocksStartup`).
+  if (await promotionBlocksStartup(files, dir)) return { status: 'failed', cause: 'invalid' };
   return upgradePresence({
     files,
     openDb: expoLegacyOpener(dir),

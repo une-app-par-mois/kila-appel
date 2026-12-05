@@ -236,6 +236,8 @@ describe('EX-22 base abîmée après la reprise : copie de secours mise de côt�
     const before = withWal('presence-secours.db');
     noLegacy();
     writeFileSync(env.at(ASIDE), 'fictive');
+    // 111q : une annexe de la copie absente de la base mise de côté serait une promotion coupée.
+    writeFileSync(env.at(`${ASIDE}-wal`), 'annexe fictive');
     const aside = env.sha(ASIDE);
     await expect(setAsideSafety(nodeLegacyFiles(), env.dir)).resolves.toBe('kept');
     expect(env.sha(ASIDE)).toBe(aside);

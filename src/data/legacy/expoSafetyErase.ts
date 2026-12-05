@@ -8,17 +8,19 @@
 // sécurité, défense b) : rien non plus si des annexes de `presence-illisible.db` existent sans leur
 // base (mise de côté de la copie interrompue, que la reprise suivante termine). Ticket 111m
 // (décision du porteur du 2026-12-05) : rien non plus si des annexes de la copie existent sans leur
-// base à côté d'une ancienne base (promotion interrompue, terminée au démarrage suivant).
+// base à côté d'une ancienne base (promotion interrompue, terminée au démarrage suivant). Ticket
+// 111q : rien non plus après une promotion coupée (`promotionUnfinished`).
 import { checkSystemPath } from '@/data/expoDb';
 import { refused } from '@/data/expoFiles';
 import { log } from '@/data/log';
-import { expoFolder, fileAt, guarded } from './expoLegacyFiles';
+import { expoFolder, fileAt } from './expoLegacyFiles';
 import {
   type ErasableFiles,
   eraseSafetyCopy,
   LegacyEraseFailure,
   type SafetyEraseOutcome,
 } from './legacyErase';
+import { guarded } from './legacyGuarded';
 import { promotionUnfinished } from './legacySetAside';
 import { ANNEXES, LEGACY_SOURCES, MARKER, SAFETY } from './presenceUpgradeFiles';
 
@@ -32,17 +34,18 @@ export const SAFETY_REMOVABLE: ReadonlySet<string> = new Set([
   ...ANNEXES.map((suffix) => SAFETY + suffix),
   ...SAFETY_TMP,
 ]);
-const ASIDE = LEGACY_SOURCES[1];
+const [LEGACY, ASIDE] = LEGACY_SOURCES;
 const ASIDE_ANNEXES = ANNEXES.map((suffix) => ASIDE + suffix);
 /**
- * Noms dont il teste la présence : en plus, le témoin, les anciennes bases (règle des réglages) et
- * les annexes de la base mise de côté (111l).
+ * Noms dont il teste la présence : en plus, le témoin, les anciennes bases (règle des réglages),
+ * les annexes de la base mise de côté (111l) et celles de `presence.db` (promotion coupée, 111q).
  */
 const TESTABLE: ReadonlySet<string> = new Set([
   ...SAFETY_REMOVABLE,
   MARKER,
   ...LEGACY_SOURCES,
   ...ASIDE_ANNEXES,
+  ...ANNEXES.map((suffix) => LEGACY + suffix),
 ]);
 
 /** 111l : annexes de `presence-illisible.db` sans leur base (mise de côté interrompue). */

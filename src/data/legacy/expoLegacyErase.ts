@@ -6,8 +6,9 @@
 import { checkSystemPath } from '@/data/expoDb';
 import { refused } from '@/data/expoFiles';
 import { log } from '@/data/log';
-import { expoFolder, fileAt, guarded } from './expoLegacyFiles';
+import { expoFolder, fileAt } from './expoLegacyFiles';
 import { type ErasableFiles, eraseLegacy, LegacyEraseFailure } from './legacyErase';
+import { guarded } from './legacyGuarded';
 import { ANNEXES, IMPORT, LEGACY_SOURCES, MARKER, SAFETY, WORK } from './presenceUpgradeFiles';
 
 const TMP = '.tmp';

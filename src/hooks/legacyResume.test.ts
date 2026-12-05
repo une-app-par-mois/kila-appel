@@ -138,10 +138,11 @@ describe('EX-44 « Reprendre » depuis presence-illisible.db (ticket 111m)', () 
   it('copie de secours déjà présente : effacée d’abord, puis la promotion', async () => {
     const before = setAside();
     writeFileSync(legacy.at(SAFETY), 'ancienne copie fictive');
-    writeFileSync(legacy.at(`${SAFETY}-shm`), 'ancienne annexe fictive');
+    // 111q : une annexe que la source n'a pas serait une promotion coupée (« Reprendre » refusé).
+    writeFileSync(legacy.at(`${SAFETY}-wal`), 'ancienne annexe fictive');
     await resumeLegacy(deps(), db, ui());
     expect(legacy.list()).toEqual(['kila.db', SAFETY, `${SAFETY}-wal`]);
-    expect(legacy.sha(SAFETY)).toBe(before.base);
+    expect([legacy.sha(SAFETY), legacy.sha(`${SAFETY}-wal`)]).toEqual([before.base, before.wal]);
   });
 
   it('effacement de la copie impossible : pas de promotion, la restauration reste, un code', async () => {

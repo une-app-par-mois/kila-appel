@@ -61,8 +61,12 @@ const protectedFiles = () => {
     env.at('kila.db'),
     env.at('kila.db-wal'),
     env.at('presence.db-journal'),
+    env.at('presence.db-wal'),
+    env.at('presence.db-shm'),
     env.at('presence-illisible.db'),
+    env.at('presence-illisible.db-journal'),
     env.at('presence-illisible.db-wal'),
+    env.at('presence-illisible.db-shm'),
     env.at('Presence-secours.db'),
     env.at('presence-secours.db.bak'),
     env.at('jvp.preferences'),
@@ -72,8 +76,19 @@ const protectedFiles = () => {
   const all = [env.at('presence.db'), ...paths];
   return new Map(all.map((path) => [path, sha256(path)]));
 };
+/**
+ * Copie de secours avec toutes ses annexes ; l'ancienne base présente reçoit les mêmes annexes, car
+ * la copie est faite octet pour octet, annexes comprises (110a). Sinon, ce serait une promotion
+ * coupée, dont la copie n'est pas effacée (111q).
+ */
 const putSafetyCopy = () => {
   for (const name of SAFETY_REMOVABLE) writeFileSync(env.at(name), 'copie fictive');
+  for (const source of ['presence-illisible.db', 'presence.db']) {
+    if (!existsSync(env.at(source))) continue;
+    for (const x of ['-journal', '-wal', '-shm'])
+      writeFileSync(env.at(source + x), 'annexe fictive');
+    return;
+  }
 };
 
 describe('ADR-010 point 8 liste blanche de la copie de secours (ticket 111k)', () => {

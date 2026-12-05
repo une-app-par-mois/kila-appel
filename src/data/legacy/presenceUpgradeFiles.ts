@@ -20,6 +20,8 @@ export interface LegacyFiles {
   digest(path: string): Promise<string>;
   /** Efface ; un fichier absent n'est pas une erreur. */
   remove(path: string): Promise<void>;
+  /** Octets de `copy` identiques au début de `source`, lus par blocs (`startsWith`, 111q). */
+  sameStart(copy: string, source: string): Promise<boolean>;
   /** Place libre, en octets, sur le volume du dossier des bases. */
   freeSpace(): Promise<number>;
 }
