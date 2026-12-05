@@ -5,6 +5,7 @@ import { DataError } from '@/data/errors';
 import { type Impact, type Slot, slotsRepo } from '@/data/slotsRepo';
 import type { SlotInput } from '@/domain/slotRules';
 import { notifyDataChanged } from '@/hooks/dataChanged';
+import { thenEraseSafetyCopy } from '@/hooks/safetyCopyTrigger';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 
@@ -47,6 +48,7 @@ export const useSlots = (seasonId: number | null) => {
 
 /** Un créneau et ses actions (modification). */
 export const useSlot = (id: number) => {
+  const db = useDatabase();
   const repo = useRepo();
   const load = useMemo(() => (repo ? () => repo.get(id) : null), [repo, id]);
   const {
@@ -57,18 +59,30 @@ export const useSlot = (id: number) => {
     slotId: id,
   });
   const change = useChange(repo);
-  /** Ticket 058a : `expected`, nombre de séances annoncé ; s'il a changé, le nouvel impact. */
+  /**
+   * Ticket 058a : `expected`, nombre de séances annoncé ; s'il a changé, le nouvel impact.
+   * Ticket 111g (ABS-05) : écrite (`null`) avec des séances effacées, la modification efface la
+   * copie de secours de l'ancienne version ; sans nombre annoncé, il est inconnu : effacée aussi.
+   */
   const update = useCallback(
-    (input: SlotInput, today: string, expected?: number) =>
-      change((r) =>
+    async (input: SlotInput, today: string, expected?: number) => {
+      const result = await change((r) =>
         expected === undefined ? r.update(id, input, today) : r.update(id, input, today, expected),
-      ),
-    [change, id],
+      );
+      const sessionsErased = expected === undefined || expected > 0;
+      return result === null && sessionsErased ? thenEraseSafetyCopy(db)(result) : result;
+    },
+    [db, change, id],
   );
+  /** Ticket 111g (ABS-05) : supprimé (`null`), efface la copie ; impact changé, rien d'écrit. */
   const remove = useCallback(
-    (expected?: Impact) =>
-      change((r) => (expected === undefined ? r.remove(id) : r.remove(id, expected))),
-    [change, id],
+    async (expected?: Impact) => {
+      const result = await change((r) =>
+        expected === undefined ? r.remove(id) : r.remove(id, expected),
+      );
+      return result === null ? thenEraseSafetyCopy(db)(result) : result;
+    },
+    [db, change, id],
   );
   const deletionImpact = useCallback(async () => {
     if (!repo) throw new DataError('DB_NOT_READY');

@@ -15,6 +15,7 @@ import { type PurgeImpact, purge, purgeCandidates, purgeImpact } from '@/data/pu
 import { settingsRepo } from '@/data/settingsRepo';
 import { notifyDataChanged, notifyDataErased } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
+import { afterErasingChange } from '@/hooks/safetyCopyTrigger';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 import { useLocalNow } from '@/hooks/useLocalNow';
@@ -91,6 +92,9 @@ export const useErase = () => {
         setPurging(false);
       }
       notifyDataChanged();
+      // Ticket 111g (ABS-05) : copie de secours de l'ancienne version effacée après la purge,
+      // hors du verrou commun (file `exclusive` de la reprise), sans être attendue.
+      void afterErasingChange(db);
       return true;
     },
     [db],
