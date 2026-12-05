@@ -1,6 +1,6 @@
 # 111p — Politique de confidentialité : « Reprendre » et cas `kept`
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : en revue · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111m (fusion juste après lui) · Lot : J6-6e · Fichiers touchés (estimation) : `src/config/legal/privacy.ts`, `src/config/legal/legalReprise.test.ts`, `site/privacy-policy/index.html` (régénérée par `node scripts/site.mjs`), fiche — environ 4 fichiers
 
@@ -27,8 +27,23 @@ Rendre la politique de confidentialité vraie pour « Reprendre les anciennes do
 
 ## Décisions
 
+| Date | Ticket | Question | Options | Choix | Raison | État |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | 111p | Date de version de la politique | (a) garder 2026-12-05, déjà la date du jour ; (b) autre | (a) | Règle de l'historique (111l) : la date suit le jour du changement, qui est le 2026-12-05 | à relire |
+| 2026-12-05 | 111p | « Elle est effacée par « Tout effacer » » après la phrase complétée : « Elle » renvoie à l'ancienne base mise de côté ; la base restée à côté est aussi effacée par « Tout effacer » (liste « Effacer ») | (a) laisser la phrase telle quelle ; (b) la réécrire | (a) | Le porteur n'a décidé que l'ajout ; la phrase reste vraie pour les deux bases | à relire |
+| 2026-12-05 | 111p | Tenir vrais `docs/CONFORMITE.md` (ligne du tableau « Reprise de l'ancienne version ») et le README (tableau « Vos données », ligne `presence.db`) pour le cas `kept` | (a) les compléter dans ce ticket ; (b) laisser | (a) | ABS-08 : même lot ; le 111l a fait de même ; une ligne de journal datée ajoutée au CONFORMITE | à relire |
+
 ## Questions pour le porteur
+
+Aucune question bloquante : les quatre formules s'insèrent telles quelles. Point à relire, sans changement fait : le paragraphe M1 (« L'application ne garde aucune copie de ce qui est supprimé, hors l'ancienne base mise de côté… ») ne cite pas l'ancienne base restée à côté (cas `kept`) ; le texte décidé ne l'ajoute pas, il est appliqué au mot près.
 
 ## À reporter
 
+- CHANGELOG : « Politique de confidentialité : « Reprendre les anciennes données » et ancienne base restée à côté (cas `kept`) ; l'ancienne base reprise devient la copie de secours (111p, ABS-08). »
+- ARCHITECTURE : aucune ligne (texte légal seulement).
+- Page `site/privacy-policy/index.html` régénérée : à téléverser chez OVH après la fusion du jalon.
+
 ## Résultats
+
+- `legalReprise.test.ts` mis à jour d'abord (texte exact), vu en échec (2 tests), puis `privacy.ts` ; `node scripts/site.mjs` puis `--check` passent ; `./scripts/test.sh` vert.
+- Non vérifié : le comportement décrit dépend du 111m (non fusionné à ce jour) ; le texte suppose sa livraison telle que décrite dans sa fiche.
