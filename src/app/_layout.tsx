@@ -1,9 +1,11 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { theme } from '@/config/theme';
 import { expoRestoreDeps } from '@/data/expoFiles';
+import { log } from '@/data/log';
 import {
   acceptEmptyDatabase,
   resetDatabase,
@@ -17,6 +19,7 @@ import { useRecovery } from '@/hooks/useRecovery';
 import { useReminders } from '@/hooks/useReminders';
 import { useReminderTap } from '@/hooks/useReminderTap';
 import { readyDb, useSafetyCopyRetry, useStartupCleanup } from '@/hooks/useStartupCleanup';
+import { offerUpgradeNotice } from '@/hooks/useUpgradeNotice';
 import { LegacyUpgradeFailed, LegacyUpgradeRunning } from '@/ui/LegacyUpgrade';
 import { Recovery } from '@/ui/Recovery';
 
@@ -33,7 +36,8 @@ import { Recovery } from '@/ui/Recovery';
 // Clavier (087) : `KeyboardProvider` suit le clavier pour tous les écrans, `Modal` comprises.
 // Reprise de l'ancienne version (111h, EX-22, EX-44) : « Reprise en cours » (seulement si une
 // ancienne base existe, sinon la vue neutre) et « Reprise impossible », à la place de la pile. Sa
-// restauration (111j) vit ici aussi, comme celle de l'écran de récupération.
+// restauration (111j) vit ici aussi, comme celle de l'écran de récupération. Après une reprise
+// `done` ou `resumed`, « Vos données ont été reprises » (111d) s'ouvre une fois la pile montée.
 export default function RootLayout() {
   const database = useDatabaseState();
   const cleaned = useStartupCleanup();
@@ -49,6 +53,16 @@ export default function RootLayout() {
     database.status === 'erased';
   const ready = database.status === 'ready' && cleaned;
   useReminderTap(showRecovery ? 'recovery' : ready ? 'ready' : 'starting');
+  const upgrade = database.status === 'ready' ? database.upgrade : undefined;
+  useEffect(() => {
+    if (!ready || !offerUpgradeNotice(upgrade)) return;
+    try {
+      router.push('/reprise');
+    } catch {
+      // ABS-04 : un code seul ; l'accueil reste affiché, sans le message.
+      log('UPGRADE_NOTICE_PUSH_FAILED');
+    }
+  }, [ready, upgrade]);
   const content = () => {
     if (database.status === 'upgrading') return <LegacyUpgradeRunning />;
     if (database.status === 'upgradeFailed') {

@@ -194,7 +194,8 @@ const resume = async (ctx: Context): Promise<UpgradeResult | null> => {
   return null;
 };
 
-const isEmpty = (counts: ConvertCounts) =>
+/** Reprise sans aucune ligne, hors réglages (`empty` ; aussi le message du 111d). */
+export const isEmpty = (counts: ConvertCounts) =>
   Object.entries(counts).every(([table, n]) => table === 'settings' || n === 0);
 
 /**

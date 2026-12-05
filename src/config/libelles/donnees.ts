@@ -12,6 +12,30 @@ const since = ({ days, date }: { days: number; date: string }) => {
   return days > 1 ? `il y a ${days} jours` : `le ${date}`;
 };
 
+/** Comptes d'EX-20 (membres, groupes, séances enregistrées), accordés ; aussi pour la reprise (111d). */
+export const countParts = (members: number, groups: number, sessions: number) => [
+  plural(members, 'membre', 'membres'),
+  plural(groups, 'groupe', 'groupes'),
+  plural(sessions, 'séance', 'séances'),
+];
+
+/** Corrections de la reprise de l'ancienne version, par sorte (maquette 105b). */
+export type CorrectionCounts = { date: number; fin: number; invisible: number };
+
+/** Seules les sortes qui ont eu lieu, chacune avec son nombre, sans aucun nom (EX-44, EX-45). */
+export const correctionParts = ({ date, fin, invisible }: CorrectionCounts): string[] =>
+  [
+    date > 0 && plural(date, 'date invalide vidée', 'dates invalides vidées'),
+    fin > 0 &&
+      plural(
+        fin,
+        'fin d’inscription ramenée à son début',
+        'fins d’inscription ramenées à leur début',
+      ),
+    invisible > 0 &&
+      plural(invisible, 'caractère invisible retiré', 'caractères invisibles retirés'),
+  ].filter((part): part is string => part !== false);
+
 export const donnees = {
   backup: {
     title: 'Sauvegarde',
@@ -48,11 +72,7 @@ export const donnees = {
     /** Date de la sauvegarde (JJ/MM/AAAA), ou null si le fichier n'en porte pas. */
     backupOf: (date: string | null) => (date === null ? 'Sauvegarde' : `Sauvegarde du ${date}`),
     counts: (members: number, groups: number, sessions: number) =>
-      [
-        plural(members, 'membre', 'membres'),
-        plural(groups, 'groupe', 'groupes'),
-        plural(sessions, 'séance', 'séances'),
-      ].join(' · '),
+      countParts(members, groups, sessions).join(' · '),
     replaceBefore: 'Toutes les données actuelles de l’appareil seront ',
     replaceStrong: 'remplacées',
     replaceAfter: ' par celles de ce fichier.',
@@ -76,18 +96,8 @@ export const donnees = {
       /** Suivi de la date (JJ/MM/AAAA), en chiffres. */
       lastSession: 'Dernière séance : ',
       /** Seules les sortes qui ont eu lieu, chacune avec son nombre ; null sans correction. */
-      corrections: ({ date, fin, invisible }: { date: number; fin: number; invisible: number }) => {
-        const done = [
-          date > 0 && plural(date, 'date invalide vidée', 'dates invalides vidées'),
-          fin > 0 &&
-            plural(
-              fin,
-              'fin d’inscription ramenée à son début',
-              'fins d’inscription ramenées à leur début',
-            ),
-          invisible > 0 &&
-            plural(invisible, 'caractère invisible retiré', 'caractères invisibles retirés'),
-        ].filter((part): part is string => part !== false);
+      corrections: (corrections: CorrectionCounts) => {
+        const done = correctionParts(corrections);
         return done.length === 0 ? null : `Corrections qui seront faites : ${done.join(', ')}.`;
       },
       notKept: 'Le lieu et le nom de chaque séance n’ont pas été repris.',
