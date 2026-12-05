@@ -3,7 +3,8 @@
 // racine le propose une fois la pile montée, pour une reprise `done` ou `resumed` seulement (jamais
 // `empty`, ni un `resumed` vide : une ancienne base vide mène à Bienvenue, comme une installation neuve) ; « Continuer »
 // ou « Faire une sauvegarde » le consomme. Un nouveau lancement n'a plus de reprise à annoncer : la
-// reprise finie, l'ancienne base et le témoin sont effacés.
+// reprise finie, l'ancienne base et le témoin sont effacés. Ticket 111n : « Reprendre les anciennes
+// données » le propose aussi après sa réussite (`offerResumeNotice`), sans le drapeau du démarrage.
 import { useMemo, useState } from 'react';
 import { countData } from '@/data/dataCounts';
 import type { Corrections } from '@/data/legacy/presenceClean';
@@ -27,6 +28,14 @@ export const offerUpgradeNotice = (upgrade: StartupUpgrade | undefined): boolean
   offered = true;
   pending = upgrade.summary.corrections;
   return true;
+};
+
+/**
+ * Ticket 111n : message à ouvrir après une reprise réussie depuis Paramètres, avec ses
+ * corrections. Indépendant du drapeau `offered` du démarrage ; l'écran le propose à chaque réussite.
+ */
+export const offerResumeNotice = (corrections: Corrections): void => {
+  pending = corrections;
 };
 
 /** « Continuer » ou « Faire une sauvegarde » : le message ne s'affichera plus. */

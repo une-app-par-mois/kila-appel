@@ -1,7 +1,8 @@
 // Textes des écrans de la reprise des données de l'ancienne version au démarrage (ticket 111h,
 // EX-22, EX-44 ; maquettes « Reprise : en cours » et « Reprise : impossible » du 105b, mot pour
 // mot). Aucun code ni nom de fichier (ABS-04). Ticket 111d (EX-44) : message « Vos données ont
-// été reprises » (maquette « Reprise : réussie » du 105b, mot pour mot).
+// été reprises » (maquette « Reprise : réussie » du 105b, mot pour mot). Ticket 111n (EX-22, EX-44) :
+// écran « Reprendre ? » et ligne des Paramètres (maquettes `reprendre-anciennes` et Paramètres).
 import { type CorrectionCounts, correctionParts, countParts } from './donnees';
 
 export const reprise = {
@@ -55,5 +56,21 @@ export const reprise = {
       'Vos données ne vivent que sur cet appareil. Faites une sauvegarde dans Ki&La pour pouvoir les retrouver.',
     save: 'Faire une sauvegarde',
     continue: 'Continuer',
+  },
+  /** Ticket 111n : « Reprendre les anciennes données » (maquette `reprendre-anciennes`). */
+  resumeLegacy: {
+    /** Ligne des Paramètres, sous « Sauvegarde et restauration ». */
+    row: 'Reprendre les anciennes données',
+    rowSubtitle: 'Données de l’ancienne version, gardées sur l’appareil',
+    title: 'Reprendre ?',
+    verifying: 'Vérification des anciennes données…',
+    cardTitle: 'Données de l’ancienne version',
+    /** Suite de « Toutes les données actuelles de l'appareil seront remplacées ». */
+    replaceAfter: ' par celles de l’ancienne version.',
+    /** Toujours, en texte secondaire, après la phrase de l'appel en cours. */
+    saveFirst: 'Faites d’abord une sauvegarde pour garder les appels faits depuis.',
+    /** Carte unique de tout refus ou échec, avec le seul bouton « Annuler ». */
+    failed: 'Les anciennes données n’ont pas pu être reprises',
+    nothingChanged: 'Rien n’a été modifié.',
   },
 } as const;
