@@ -56,6 +56,8 @@ export const buildPresenceDb = (path: string, options: BuildOptions = {}): void 
   const db = new DatabaseSync(path);
   try {
     for (const table of tables) db.exec(replace[table.name] ?? createTableSql(table));
+    // Une transaction pour toutes les lignes (ticket 112) : une écriture disque, pas une par ligne.
+    db.exec('BEGIN');
     for (const table of tables) {
       const list = (rows as Record<string, readonly Record<string, string | number | null>[]>)[
         table.alias
@@ -66,6 +68,7 @@ export const buildPresenceDb = (path: string, options: BuildOptions = {}): void 
       const insert = db.prepare(`INSERT INTO ${quote(table.name)} (${names}) VALUES (${marks})`);
       for (const row of list) insert.run(...table.columns.map((c) => row[c[3]] ?? null));
     }
+    db.exec('COMMIT');
     for (const sql of options.extraSql ?? []) db.exec(sql);
     db.exec(`PRAGMA user_version = ${version}`);
   } finally {
