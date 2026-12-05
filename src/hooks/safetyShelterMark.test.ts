@@ -7,9 +7,11 @@
 // (sauvegarde, nouvel essai du démarrage) ; au démarrage, la mise de côté est retentée et la marque
 // retirée si elle aboutit. Défense (b) de la revue : rien n'est effacé si des annexes de
 // `presence-illisible.db` sont sans leur base. Marques jamais copiées dans une sauvegarde. Fichiers
-// et bases fictifs sur node:fs et node:sqlite.
+// et bases fictifs sur node:fs et node:sqlite. Le 111g passe par le même cycle : une suppression
+// d'un membre n'efface pas la copie tant que la marque est posée (vrai hook, vraie base).
 import { copyFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { legacyDir } from '@/__fixtures__/legacyFiles';
 import { exportBackup } from '@/data/backup';
 import type { Db } from '@/data/db';
@@ -21,6 +23,7 @@ import {
   resetUpgradeForTests,
   shelterSafetyCopyLocked,
 } from '@/hooks/startupUpgrade';
+import { useMember } from '@/hooks/useMembers';
 import {
   eraseSafetyCopyAfterBackup,
   resetStartupCleanupForTests,
@@ -28,6 +31,8 @@ import {
 } from '@/hooks/useStartupCleanup';
 
 let mockDir: unknown = null;
+let mockDb: Db | null = null;
+jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
@@ -76,6 +81,7 @@ beforeEach(async () => {
   legacy = legacyDir();
   mockDir = legacy.dir;
   db = await prepareDatabase(openNodeDb());
+  mockDb = db;
   resetUpgradeForTests();
   resetStartupCleanupForTests();
 });
@@ -138,6 +144,24 @@ describe('111l marque : la dernière copie survit à la sauvegarde', () => {
     move(LEGACY, SAFETY);
     await eraseSafetyCopyAfterBackup(db);
     expect(legacy.list()).toEqual([]);
+  });
+});
+
+describe('111l marque et 111g : suppressions et corrections', () => {
+  it('marque posée : la suppression d’un membre n’efface pas la copie', async () => {
+    move(LEGACY, SAFETY);
+    const sha = legacy.sha(SAFETY);
+    await repo().setSafetyShelterPending();
+    const { lastInsertRowId: id } = await db.execute(
+      "INSERT INTO members (last_name, first_name) VALUES ('Fictif', 'Alix')",
+    );
+    const { result } = await renderHook(() => useMember(id, '2026-12-05'));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    await act(async () => result.current.remove());
+    await waitFor(() => expect(codes()).toContain('LEGACY_SAFETY_BLOCKED'));
+    expect(await db.query('SELECT id FROM members')).toEqual([]);
+    expect(legacy.sha(SAFETY)).toBe(sha);
+    expect(await repo().safetyErasePending()).toBe(true);
   });
 });
 

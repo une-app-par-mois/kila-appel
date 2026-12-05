@@ -79,6 +79,7 @@ Après une restauration réussie, effacer la copie de secours par `eraseSafetyCo
 - Premier passage (7efaa5a) : `./scripts/test.sh` vert.
 - Corrections de la revue de sécurité (2026-12-05) : `./scripts/test.sh` vert (chiffres dans le compte rendu du commit). Tests écrits d'abord : `src/hooks/safetyShelterMark.test.ts` (nouveau : scénario de la revue, nouvel essai en échec, `presence.db` encore là, défense (b), `kept` sur de vrais fichiers, marques jamais sauvegardées) et les cas M2, M4, M5 et la marque dans `upgradeChoicesSafety.test.tsx` ; vus en échec sur le code du premier passage (9 échecs).
 - 26 fichiers touchés (voir Q2).
+- Après la fusion des 111g et 111d (2026-12-05) : aucun conflit ; le chemin du 111g (`afterErasingChange` → `eraseSafetyCopyAfterBackup(db)` → `eraseSafetyCopyLocked(db)`) passe déjà la base, sans changement de ses fichiers ; test ajouté dans `safetyShelterMark.test.ts` (vrai `useMember`, vraie base) : marque posée, la suppression d'un membre n'efface pas la copie. `./scripts/test.sh` vert, 6018 tests.
 - Non vérifié : aucun essai sur émulateur ni appareil ; le comportement d'expo-file-system réel n'est couvert que par les imitations sur node:fs.
 
 ## Reports du lot J6-6c (intégration du 2026-12-04)
