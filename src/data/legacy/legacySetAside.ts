@@ -128,16 +128,35 @@ export const finishSetAside = async (files: LegacyFiles, dir: string): Promise<b
 // « Reprendre les anciennes données », l'ancienne base devient la copie de secours.
 
 /**
+ * Promotion coupée dans le repli « copie puis effacement » de `File.move` (111q, décision du
+ * porteur du 2026-12-05) : `presence-secours.db` et la source (`presence-illisible.db`, sinon
+ * `presence.db`) existent toutes deux, et la copie a une annexe que la source n'a pas. Les noms
+ * seuls : aucune taille n'est comparée.
+ */
+const promotionCut = async (files: Pick<LegacyFiles, 'exists'>, dir: string) => {
+  const at = (name: string) => `${dir}/${name}`;
+  if (!(await files.exists(at(SAFETY)))) return false;
+  const source = (await files.exists(at(ASIDE))) ? ASIDE : LEGACY;
+  if (!(await files.exists(at(source)))) return false;
+  for (const suffix of ANNEXES) {
+    if ((await files.exists(at(SAFETY + suffix))) && !(await files.exists(at(source + suffix)))) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
  * Promotion interrompue : annexes de `presence-secours.db` sans leur base, alors qu'une ancienne
- * base existe (son `-wal` serait perdu par un effacement de la copie). `exists` seul : partagé avec
- * l'adaptateur d'effacement.
+ * base existe (son `-wal` serait perdu par un effacement de la copie), ou promotion coupée
+ * (`promotionCut`, 111q). `exists` seul : partagé avec l'adaptateur d'effacement.
  */
 export const promotionUnfinished = async (
   files: Pick<LegacyFiles, 'exists'>,
   dir: string,
 ): Promise<boolean> => {
   const at = (name: string) => `${dir}/${name}`;
-  if (await files.exists(at(SAFETY))) return false;
+  if (await files.exists(at(SAFETY))) return promotionCut(files, dir);
   let annex = false;
   for (const suffix of ANNEXES) annex = annex || (await files.exists(at(SAFETY + suffix)));
   if (!annex) return false;
@@ -196,22 +215,31 @@ export const promoteToSafety = async (
 };
 
 /**
- * Démarrage, avant la reprise et à côté de `finishSetAside` : termine une promotion interrompue
- * (source : `presence-illisible.db`, sinon `presence.db`, comme « Reprendre »). Les annexes en
- * double sont d'abord effacées (celle de la source fait foi) ; s'il n'en reste aucune, rien n'est
- * renommé (restes d'une copie, source intacte). Vrai si une promotion a été terminée.
+ * Démarrage, sous le verrou de la reprise, après `finishSetAside` et avant toute ouverture de
+ * `kila.db` : termine une promotion interrompue (source : `presence-illisible.db`, sinon
+ * `presence.db`, comme « Reprendre »). Une promotion coupée (`promotionCut`) est d'abord ramenée à
+ * une promotion interrompue en effaçant seulement la base de la copie, le doublon ; la source n'est
+ * jamais effacée (111q, décision du porteur du 2026-12-05). Puis les annexes en double sont
+ * effacées (celle de la source fait foi) ; s'il n'en reste aucune, rien n'est renommé (restes
+ * d'une copie, source intacte). Rend `finished`, `repaired` (promotion coupée réparée puis
+ * terminée), ou null si rien n'a été renommé.
  */
-export const finishPromotion = async (files: LegacyFiles, dir: string): Promise<boolean> => {
-  if (!(await promotionUnfinished(files, dir))) return false;
+export const finishPromotion = async (
+  files: LegacyFiles,
+  dir: string,
+): Promise<'finished' | 'repaired' | null> => {
   const folder = inDir(files, dir);
+  const repaired = await promotionCut(files, dir);
+  if (repaired) await files.remove(folder.at(SAFETY));
+  if (!(await promotionUnfinished(files, dir))) return null;
   const source = (await folder.exists(ASIDE)) ? ASIDE : LEGACY;
   for (const suffix of await folder.annexes(SAFETY)) {
     if (await folder.exists(source + suffix)) await files.remove(folder.at(SAFETY + suffix));
   }
-  if ((await folder.annexes(SAFETY)).length === 0) return false;
+  if ((await folder.annexes(SAFETY)).length === 0) return null;
   for (const suffix of await folder.annexes(source)) {
     await files.move(folder.at(source + suffix), folder.at(SAFETY + suffix));
   }
   await files.move(folder.at(source), folder.at(SAFETY));
-  return true;
+  return repaired ? 'repaired' : 'finished';
 };

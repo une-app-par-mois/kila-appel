@@ -201,9 +201,10 @@ export const expoUpgradePresence = async (): Promise<UpgradeResult> => {
     log('LEGACY_SET_ASIDE_FINISH_FAILED');
     return { status: 'failed', cause: 'invalid' };
   }
-  // 111m : promotion en copie de secours interrompue, terminée avant que la reprise ne la touche.
+  // 111m, 111q : promotion interrompue ou coupée, terminée avant que la reprise ne la touche.
   try {
-    if (await finishPromotion(files, dir)) log('LEGACY_PROMOTION_FINISHED');
+    const promotion = await finishPromotion(files, dir);
+    if (promotion !== null) log(`LEGACY_PROMOTION_${promotion.toUpperCase()}`);
   } catch {
     log('LEGACY_PROMOTION_FINISH_FAILED');
     return { status: 'failed', cause: 'invalid' };
