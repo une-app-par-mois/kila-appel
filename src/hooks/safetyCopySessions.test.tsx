@@ -165,6 +165,32 @@ describe('Copie de secours effacée : séances et présences (111o)', () => {
       expect(await triggered(() => result.current.record(call), true)).toBe(false);
     });
 
+    it('ABS-05 : l’effacement, même sans fin, n’est jamais attendu par l’action', async () => {
+      mockTrigger.mockImplementation(() => new Promise(() => undefined));
+      mockRepos.sessions.correct.mockResolvedValue({ statusChanged: true });
+      mockRepos.sessions.recordCall.mockResolvedValue({ id: 9, resumedPrepared: true });
+      mockRepos.states.prepare.mockResolvedValue({ replaced: true });
+      const detail = (await renderHook(() => useSessionDetail(7, NOW))).result;
+      const state = (await renderHook(() => useSessionState(3, '2026-12-02'))).result;
+      const roll = (await renderHook(() => useRollCall())).result;
+      const actions = [
+        () => detail.current.remove(),
+        () => detail.current.correct(correction),
+        () => state.current.prepare(statuses),
+        () => state.current.restore(),
+        () => roll.current.record(call),
+      ];
+      for (const action of actions) {
+        let settled = false;
+        await act(async () => {
+          const timeout = new Promise((resolve) => setTimeout(resolve, 100));
+          await Promise.race([action().then(() => (settled = true)), timeout]);
+        });
+        expect(settled).toBe(true);
+      }
+      expect(mockTrigger).toHaveBeenCalledTimes(actions.length);
+    });
+
     it('ABS-05 : abandonner un brouillon n’efface rien', async () => {
       const { result } = await renderHook(() => useDraft());
       expect(await triggered(() => result.current.discard())).toBe(false);

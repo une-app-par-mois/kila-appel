@@ -9,7 +9,7 @@ import { type Seeded, seed } from '@/__fixtures__/seed';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
-import { recordSessionOutcome } from '@/data/sessionRecord';
+import { recordSession } from '@/data/sessionRecord';
 import { sessionStatesRepo } from '@/data/sessionStatesRepo';
 import { sessionsRepo } from '@/data/sessionsRepo';
 import { slotsRepo } from '@/data/slotsRepo';
@@ -77,15 +77,32 @@ describe('Valeurs rendues pour la copie de secours (111o, ABS-05)', () => {
         statusChanged: false,
       });
     });
+
+    it('EX-18 : une séance préparée ne se corrige pas (NOT_FOUND), ses statuts restent', async () => {
+      const excused = [{ memberId: s.otherMemberId, status: 'excused' as const }];
+      await states().prepare(s.slotId, TODAY, excused);
+      const [prepared] = await db.query<{ id: number }>(
+        'SELECT id FROM sessions WHERE slot_id = ? AND date = ?',
+        [s.slotId, TODAY],
+      );
+      const id = prepared?.id ?? 0;
+      const absent = [{ memberId: s.otherMemberId, status: 'absent' as const }];
+      await expect(repo().correct(id, { statuses: absent, comment: null })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+      expect(await marks(id)).toEqual([{ member_id: s.otherMemberId, status: 'excused' }]);
+    });
   });
 
   describe('enregistrement d’un appel (EX-15, EX-36)', () => {
-    it('ABS-05 : premier appel : pas de séance préparée reprise ; record rend l’identifiant', async () => {
-      const outcome = await recordSessionOutcome(db, NOW, call());
+    it('ABS-05 : premier appel, de créneau ou sans créneau : pas de séance préparée reprise', async () => {
+      const outcome = await recordSession(db, NOW, call());
       expect(outcome).toEqual({ id: expect.any(Number), resumedPrepared: false });
       const free = call({ slotId: null, date: '2026-11-30', startTime: '09:00' });
-      const id = await repo().record(free, '18:00');
-      expect(typeof id).toBe('number');
+      expect(await repo().recordCall(free, '18:00')).toEqual({
+        id: expect.any(Number),
+        resumedPrepared: false,
+      });
     });
 
     it('ABS-05 : appel sur une séance préparée : reprise rendue (recordCall)', async () => {
@@ -133,7 +150,7 @@ describe('Valeurs rendues pour la copie de secours (111o, ABS-05)', () => {
       );
       const id = prepared?.id ?? 0;
       expect(await marks(id)).toEqual([{ member_id: lou, status: 'excused' }]);
-      expect(await recordSessionOutcome(db, NOW, call())).toEqual({ id, resumedPrepared: true });
+      expect(await recordSession(db, NOW, call())).toEqual({ id, resumedPrepared: true });
       expect(await marks(id)).toEqual([{ member_id: s.memberId, status: 'absent' }]);
     });
   });

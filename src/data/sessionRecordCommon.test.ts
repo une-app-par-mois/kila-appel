@@ -152,7 +152,7 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
 
   it('RM-03 groupe ajouté au créneau pendant l’appel non crédité : seuls les groupes appelés', async () => {
     await addedGroup();
-    const id = await recordSession(db, NOW, call());
+    const { id } = await recordSession(db, NOW, call());
     expect(await groupsOf(id)).toEqual(both());
     expect(await groupCount(id)).toBe(2);
   });
@@ -171,7 +171,7 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
     // Seul, sans un groupe appelé encore actif et lié au créneau : refusé (resumable, 051).
     const louLate = { memberId: louId, status: 'late' as const };
     await refused(call({ groupIds: [ainesId], statuses: [louLate] }), 'NOT_FOUND');
-    const id = await recordSession(db, NOW, call());
+    const { id } = await recordSession(db, NOW, call());
     expect(await groupsOf(id)).toEqual(both());
     expect(await groupCount(id)).toBe(2);
     expect(await count(db, 'roll_call_drafts')).toBe(0);
@@ -183,7 +183,7 @@ describe('Séance commune : groupes appelés (tickets 051, 052a)', () => {
       s.slotId,
       ainesId,
     ]);
-    const id = await recordSession(db, NOW, call());
+    const { id } = await recordSession(db, NOW, call());
     expect(await groupsOf(id)).toEqual(both());
     expect(await groupCount(id)).toBe(2);
     const stats = await statsRepo(db).overview(customPeriod(TODAY, TODAY));

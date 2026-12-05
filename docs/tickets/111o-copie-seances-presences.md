@@ -1,6 +1,6 @@
 # 111o — Copie de secours effacée après une suppression ou une correction (séances et présences)
 
-Statut : en attente du porteur (taille, voir Questions) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111g · Lot : J6-6e · Fichiers touchés (estimation) : `src/data/sessionsRepo.ts`, `sessionRecord.ts`, `sessionStatesRepo.ts`, `src/hooks/useHistory.ts`, `useSessionState.ts`, `useRollCall.ts`, `src/ui/ClosedSession.tsx` (seul chemin d'écran de « Rétablir »), tests, fiche — environ 10 fichiers
 
@@ -34,31 +34,34 @@ Chaque suppression ou correction d'une séance ou de présences efface la copie 
 | Date | Ticket | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-05 | 111o | Savoir qu'une correction change un statut | (a) lecture des anciens statuts dans la transaction, `correct` rend `{ statusChanged }` ; (b) comparaison dans le hook | (a) | Pré-analyse ; lu dans la même transaction que l'écriture, gardes `expectChanged` inchangées | à relire |
-| 2026-12-05 | 111o | Valeurs rendues par l'enregistrement d'un appel | (a) `recordSessionOutcome` et `sessionsRepo.recordCall` rendent `{ id, resumedPrepared }`, `recordSession` et `record` rendent toujours l'identifiant ; (b) `recordSession` rend l'issue | (a) | Écart à la pré-analyse (b) : (b) obligeait à réécrire cinq fichiers de tests du 051 au 054c sans gain ; même calcul, une seule transaction | à relire |
+| 2026-12-05 | 111o | Valeurs rendues par l'enregistrement d'un appel | (a) `recordSessionOutcome` et `sessionsRepo.recordCall` rendent `{ id, resumedPrepared }`, `recordSession` et `record` rendent toujours l'identifiant ; (b) un seul chemin : `recordSession` et `sessionsRepo.recordCall` rendent `{ id, resumedPrepared }`, `record` et `recordSessionOutcome` retirés | (b) | (a) laissait deux chemins pour la même écriture, dont un sans appelant dans l'appli (code mort) ; appelants et tests passés à `recordCall` et à `.id`, sans assertion retirée | changée après contradiction |
 | 2026-12-05 | 111o | Préparation « remplacée » | (a) la séance était déjà préparée (même sans statut) ; (b) seulement si des statuts préparés sont effacés | (a) | Lecture littérale de la pré-analyse ; un effacement de trop est sans risque, un oubli non (ABS-05) | à relire |
 | 2026-12-05 | 111o | Rétablir sans présence effacée | (a) efface toujours la copie ; (b) seulement si des présences partent | (a) | Pré-analyse ; une séance rétablie sans statut est supprimée (cascade) | à relire |
 | 2026-12-05 | 111o | Déclencheur de « Rétablir » dans `ClosedSession.tsx` | (a) `void afterErasingChange(db)` après `notifyDataChanged()` dans l'écran ; (b) faire passer l'écran par `useSessionState` | (a) | Plus simple : le hook lit la séance au montage, l'écran ne s'en sert pas | à relire |
 | 2026-12-05 | 111o | 300 lignes | (a) `correct` sorti dans `src/data/sessionCorrect.ts` (type `Correction` réexporté par `sessionsRepo`) ; (b) autre extraction | (a) | `sessionsRepo.ts` passait 300 ; `useRollCall.ts` est à 300 lignes tout juste | à relire |
 | 2026-12-05 | 111o | Tests des déclencheurs | (a) `src/hooks/safetyCopySessions.test.tsx` (hooks, dépôts imités) et `src/appTests/closedSessionSafetyCopy.test.tsx` (écran, vraie base) ; (b) tout dans `safetyCopyTriggers.test.tsx` | (a) | `safetyCopyTriggers.test.tsx` approche 300 lignes ; `ClosedSession` demande le routeur | à relire |
-| 2026-12-05 | 111o | Tests existants touchés par les nouveaux retours | (a) imitations mises à jour : `recordCall` dans `useRollCallRecord.test.tsx`, `prepare` rend `{ replaced: false }` dans `useSessionState.test.tsx` ; (b) garder les anciens retours | (a) | Contrat des dépôts changé ; aucune assertion retirée | à relire |
+| 2026-12-05 | 111o | Tests existants touchés par les nouveaux retours | (a) imitations et appels mis à jour : `recordCall` dans `useRollCallRecord.test.tsx`, `prepare` rend `{ replaced: false }` dans `useSessionState.test.tsx`, `recordCall(…)` et `.id` dans les tests des dépôts, `src/__fixtures__/e2eBackup.ts` et `scripts/e2e/sauvegarde-captures.mjs` ; (b) garder les anciens retours | (a) | Contrat des dépôts changé ; passage mécanique, aucune assertion retirée | à relire |
 
 ## Questions pour le porteur
 
-- **Taille du ticket (zone sensible)** : 14 fichiers au lieu d'environ 10 : 8 fichiers de code (dont `sessionCorrect.ts`, nouveau, pour les 300 lignes), 3 fichiers de tests nouveaux, 2 imitations de tests mises à jour, la fiche. Options : (a) **recommandé** : garder un seul ticket, le dépassement vient des tests et d'une extraction sans changement de règle ; (b) découper après coup (dépôts d'un côté, hooks et écran de l'autre). Ticket en attente de la réponse pour sa fusion ; le code et les tests sont finis.
+- **Taille du ticket (zone sensible)** : 24 fichiers au lieu d'environ 10, par rapport à la branche du jalon : 8 fichiers de code (dont `sessionCorrect.ts`, nouveau, pour les 300 lignes), 3 fichiers de tests nouveaux, 12 fichiers de tests, de jeu d'essai ou de script de captures (`scripts/e2e/sauvegarde-captures.mjs`) passés mécaniquement à `recordSession` qui rend l'issue et à `recordCall(…)` (retrait de `sessionsRepo.record`, décision n° 2 changée après contradiction), la fiche. Options : (a) **recommandé** : garder un seul ticket, le dépassement vient des tests, d'une extraction et d'un renommage sans changement de règle ; (b) découper après coup (dépôts d'un côté, hooks et écran de l'autre). Question posée au porteur avec la fusion ; le code et les tests sont finis.
 
 ## À reporter
 
 - **CHANGELOG** (section 2.0.0, « Ajouté ») : « La copie de secours de l'ancienne version est aussi effacée après la suppression d'une séance, une correction qui change un statut, une préparation remplacée, une séance rétablie ou l'appel d'une séance préparée — ticket 111o (PR #…). »
-- **ARCHITECTURE** : « 2026-12-05, ticket 111o (PR #…) : séances et présences branchées sur `afterErasingChange` (`useSessionDetail.remove` toujours, `correct` si `{ statusChanged }`, `useSessionState.prepare` si `{ replaced }`, `restore` toujours, `useRollCall.record` si `resumedPrepared`, « Rétablir » de `ClosedSession.tsx`) ; `src/data/sessionCorrect.ts` (`correctSession`, sorti de `sessionsRepo`) ; `recordSessionOutcome` et `sessionsRepo.recordCall` rendent `{ id, resumedPrepared }`, `recordSession` et `record` l'identifiant ; `sessionStatesRepo.prepare` rend `{ replaced }`. »
+- **ARCHITECTURE** : « 2026-12-05, ticket 111o (PR #…) : séances et présences branchées sur `afterErasingChange` (`useSessionDetail.remove` toujours, `correct` si `{ statusChanged }`, `useSessionState.prepare` si `{ replaced }`, `restore` toujours, `useRollCall.record` si `resumedPrepared`, « Rétablir » de `ClosedSession.tsx`) ; `src/data/sessionCorrect.ts` (`correctSession`, sorti de `sessionsRepo`) ; `recordSession` et `sessionsRepo.recordCall` rendent `{ id, resumedPrepared }`, `sessionsRepo.record` retiré ; `sessionStatesRepo.prepare` rend `{ replaced }`. »
 - **DECISIONS** : les huit lignes de la section « Décisions » ci-dessus.
 - **QUESTIONS** : la taille du ticket (section « Questions pour le porteur »).
+- Code sans écran : `useSessionState.restore` n'est appelé par aucun écran (« Rétablir » passe par `ClosedSession.tsx`) ; à retirer sur un ticket. Il efface la copie comme l'écran, et il est testé.
 - Politique de confidentialité : inchangée (elle cite déjà les séances et les présences).
 
 ## Résultats
 
 - Branche `ticket/111o-copie-seances`, partie de `groupe/jalon-6-publication-android` (f13ba39).
-- `./scripts/test.sh` vert : 306 suites, 6047 tests.
-- Tests ajoutés (`ABS-05`) : `src/data/sessionsErasingChanges.test.ts` (valeurs rendues sur une vraie base, dont le report J6-6d : groupe retiré du créneau par `slotsRepo.update` avec `expected` à 0, statut préparé gardé par `rewriteKeptSessions`, puis appel de la séance préparée : `resumedPrepared` vrai et statut préparé effacé) ; `src/hooks/safetyCopySessions.test.tsx` (un test par déclencheur et par non-déclencheur, écritures en échec comprises, effacement après le rechargement) ; `src/appTests/closedSessionSafetyCopy.test.tsx` (« Rétablir » réussi et refusé).
+- `./scripts/test.sh` vert (voir le dernier commit de la branche).
+- Tests ajoutés (`ABS-05`) : `src/data/sessionsErasingChanges.test.ts` (valeurs rendues sur une vraie base, dont le report J6-6d : groupe retiré du créneau par `slotsRepo.update` avec `expected` à 0, statut préparé gardé par `rewriteKeptSessions`, puis appel de la séance préparée : `resumedPrepared` vrai et statut préparé effacé) ; `src/hooks/safetyCopySessions.test.tsx` (un test par déclencheur et par non-déclencheur, écritures en échec comprises, effacement après le rechargement) ; `src/appTests/closedSessionSafetyCopy.test.tsx` (« Rétablir » réussi, refusé, et effacement sans fin non attendu).
+- « Sans attendre » : un test par hook et un pour `ClosedSession` imitent un effacement qui ne finit jamais ; l'action rend quand même la main. Mutations `void` → `await` essayées sur les cinq branchements : toutes tuées.
+- EX-18 : `correct` sur une séance préparée rend `NOT_FOUND`, ses statuts restent (garde `state = 'recorded'`).
 - `rewriteKeptSessions` : aucun changement ; il garde les statuts d'une séance préparée, effacés ensuite à l'appel, qui efface alors la copie.
 - Gardes F-13 et EX-14 (`draftBusy`, `refuseState`, `expectChanged`, `kept()`) inchangées : une lecture ajoutée dans `correctSession`, des valeurs rendues ailleurs.
 - Non vérifié : sur un téléphone (pas d'émulateur) ; l'effacement réel des fichiers, testé au 111g (`safetyCopyTrigger.test`), est imité ici.

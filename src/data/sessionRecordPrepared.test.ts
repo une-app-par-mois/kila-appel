@@ -124,7 +124,7 @@ describe('F-13 EX-36 séance préparée puis enregistrée (ticket 054b)', () => 
     await prepare();
     const [prepared] = await row();
     expect(prepared).toMatchObject({ state: 'prepared', group_count: null });
-    const id = await recordSession(db, NOW, call());
+    const { id } = await recordSession(db, NOW, call());
     expect(id).toBe(prepared?.id);
     expect(await row()).toEqual([
       { id, state: 'recorded', group_count: 1, comment: 'Séance fictive' },
@@ -137,14 +137,14 @@ describe('F-13 EX-36 séance préparée puis enregistrée (ticket 054b)', () => 
   it('RM-03 groupe ajouté au créneau entre la préparation et l’appel : non appelé, non crédité', async () => {
     await prepare();
     const added = await addGroup();
-    const id = await recordSession(db, NOW, call());
+    const { id } = await recordSession(db, NOW, call());
     expect(await groupsOf(id)).toEqual([{ group_id: s.groupId }]);
     expect((await row())[0]?.group_count).toBe(1);
     await expectBackupAccepted();
     // Appelé avec les deux groupes : les deux sont crédités (groupes appelés, 052a).
     await db.execute('DELETE FROM sessions WHERE id = ?', [id]);
     await prepare();
-    const both = await recordSession(db, NOW, call({ groupIds: [s.groupId, added] }));
+    const { id: both } = await recordSession(db, NOW, call({ groupIds: [s.groupId, added] }));
     expect((await groupsOf(both)).map((g) => g.group_id).sort()).toEqual([s.groupId, added].sort());
     expect((await row())[0]?.group_count).toBe(2);
   });
@@ -154,7 +154,7 @@ describe('F-13 EX-36 séance préparée puis enregistrée (ticket 054b)', () => 
     await prepare();
     const [prepared] = await row();
     expect(await groupsOf(prepared?.id ?? 0)).toHaveLength(2);
-    const id = await recordSession(db, NOW, call({ groupIds: [added], statuses: [] }));
+    const { id } = await recordSession(db, NOW, call({ groupIds: [added], statuses: [] }));
     expect(await groupsOf(id)).toEqual([{ group_id: added }]);
     expect((await row())[0]?.group_count).toBe(1);
   });
@@ -166,7 +166,7 @@ describe('F-13 EX-36 séance préparée puis enregistrée (ticket 054b)', () => 
       "UPDATE enrollments SET end_date = '2026-12-01' WHERE member_id = ? AND group_id = ?",
       [s.otherMemberId, s.groupId],
     );
-    const id = await recordSession(db, NOW, call());
+    const { id } = await recordSession(db, NOW, call());
     expect(await marks(id)).toEqual([{ member_id: s.memberId, status: 'absent' }]);
     await expectBackupAccepted();
   });
@@ -177,7 +177,7 @@ describe('F-13 EX-36 séance préparée puis enregistrée (ticket 054b)', () => 
     await addDraft([s.groupId, added]);
     // 052b1 : les groupes reçus doivent être tous ceux du brouillon.
     await refused(call(), 'NOT_FOUND');
-    const id = await recordSession(db, NOW, call({ groupIds: [s.groupId, added] }));
+    const { id } = await recordSession(db, NOW, call({ groupIds: [s.groupId, added] }));
     expect((await row())[0]).toMatchObject({ id, state: 'recorded', group_count: 2 });
     expect(await count(db, 'roll_call_drafts')).toBe(0);
   });

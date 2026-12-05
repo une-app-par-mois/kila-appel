@@ -214,7 +214,7 @@ export type RecordOutcome = { id: number; resumedPrepared: boolean };
  * EX-15 : enregistre la séance, ses groupes figés et une présence par membre, d'un bloc ; rend son
  * issue. `now` : date et heure de l'appareil à l'appui sur « Enregistrer » (CONV-11).
  */
-export const recordSessionOutcome = async (
+export const recordSession = async (
   db: Db,
   now: LocalNow,
   input: RollCallInput,
@@ -256,7 +256,3 @@ export const recordSessionOutcome = async (
     return { id, resumedPrepared: preparedId !== null };
   });
 };
-
-/** EX-15 : comme `recordSessionOutcome`, rend l'identifiant de la séance seul. */
-export const recordSession = async (db: Db, now: LocalNow, input: RollCallInput): Promise<number> =>
-  (await recordSessionOutcome(db, now, input)).id;

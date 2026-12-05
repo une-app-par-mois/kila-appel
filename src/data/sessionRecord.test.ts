@@ -94,7 +94,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
 
   // verifyBackup sur une séance commune (043d) : sessionRecordCommon.test.ts.
   it('RM-03 séance commune à deux groupes : une séance, deux groupes, group_count = 2, une présence par membre', async () => {
-    const id = await recordSession(db, NOW, call());
+    const { id } = await recordSession(db, NOW, call());
     expect(await count(db, 'sessions', 'slot_id = ? AND date = ?', [s.slotId, TODAY])).toBe(1);
     expect(await groupsOf(id)).toEqual(
       [{ group_id: s.groupId }, { group_id: ainesId }].sort((a, b) => a.group_id - b.group_id),
@@ -111,7 +111,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     await expect(recordSession(db, NOW, poussinsOnly)).rejects.toMatchObject({
       code: 'NOT_ENROLLED',
     });
-    const id = await recordSession(db, NOW, {
+    const { id } = await recordSession(db, NOW, {
       ...poussinsOnly,
       statuses: call().statuses.slice(0, 2),
     });
@@ -141,7 +141,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
       await expect(recordSession(db, NOW, call({ groupIds }))).rejects.toMatchObject({
         code: 'NOT_FOUND',
       });
-    const id = await recordSession(db, NOW, call());
+    const { id } = await recordSession(db, NOW, call());
     expect(await groupsOf(id)).toEqual(
       [{ group_id: s.groupId }, { group_id: ainesId }].sort((a, b) => a.group_id - b.group_id),
     );
@@ -159,7 +159,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
 
   it('EX-33 ponctuel : date passée enregistrée, date hors de ses dates refusée', async () => {
     const slotId = await oneOff(['2026-11-21', '2026-12-19']);
-    const id = await recordSession(
+    const { id } = await recordSession(
       db,
       NOW,
       poussins({ slotId, date: '2026-11-21', startTime: '10:00' }),
@@ -206,7 +206,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
     });
     expect(await count(db, 'sessions', 'date = ?', [TODAY])).toBe(0);
     await enroll(s.memberId, ainesId);
-    const id = await recordSession(db, NOW, call());
+    const { id } = await recordSession(db, NOW, call());
     expect(
       await count(db, 'attendances', 'session_id = ? AND member_id = ?', [id, s.memberId]),
     ).toBe(1);
@@ -215,7 +215,7 @@ describe('Enregistrement d’un appel de créneau commun ou ponctuel (ticket 051
   it('RM-03 un membre archivé est refusé ; une liste vide s’enregistre', async () => {
     await db.execute("UPDATE members SET archived_at = '2026-11-30' WHERE id = ?", [louId]);
     await expect(recordSession(db, NOW, call())).rejects.toMatchObject({ code: 'NOT_ENROLLED' });
-    const id = await recordSession(db, NOW, call({ statuses: [] }));
+    const { id } = await recordSession(db, NOW, call({ statuses: [] }));
     expect(await groupCount(id)).toBe(2);
   });
 

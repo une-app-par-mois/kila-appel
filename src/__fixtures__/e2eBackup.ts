@@ -134,7 +134,7 @@ const fillSmall = (data: SmallBackup, today: string) => async (db: Db) => {
   for (const session of data.sessions) {
     const group = groups[session.group];
     if (!group) throw new Error('Groupe fictif absent');
-    await sessionsRepo(db, today).record(
+    await sessionsRepo(db, today).recordCall(
       {
         slotId: null,
         groupIds: [group.id],

@@ -66,6 +66,15 @@ describe('Rétablir une séance efface la copie de secours (111o)', () => {
     expect(steps.indexOf('rechargement')).toBeLessThan(steps.indexOf('effacement'));
   });
 
+  it('ABS-05 : l’effacement, même sans fin, n’est pas attendu : retour à l’historique', async () => {
+    mockTrigger.mockImplementation(() => new Promise(() => undefined));
+    const id = await cancelled();
+    const router = await renderRouter(routes, { initialUrl: `/seances/${id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: c.restore }));
+    await waitFor(() => expect(router.getPathname()).toBe('/historique'));
+    expect(mockTrigger).toHaveBeenCalledTimes(1);
+  });
+
   it('ABS-05 : rétablir refusé (créneau sans groupe) : rien effacé', async () => {
     const id = await cancelled();
     await renderRouter(routes, { initialUrl: `/seances/${id}` });

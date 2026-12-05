@@ -6,7 +6,7 @@ import type { Db } from '@/data/db';
 import { DataError, expectChanged } from '@/data/errors';
 import { type Correction, type CorrectionOutcome, correctSession } from '@/data/sessionCorrect';
 import { SLOT_NAME, withGroups } from '@/data/sessionNames';
-import { type RecordOutcome, recordSession, recordSessionOutcome } from '@/data/sessionRecord';
+import { type RecordOutcome, recordSession } from '@/data/sessionRecord';
 import { isIsoDate } from '@/domain/formats';
 import type { ReminderSession, SessionState } from '@/domain/reminders';
 import { sessionName } from '@/domain/sessionNames';
@@ -115,10 +115,6 @@ export const sessionsRepo = (db: Db, today: string) => ({
    * Q3, 054c : jamais avant l'heure de début).
    */
   recordCall: (input: RollCall, time: string): Promise<RecordOutcome> =>
-    recordSessionOutcome(db, { date: today, time }, input),
-
-  /** EX-15 : comme `recordCall`, rend l'identifiant de la séance seul. */
-  record: (input: RollCall, time: string): Promise<number> =>
     recordSession(db, { date: today, time }, input),
 
   /** EX-39 : un appel du groupe est déjà enregistré ce jour-là, avec ou sans créneau. */
