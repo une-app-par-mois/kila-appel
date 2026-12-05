@@ -1,8 +1,9 @@
 // Restauration depuis « Reprise impossible », sous le verrou de la reprise (ticket 111c, EX-22,
 // EX-20 ; zone sensible), sortie de startupUpgrade.ts au 111l pour le garder sous 300 lignes.
 // Ticket 111l (ABS-05, décision du porteur du 2026-12-05) : la copie de secours est mise de côté
-// quand l'ancienne base a disparu ; si cette mise de côté échoue, une marque posée dans `kila.db`
-// bloque tout effacement de la copie jusqu'à une mise de côté réussie (`reshelterSafetyCopyLocked`).
+// quand l'ancienne base a disparu. Une marque, écrite dans la transaction du remplissage, bloque
+// tout effacement de la copie ; elle n'est retirée que si la copie est hors de danger, sinon au
+// démarrage, après une mise de côté réussie (`reshelterSafetyCopyLocked`).
 // La file n'est pas réentrante : la séquence appelle les fonctions `expo…` directement.
 import type { Db } from '@/data/db';
 import { deleteAppDatabase } from '@/data/expoDb';
@@ -28,7 +29,17 @@ export type LegacyRestore =
   | { status: 'failed' };
 const RESTORE_FAILED: LegacyRestore = { status: 'failed' };
 
-type Fill = (db: Db) => Promise<void>;
+/**
+ * Remplissage en une transaction ; `mark` y est écrit aussi (111l) : son échec annule tout.
+ */
+export type LegacyFill = (db: Db, mark: (tx: Db) => Promise<void>) => Promise<void>;
+type Fill = LegacyFill;
+
+/**
+ * 111l (décision du porteur du 2026-12-05, seconde revue) : marque de blocage posée avec les
+ * données, avant toute mise de côté ; retirée ensuite si la copie n'est plus en danger.
+ */
+const markShelter = (tx: Db) => settingsRepo(tx).setSafetyShelterPending();
 
 // Base créée par la restauration, effacée après un échec : « Réessayer » relance une vraie reprise.
 const dropImport = () => expoDropImport().catch(() => log('LEGACY_RESTORE_DROP_FAILED'));
@@ -53,7 +64,7 @@ const openAndFill = async (
     return null;
   }
   try {
-    await fill(db);
+    await fill(db, markShelter);
   } catch {
     log('LEGACY_RESTORE_FILL_FAILED');
     await db.close().catch(() => undefined);
@@ -105,14 +116,14 @@ const restoreSequence = async (open: () => Promise<Db>, fill: Fill): Promise<Leg
   const aside = await expoSetAsideRestored().catch((): SetAsideChoice => 'failed');
   log(`LEGACY_RESTORE_ASIDE_${OUTCOME_CODES[aside]}`);
   const step = await safetyAfterRestore(aside);
-  if (step === 'shelterFailed') await blockSafetyErase(db);
+  if (step !== 'shelterFailed') await unblockSafetyErase(db);
   return { status: 'restored', db, safety: step === 'erase' ? 'erase' : 'kept' };
 };
 
 /**
  * 111l (décisions du porteur du 2026-12-04 et du 2026-12-05) : ancienne base là, copie à effacer
  * après la publication ; disparue (`none`), copie mise de côté si aucune base ne l'est (`kept`).
- * Une mise de côté en échec (`shelterFailed`) garde la copie et bloque son effacement.
+ * Une mise de côté en échec (`shelterFailed`) garde la copie, et la marque bloque son effacement.
  */
 const safetyAfterRestore = async (
   aside: SetAsideChoice,
@@ -125,11 +136,11 @@ const safetyAfterRestore = async (
   return safety === 'done' ? 'kept' : 'erase';
 };
 
-/** Marque qui bloque l'effacement de la copie ; une écriture en échec n'est qu'un code au journal. */
-const blockSafetyErase = (db: Db) =>
+/** Copie hors de danger : marque retirée ; un échec la laisse (effacement bloqué, par prudence). */
+const unblockSafetyErase = (db: Db) =>
   settingsRepo(db)
-    .setSafetyShelterPending()
-    .catch(() => log('LEGACY_SAFETY_SHELTER_PENDING_SAVE_FAILED'));
+    .clearSafetyShelterPending()
+    .catch(() => log('LEGACY_SAFETY_SHELTER_PENDING_CLEAR_FAILED'));
 
 /**
  * Restauration confirmée depuis « Reprise impossible » (111c, EX-22, EX-20), sous le verrou de la

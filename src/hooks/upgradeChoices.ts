@@ -15,7 +15,11 @@ import { log } from '@/data/log';
 import type { DatabaseState } from '@/hooks/databaseState';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
-import { type LegacyRestore, restoreOverLegacyLocked } from '@/hooks/legacyRestoreLocked';
+import {
+  type LegacyFill,
+  type LegacyRestore,
+  restoreOverLegacyLocked,
+} from '@/hooks/legacyRestoreLocked';
 import { type Outcome, type RestoreState, restoreOnce } from '@/hooks/restoreFlow';
 import { eraseSafetyCopyLocked, setAsideLegacyLocked } from '@/hooks/startupUpgrade';
 import { cleanupAtStartup } from '@/hooks/useStartupCleanup';
@@ -83,7 +87,7 @@ export const upgradeChoices = (control: DatabaseControl) => {
   };
 
   /** Étape finale, après la confirmation : séquence sous le verrou de la reprise. */
-  const applyRestore = async (fill: (db: Db) => Promise<void>) => {
+  const applyRestore = async (fill: LegacyFill) => {
     const failed = idleUpgradeFailure();
     // Un autre choix a abouti pendant la vérification : rien n'est touché.
     if (failed === null) return null;
@@ -130,7 +134,7 @@ export const upgradeChoices = (control: DatabaseControl) => {
         },
         settings: expoLegacySettings,
         apply: async (backup, notice) => {
-          restored.result = await applyRestore((db) => restoreBackup(db, backup));
+          restored.result = await applyRestore((db, mark) => restoreBackup(db, backup, mark));
           return restored.result === null ? FAILED : { step: 'done', ...notice };
         },
       });

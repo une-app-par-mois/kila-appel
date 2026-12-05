@@ -17,6 +17,7 @@ import { exportBackup } from '@/data/backup';
 import type { Db } from '@/data/db';
 import { openNodeDb } from '@/data/nodeDb';
 import { prepareDatabase } from '@/data/open';
+import * as settingsModule from '@/data/settingsRepo';
 import { isValidSetting, SETTING_KEYS, settingsRepo } from '@/data/settingsRepo';
 import {
   eraseSafetyCopyLocked,
@@ -162,6 +163,36 @@ describe('111l marque et 111g : suppressions et corrections', () => {
     expect(await db.query('SELECT id FROM members')).toEqual([]);
     expect(legacy.sha(SAFETY)).toBe(sha);
     expect(await repo().safetyErasePending()).toBe(true);
+  });
+});
+
+describe('111l marque illisible (mutation N4)', () => {
+  const unreadable = () => {
+    const actual = settingsModule.settingsRepo;
+    jest.spyOn(settingsModule, 'settingsRepo').mockImplementation((base) => ({
+      ...actual(base),
+      safetyShelterPending: () => Promise.reject(new Error('panne fictive')),
+    }));
+  };
+
+  it('lecture en échec : `blocked`, rien n’est effacé', async () => {
+    move(LEGACY, SAFETY);
+    const sha = legacy.sha(SAFETY);
+    unreadable();
+    await expect(eraseSafetyCopyLocked(db)).resolves.toBe('blocked');
+    expect(legacy.sha(SAFETY)).toBe(sha);
+    expect(existsSync(legacy.settingsPath)).toBe(true);
+  });
+
+  it('nouvel essai, lecture en échec : RESHELTER_FAILED, la marque reste, rien ne bouge', async () => {
+    move(LEGACY, SAFETY);
+    await repo().setSafetyShelterPending();
+    unreadable();
+    await restart();
+    jest.restoreAllMocks();
+    expect(codes()).toContain('LEGACY_SAFETY_RESHELTER_FAILED');
+    expect(await repo().safetyShelterPending()).toBe(true);
+    expect(legacy.list()).toEqual([SAFETY]);
   });
 });
 

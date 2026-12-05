@@ -113,14 +113,23 @@ const copyAll = async (tx: Db, today: string) => {
 /**
  * EX-20, NF-04 : remplace toutes les données (réglages et appel en cours compris) par celles d'une
  * copie vérifiée. La connexion est gardée ; un échec annule tout et laisse la base intacte. Les
- * anciennes valeurs sont effacées du fichier par secure_delete (ticket 007d).
+ * anciennes valeurs sont effacées du fichier par secure_delete (ticket 007d). `alsoInTransaction`
+ * (ticket 111l) : écriture faite dans la même transaction, après la copie ; son échec annule tout.
  */
-export const restoreBackup = async (db: Db, backup: VerifiedBackup): Promise<void> => {
+export const restoreBackup = async (
+  db: Db,
+  backup: VerifiedBackup,
+  alsoInTransaction?: (tx: Db) => Promise<void>,
+): Promise<void> => {
   let memberCount: number;
   try {
     await attach(db, backup.path);
     try {
-      memberCount = await db.transaction((tx) => copyAll(tx, backup.today));
+      memberCount = await db.transaction(async (tx) => {
+        const count = await copyAll(tx, backup.today);
+        await alsoInTransaction?.(tx);
+        return count;
+      });
     } finally {
       // Après une transaction validée, un DETACH en échec n'est pas un échec de la restauration
       // (revue du 014f) : un code à part ; l'ATTACH suivant détache l'alias resté en place.

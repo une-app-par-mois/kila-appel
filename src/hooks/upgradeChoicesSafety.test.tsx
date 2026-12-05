@@ -11,17 +11,20 @@
 import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { legacyDir } from '@/__fixtures__/legacyFiles';
+import { legacyDir, stopper } from '@/__fixtures__/legacyFiles';
 import { env } from '@/__fixtures__/recoveryEnv';
 import { backupFile } from '@/__fixtures__/restoreFiles';
 import type { Db } from '@/data/db';
 import type { RestoreDeps } from '@/data/expoFiles';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
+import { openNodeDb } from '@/data/nodeDb';
+import * as settingsModule from '@/data/settingsRepo';
 import { settingsRepo } from '@/data/settingsRepo';
 import { onDataChanged } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
+import { resetUpgradeForTests } from '@/hooks/startupUpgrade';
 import { resetDatabaseForTests, restoreOverLegacy, useDatabaseState } from '@/hooks/useDatabase';
-import { resetStartupCleanupForTests } from '@/hooks/useStartupCleanup';
+import { resetStartupCleanupForTests, retrySafetyEraseAtStartup } from '@/hooks/useStartupCleanup';
 
 let mockDir: unknown = null;
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
@@ -201,6 +204,68 @@ describe('111l issues de la mise de côté de presence.db (mutations M2, M4, M5)
     expect(legacy.list()).toEqual(['kila.db']);
     expect(existsSync(legacy.settingsPath)).toBe(false);
     expect(codes()).toContain('LEGACY_RESTORE_SAFETY_ASIDE_NONE');
+    expect(await settingsRepo((state as { db: Db }).db).safetyShelterPending()).toBe(false);
+  });
+});
+
+describe('111l marque posée avec les données, avant la mise de côté (seconde revue)', () => {
+  it('écriture de la marque en échec : restauration refusée, rien de modifié, copie intacte', async () => {
+    move(LEGACY, SAFETY);
+    const sha = legacy.sha(SAFETY);
+    const actual = settingsModule.settingsRepo;
+    jest.spyOn(settingsModule, 'settingsRepo').mockImplementation((db) => ({
+      ...actual(db),
+      setSafetyShelterPending: () => Promise.reject(new Error('panne fictive')),
+    }));
+    env.picker.next = await backupFile(join(dirname(legacy.dir), 'choisi.db'));
+    const hook = await renderHook(() => useDatabaseState(openExpoDb, failedUpgrade));
+    await waitFor(() => expect(hook.result.current.status).toBe('upgradeFailed'));
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await restoreOverLegacy(deps(), ui);
+    });
+    expect(outcome).toEqual({ kind: 'show', state: { step: 'failed' } });
+    expect(legacy.list()).toEqual([SAFETY]);
+    expect(legacy.sha(SAFETY)).toBe(sha);
+    expect(hook.result.current).toMatchObject({ status: 'upgradeFailed', pending: false });
+  });
+
+  it('arrêt entre la marque et la mise de côté : le démarrage suivant fait la mise de côté', async () => {
+    move(LEGACY, SAFETY);
+    const sha = legacy.sha(SAFETY);
+    env.picker.next = await backupFile(join(dirname(legacy.dir), 'choisi.db'));
+    const hook = await renderHook(() => useDatabaseState(openExpoDb, failedUpgrade));
+    await waitFor(() => expect(hook.result.current.status).toBe('upgradeFailed'));
+    const stop = stopper();
+    const original = fs.File.prototype.move;
+    jest.spyOn(fs.File.prototype, 'move').mockImplementation(function (
+      this: { uri: string },
+      ...args: never[]
+    ) {
+      return this.uri.includes(SAFETY) ? stop.stop() : original.apply(this, args);
+    });
+    await act(async () => {
+      void restoreOverLegacy(deps(), ui);
+      await stop.reached;
+    });
+    expect(legacy.list()).toEqual(['kila.db', SAFETY]);
+    // Appli tuée : la file, le verrou et le module repartent de zéro au lancement suivant.
+    jest.restoreAllMocks();
+    fileLock.release('restore');
+    resetUpgradeForTests();
+    resetStartupCleanupForTests();
+    const db = openNodeDb(legacy.at('kila.db'));
+    expect(await settingsRepo(db).safetyShelterPending()).toBe(true);
+    await retrySafetyEraseAtStartup(db);
+    expect(await settingsRepo(db).safetyShelterPending()).toBe(false);
+    await db.close();
+    expect(legacy.list()).toEqual(['kila.db', ASIDE]);
+    expect(legacy.sha(ASIDE)).toBe(sha);
+  });
+
+  it('copie hors de danger (mise de côté faite) : la marque est retirée', async () => {
+    move(LEGACY, SAFETY);
+    const state = await restore();
     expect(await settingsRepo((state as { db: Db }).db).safetyShelterPending()).toBe(false);
   });
 });
