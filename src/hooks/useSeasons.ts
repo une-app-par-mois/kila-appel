@@ -13,6 +13,7 @@ import {
 import { firstSeason } from '@/domain/seasons';
 import type { SeasonInput } from '@/domain/validation';
 import { erasedCount, notifyDataChanged, onDataChanged, useErasedCount } from '@/hooks/dataChanged';
+import { thenEraseSafetyCopy } from '@/hooks/safetyCopyTrigger';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 
@@ -66,7 +67,11 @@ export const useSeasons = () => {
     [change],
   );
   const activate = useCallback((id: number) => change((r) => r.activate(id)), [change]);
-  const remove = useCallback((id: number) => change((r) => r.remove(id)), [change]);
+  // Ticket 111g (ABS-05) : supprimer une saison efface la copie de secours de l'ancienne version.
+  const remove = useCallback(
+    (id: number) => change((r) => r.remove(id)).then(thenEraseSafetyCopy(db)),
+    [db, change],
+  );
   const deletionImpact = useCallback(
     (id: number): Promise<SeasonDeletionImpact> => ready().deletionImpact(id),
     [ready],
