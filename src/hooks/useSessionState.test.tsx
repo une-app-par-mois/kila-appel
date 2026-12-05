@@ -33,6 +33,8 @@ describe('useSessionState (ticket 054a, F-13)', () => {
       doNotFake: ['setTimeout', 'nextTick', 'setImmediate', 'queueMicrotask'],
     });
     mockRepo.get.mockResolvedValue({ state: null, statuses: [] });
+    // Ticket 111o : la préparation rend si elle en remplace une autre.
+    mockRepo.prepare.mockResolvedValue({ replaced: false });
   });
 
   afterEach(() => jest.useRealTimers());

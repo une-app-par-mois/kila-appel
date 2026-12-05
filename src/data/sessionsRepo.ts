@@ -4,21 +4,15 @@
 // Requêtes paramétrées seulement. L'enregistrement d'un appel est dans sessionRecord (ticket 051).
 import type { Db } from '@/data/db';
 import { DataError, expectChanged } from '@/data/errors';
+import { type Correction, type CorrectionOutcome, correctSession } from '@/data/sessionCorrect';
 import { SLOT_NAME, withGroups } from '@/data/sessionNames';
-import { recordSession } from '@/data/sessionRecord';
+import { type RecordOutcome, recordSession, recordSessionOutcome } from '@/data/sessionRecord';
 import { isIsoDate } from '@/domain/formats';
 import type { ReminderSession, SessionState } from '@/domain/reminders';
 import { sessionName } from '@/domain/sessionNames';
-import {
-  type AttendanceStatus,
-  isId,
-  type MemberStatus,
-  type RollCallInput,
-  validateComment,
-  validateDate,
-  validateStatuses,
-} from '@/domain/validation';
+import { type AttendanceStatus, isId, type RollCallInput, validateDate } from '@/domain/validation';
 
+export type { Correction } from '@/data/sessionCorrect';
 export type RollCall = RollCallInput;
 
 /** EX-16 : filtres ; `null` = sans filtre (toutes les saisons, tous les groupes, toute date). */
@@ -95,9 +89,6 @@ export type ClosedSessionView = {
 
 type SlotName = { slotName: string | null };
 
-/** EX-18 : statuts corrigés (membres de la séance seulement) et commentaire. */
-export type Correction = { statuses: MemberStatus[]; comment: string | null };
-
 /** EX-16 : filtres de l'historique (?1 saison, ?2 groupe, ?3 date de début), sur la séance `s`. */
 const FILTERS = `(?1 IS NULL OR s.season_id = ?1) AND (?3 IS NULL OR s.date >= ?3)
   AND (?2 IS NULL OR EXISTS (SELECT 1 FROM session_groups sg
@@ -119,9 +110,14 @@ const checkId = (id: number | null) => {
 /** `today` : jour de l'appareil ; une séance de créneau n'est jamais future (décision du 2026-11-27). */
 export const sessionsRepo = (db: Db, today: string) => ({
   /**
-   * EX-15 : enregistre l'appel et rend l'identifiant de sa séance (sessionRecord, ticket 051).
-   * `time` : heure de l'appareil, lue avec `today` (F-13 Q3, 054c : jamais avant l'heure de début).
+   * EX-15 : enregistre l'appel (sessionRecord, ticket 051) et rend son issue : identifiant, et
+   * séance préparée reprise (ABS-05, 111o). `time` : heure de l'appareil, lue avec `today` (F-13
+   * Q3, 054c : jamais avant l'heure de début).
    */
+  recordCall: (input: RollCall, time: string): Promise<RecordOutcome> =>
+    recordSessionOutcome(db, { date: today, time }, input),
+
+  /** EX-15 : comme `recordCall`, rend l'identifiant de la séance seul. */
   record: (input: RollCall, time: string): Promise<number> =>
     recordSession(db, { date: today, time }, input),
 
@@ -252,30 +248,9 @@ export const sessionsRepo = (db: Db, today: string) => ({
     return { ...found.row, sessionName: sessionName({ ...found, closed: false }), attendances };
   },
 
-  /**
-   * EX-18 : corrige statuts et commentaire, d'un bloc. Seuls les membres de la séance (sans ajout) ;
-   * permis même saison inactive ou groupe archivé (décision du 2026-11-27).
-   */
-  correct: async (id: number, input: Correction): Promise<void> => {
-    const statuses = validateStatuses(input.statuses);
-    const comment = validateComment(input.comment);
-    await db.transaction(async (tx) => {
-      expectChanged(
-        await tx.execute("UPDATE sessions SET comment = ? WHERE id = ? AND state = 'recorded'", [
-          comment,
-          id,
-        ]),
-      );
-      for (const { memberId, status } of statuses) {
-        expectChanged(
-          await tx.execute(
-            'UPDATE attendances SET status = ? WHERE session_id = ? AND member_id = ?',
-            [status, id, memberId],
-          ),
-        );
-      }
-    });
-  },
+  /** EX-18 : corrige statuts et commentaire ; rend si un statut a changé (sessionCorrect, 111o). */
+  correct: (id: number, input: Correction): Promise<CorrectionOutcome> =>
+    correctSession(db, id, input),
 
   /** EX-18, ABS-05, SEC-11 : suppression réelle ; groupe figé et présences partent en cascade. */
   remove: async (id: number): Promise<void> => {
