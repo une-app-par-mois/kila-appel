@@ -8,11 +8,24 @@
 import type { Db } from '@/data/db';
 import { openAppDatabase } from '@/data/open';
 import { expoFolder, expoLegacyOpener } from './expoLegacyFiles';
-import { clearUpgradeFiles, type LegacySetAsideOutcome, setAsideLegacy } from './legacySetAside';
+import {
+  clearUpgradeFiles,
+  type LegacySetAsideOutcome,
+  promoteToSafety,
+  promotionUnfinished,
+  setAsideLegacy,
+} from './legacySetAside';
 import { MMKV_MAX_BYTES, readMmkv } from './mmkvRead';
 import { KILA_DEFAULT_SETTINGS } from './presenceBackup';
 import { PRESENCE_SETTING_KEYS, type PresenceSettings, presenceSettings } from './presenceSettings';
-import { APP, IMPORT, inDir, type LegacyFiles } from './presenceUpgradeFiles';
+import {
+  APP,
+  IMPORT,
+  inDir,
+  LEGACY_SOURCES,
+  type LegacyFiles,
+  type LegacySource,
+} from './presenceUpgradeFiles';
 
 /** Dossier des bases d'expo ; lève sans chemin s'il est inconnu. */
 const knownFolder = () => {
@@ -92,4 +105,39 @@ export const expoLegacySettings = async (): Promise<PresenceSettings> => {
   const folder = expoFolder();
   if (folder === null) return KILA_DEFAULT_SETTINGS;
   return readSettings(folder.files, folder.settingsPath);
+};
+
+/**
+ * Ancienne base que « Reprendre les anciennes données » reprend (111m) : `presence-illisible.db`
+ * si elle existe, sinon `presence.db` à côté de `kila.db` (cas `kept`) ; null sinon. Donne aussi la
+ * présence de la ligne des Paramètres (111n). Dossier inconnu ou lecture en échec : null. Aucun
+ * fichier n'est ouvert.
+ */
+export const expoResumeSource = async (): Promise<LegacySource | null> => {
+  const folder = expoFolder();
+  if (folder === null) return null;
+  const { exists } = inDir(folder.files, folder.dir);
+  const [legacy, aside] = LEGACY_SOURCES;
+  try {
+    if (await exists(aside)) return aside;
+    if ((await exists(legacy)) && (await exists(APP))) return legacy;
+  } catch {
+    return null;
+  }
+  return null;
+};
+
+/** 111m : promotion interrompue (`promotionUnfinished`) ; lève sans chemin si le dossier est inconnu. */
+export const expoPromotionUnfinished = async (): Promise<boolean> => {
+  const { files, dir } = knownFolder();
+  return promotionUnfinished(files, dir);
+};
+
+/**
+ * 111m : `source` devient `presence-secours.db` (`promoteToSafety`) ; l'appelant tient le verrou et
+ * a effacé la copie de secours. Lève sans chemin.
+ */
+export const expoPromoteToSafety = async (source: LegacySource): Promise<void> => {
+  const { files, dir } = knownFolder();
+  await promoteToSafety(files, dir, source);
 };

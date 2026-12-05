@@ -82,15 +82,15 @@ describe('F-13 Q3 : pas d’enregistrement avant l’heure de début (ticket 054
   });
 
   it('Q3 F-13 à 17:30 pile : acceptée ; après l’heure : acceptée', async () => {
-    const id = await recordSession(db, at('17:30'), call());
+    const { id } = await recordSession(db, at('17:30'), call());
     expect(await count(db, 'attendances', 'session_id = ?', [id])).toBe(2);
     expect(await count(db, 'roll_call_drafts')).toBe(0);
-    const later = await recordSession(db, at('23:59'), call({ date: '2026-11-18' }));
+    const { id: later } = await recordSession(db, at('23:59'), call({ date: '2026-11-18' }));
     expect(later).toBeGreaterThan(id);
   });
 
   it('Q3 F-13 séance d’un jour passé, enregistrée à une heure du matin : acceptée', async () => {
-    const id = await recordSession(db, at('01:00'), call({ date: '2026-11-18' }));
+    const { id } = await recordSession(db, at('01:00'), call({ date: '2026-11-18' }));
     expect(await count(db, 'sessions', 'id = ?', [id])).toBe(1);
   });
 

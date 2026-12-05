@@ -6,7 +6,9 @@
 // Ticket 111k (ADR-010 point 8) : une fois la base prête, nouvel essai de l'effacement de la copie
 // de secours si la marque d'une sauvegarde faite dans Ki&La est posée (`useSafetyCopyRetry`,
 // appelé par le layout avec la base prête). Ticket 111l : avant lui, la mise de côté de la copie
-// restée à faire est retentée (`reshelterSafetyCopyLocked`).
+// restée à faire est retentée (`reshelterSafetyCopyLocked`). Ticket 111m : la génération est
+// retenue dès la demande (un « Reprendre » validé ensuite rend l'effacement `skipped`), et
+// « Reprendre » est refusé tant que le nouvel essai n'est pas fini (`safetyRetryRunning`).
 import { useEffect, useState } from 'react';
 import type { Db } from '@/data/db';
 import { log } from '@/data/log';
@@ -14,14 +16,19 @@ import { settingsRepo } from '@/data/settingsRepo';
 import { clearCacheCopies } from '@/hooks/cacheCopies';
 import type { DatabaseState } from '@/hooks/databaseState';
 import { fileLock } from '@/hooks/fileLock';
+import { safetyGeneration } from '@/hooks/safetyGeneration';
 import { eraseSafetyCopyLocked, reshelterSafetyCopyLocked } from '@/hooks/startupUpgrade';
 
 let running: Promise<void> | null = null;
 let safetyRetried = false;
+let safetyRetrying = false;
 
-/** Efface (file `exclusive`) ; la marque n'est retirée que si l'effacement a abouti. */
-const eraseMarkedSafetyCopy = async (db: Db): Promise<void> => {
-  const outcome = await eraseSafetyCopyLocked(db);
+/**
+ * Efface (file `exclusive`) ; la marque n'est retirée que si l'effacement a abouti. `since` :
+ * génération retenue à la demande (111m).
+ */
+const eraseMarkedSafetyCopy = async (db: Db, since: number): Promise<void> => {
+  const outcome = await eraseSafetyCopyLocked(db, since);
   if (outcome !== 'erased' && outcome !== 'none') return;
   await settingsRepo(db)
     .clearSafetyErasePending()
@@ -30,13 +37,20 @@ const eraseMarkedSafetyCopy = async (db: Db): Promise<void> => {
 
 /**
  * ADR-010 point 8 (111k) : après une sauvegarde faite dans Ki&La, date notée : marque posée, puis
- * effacement. Une marque non posée n'empêche pas l'effacement. Ne rejette jamais.
+ * effacement. Une marque non posée n'empêche pas l'effacement. 111m : si « Reprendre » a été validé
+ * pendant l'écriture de la marque, la demande ne vise plus la copie : marque retirée, rien n'est
+ * effacé. Ne rejette jamais.
  */
 export const eraseSafetyCopyAfterBackup = async (db: Db): Promise<void> => {
-  await settingsRepo(db)
-    .setSafetyErasePending()
-    .catch(() => log('LEGACY_SAFETY_PENDING_SAVE_FAILED'));
-  await eraseMarkedSafetyCopy(db);
+  const since = safetyGeneration();
+  const repo = settingsRepo(db);
+  await repo.setSafetyErasePending().catch(() => log('LEGACY_SAFETY_PENDING_SAVE_FAILED'));
+  if (since !== safetyGeneration()) {
+    log('LEGACY_SAFETY_SUPERSEDED');
+    await repo.clearSafetyErasePending().catch(() => log('LEGACY_SAFETY_PENDING_CLEAR_FAILED'));
+    return;
+  }
+  await eraseMarkedSafetyCopy(db, since);
 };
 
 /**
@@ -47,16 +61,25 @@ export const eraseSafetyCopyAfterBackup = async (db: Db): Promise<void> => {
 export const retrySafetyEraseAtStartup = async (db: Db): Promise<void> => {
   if (safetyRetried) return;
   safetyRetried = true;
-  await reshelterSafetyCopyLocked(db);
-  let pending: boolean;
+  safetyRetrying = true;
   try {
-    pending = await settingsRepo(db).safetyErasePending();
-  } catch {
-    log('LEGACY_SAFETY_RETRY_READ_FAILED');
-    return;
+    const since = safetyGeneration();
+    await reshelterSafetyCopyLocked(db);
+    let pending: boolean;
+    try {
+      pending = await settingsRepo(db).safetyErasePending();
+    } catch {
+      log('LEGACY_SAFETY_RETRY_READ_FAILED');
+      return;
+    }
+    if (pending) await eraseMarkedSafetyCopy(db, since);
+  } finally {
+    safetyRetrying = false;
   }
-  if (pending) await eraseMarkedSafetyCopy(db);
 };
+
+/** 111m : vrai tant que le nouvel essai du démarrage (`retrySafetyEraseAtStartup`) tourne. */
+export const safetyRetryRunning = (): boolean => safetyRetrying;
 
 /** Vide les dossiers temporaires ; un échec est écrit (code seul) et ne bloque rien. */
 const cleanupOnce = async (): Promise<void> => {
@@ -81,6 +104,7 @@ export const cleanupAtStartup = (): Promise<void> => {
 export const resetStartupCleanupForTests = (): void => {
   running = null;
   safetyRetried = false;
+  safetyRetrying = false;
 };
 
 /**

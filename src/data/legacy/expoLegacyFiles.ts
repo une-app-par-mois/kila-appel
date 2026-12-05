@@ -10,21 +10,25 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { defaultDatabaseDirectory } from 'expo-sqlite';
 import type { OpenDb } from '@/data/backupCheck';
 import { checkSystemPath, openExpoCopy } from '@/data/expoDb';
-import { pathToUri, refused } from '@/data/expoFiles';
+import { checkChild, pathToUri, refused, uriToPath } from '@/data/expoFiles';
 import { log } from '@/data/log';
 import { toIsoDate } from '@/domain/formats';
 import { clearLegacyCache } from './legacyCache';
-import { finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
+import { finishPromotion, finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
 import { sqliteCode } from './presenceConvert';
+import { MAX_LEGACY_BYTES } from './presenceRead';
 import { type UpgradeResult, upgradePresence } from './presenceUpgrade';
 import {
   ANNEXES,
   APP,
+  failWith,
   IMPORT,
   LEGACY_SOURCES,
   type LegacyFiles,
+  type LegacySource,
   MARKER,
   SAFETY,
+  SPACE_MARGIN,
   WORK,
 } from './presenceUpgradeFiles';
 
@@ -197,6 +201,13 @@ export const expoUpgradePresence = async (): Promise<UpgradeResult> => {
     log('LEGACY_SET_ASIDE_FINISH_FAILED');
     return { status: 'failed', cause: 'invalid' };
   }
+  // 111m : promotion en copie de secours interrompue, terminée avant que la reprise ne la touche.
+  try {
+    if (await finishPromotion(files, dir)) log('LEGACY_PROMOTION_FINISHED');
+  } catch {
+    log('LEGACY_PROMOTION_FINISH_FAILED');
+    return { status: 'failed', cause: 'invalid' };
+  }
   return upgradePresence({
     files,
     openDb: expoLegacyOpener(dir),
@@ -214,6 +225,42 @@ export const expoLegacyPresent = async (): Promise<boolean> => {
   const folder = expoFolder();
   if (folder === null) return false;
   return folder.files.exists(`${folder.dir}/${LEGACY_SOURCES[0]}`).catch(() => false);
+};
+
+/**
+ * « Reprendre les anciennes données » (111m, EX-44) : copie octet pour octet de `source` (une des
+ * anciennes bases) et de ses annexes en `restauration.db` (nom de `restoreFlow`) dans `target`,
+ * enfant direct de `cache/restauration`. La source n'est jamais ouverte, aucune copie n'est écrasée, chaque taille est
+ * comparée. Avant toute copie : taille non nulle, au plus `MAX_LEGACY_BYTES`, place libre d'au moins
+ * 2 × la taille (annexes comprises) + `SPACE_MARGIN`, sinon `UpgradeFailure`. Erreurs sans chemin.
+ */
+export const expoCopyForResume = async (source: LegacySource, target: string): Promise<string> => {
+  const folder = expoFolder();
+  if (folder === null || !LEGACY_SOURCES.includes(source)) throw refused();
+  checkChild(uriToPath(new Directory(Paths.cache, 'restauration').uri), target);
+  const from = (suffix: string) => fileAt(`${folder.dir}/${source}${suffix}`);
+  const copy = `${target}/restauration.db`;
+  const sizes = await guarded(() =>
+    ['', ...ANNEXES]
+      .filter((suffix) => from(suffix).exists)
+      .map((suffix) => ({ suffix, size: from(suffix).size })),
+  );
+  const base = sizes.find(({ suffix }) => suffix === '')?.size ?? 0;
+  if (base === 0) failWith('invalid');
+  if (base > MAX_LEGACY_BYTES) failWith('too_large');
+  const total = sizes.reduce((sum, { size }) => sum + size, 0);
+  if ((await folder.files.freeSpace()) < 2 * total + SPACE_MARGIN) failWith('space');
+  // Annexes d'abord, la base en dernier.
+  const annexes = sizes.filter(({ suffix }) => suffix !== '');
+  for (const { suffix, size } of [...annexes, { suffix: '', size: base }]) {
+    const to = fileAt(copy + suffix);
+    await guarded(async () => {
+      if (to.exists) throw new Error('présent');
+      await from(suffix).copy(to, NO_OVERWRITE);
+      if (to.size !== size) throw new Error('Copie incomplète');
+    });
+  }
+  return copy;
 };
 
 /** Mise de côté dans le dossier des bases d'expo ; lève sans chemin si ce dossier est inconnu. */

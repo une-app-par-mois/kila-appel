@@ -185,7 +185,7 @@ describe('EX-38 RM-03 état d’une séance gardé par la base (migration 3, tic
 
   describe('non-régression : écritures de l’appli et suppressions', () => {
     it('EX-15 RM-03 sessionsRepo.record (INSERT recorded puis group_count) passe', async () => {
-      const id = await sessionsRepo(db, '2026-12-02').record(
+      const { id } = await sessionsRepo(db, '2026-12-02').recordCall(
         {
           slotId: s.slotId,
           groupIds: [s.groupId],

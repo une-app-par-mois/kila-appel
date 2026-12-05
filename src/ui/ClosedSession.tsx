@@ -16,6 +16,7 @@ import type { ClosedSessionView } from '@/data/sessionsRepo';
 import { toDisplayDate, toIsoDate, toLocalTime } from '@/domain/formats';
 import { weekdayOfDate } from '@/domain/occurrences';
 import { notifyDataChanged } from '@/hooks/dataChanged';
+import { afterErasingChange } from '@/hooks/safetyCopyTrigger';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useDraftInProgress } from '@/hooks/useRollCall';
 import { Button } from '@/ui/Button';
@@ -77,6 +78,9 @@ export const ClosedSession = ({ closed, restorable, onRestoring, onDone }: Props
         closed.date,
       );
       notifyDataChanged();
+      // ABS-05 (111o) : rétablir peut effacer des présences : la copie de secours l'est toujours,
+      // sans l'attendre ; seul chemin d'écran de `restore`.
+      void afterErasingChange(db);
       setBusy(false);
       setLeaving(true);
     } catch (e) {

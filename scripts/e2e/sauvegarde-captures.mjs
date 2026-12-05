@@ -100,7 +100,7 @@ try {
       // Le jour du groupe : sa dernière occurrence avant aujourd'hui, puis une par semaine.
       const date = shift(today, group.offset === 0 ? -7 * week : -group.offset - 7 * (week - 1));
       if (date < season.startDate || date >= today) continue;
-      await sessionsRepo(db, today).record(
+      await sessionsRepo(db, today).recordCall(
         {
           slotId: null,
           groupIds: [group.id],
