@@ -36,3 +36,9 @@ Chaque suppression ou correction d'une séance ou de présences efface la copie 
 ## À reporter
 
 ## Résultats
+
+## Reports du lot J6-6d (intégration du 2026-12-05)
+
+- Brancher les séances et présences par `change(…).then(thenEraseSafetyCopy(db))` (`src/hooks/safetyCopyTrigger.ts`, 111g), ou `void afterErasingChange(db)` après `notifyDataChanged()` ; imiter `@/hooks/useStartupCleanup` (`eraseSafetyCopyAfterBackup`) dans les tests des hooks, comme `src/hooks/safetyCopyTriggers.test.tsx`.
+- La marque de blocage du 111l (`legacy_safety_shelter_pending`) couvre déjà ce chemin : `eraseSafetyCopyLocked(db)` rend `blocked` tant qu'elle est posée.
+- Vérifier l'effet de `rewriteKeptSessions` (`slotsRepo.update`, créneau modifié avec `expected` à 0, sans effacement de la copie) sur les présences d'une séance préparée.
