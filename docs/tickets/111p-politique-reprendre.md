@@ -34,6 +34,8 @@ Rendre la politique de confidentialité vraie pour « Reprendre les anciennes do
 | 2026-12-05 | 111p | Tenir vrais `docs/CONFORMITE.md` (ligne du tableau « Reprise de l'ancienne version ») et le README (tableau « Vos données », ligne `presence.db`) pour le cas `kept` | (a) les compléter dans ce ticket ; (b) laisser | (a) | ABS-08 : même lot ; le 111l a fait de même ; une ligne de journal datée ajoutée au CONFORMITE | à relire |
 | 2026-12-05 | 111p | Phrase M1 : citer aussi l'ancienne base restée à côté (cas `kept`) | (a) « hors l’ancienne base mise de côté ou restée à côté des données de Ki&La, effacée par « Tout effacer », ou avec la copie de secours après sa reprise » ; (b) texte du 2026-12-04 seul | (a) | Point relevé au contradicteur ; texte complet de M1 vrai pour les deux bases | décidée par le porteur le 2026-12-05 |
 | 2026-12-05 | 111p | ADR-010, point 5, disait encore « `presence-illisible.db`, effacée seulement par Tout effacer » | (a) amendement daté au point 5 ; (b) laisser | (a) | Correction demandée à l'intégration ; reprend les décisions du porteur du 2026-12-04 (l'ancienne base reprise, `presence-illisible.db` ou `presence.db`, devient la copie de secours) ; fichier `docs/adr/ADR-010-reprise-presence.md` modifié en plus des fichiers prévus | à relire |
+| 2026-12-05 | 111p | Paragraphe « Tant qu’elle existe… » : dire ce qui se passe si la promotion en copie de secours échoue | (a) ajouter « Si ce changement échoue, elle reste en place jusqu’à un nouvel essai ou « Tout effacer ». » ; (b) ne rien dire | (a) | Revue de sécurité : la promotion peut échouer (111m), l'ancienne base reste alors en place | décidée par le porteur le 2026-12-05 |
+| 2026-12-05 | 111p | Copies temporaires du cache : citer la copie de l'ancienne base faite pour « Reprendre » | (a) « … fichier choisi pour une restauration ou un import, copie de l’ancienne base pour « Reprendre les anciennes données ». » ; (b) ne rien dire | (a) | Revue de sécurité : « Reprendre » copie l'ancienne base avant de l'ouvrir (111m) ; ponctuation : virgule, dans l'énumération existante ; README (copies temporaires, ancienne base, ancienne base mise de côté) et journal du CONFORMITE mis à jour | décidée par le porteur le 2026-12-05 |
 
 ## Questions pour le porteur
 
@@ -47,6 +49,7 @@ Aucune question ouverte. Le point sur la phrase M1 (cas `kept` absent) a été t
 
 ## Résultats
 
+- Correction du 2026-12-05 après la revue de sécurité (échec de la promotion, copie temporaire de « Reprendre ») : test du texte exact mis à jour d'abord, vu en échec (2 tests), puis le texte ; page régénérée.
 - Correction du 2026-12-05 (M1, journal du CONFORMITE, ADR-010) : test du texte exact mis à jour d'abord, vu en échec, puis le texte ; page régénérée.
 - `legalReprise.test.ts` mis à jour d'abord (texte exact), vu en échec (2 tests), puis `privacy.ts` ; `node scripts/site.mjs` puis `--check` passent ; `./scripts/test.sh` vert.
 - Non vérifié : le comportement décrit dépend du 111m (non fusionné à ce jour) ; le texte suppose sa livraison telle que décrite dans sa fiche.

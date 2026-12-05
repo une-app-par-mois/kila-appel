@@ -42,7 +42,7 @@ describe('114 EX-44 EX-45 ABS-08 section « La mise à jour depuis l’ancienne 
         'L’ancienne base est mise de côté, intacte, dans l’espace privé de l’application, dans ces cas : elle ne peut pas être reprise et vous choisissez « Commencer sans les anciennes données » ; elle ne peut pas être reprise et vous restaurez une sauvegarde à la place ; la base de Ki&La est abîmée et vous choisissez « Repartir de zéro » ou restaurez une sauvegarde : c’est alors la copie de secours qui est mise de côté. La copie de secours est aussi mise de côté, au lieu d’être effacée, après une restauration depuis l’écran « Reprise impossible » si l’ancienne base a déjà disparu. Si une ancienne base est déjà mise de côté, la copie de secours, qui en est un doublon, est effacée.',
       ),
       paragraph(
-        'Tant qu’elle existe, ou tant que l’ancienne base est restée à côté des données de Ki&La, « Reprendre les anciennes données », dans les Paramètres, permet de réessayer. Elle est effacée par « Tout effacer ». Après une reprise réussie depuis « Reprendre les anciennes données », l’ancienne base reprise devient la copie de secours et suit la même règle d’effacement.',
+        'Tant qu’elle existe, ou tant que l’ancienne base est restée à côté des données de Ki&La, « Reprendre les anciennes données », dans les Paramètres, permet de réessayer. Elle est effacée par « Tout effacer ». Après une reprise réussie depuis « Reprendre les anciennes données », l’ancienne base reprise devient la copie de secours et suit la même règle d’effacement. Si ce changement échoue, elle reste en place jusqu’à un nouvel essai ou « Tout effacer ».',
       ),
       paragraph(
         'Les relances programmées par l’ancienne version sont annulées et remplacées par celles de Ki&La.',
@@ -90,7 +90,7 @@ describe('114 ABS-05 ABS-08 autres passages de la politique', () => {
   it('111f copies temporaires du cache, y compris celles de l’ancienne version', () => {
     expect(section(privacy, 'Où, et comment c’est protégé')?.blocks[2]).toEqual(
       paragraph(
-        'Pour préparer un export ou vérifier un fichier choisi, l’application écrit des copies temporaires, en clair, dans son cache privé : sauvegarde, export CSV, rapport PDF, fichier choisi pour une restauration ou un import. Elles sont effacées, y compris celles laissées par l’ancienne version, au démarrage de l’application et par « Tout effacer ».',
+        'Pour préparer un export ou vérifier un fichier choisi, l’application écrit des copies temporaires, en clair, dans son cache privé : sauvegarde, export CSV, rapport PDF, fichier choisi pour une restauration ou un import, copie de l’ancienne base pour « Reprendre les anciennes données ». Elles sont effacées, y compris celles laissées par l’ancienne version, au démarrage de l’application et par « Tout effacer ».',
       ),
     );
   });
