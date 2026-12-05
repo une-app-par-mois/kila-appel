@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
-Dépend de : 111m · Lot : J6-6e · Fichiers touchés (estimation) : `src/app/reprendre-anciennes.tsx` (nouveau), `src/hooks/useLegacyResume.ts` (nouveau), `src/app/(tabs)/parametres.tsx`, `src/config/libelles/reprise.ts`, tests, fiche — environ 7 fichiers
+Dépend de : 111m · Lot : J6-6f · Fichiers touchés (estimation) : `src/app/reprendre-anciennes.tsx` (nouveau), `src/hooks/useLegacyResume.ts` (nouveau), `src/app/(tabs)/parametres.tsx`, `src/config/libelles/reprise.ts`, tests, fiche — environ 7 fichiers
 
 Exigences : EX-44, EX-22, EX-45 ; ADR-010.
 

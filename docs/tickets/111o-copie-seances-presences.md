@@ -2,7 +2,7 @@
 
 Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
-Dépend de : 111g · Lot : J6-6e · Fichiers touchés (estimation) : `src/hooks/useHistory.ts`, `useSessionState.ts`, `useRollCall.ts`, `src/data/sessionsRepo.ts`, `sessionStatesRepo.ts`, `sessionRecord.ts`, tests, fiche — environ 9 fichiers
+Dépend de : 111g · Lot : J6-6e · Fichiers touchés (estimation) : `src/data/sessionsRepo.ts`, `sessionRecord.ts`, `sessionStatesRepo.ts`, `src/hooks/useHistory.ts`, `useSessionState.ts`, `useRollCall.ts`, `src/ui/ClosedSession.tsx` (seul chemin d'écran de « Rétablir »), tests, fiche — environ 10 fichiers
 
 Exigences : ABS-05, EX-44 ; ADR-010.
 
