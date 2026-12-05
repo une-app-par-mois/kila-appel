@@ -204,14 +204,21 @@ const resumePrepared = async (tx: Db, call: Call, id: number, groupIds: number[]
 };
 
 /**
+ * Issue d'un enregistrement : identifiant de la séance ; `resumedPrepared` : une séance préparée
+ * est devenue l'appel, ses statuts préparés réécrits (ABS-05, 111o : la copie de secours est
+ * effacée).
+ */
+export type RecordOutcome = { id: number; resumedPrepared: boolean };
+
+/**
  * EX-15 : enregistre la séance, ses groupes figés et une présence par membre, d'un bloc ; rend son
- * identifiant. `now` : date et heure de l'appareil à l'appui sur « Enregistrer » (CONV-11).
+ * issue. `now` : date et heure de l'appareil à l'appui sur « Enregistrer » (CONV-11).
  */
 export const recordSession = async (
   db: Db,
   now: LocalNow,
   input: RollCallInput,
-): Promise<number> => {
+): Promise<RecordOutcome> => {
   const call = validateRollCall(input);
   // RM-04 : horloge de l'appareil lisible, avec le code de son champ.
   validateDate(now.date);
@@ -246,6 +253,6 @@ export const recordSession = async (
            AND EXISTS (SELECT 1 FROM roll_call_draft_groups WHERE draft_id = 1 AND group_id = ?)`,
         [call.date, call.groupIds[0]],
       );
-    return id;
+    return { id, resumedPrepared: preparedId !== null };
   });
 };

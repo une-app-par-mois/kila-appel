@@ -124,9 +124,9 @@ describe('Dépôt du brouillon d’appel (EX-14)', () => {
       comment: null,
     };
     // Un autre appel (sans créneau) ne touche pas au brouillon.
-    await sessionsRepo(db, '2026-11-18').record({ ...call, slotId: null }, '18:00');
+    await sessionsRepo(db, '2026-11-18').recordCall({ ...call, slotId: null }, '18:00');
     expect(await repo.get()).not.toBeNull();
-    await sessionsRepo(db, '2026-11-18').record(call, '18:00');
+    await sessionsRepo(db, '2026-11-18').recordCall(call, '18:00');
     expect(await repo.get()).toBeNull();
   });
 

@@ -187,14 +187,18 @@ export const sessionStatesRepo = (db: Db, now: LocalNow) => {
     /**
      * EX-36 : prépare la séance, ou remplace ses statuts en entier (Q12) ; Présent et Excusé
      * seulement, liste vide admise. Refusée pendant l'appel de cette séance (EX-14) : sinon
-     * l'appel en cours ne pourrait plus s'enregistrer.
+     * l'appel en cours ne pourrait plus s'enregistrer. Rend si une préparation est remplacée.
      */
-    prepare: async (slotId: number, date: string, input: MemberStatus[]): Promise<void> => {
+    prepare: async (
+      slotId: number,
+      date: string,
+      input: MemberStatus[],
+    ): Promise<{ replaced: boolean }> => {
       checkKey(slotId, date);
       const statuses = validateStatuses(input);
       if (statuses.some((x) => !PREPARED_STATUSES.includes(x.status)))
         throw new InputError('STATUS_INVALID');
-      await db.transaction(async (tx) => {
+      return db.transaction(async (tx) => {
         const t = await target(tx, slotId, date);
         const found = await existing(tx, slotId, date);
         refuseState(found?.state ?? null);
@@ -215,6 +219,8 @@ export const sessionStatesRepo = (db: Db, now: LocalNow) => {
             'INSERT INTO attendances (session_id, member_id, status) VALUES (?, ?, ?)',
             [id, memberId, status],
           );
+        // ABS-05 (111o) : une préparation remplacée efface la copie de secours ; pas la première.
+        return { replaced: found?.state === 'prepared' };
       });
     },
 

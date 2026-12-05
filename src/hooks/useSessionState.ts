@@ -10,6 +10,7 @@ import { toIsoDate, toLocalTime } from '@/domain/formats';
 import type { LocalNow } from '@/domain/occurrences';
 import type { MemberStatus } from '@/domain/validation';
 import { notifyDataChanged } from '@/hooks/dataChanged';
+import { afterErasingChange } from '@/hooks/safetyCopyTrigger';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 
@@ -20,6 +21,9 @@ const localNow = (): LocalNow => {
   const now = new Date();
   return { date: toIsoDate(now), time: toLocalTime(now) };
 };
+
+const never = () => false;
+const always = () => true;
 
 /** Séance d'un créneau à une date : son état, ses statuts préparés, et ses actions. */
 export const useSessionState = (slotId: number, date: string) => {
@@ -35,25 +39,45 @@ export const useSessionState = (slotId: number, date: string) => {
     loadFailed,
   } = useLoaded<SessionStateView>(load, 'SESSION_STATE_LOAD_FAILED', { slotId });
 
+  /**
+   * Écrit, prévient les écrans, puis efface la copie de secours si le résultat de l'écriture le
+   * demande (`erases`, ABS-05, 111o) : sans l'attendre, jamais sur une écriture en échec.
+   */
   const change = useCallback(
-    async (action: (r: Repo) => Promise<void>): Promise<void> => {
+    async <T>(action: (r: Repo) => Promise<T>, erases: (result: T) => boolean): Promise<void> => {
       if (!db) throw new DataError('DB_NOT_READY');
-      await action(sessionStatesRepo(db, localNow()));
+      const result = await action(sessionStatesRepo(db, localNow()));
       notifyDataChanged();
+      if (erases(result)) void afterErasingChange(db);
     },
     [db],
   );
-  /** EX-36 : préparation entière, écrite à l'appui sur « Enregistrer la préparation » (Q12). */
+  /**
+   * EX-36 : préparation entière, écrite à l'appui sur « Enregistrer la préparation » (Q12) ;
+   * efface la copie si elle en remplace une autre.
+   */
   const prepare = useCallback(
-    (statuses: MemberStatus[]) => change((r) => r.prepare(slotId, date, statuses)),
+    (statuses: MemberStatus[]) =>
+      change(
+        (r) => r.prepare(slotId, date, statuses),
+        ({ replaced }) => replaced,
+      ),
     [change, slotId, date],
   );
-  const cancel = useCallback(() => change((r) => r.cancel(slotId, date)), [change, slotId, date]);
+  // Annuler ou non planifier garde les statuts : rien n'est effacé (111o).
+  const cancel = useCallback(
+    () => change((r) => r.cancel(slotId, date), never),
+    [change, slotId, date],
+  );
   const unschedule = useCallback(
-    () => change((r) => r.unschedule(slotId, date)),
+    () => change((r) => r.unschedule(slotId, date), never),
     [change, slotId, date],
   );
-  const restore = useCallback(() => change((r) => r.restore(slotId, date)), [change, slotId, date]);
+  // EX-38 : rétablir peut effacer des présences : la copie l'est toujours (111o).
+  const restore = useCallback(
+    () => change((r) => r.restore(slotId, date), always),
+    [change, slotId, date],
+  );
   return {
     session,
     /** Lu au moins une fois : un état nul veut alors dire « aucune séance en base ». */

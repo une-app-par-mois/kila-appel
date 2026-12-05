@@ -22,6 +22,7 @@ import {
 import { slotSessionName } from '@/domain/sessionNames';
 import type { AttendanceStatus } from '@/domain/validation';
 import { notifyDataChanged } from '@/hooks/dataChanged';
+import { afterErasingChange } from '@/hooks/safetyCopyTrigger';
 import { useDatabase } from '@/hooks/useDatabase';
 import { useLoaded } from '@/hooks/useLoaded';
 
@@ -179,8 +180,11 @@ export const useRollCall = () => {
       if (!db) throw new DataError('DB_NOT_READY');
       // F-13 Q3 (054c) : une seule lecture de l'horloge, à l'appui, pour la date et l'heure.
       const now = new Date();
-      const id = await sessionsRepo(db, toIsoDate(now)).record(call, toLocalTime(now));
+      const repo = sessionsRepo(db, toIsoDate(now));
+      const { id, resumedPrepared } = await repo.recordCall(call, toLocalTime(now));
       notifyDataChanged();
+      // ABS-05 (111o) : une séance préparée devenue l'appel efface la copie de secours.
+      if (resumedPrepared) void afterErasingChange(db);
       return id;
     },
     [db],
