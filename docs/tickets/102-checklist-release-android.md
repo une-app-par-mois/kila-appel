@@ -1,6 +1,6 @@
 # 102 — `CHECKLIST-RELEASE.md` adaptée à Android et Google Play
 
-Statut : à faire · Jalon : 6 · Zone sensible : non · Trivial : oui
+Statut : fait, à relire · Jalon : 6 · Zone sensible : non · Trivial : oui
 
 Dépend de : aucun (contenu tiré des réponses du 2026-12-03) · Lot : J6-7 · Fichiers touchés : `CHECKLIST-RELEASE.md`, cette fiche — 2 fichiers.
 
@@ -38,19 +38,34 @@ La checklist est générique (template) : rien sur Play, un tag qui « publie »
 
 | Question | Options | Choix | Raison | État |
 | --- | --- | --- | --- | --- |
+| Condition du passage à 100 % | (a) 7 jours à 10 % sans signalement d'utilisateur, Android Vitals observé seulement ; (b) Android Vitals sans alerte exigé | (a) | `docs/PLAN.md` § 5 ; avec peu d'utilisateurs, Android Vitals n'affiche rien (décision prévue) | à relire |
+| Pages légales | (a) une case pour téléverser `privacy-policy` et `terms-of-use` chez OVH juste avant l'envoi en production, les 4 pages vérifiées en ligne ; URL de la fiche sur `kila.jitavision.com` ; (b) téléversement plus tôt | (a) | Décision du 2026-12-04 (096) : la page en ligne décrit encore `presence` 1.1.3 (décision prévue) | à relire |
+| Revue des stores | (a) une case « jeu de données fictif » (notes de revue de Q10 a) et une case « accès à l'appli : aucun compte » ; (b) une seule case | (a) | CONFORMITE § 8 a sa ligne ; la Console pose les deux questions à part (décision prévue) | à relire |
+| Reports des lots J6-2 et J6-5b | Cases ; notes en tête | Cases : brouillon en double supprimé, nouveau tag `v2.0.x` jamais un tag déplacé, SHA de `main` à l'approbation (sections 7 et 8) ; « Non publié » déplacé dans la section de la version (section 4) ; 111b, 111e et 111i fusionnés avant toute construction sur la piste interne (section 5) | Chaque report se vérifie au moment où il sert (décision prévue) | à relire |
+| Formulations | — | « Machine déconnectée » devient « A55 en mode avion », avec la version reçue de la piste interne, case placée dans « Lancement » (section 8) puisque la piste interne vient après le tag ; DSA et coordonnées dans la Console, rien dans le dépôt | Décision prévue ; critère d'acceptation « aucune donnée personnelle dans le dépôt » | à relire |
+| Lignes du jalon 7 et d'après la production | — | Section 10 « Jalon 7 (iOS) » : App Privacy, questionnaire d'âge, DSA App Store, audit du binaire iOS, cycle sur simulateur, démo vidéo ; critère « encadrant non technique » en section 9, « après la production (Q11 b) » | Décision prévue ; ces cases ne bloquent pas la version Android | à relire |
+| Moment où l'on coche les sections d'après le tag | (a) sections 1 à 6 dans la PR de version avant fusion, 7 à 9 dans la description de la même PR après fusion ; (b) une issue de suivi ; (c) le brouillon de release | (a) | Le tag part d'un commit de `main`, donc après la fusion ; la description d'une PR fusionnée reste modifiable ; aucun outil de plus | en attente du porteur |
+| Partage avec le 115 (`versionCode`, signataire de l'AAB) | (a) cases générales au 102 (section 7), le 115 n'ajoute que ce qui est propre à la reprise ; (b) tout au 115 | (a) | La fiche 102 les place dans « Binaire » et ces contrôles valent pour chaque version ; les cases de la reprise (tests 108 à 113, mise à jour depuis la 1.1.3, copie EAS gardée, SEC de la reprise) restent au 115 | à relire |
+| Prérequis avant le premier tag | (a) section 5 qui reprend les actions du porteur d'`ETAT.md` (`eas credentials`, environnement `release`, ruleset, `main` protégée, 099b, 114) ; (b) laissés à `ETAT.md` | (a) | Sans eux le workflow échoue ou publie sans garde ; la checklist est le seul endroit coché avant le tag | à relire |
 
 ## Questions pour le porteur
 
 ## À reporter
 
-- CHANGELOG : rien.
+- CHANGELOG : rien (checklist interne, rien de visible dans l'appli).
 - Architecture : rien.
+- Pour le 115 : `versionCode` et signataire de l'AAB sont déjà dans la section 7 de `CHECKLIST-RELEASE.md` ; le 115 n'y ajoute que les cases propres à la reprise (tests 108 à 113 sur le commit de la version, mise à jour réelle depuis la 1.1.3, copie EAS gardée jusqu'à l'acceptation, exigence de sécurité de la reprise). Attention : l'identifiant SEC-15 est déjà pris par la chaîne de publication (099) dans `docs/SECURITE.md` ; la nouvelle exigence du 115 devra prendre un autre numéro.
 
 ## Actions du porteur hors du dépôt
 
 - Valider la checklist.
 
 ## Résultats
+
+- `CHECKLIST-RELEASE.md` réécrite en 10 sections : Code, Sécurité, 100 % local, Documentation, Prérequis de la version, Fiche Google Play, Tag et binaire, Lancement, Après la production, Jalon 7 (iOS).
+- Chaque action Android du CONFORMITE § 8 a sa case : DSA (section 6), politique publiée (sections 6 et 8), Sécurité des données et public 16+ (section 6), audit des permissions (section 7, SEC-02), jeu de données fictif (section 6) ; registre des licences et inventaire natif (section 2, contrôles `--check` de `builds.yml`).
+- Aucune case ne demande d'écrire une donnée personnelle dans le dépôt.
+- Aucun test de code (document) ; `./scripts/test.sh` vert.
 
 ## Reports du lot J6-2 (intégration du 2026-12-04)
 
