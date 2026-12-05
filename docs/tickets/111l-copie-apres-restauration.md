@@ -1,6 +1,6 @@
 # 111l — Copie de secours après une restauration, dernière copie et cas `kept`
 
-Statut : en attente du porteur (texte légal à relire, nombre de fichiers : Q2) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#295) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111k, 111j · Lot : J6-6d · Fichiers touchés (estimation) : `src/hooks/startupUpgrade.ts`, `upgradeChoices.ts`, `useRestore.ts`, `useDatabase.ts`, `useRecovery.ts` si besoin, `src/config/legal/privacy.ts`, `legalReprise.test.ts`, `site/privacy-policy/index.html`, tests, fiche — 12 à 13 fichiers (accepté par le porteur)
 

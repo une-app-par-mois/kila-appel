@@ -1,6 +1,6 @@
 # 111g — Copie de secours effacée après une suppression ou une correction (organisation)
 
-Statut : en cours · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#293) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111k · Lot : J6-6d · Fichiers touchés (estimation) : `src/hooks/safetyCopyTrigger.ts` (nouveau) et son test, `src/hooks/useMembers.ts`, `useContacts.ts`, `useGroups.ts`, `useSlots.ts`, `useSeasons.ts`, `useErase.ts` (purge), tests, fiche — environ 10 fichiers
 

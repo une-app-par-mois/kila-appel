@@ -1,6 +1,6 @@
 # 111d — Message « Vos données ont été reprises »
 
-Statut : en cours · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#294) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111b, 111c, 111j · Lot : J6-6d · Fichiers touchés (estimation) : `src/app/reprise.tsx` (nouveau), `src/app/_layout.tsx`, `src/config/libelles/reprise.ts`, `src/hooks/useDatabase.ts` ou un module voisin (drapeau en mémoire), tests, fiche — environ 6 fichiers
 
