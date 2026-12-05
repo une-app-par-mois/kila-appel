@@ -1,6 +1,6 @@
 # 111o — Copie de secours effacée après une suppression ou une correction (séances et présences)
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#298) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111g · Lot : J6-6e · Fichiers touchés (estimation) : `src/data/sessionsRepo.ts`, `sessionRecord.ts`, `sessionStatesRepo.ts`, `src/hooks/useHistory.ts`, `useSessionState.ts`, `useRollCall.ts`, `src/ui/ClosedSession.tsx` (seul chemin d'écran de « Rétablir »), tests, fiche — environ 10 fichiers
 

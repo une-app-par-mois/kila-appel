@@ -1,6 +1,6 @@
 # 111p — Politique de confidentialité : « Reprendre » et cas `kept`
 
-Statut : en revue · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#300) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111m (fusion juste après lui) · Lot : J6-6e · Fichiers touchés (estimation) : `src/config/legal/privacy.ts`, `src/config/legal/legalReprise.test.ts`, `site/privacy-policy/index.html` (régénérée par `node scripts/site.mjs`), fiche — environ 4 fichiers
 
