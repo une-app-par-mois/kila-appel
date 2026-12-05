@@ -1,6 +1,6 @@
 # 111n — Écran « Reprendre ? » et ligne des Paramètres
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#302) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111m · Lot : J6-6f · Fichiers touchés (estimation) : `src/app/reprendre-anciennes.tsx` (nouveau), `src/hooks/useLegacyResume.ts` (nouveau), `src/app/(tabs)/parametres.tsx`, `src/config/libelles/reprise.ts`, tests, fiche — environ 7 fichiers
 

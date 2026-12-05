@@ -1,6 +1,6 @@
 # 111q — Promotion coupée détectée au démarrage
 
-Statut : à faire · Jalon : 6 · Zone sensible : **oui** · Trivial : non
+Statut : fait (#303) · Jalon : 6 · Zone sensible : **oui** · Trivial : non
 
 Dépend de : 111m · Lot : J6-6f · Fichiers touchés (estimation) : `src/data/legacy/legacySetAside.ts`, `expoLegacyRestore.ts` ou `expoLegacyFiles.ts`, tests, fiche — environ 5 fichiers
 
