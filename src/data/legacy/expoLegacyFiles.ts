@@ -15,8 +15,9 @@ import { log } from '@/data/log';
 import { toIsoDate } from '@/domain/formats';
 import { clearLegacyCache } from './legacyCache';
 import { guarded } from './legacyGuarded';
+import { promotionBlocksStartup } from './legacyPromotionStartup';
 import { type ByteReader, startsWith } from './legacySameStart';
-import { finishPromotion, finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
+import { finishSetAside, setAsideLegacy, setAsideSafety } from './legacySetAside';
 import { sqliteCode } from './presenceConvert';
 import { MAX_LEGACY_BYTES } from './presenceRead';
 import { type UpgradeResult, upgradePresence } from './presenceUpgrade';
@@ -197,16 +198,8 @@ export const expoUpgradePresence = async (): Promise<UpgradeResult> => {
     log('LEGACY_SET_ASIDE_FINISH_FAILED');
     return { status: 'failed', cause: 'invalid' };
   }
-  // 111m, 111q : promotion interrompue ou coupée, terminée avant que la reprise ne la touche. En
-  // échec : un code, rien n'est effacé, l'état reste bloqué (`promotionUnfinished`) et la reprise
-  // continue : l'appli s'ouvre (décision du porteur du 2026-12-05).
-  try {
-    const promotion = await finishPromotion(files, dir);
-    if (promotion === 'finished') log('LEGACY_PROMOTION_FINISHED');
-    if (promotion === 'repaired') log('LEGACY_PROMOTION_REPAIRED');
-  } catch {
-    log('LEGACY_PROMOTION_FINISH_FAILED');
-  }
+  // 111m, 111q : promotion inachevée terminée avant la reprise (`promotionBlocksStartup`).
+  if (await promotionBlocksStartup(files, dir)) return { status: 'failed', cause: 'invalid' };
   return upgradePresence({
     files,
     openDb: expoLegacyOpener(dir),

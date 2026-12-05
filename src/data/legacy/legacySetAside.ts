@@ -102,14 +102,15 @@ export const setAsideLegacy = async (
 /**
  * Copie de secours mise de côté : avant tout effacement de `kila.db` (111h, 111l), après une
  * restauration depuis « Reprise impossible » si l'ancienne base a disparu, et au démarrage quand
- * cette mise de côté avait échoué (111l). `failed` pendant une promotion coupée, sans rien
- * déplacer (111q, décision du porteur du 2026-12-05).
+ * cette mise de côté avait échoué (111l). `failed` pendant une promotion inachevée, interrompue
+ * ou coupée, sans rien déplacer (111q, décision du porteur du 2026-12-05 étendue à la promotion
+ * interrompue).
  */
 export const setAsideSafety = async (
   files: LegacyFiles,
   dir: string,
 ): Promise<SetAsideOutcome | 'failed'> => {
-  if ((await promotionCut(files, dir)) !== null) return 'failed';
+  if (await promotionUnfinished(files, dir)) return 'failed';
   return setAside(files, dir, SAFETY);
 };
 
