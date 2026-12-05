@@ -4,9 +4,9 @@
 // Ticket 111q, EX-44, ABS-05 (zone sensible ; décisions du porteur du 2026-12-05) : promotion
 // coupée dans le repli « copie puis effacement » de `File.move` (copie de la base faite, en tout ou
 // en partie, source pas effacée, annexes déjà renommées). Au démarrage, la base de la copie, doublon,
-// est effacée, puis la promotion interrompue du 111m est terminée ; pendant la séance, la copie
-// n'est pas effacée et « Reprendre » est refusé. La source n'est jamais effacée, aucune taille
-// n'est comparée. Vrais fichiers sur node:fs (expo imité).
+// est effacée seulement si ses octets sont le début de la source (garde-fou de Q1), puis la
+// promotion interrompue du 111m est terminée ; pendant la séance, la copie n'est pas effacée et
+// « Reprendre » est refusé. La source n'est jamais effacée. Vrais fichiers sur node:fs (expo imité).
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { freezeWriting, legacyDir } from '@/__fixtures__/legacyFiles';
 import { expoLegacyFiles, expoUpgradePresence } from './expoLegacyFiles';
@@ -29,7 +29,7 @@ jest.unmock('@/data/legacy/expoLegacyFiles');
 
 type Method = (this: { uri: string }, ...args: never[]) => unknown;
 const fs = jest.requireMock('expo-file-system') as {
-  File: { prototype: Record<'move' | 'delete', Method> };
+  File: { prototype: Record<'move' | 'delete' | 'open', Method> };
 };
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 const ASIDE = 'presence-illisible.db';
@@ -56,18 +56,24 @@ const asAside = async () => {
  */
 const cut = async (source: string, partial: boolean) => {
   await files.move(env.at(`${source}-wal`), env.at(`${SAFETY}-wal`));
-  if (partial) writeFileSync(env.at(SAFETY), 'copie partielle fictive');
+  if (partial) writeFileSync(env.at(SAFETY), startOf(source));
   else copyFileSync(env.at(source), env.at(SAFETY));
+};
+/** Début (moitié) de la base `name` : ce que laisse une copie coupée en route. */
+const startOf = (name: string) => {
+  const bytes = readFileSync(env.at(name));
+  return bytes.subarray(0, Math.floor(bytes.length / 2));
 };
 /**
  * Opération native `method` qui échoue pour le fichier `name` (cible d'un déplacement, fichier
- * effacé) ; `partial` : un fichier partiel reste sous ce nom, comme le repli coupé pendant la copie.
+ * effacé) ; `partialOf` : le début de ce fichier reste sous ce nom, comme le repli coupé pendant la
+ * copie.
  */
-const failOn = (method: 'move' | 'delete', name: string, partial = false) => {
+const failOn = (method: 'move' | 'delete', name: string, partialOf?: string) => {
   const original = fs.File.prototype[method];
   const fails = (uri: string) => {
     if (!uri.endsWith(`/${name}`)) return false;
-    if (partial) writeFileSync(env.at(name), 'copie partielle fictive');
+    if (partialOf !== undefined) writeFileSync(env.at(name), startOf(partialOf));
     return true;
   };
   const panne = () => new Error(`panne fictive ${env.dir}`);
@@ -161,7 +167,7 @@ describe('ABS-05 promotion coupée dans le repli « copie puis effacement » (11
 describe('ABS-05 motif pendant la séance : `undoPromotion` en échec (111q)', () => {
   it('copie non effacée (`skipped`) et « Reprendre » refusé ; réparé au démarrage', async () => {
     const before = withWal('presence.db');
-    failOn('move', SAFETY, true);
+    failOn('move', SAFETY, 'presence.db');
     failOn('delete', SAFETY);
     await expect(expoPromoteToSafety('presence.db')).rejects.toThrow();
     expect(env.list()).toEqual(['kila.db', SAFETY, `${SAFETY}-wal`, 'presence.db']);
@@ -214,20 +220,50 @@ describe('ABS-05 aucun effet sur les états légitimes (111q)', () => {
   });
 });
 
-describe('ABS-05 faux positif à deux bases, verrouillé (question Q1 de la fiche 111q)', () => {
-  // Promotion réussie depuis presence-illisible.db (avec son -wal), presence.db sans annexe : le
-  // motif est reconnu, la copie promue est effacée et presence.db prend sa place avec l'annexe de
-  // l'autre base. Comportement de la règle décidée le 2026-12-05, soumis au porteur (Q1).
-  it('la copie promue est remplacée par presence.db, l’annexe reste', async () => {
-    const aside = await asAside();
-    writeFileSync(env.at('presence.db'), 'autre base fictive');
-    const other = env.sha('presence.db');
+describe('ABS-05 garde-fou : la copie est le début de la source (Q1, porteur, 2026-12-05)', () => {
+  const MISMATCH = ['LEGACY_PROMOTION_CUT_MISMATCH'];
+  /** Promotion réussie depuis presence-illisible.db (avec son -wal) ; presence.db sans annexe. */
+  const twoBases = async (other: Uint8Array | string) => {
+    await asAside();
+    writeFileSync(env.at('presence.db'), other);
     await expoPromoteToSafety(ASIDE);
+  };
+  /** Rien n'est effacé, l'état reste bloqué (effacement de la copie et « Reprendre » refusés). */
+  const blocked = async (act: () => Promise<unknown>) => {
+    await untouched(act);
     await expect(expoPromotionUnfinished()).resolves.toBe(true);
-    await expoUpgradePresence();
-    expect(env.list()).toEqual(['kila.db', SAFETY, `${SAFETY}-wal`]);
-    expect([env.sha(SAFETY), env.sha(`${SAFETY}-wal`)]).toEqual([other, aside.wal]);
-    expect(readFileSync(env.at('kila.db'), 'utf8')).toBe('kila fictive');
-    expect(log.mock.calls).toContainEqual(REPAIRED);
+    await expect(expoEraseSafetyCopy()).resolves.toBe('skipped');
+  };
+
+  it('faux positif à deux bases, même longueur, contenu différent : rien effacé, un code', async () => {
+    const bytes = readFileSync(env.at('presence.db'));
+    bytes[bytes.length - 1] = (bytes[bytes.length - 1] ?? 0) ^ 0xff;
+    await twoBases(bytes);
+    await blocked(async () => {
+      await expect(expoUpgradePresence()).resolves.not.toEqual({
+        status: 'failed',
+        cause: 'invalid',
+      });
+    });
+    expect(log.mock.calls).toContainEqual(MISMATCH);
+  });
+
+  it('copie plus longue que la source : rien effacé, un code', async () => {
+    await twoBases('autre base fictive');
+    await blocked(expoUpgradePresence);
+    expect(log.mock.calls).toContainEqual(MISMATCH);
+  });
+
+  it('lecture qui lève : rien effacé, `failed`/`invalid`, un code sans chemin', async () => {
+    withWal('presence.db');
+    await cut('presence.db', true);
+    jest.spyOn(fs.File.prototype, 'open').mockImplementation(() => {
+      throw new Error(`panne fictive ${env.dir}`);
+    });
+    await blocked(async () => {
+      await expect(expoUpgradePresence()).resolves.toEqual({ status: 'failed', cause: 'invalid' });
+    });
+    expect(log.mock.calls).toContainEqual(['LEGACY_PROMOTION_FINISH_FAILED']);
+    expect(JSON.stringify(log.mock.calls)).not.toContain(env.dir);
   });
 });

@@ -5,6 +5,7 @@
 // dernier, jamais par-dessus un fichier existant (`LegacyFiles.move`). Un renommage interrompu
 // (annexes mises de côté sans leur base) est terminé avant la reprise suivante (`finishSetAside`).
 // Tout passe par l'interface `LegacyFiles` ; l'appelant tient le verrou de la reprise.
+import { log } from '@/data/log';
 import {
   ANNEXES,
   IMPORT,
@@ -131,19 +132,19 @@ export const finishSetAside = async (files: LegacyFiles, dir: string): Promise<b
  * Promotion coupée dans le repli « copie puis effacement » de `File.move` (111q, décision du
  * porteur du 2026-12-05) : `presence-secours.db` et la source (`presence-illisible.db`, sinon
  * `presence.db`) existent toutes deux, et la copie a une annexe que la source n'a pas. Les noms
- * seuls : aucune taille n'est comparée.
+ * seuls, sans aucune lecture. Rend la source, ou null.
  */
 const promotionCut = async (files: Pick<LegacyFiles, 'exists'>, dir: string) => {
   const at = (name: string) => `${dir}/${name}`;
-  if (!(await files.exists(at(SAFETY)))) return false;
+  if (!(await files.exists(at(SAFETY)))) return null;
   const source = (await files.exists(at(ASIDE))) ? ASIDE : LEGACY;
-  if (!(await files.exists(at(source)))) return false;
+  if (!(await files.exists(at(source)))) return null;
   for (const suffix of ANNEXES) {
     if ((await files.exists(at(SAFETY + suffix))) && !(await files.exists(at(source + suffix)))) {
-      return true;
+      return source;
     }
   }
-  return false;
+  return null;
 };
 
 /**
@@ -156,7 +157,7 @@ export const promotionUnfinished = async (
   dir: string,
 ): Promise<boolean> => {
   const at = (name: string) => `${dir}/${name}`;
-  if (await files.exists(at(SAFETY))) return promotionCut(files, dir);
+  if (await files.exists(at(SAFETY))) return (await promotionCut(files, dir)) !== null;
   let annex = false;
   for (const suffix of ANNEXES) annex = annex || (await files.exists(at(SAFETY + suffix)));
   if (!annex) return false;
@@ -218,19 +219,27 @@ export const promoteToSafety = async (
  * Démarrage, sous le verrou de la reprise, après `finishSetAside` et avant toute ouverture de
  * `kila.db` : termine une promotion interrompue (source : `presence-illisible.db`, sinon
  * `presence.db`, comme « Reprendre »). Une promotion coupée (`promotionCut`) est d'abord ramenée à
- * une promotion interrompue en effaçant seulement la base de la copie, le doublon ; la source n'est
- * jamais effacée (111q, décision du porteur du 2026-12-05). Puis les annexes en double sont
- * effacées (celle de la source fait foi) ; s'il n'en reste aucune, rien n'est renommé (restes
- * d'une copie, source intacte). Rend `finished`, `repaired` (promotion coupée réparée puis
- * terminée), ou null si rien n'a été renommé.
+ * une promotion interrompue en effaçant seulement la base de la copie, le doublon, et seulement si
+ * ses octets sont le début de la source (`sameStart`) ; sinon rien n'est effacé, un code va au
+ * journal et l'état reste bloqué par `promotionUnfinished`. La source n'est jamais effacée (111q,
+ * décisions du porteur du 2026-12-05). Puis les annexes en double sont effacées (celle de la
+ * source fait foi) ; s'il n'en reste aucune, rien n'est renommé (restes d'une copie, source
+ * intacte). Rend `finished`, `repaired` (promotion coupée réparée puis terminée), ou null si rien
+ * n'a été renommé. Une lecture en échec lève, sans rien effacer.
  */
 export const finishPromotion = async (
   files: LegacyFiles,
   dir: string,
 ): Promise<'finished' | 'repaired' | null> => {
   const folder = inDir(files, dir);
-  const repaired = await promotionCut(files, dir);
-  if (repaired) await files.remove(folder.at(SAFETY));
+  const cut = await promotionCut(files, dir);
+  if (cut !== null) {
+    if (!(await files.sameStart(folder.at(SAFETY), folder.at(cut)))) {
+      log('LEGACY_PROMOTION_CUT_MISMATCH');
+      return null;
+    }
+    await files.remove(folder.at(SAFETY));
+  }
   if (!(await promotionUnfinished(files, dir))) return null;
   const source = (await folder.exists(ASIDE)) ? ASIDE : LEGACY;
   for (const suffix of await folder.annexes(SAFETY)) {
@@ -241,5 +250,5 @@ export const finishPromotion = async (
     await files.move(folder.at(source + suffix), folder.at(SAFETY + suffix));
   }
   await files.move(folder.at(source), folder.at(SAFETY));
-  return repaired ? 'repaired' : 'finished';
+  return cut === null ? 'finished' : 'repaired';
 };

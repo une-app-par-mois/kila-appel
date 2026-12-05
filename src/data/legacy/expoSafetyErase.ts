@@ -13,13 +13,14 @@
 import { checkSystemPath } from '@/data/expoDb';
 import { refused } from '@/data/expoFiles';
 import { log } from '@/data/log';
-import { expoFolder, fileAt, guarded } from './expoLegacyFiles';
+import { expoFolder, fileAt } from './expoLegacyFiles';
 import {
   type ErasableFiles,
   eraseSafetyCopy,
   LegacyEraseFailure,
   type SafetyEraseOutcome,
 } from './legacyErase';
+import { guarded } from './legacyGuarded';
 import { promotionUnfinished } from './legacySetAside';
 import { ANNEXES, LEGACY_SOURCES, MARKER, SAFETY } from './presenceUpgradeFiles';
 

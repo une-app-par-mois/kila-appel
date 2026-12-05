@@ -48,12 +48,16 @@ class FakeFile {
   get size() {
     return existsSync(pathOf(this.uri)) ? statSync(pathOf(this.uri)).size : 0;
   }
+  // Ticket 111q : comme `FileHandle`, la position avance à chaque lecture ; taille connue.
   open() {
     const fd = openSync(pathOf(this.uri), 'r');
+    let offset = 0;
     return {
+      size: statSync(pathOf(this.uri)).size,
       readBytes: async (length: number) => {
         const buffer = new Uint8Array(length);
-        const read = readSync(fd, buffer, 0, length, 0);
+        const read = readSync(fd, buffer, 0, length, offset);
+        offset += read;
         return buffer.slice(0, read);
       },
       close: () => closeSync(fd),

@@ -4,11 +4,14 @@
 
 import { createHash } from 'node:crypto';
 import {
+  closeSync,
   copyFileSync,
   existsSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
+  readSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -19,12 +22,38 @@ import { tempDir } from '@/__fixtures__/backupFiles';
 import { PRESENCE_SETTINGS_FILE } from '@/__fixtures__/mmkvFiles';
 import { buildPresenceDb, samplePresence, sha256 } from '@/__fixtures__/presenceDb';
 import type { Db } from '@/data/db';
+import { type ByteReader, startsWith } from '@/data/legacy/legacySameStart';
 import { KILA_COLUMNS } from '@/data/legacy/presenceMap';
 import type { PresenceRows } from '@/data/legacy/presenceTypes';
 import type { LegacyFiles } from '@/data/legacy/presenceUpgradeFiles';
 import { openNodeDb } from '@/data/nodeDb';
 
-export type FileOp = 'exists' | 'size' | 'read' | 'write' | 'copy' | 'move' | 'remove' | 'digest';
+export type FileOp =
+  | 'exists'
+  | 'size'
+  | 'read'
+  | 'write'
+  | 'copy'
+  | 'move'
+  | 'remove'
+  | 'digest'
+  | 'sameStart';
+
+/** Lecteur par blocs sur node:fs (111q), comme `FileHandle` d'expo : la position avance. */
+export const nodeReader = (path: string): ByteReader => {
+  const fd = openSync(path, 'r');
+  let offset = 0;
+  return {
+    size: statSync(path).size,
+    read: async (length) => {
+      const buffer = new Uint8Array(length);
+      const read = readSync(fd, buffer, 0, length, offset);
+      offset += read;
+      return buffer.subarray(0, read);
+    },
+    close: () => closeSync(fd),
+  };
+};
 
 /**
  * Appelé avant chaque opération : peut lever (échec), ou rendre une promesse jamais tenue (appli
@@ -110,6 +139,10 @@ export const nodeLegacyFiles = (options: NodeFilesOptions = {}): LegacyFiles => 
     digest: async (path) => {
       await before('digest', path);
       return createHash('sha256').update(readFileSync(path)).digest('hex');
+    },
+    sameStart: async (copy, source) => {
+      await before('sameStart', copy, source);
+      return startsWith(nodeReader, copy, source);
     },
     freeSpace: async () => options.freeSpace ?? 1024 * 1024 * 1024,
   };
