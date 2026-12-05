@@ -127,7 +127,7 @@ export const privacy: LegalDocument = {
           '« Tout effacer », dans les Paramètres, efface toutes les données de l’application sur cet appareil, après une double confirmation, y compris tous les fichiers de l’ancienne version (ancienne base, copie de secours, réglages, ancienne base mise de côté, copies laissées dans le cache). Les fichiers déjà exportés (sauvegarde, export CSV, rapport PDF) ne sont pas effacés : ils sont hors de l’application, sous votre garde.',
         ),
         paragraph(
-          'Une suppression efface vraiment : les valeurs effacées sont aussi écrasées dans le fichier de la base. L’application ne garde aucune copie de ce qui est supprimé, hors l’ancienne base mise de côté, effacée par « Tout effacer », ou avec la copie de secours après sa reprise. Une sauvegarde exportée, elle, garde ce qu’elle contenait.',
+          'Une suppression efface vraiment : les valeurs effacées sont aussi écrasées dans le fichier de la base. L’application ne garde aucune copie de ce qui est supprimé, hors l’ancienne base mise de côté ou restée à côté des données de Ki&La, effacée par « Tout effacer », ou avec la copie de secours après sa reprise. Une sauvegarde exportée, elle, garde ce qu’elle contenait.',
         ),
       ],
     },

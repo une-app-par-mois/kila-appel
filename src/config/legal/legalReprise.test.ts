@@ -82,7 +82,7 @@ describe('114 ABS-05 ABS-08 autres passages de la politique', () => {
   it('M1 111p : aucune copie de ce qui est supprimé, hors l’ancienne base mise de côté', () => {
     expect(section(privacy, 'Effacer')?.blocks[1]).toEqual(
       paragraph(
-        'Une suppression efface vraiment : les valeurs effacées sont aussi écrasées dans le fichier de la base. L’application ne garde aucune copie de ce qui est supprimé, hors l’ancienne base mise de côté, effacée par « Tout effacer », ou avec la copie de secours après sa reprise. Une sauvegarde exportée, elle, garde ce qu’elle contenait.',
+        'Une suppression efface vraiment : les valeurs effacées sont aussi écrasées dans le fichier de la base. L’application ne garde aucune copie de ce qui est supprimé, hors l’ancienne base mise de côté ou restée à côté des données de Ki&La, effacée par « Tout effacer », ou avec la copie de secours après sa reprise. Une sauvegarde exportée, elle, garde ce qu’elle contenait.',
       ),
     );
   });

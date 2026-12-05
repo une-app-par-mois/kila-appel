@@ -32,10 +32,12 @@ Rendre la politique de confidentialité vraie pour « Reprendre les anciennes do
 | 2026-12-05 | 111p | Date de version de la politique | (a) garder 2026-12-05, déjà la date du jour ; (b) autre | (a) | Règle de l'historique (111l) : la date suit le jour du changement, qui est le 2026-12-05 | à relire |
 | 2026-12-05 | 111p | « Elle est effacée par « Tout effacer » » après la phrase complétée : « Elle » renvoie à l'ancienne base mise de côté ; la base restée à côté est aussi effacée par « Tout effacer » (liste « Effacer ») | (a) laisser la phrase telle quelle ; (b) la réécrire | (a) | Le porteur n'a décidé que l'ajout ; la phrase reste vraie pour les deux bases | à relire |
 | 2026-12-05 | 111p | Tenir vrais `docs/CONFORMITE.md` (ligne du tableau « Reprise de l'ancienne version ») et le README (tableau « Vos données », ligne `presence.db`) pour le cas `kept` | (a) les compléter dans ce ticket ; (b) laisser | (a) | ABS-08 : même lot ; le 111l a fait de même ; une ligne de journal datée ajoutée au CONFORMITE | à relire |
+| 2026-12-05 | 111p | Phrase M1 : citer aussi l'ancienne base restée à côté (cas `kept`) | (a) « hors l’ancienne base mise de côté ou restée à côté des données de Ki&La, effacée par « Tout effacer », ou avec la copie de secours après sa reprise » ; (b) texte du 2026-12-04 seul | (a) | Point relevé au contradicteur ; texte complet de M1 vrai pour les deux bases | décidée par le porteur le 2026-12-05 |
+| 2026-12-05 | 111p | ADR-010, point 5, disait encore « `presence-illisible.db`, effacée seulement par Tout effacer » | (a) amendement daté au point 5 ; (b) laisser | (a) | Correction demandée à l'intégration ; reprend les décisions du porteur du 2026-12-04 (l'ancienne base reprise, `presence-illisible.db` ou `presence.db`, devient la copie de secours) ; fichier `docs/adr/ADR-010-reprise-presence.md` modifié en plus des fichiers prévus | à relire |
 
 ## Questions pour le porteur
 
-Aucune question bloquante : les quatre formules s'insèrent telles quelles. Point à relire, sans changement fait : le paragraphe M1 (« L'application ne garde aucune copie de ce qui est supprimé, hors l'ancienne base mise de côté… ») ne cite pas l'ancienne base restée à côté (cas `kept`) ; le texte décidé ne l'ajoute pas, il est appliqué au mot près.
+Aucune question ouverte. Le point sur la phrase M1 (cas `kept` absent) a été tranché par le porteur le 2026-12-05 (voir « Décisions »).
 
 ## À reporter
 
@@ -45,5 +47,6 @@ Aucune question bloquante : les quatre formules s'insèrent telles quelles. Poin
 
 ## Résultats
 
+- Correction du 2026-12-05 (M1, journal du CONFORMITE, ADR-010) : test du texte exact mis à jour d'abord, vu en échec, puis le texte ; page régénérée.
 - `legalReprise.test.ts` mis à jour d'abord (texte exact), vu en échec (2 tests), puis `privacy.ts` ; `node scripts/site.mjs` puis `--check` passent ; `./scripts/test.sh` vert.
 - Non vérifié : le comportement décrit dépend du 111m (non fusionné à ce jour) ; le texte suppose sa livraison telle que décrite dans sa fiche.
