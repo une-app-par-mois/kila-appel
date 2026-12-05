@@ -4,7 +4,8 @@
 // son état par `DatabaseControl` (aucun import en retour, donc aucun cycle).
 // Ticket 111c (EX-20, EX-45, SEC-10) : `restoreOverLegacy` est l'action que l'écran du 111j
 // branchera ; elle est déjà testée à ce niveau (src/hooks/upgradeChoicesRestore.test.tsx).
-// ABS-04 : le journal ne reçoit que des codes.
+// Ticket 111l (ABS-05) : après la publication, la copie de secours est effacée, sauf quand la
+// séquence l'a mise de côté ou gardée. ABS-04 : le journal ne reçoit que des codes.
 import { restoreBackup } from '@/data/backup';
 import type { Db } from '@/data/db';
 import type { RestoreDeps } from '@/data/expoFiles';
@@ -14,8 +15,13 @@ import { log } from '@/data/log';
 import type { DatabaseState } from '@/hooks/databaseState';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
+import {
+  type LegacyFill,
+  type LegacyRestore,
+  restoreOverLegacyLocked,
+} from '@/hooks/legacyRestoreLocked';
 import { type Outcome, type RestoreState, restoreOnce } from '@/hooks/restoreFlow';
-import { restoreOverLegacyLocked, setAsideLegacyLocked } from '@/hooks/startupUpgrade';
+import { eraseSafetyCopyLocked, setAsideLegacyLocked } from '@/hooks/startupUpgrade';
 import { cleanupAtStartup } from '@/hooks/useStartupCleanup';
 
 /** Ce que useDatabase confie à ces choix. */
@@ -47,6 +53,7 @@ export type LegacyRestoreUi = {
 export type LegacyRestoreOutcome = Outcome | { kind: 'ignored' };
 
 const FAILED: RestoreState = { step: 'failed' };
+type Restored = Extract<LegacyRestore, { status: 'restored' }>;
 
 export const upgradeChoices = (control: DatabaseControl) => {
   /** Échec de la reprise sans choix en cours, ou null. */
@@ -80,7 +87,7 @@ export const upgradeChoices = (control: DatabaseControl) => {
   };
 
   /** Étape finale, après la confirmation : séquence sous le verrou de la reprise. */
-  const applyRestore = async (fill: (db: Db) => Promise<void>) => {
+  const applyRestore = async (fill: LegacyFill) => {
     const failed = idleUpgradeFailure();
     // Un autre choix a abouti pendant la vérification : rien n'est touché.
     if (failed === null) return null;
@@ -90,7 +97,7 @@ export const upgradeChoices = (control: DatabaseControl) => {
       control.setState({ ...failed, pending: false });
       return null;
     }
-    return result.db;
+    return result;
   };
 
   /**
@@ -99,7 +106,8 @@ export const upgradeChoices = (control: DatabaseControl) => {
    * touché avant la confirmation ; le verrou commun est tenu du choix du fichier jusqu'à la fin, et
    * jamais pris pendant le nettoyage du démarrage (SEC-10). Après une réussite, une fois le verrou
    * rendu : relances annulées et retirées (B2), `ready` publié sans issue de reprise, puis chaque
-   * écran prévenu. Un échec garde « Reprise impossible » : « Rien n'a été modifié ».
+   * écran prévenu, et seulement ensuite la copie de secours effacée si elle n'est pas gardée (111l).
+   * Un échec garde « Reprise impossible » : « Rien n'a été modifié ».
    */
   const restoreOverLegacy = async (
     deps: RestoreDeps,
@@ -109,7 +117,7 @@ export const upgradeChoices = (control: DatabaseControl) => {
     await cleanupAtStartup();
     if (!fileLock.acquire('restore')) return { kind: 'ignored' };
     let replaces = false;
-    const restored: { db: Db | null } = { db: null };
+    const restored: { result: Restored | null } = { result: null };
     let outcome: Outcome;
     try {
       outcome = await restoreOnce(deps, {
@@ -126,19 +134,22 @@ export const upgradeChoices = (control: DatabaseControl) => {
         },
         settings: expoLegacySettings,
         apply: async (backup, notice) => {
-          restored.db = await applyRestore((db) => restoreBackup(db, backup));
-          return restored.db === null ? FAILED : { step: 'done', ...notice };
+          restored.result = await applyRestore((db, mark) => restoreBackup(db, backup, mark));
+          return restored.result === null ? FAILED : { step: 'done', ...notice };
         },
       });
     } finally {
       fileLock.release('restore');
     }
-    if (restored.db !== null) {
+    const done = restored.result;
+    if (done !== null) {
       await cancelAllReminders();
       await dismissAllReminders();
       log('LEGACY_RESTORE_DONE');
-      control.setState({ status: 'ready', db: restored.db });
+      control.setState({ status: 'ready', db: done.db });
       notifyDataChanged();
+      // Après une restauration réussie, un effacement en échec ne la défait pas (code au journal).
+      if (done.safety === 'erase') await eraseSafetyCopyLocked(done.db);
     }
     return outcome;
   };

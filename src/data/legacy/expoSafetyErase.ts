@@ -4,7 +4,9 @@
 // plus étroit que celui de Tout effacer (`expoEraseFiles`) : il n'efface que la copie de secours,
 // ses annexes et leurs `.tmp`, et les deux fichiers MMKV exacts ; il ne peut effacer ni `kila.db`,
 // ni `presence.db`, ni `presence-illisible.db`, dont il ne fait que tester la présence. Passe par
-// `fileAt` et `guarded`, sans importer expo-file-system. Erreurs sans chemin.
+// `fileAt` et `guarded`, sans importer expo-file-system. Erreurs sans chemin. Ticket 111l (revue de
+// sécurité, défense b) : rien non plus si des annexes de `presence-illisible.db` existent sans leur
+// base (mise de côté de la copie interrompue, que la reprise suivante termine).
 import { checkSystemPath } from '@/data/expoDb';
 import { refused } from '@/data/expoFiles';
 import { log } from '@/data/log';
@@ -27,8 +29,25 @@ export const SAFETY_REMOVABLE: ReadonlySet<string> = new Set([
   ...ANNEXES.map((suffix) => SAFETY + suffix),
   ...SAFETY_TMP,
 ]);
-/** Noms dont il teste la présence : en plus, le témoin et les anciennes bases (règle des réglages). */
-const TESTABLE: ReadonlySet<string> = new Set([...SAFETY_REMOVABLE, MARKER, ...LEGACY_SOURCES]);
+const ASIDE = LEGACY_SOURCES[1];
+const ASIDE_ANNEXES = ANNEXES.map((suffix) => ASIDE + suffix);
+/**
+ * Noms dont il teste la présence : en plus, le témoin, les anciennes bases (règle des réglages) et
+ * les annexes de la base mise de côté (111l).
+ */
+const TESTABLE: ReadonlySet<string> = new Set([
+  ...SAFETY_REMOVABLE,
+  MARKER,
+  ...LEGACY_SOURCES,
+  ...ASIDE_ANNEXES,
+]);
+
+/** 111l : annexes de `presence-illisible.db` sans leur base (mise de côté interrompue). */
+const asideUnfinished = async (files: ErasableFiles, dir: string): Promise<boolean> => {
+  if (await files.exists(`${dir}/${ASIDE}`)) return false;
+  for (const name of ASIDE_ANNEXES) if (await files.exists(`${dir}/${name}`)) return true;
+  return false;
+};
 
 /**
  * `exists` limité à `TESTABLE`, `remove` à `SAFETY_REMOVABLE`, dans le dossier exact `dir`, et les
@@ -78,7 +97,8 @@ const watched = (files: ErasableFiles, settingsPath: string) => {
 };
 
 /**
- * ADR-010 point 8 : rien tant que le témoin existe (`skipped`) ; sinon les `.tmp`, puis la copie de
+ * ADR-010 point 8 : rien tant que le témoin existe, ni si des annexes mises de côté sont sans leur
+ * base (`skipped`, 111l) ; sinon les `.tmp`, puis la copie de
  * secours (annexes, puis la base), puis `jvp.preferences`, gardé tant qu'une ancienne base existe.
  * `none` si aucun fichier n'existait. Lève `LegacyEraseFailure` au premier échec : étape 0
  * (dossier des bases inconnu), 4 ou 5. L'appelant passe par la file `exclusive`.
@@ -90,6 +110,10 @@ export const expoEraseSafetyCopy = async (): Promise<SafetyCopyErase> => {
   const { files, seen } = watched(expoSafetyEraseFiles(dir, settingsPath), settingsPath);
   try {
     if (await files.exists(`${dir}/${MARKER}`)) return 'skipped';
+    if (await asideUnfinished(files, dir)) {
+      log('LEGACY_SAFETY_ASIDE_UNFINISHED');
+      return 'skipped';
+    }
     for (const name of SAFETY_TMP) await files.remove(`${dir}/${name}`);
   } catch {
     throw new LegacyEraseFailure(4);

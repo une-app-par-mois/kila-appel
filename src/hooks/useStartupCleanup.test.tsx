@@ -30,7 +30,10 @@ jest.mock('@/data/settingsRepo', () => ({
     clearSafetyErasePending: () => mockClearPending(),
   }),
 }));
-jest.mock('@/hooks/startupUpgrade', () => ({ eraseSafetyCopyLocked: jest.fn() }));
+jest.mock('@/hooks/startupUpgrade', () => ({
+  eraseSafetyCopyLocked: jest.fn(),
+  reshelterSafetyCopyLocked: jest.fn(async () => undefined),
+}));
 const { eraseSafetyCopyLocked: eraseSafety } = jest.requireMock('@/hooks/startupUpgrade') as {
   eraseSafetyCopyLocked: jest.Mock;
 };

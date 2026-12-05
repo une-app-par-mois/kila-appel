@@ -4,7 +4,8 @@
 // et livré. Le cycle est partagé avec l'écran de récupération (src/hooks/restoreFlow.ts, ticket
 // 014f). ABS-04 : le journal ne reçoit que des codes. B2 (ticket 028c) : après une restauration
 // réussie, les relances programmées et affichées sont retirées (elles visent les données
-// remplacées).
+// remplacées). Ticket 111l (ABS-05) : ensuite, la copie de secours de l'ancienne version est
+// effacée, jamais mise de côté (décision du porteur du 2026-12-04).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { restoreBackup } from '@/data/backup';
 import { draftGroupName } from '@/data/draftGroupName';
@@ -14,6 +15,7 @@ import { currentSettings } from '@/data/legacy/presenceBackup';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
 import { type Outcome, type RestoreState, restoreOnce } from '@/hooks/restoreFlow';
+import { eraseSafetyCopyLocked } from '@/hooks/startupUpgrade';
 import { useDatabase } from '@/hooks/useDatabase';
 
 export type { RestoreState } from '@/hooks/restoreFlow';
@@ -91,6 +93,8 @@ export const useRestore = (deps: RestoreDeps, nav: RestoreNav) => {
           await cancelAllReminders();
           await dismissAllReminders();
           notifyDataChanged();
+          // 111l : ne rejette jamais ; un échec, au journal, ne défait pas la restauration.
+          await eraseSafetyCopyLocked(db);
           return { step: 'done', ...notice };
         },
       });

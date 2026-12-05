@@ -8,8 +8,9 @@
 // EX-44 (ticket 110b) : la reprise de l'ancienne version passe avant toute ouverture de `kila.db`,
 // un seul appel à la fois (décision du porteur du 2026-12-04) ; issue transmise avec `ready` (111b).
 // EX-22 (ticket 111h) : « Reprise en cours » seulement si une ancienne base existe ; « Commencer
-// sans les anciennes données » (startWithoutLegacy) ; copie de secours mise de côté avant
-// « Repartir de zéro » juste après une reprise (décision du porteur du 2026-12-04).
+// sans les anciennes données » (startWithoutLegacy). Ticket 111l : avant tout effacement de
+// `kila.db`, à chaque passage, la copie de secours est mise de côté, ou effacée si une base l'est
+// déjà (shelterSafetyCopyLocked, décision du porteur du 2026-12-04).
 // Ticket 111c : les choix de « Reprise impossible » vivent dans upgradeChoices.ts.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Db } from '@/data/db';
@@ -22,8 +23,8 @@ import {
   resetUpgradeForTests,
   runUpgrade,
   type StartupUpgrade,
-  setAsideSafetyCopy,
   setUpgrader,
+  shelterSafetyCopyLocked,
   type Upgrade,
 } from '@/hooks/startupUpgrade';
 import { upgradeChoices } from '@/hooks/upgradeChoices';
@@ -125,9 +126,11 @@ export const { retryUpgrade, startWithoutLegacy, restoreOverLegacy } = upgradeCh
   open: () => (opener ?? openExpoDb)(),
 });
 
-/** Juste après une reprise, l'ancienne base est effacée : seule reste sa copie de secours. */
-const justUpgraded = () =>
-  upgraded?.status === 'done' || upgraded?.status === 'empty' || upgraded?.status === 'resumed';
+/** 111l : copie de secours à l'abri avant d'effacer `kila.db` ; lève si rien ne doit être effacé. */
+const deleteAfterShelter = async () => {
+  if ((await shelterSafetyCopyLocked()) === 'failed') throw new Error('Copie de secours');
+  await deleteAppDatabase();
+};
 
 /** Échec en cours sans nouvel essai, ou null. */
 const idleFailure = () => (state.status === 'failed' && !state.pending ? state : null);
@@ -156,16 +159,14 @@ export const retryDatabase = (): void => {
  * non reconnue, version plus récente) : le fichier est gardé. Une suppression en échec garde
  * l'écran de récupération, avec son message ; un fichier déjà absent compte comme effacé. Une
  * base neuve qui ne s'ouvre pas après l'effacement mène à l'état `erased` (ticket 014f).
- * Juste après une reprise, la copie de secours est d'abord mise de côté (111h) ; en échec, rien
- * n'est effacé.
+ * La copie de secours est d'abord mise à l'abri (111h, 111l) ; en échec, rien n'est effacé.
  */
 export const resetDatabase = async (): Promise<void> => {
   const failed = idleFailure();
   if (failed === null || failed.cause !== 'damaged') return;
   setState({ ...failed, pending: true, resetFailed: false });
   try {
-    if (justUpgraded() && (await setAsideSafetyCopy()) === 'failed') throw new Error('secours');
-    await deleteAppDatabase();
+    await deleteAfterShelter();
   } catch {
     log('DB_RESET_FAILED');
     setState({ ...failed, pending: false, resetFailed: true });
@@ -197,9 +198,10 @@ const fillOnly = async (db: Db, fill: (db: Db) => Promise<void>): Promise<Replac
 /**
  * EX-22, EX-20 (ticket 014f) : « Restaurer une sauvegarde » depuis l'écran de récupération, une
  * fois la sauvegarde vérifiée et la confirmation donnée. Base abîmée seulement (même garde que
- * resetDatabase) : supprime le fichier, ouvre une base neuve sans la publier et la remplit par
- * `fill` ; l'écran reste en attente jusqu'à `publishRestoredDatabase`. Une suppression en échec
- * ne touche à rien d'autre (l'écran montre l'échec de la restauration, réponse 3 du porteur) ;
+ * resetDatabase) : met la copie de secours à l'abri (111l), supprime le fichier, ouvre une base
+ * neuve sans la publier et la remplit par `fill` ; l'écran reste en attente jusqu'à
+ * `publishRestoredDatabase`, qui n'efface pas la copie. Une mise à l'abri ou une suppression en
+ * échec ne touche à rien d'autre (l'écran montre l'échec de la restauration, réponse 3 du porteur) ;
  * une base neuve qui ne s'ouvre pas mène à l'état `erased`. Après une recopie en échec
  * (`restoreFailed`), une nouvelle recopie remplit la même base vide, sans nouvel effacement. Rien
  * n'est fait pendant une séquence en cours. Ne rejette jamais.
@@ -214,7 +216,7 @@ export const replaceDamagedDatabase = async (
   if (failed === null || failed.cause !== 'damaged') return 'ignored';
   setState({ ...failed, pending: true, resetFailed: false });
   try {
-    await deleteAppDatabase();
+    await deleteAfterShelter();
   } catch {
     log('DB_RESET_FAILED');
     setState({ ...failed, pending: false });

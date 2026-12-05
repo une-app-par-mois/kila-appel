@@ -21,6 +21,13 @@ export const SETTING_KEYS = {
    * copiée dans le fichier de sauvegarde (`exportBackup`) : une restauration ne la ramène pas.
    */
   safetyErasePending: 'legacy_safety_erase_pending',
+  /**
+   * Ticket 111l (décision du porteur du 2026-12-05) : la copie de secours, dernière trace de
+   * l'ancienne base, n'a pas pu être mise de côté ; tout effacement de la copie est bloqué jusqu'à
+   * une mise de côté réussie. Jamais copiée dans une sauvegarde (`exportBackup`), refusée à la
+   * vérification d'une sauvegarde (`isValidSetting`).
+   */
+  safetyShelterPending: 'legacy_safety_shelter_pending',
 } as const;
 
 type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
@@ -91,6 +98,17 @@ export const settingsRepo = (db: Db) => ({
 
   clearSafetyErasePending: async (): Promise<void> => {
     await db.execute('DELETE FROM settings WHERE key = ?', [SETTING_KEYS.safetyErasePending]);
+  },
+
+  /** 111l : la mise de côté de la copie de secours reste à faire (effacement bloqué). */
+  safetyShelterPending: async (): Promise<boolean> =>
+    (await read(db, SETTING_KEYS.safetyShelterPending)) === '1',
+
+  setSafetyShelterPending: async (): Promise<void> =>
+    write(db, SETTING_KEYS.safetyShelterPending, '1'),
+
+  clearSafetyShelterPending: async (): Promise<void> => {
+    await db.execute('DELETE FROM settings WHERE key = ?', [SETTING_KEYS.safetyShelterPending]);
   },
 
   /** EX-21 : l'invitation à sauvegarder n'est montrée qu'une fois. */

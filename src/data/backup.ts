@@ -49,10 +49,11 @@ export const exportBackup = async (db: Db, path: string, today: string): Promise
       `INSERT INTO ${ALIAS}.settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
       [SETTING_KEYS.lastBackupAt, date],
     );
-    // Ticket 111k : la marque de l'effacement en attente reste sur l'appareil, jamais dans le
-    // fichier (décision du porteur du 2026-12-04) ; une restauration ne la ramène donc pas.
-    await db.execute(`DELETE FROM ${ALIAS}.settings WHERE key = ?`, [
+    // Tickets 111k et 111l : les marques de la copie de secours restent sur l'appareil, jamais dans
+    // le fichier (décisions du porteur du 2026-12-04 et du 2026-12-05).
+    await db.execute(`DELETE FROM ${ALIAS}.settings WHERE key IN (?, ?)`, [
       SETTING_KEYS.safetyErasePending,
+      SETTING_KEYS.safetyShelterPending,
     ]);
   } finally {
     await detach(db);
@@ -112,14 +113,23 @@ const copyAll = async (tx: Db, today: string) => {
 /**
  * EX-20, NF-04 : remplace toutes les données (réglages et appel en cours compris) par celles d'une
  * copie vérifiée. La connexion est gardée ; un échec annule tout et laisse la base intacte. Les
- * anciennes valeurs sont effacées du fichier par secure_delete (ticket 007d).
+ * anciennes valeurs sont effacées du fichier par secure_delete (ticket 007d). `alsoInTransaction`
+ * (ticket 111l) : écriture faite dans la même transaction, après la copie ; son échec annule tout.
  */
-export const restoreBackup = async (db: Db, backup: VerifiedBackup): Promise<void> => {
+export const restoreBackup = async (
+  db: Db,
+  backup: VerifiedBackup,
+  alsoInTransaction?: (tx: Db) => Promise<void>,
+): Promise<void> => {
   let memberCount: number;
   try {
     await attach(db, backup.path);
     try {
-      memberCount = await db.transaction((tx) => copyAll(tx, backup.today));
+      memberCount = await db.transaction(async (tx) => {
+        const count = await copyAll(tx, backup.today);
+        await alsoInTransaction?.(tx);
+        return count;
+      });
     } finally {
       // Après une transaction validée, un DETACH en échec n'est pas un échec de la restauration
       // (revue du 014f) : un code à part ; l'ATTACH suivant détache l'alias resté en place.
