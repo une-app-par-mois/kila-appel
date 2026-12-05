@@ -30,7 +30,7 @@ jest.unmock('@/data/legacy/expoLegacyFiles');
 
 type Method = (this: { uri: string }, ...args: never[]) => unknown;
 const fs = jest.requireMock('expo-file-system') as {
-  File: { prototype: Record<'move' | 'delete', Method> };
+  File: { prototype: Record<'move' | 'delete', Method> & { exists: boolean } };
 };
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 const SAFETY = 'presence-secours.db';
@@ -98,9 +98,28 @@ describe('ABS-05 démarrage sans kila.db, promotion inachevée : pas de reprise 
   it('kila.db présente : l’appli s’ouvre, l’état reste bloqué (décision du porteur)', async () => {
     writeFileSync(env.at('kila.db'), 'kila fictive');
     await cutMismatch();
-    const result = await expoUpgradePresence();
-    expect(result).not.toEqual(FAILED);
+    const before = snapshot();
+    await expect(expoUpgradePresence()).resolves.toEqual({ status: 'kept' });
+    expect(snapshot()).toEqual(before);
     await expect(expoPromotionUnfinished()).resolves.toBe(true);
+  });
+
+  // Choix prudent (à relire) : présence illisible à la seconde vérification, pas de reprise, même
+  // si kila.db existe.
+  it('présence de kila.db illisible : `failed`, un code, rien ne bouge', async () => {
+    writeFileSync(env.at('kila.db'), 'kila fictive');
+    await cutMismatch();
+    const before = snapshot();
+    const exists = Object.getOwnPropertyDescriptor(fs.File.prototype, 'exists')?.get;
+    jest.spyOn(fs.File.prototype, 'exists', 'get').mockImplementation(function (this: {
+      uri: string;
+    }) {
+      if (this.uri.endsWith('/kila.db')) throw new Error(`panne fictive ${env.dir}`);
+      return exists?.call(this);
+    });
+    await expect(expoUpgradePresence()).resolves.toEqual(FAILED);
+    expect(snapshot()).toEqual(before);
+    expect(log.mock.calls).toContainEqual(['LEGACY_PROMOTION_UNFINISHED_NO_APP']);
   });
 });
 

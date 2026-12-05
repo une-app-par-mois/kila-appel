@@ -268,6 +268,7 @@ describe('ABS-05 garde-fou : la copie est le début de la source (Q1, porteur, 2
       expect(result).not.toEqual({ status: 'failed', cause: 'invalid' });
     });
     expect(log.mock.calls).toContainEqual(['LEGACY_PROMOTION_CUT_READ_FAILED']);
+    expect(log.mock.calls).not.toContainEqual(['LEGACY_PROMOTION_CUT_MISMATCH']);
     expect(log.mock.calls).not.toContainEqual(['LEGACY_PROMOTION_FINISH_FAILED']);
     expect(JSON.stringify(log.mock.calls)).not.toContain(env.dir);
   });
