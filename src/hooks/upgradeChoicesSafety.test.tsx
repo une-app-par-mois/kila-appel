@@ -270,14 +270,14 @@ describe('111l marque posée avec les données, avant la mise de côté (seconde
   });
 });
 
-describe('111l aucune entrée « Locked » depuis la file (elle n’est pas réentrante)', () => {
-  it('startupUpgrade.ts et legacyRestoreLocked.ts n’appellent aucune action « …Locked »', () => {
-    const code = ['startupUpgrade.ts', 'legacyRestoreLocked.ts']
+describe('111l, 111m aucune entrée « Locked » depuis la file (elle n’est pas réentrante)', () => {
+  it('startupUpgrade.ts, legacyRestoreLocked.ts et legacyResumeLocked.ts : aucun appel « …Locked »', () => {
+    const code = ['startupUpgrade.ts', 'legacyRestoreLocked.ts', 'legacyResumeLocked.ts']
       .map((name) => readFileSync(join(__dirname, name), 'utf8'))
       .join('\n')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/\/\/.*$/gm, '');
-    expect(code.match(/export const \w+Locked\b/g)?.length).toBeGreaterThanOrEqual(6);
+    expect(code.match(/export const \w+Locked\b/g)?.length).toBeGreaterThanOrEqual(7);
     expect(code.match(/\b\w+Locked\s*\(/g)).toBeNull();
   });
 });
