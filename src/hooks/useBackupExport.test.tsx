@@ -23,7 +23,10 @@ let mockDb: Db | null = null;
 jest.mock('@/hooks/useDatabase', () => ({ useDatabase: () => mockDb }));
 jest.mock('@/data/log', () => ({ log: jest.fn() }));
 // Ticket 111k : l'effacement de la copie de secours est imité (testé dans startupUpgrade.test).
-jest.mock('@/hooks/startupUpgrade', () => ({ eraseSafetyCopyLocked: jest.fn() }));
+jest.mock('@/hooks/startupUpgrade', () => ({
+  eraseSafetyCopyLocked: jest.fn(),
+  reshelterSafetyCopyLocked: jest.fn(async () => undefined),
+}));
 const { log } = jest.requireMock('@/data/log') as { log: jest.Mock };
 const { eraseSafetyCopyLocked: eraseSafety } = jest.requireMock('@/hooks/startupUpgrade') as {
   eraseSafetyCopyLocked: jest.Mock;

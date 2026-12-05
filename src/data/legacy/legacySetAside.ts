@@ -97,7 +97,11 @@ export const setAsideLegacy = async (
   return setAside(files, dir, LEGACY);
 };
 
-/** Base abîmée juste après la reprise : la copie de secours est mise de côté (avant l'effacement). */
+/**
+ * Copie de secours mise de côté : avant tout effacement de `kila.db` (111h, 111l), après une
+ * restauration depuis « Reprise impossible » si l'ancienne base a disparu, et au démarrage quand
+ * cette mise de côté avait échoué (111l).
+ */
 export const setAsideSafety = (files: LegacyFiles, dir: string): Promise<SetAsideOutcome> =>
   setAside(files, dir, SAFETY);
 

@@ -94,7 +94,7 @@ export const useRestore = (deps: RestoreDeps, nav: RestoreNav) => {
           await dismissAllReminders();
           notifyDataChanged();
           // 111l : ne rejette jamais ; un échec, au journal, ne défait pas la restauration.
-          await eraseSafetyCopyLocked();
+          await eraseSafetyCopyLocked(db);
           return { step: 'done', ...notice };
         },
       });

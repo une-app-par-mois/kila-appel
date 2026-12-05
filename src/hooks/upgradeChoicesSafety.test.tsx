@@ -6,7 +6,8 @@
 // présente ou déjà mise de côté : la copie est effacée après la publication. Ancienne base disparue
 // (`presence.db` et `presence-illisible.db` absentes) : la copie, dernière trace, est mise de côté
 // dans la séquence, sous la même file ; une mise de côté en échec n'est suivie d'aucun effacement.
-// `presence.db` et `presence-illisible.db` ne sont jamais effacées. Fichiers fictifs sur node:fs.
+// `presence.db` et `presence-illisible.db` ne sont jamais effacées ; une mise de côté en échec pose
+// la marque qui bloque l'effacement (décision du porteur du 2026-12-05). Fichiers fictifs sur node:fs.
 import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
@@ -16,6 +17,7 @@ import { backupFile } from '@/__fixtures__/restoreFiles';
 import type { Db } from '@/data/db';
 import type { RestoreDeps } from '@/data/expoFiles';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
+import { settingsRepo } from '@/data/settingsRepo';
 import { onDataChanged } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
 import { resetDatabaseForTests, restoreOverLegacy, useDatabaseState } from '@/hooks/useDatabase';
@@ -157,15 +159,60 @@ describe('111l restauration depuis « Reprise impossible » : copie de secours',
     expect(existsSync(legacy.settingsPath)).toBe(true);
     expect(codes()).toContain('LEGACY_RESTORE_SAFETY_ASIDE_FAILED');
     expect(codes().filter((code) => code.startsWith('LEGACY_SAFETY_'))).toEqual([]);
+    // Décision du porteur du 2026-12-05 : marque posée, tout effacement de la copie bloqué.
+    expect(await settingsRepo((state as { db: Db }).db).safetyShelterPending()).toBe(true);
+  });
+});
+
+describe('111l issues de la mise de côté de presence.db (mutations M2, M4, M5)', () => {
+  it('M2 mise de côté de presence.db en échec (`failed`) : la copie reste intacte, marque posée', async () => {
+    copyFileSync(legacy.at(LEGACY), legacy.at(SAFETY));
+    const sha = legacy.sha(SAFETY);
+    const original = fs.File.prototype.move;
+    jest.spyOn(fs.File.prototype, 'move').mockImplementation(function (
+      this: { uri: string },
+      ...args: never[]
+    ) {
+      if (this.uri.endsWith(`/${LEGACY}`)) throw new Error('panne fictive');
+      return original.apply(this, args);
+    });
+    const state = await restore();
+    expect(legacy.list()).toEqual(['kila.db', SAFETY, LEGACY]);
+    expect(legacy.sha(SAFETY)).toBe(sha);
+    expect(codes()).toContain('LEGACY_RESTORE_ASIDE_FAILED');
+    expect(codes().filter((code) => code.startsWith('LEGACY_SAFETY_'))).toEqual([]);
+    expect(await settingsRepo((state as { db: Db }).db).safetyShelterPending()).toBe(true);
+  });
+
+  it('M4 base déjà de côté, presence.db gardée (`kept`) : la copie est effacée', async () => {
+    copyFileSync(legacy.at(LEGACY), legacy.at(ASIDE));
+    copyFileSync(legacy.at(LEGACY), legacy.at(SAFETY));
+    const shas = [legacy.sha(LEGACY), legacy.sha(ASIDE)];
+    await restore();
+    expect(legacy.list()).toEqual(['kila.db', ASIDE, LEGACY]);
+    expect([legacy.sha(LEGACY), legacy.sha(ASIDE)]).toEqual(shas);
+    expect(codes()).toContain('LEGACY_RESTORE_ASIDE_KEPT');
+    expect(codes()).toContain('LEGACY_SAFETY_ERASED');
+  });
+
+  it('M5 aucune ancienne base ni copie (`none`) : jvp.preferences est effacé', async () => {
+    rmSync(legacy.at(LEGACY), { recursive: true, force: true });
+    const state = await restore();
+    expect(legacy.list()).toEqual(['kila.db']);
+    expect(existsSync(legacy.settingsPath)).toBe(false);
+    expect(codes()).toContain('LEGACY_RESTORE_SAFETY_ASIDE_NONE');
+    expect(await settingsRepo((state as { db: Db }).db).safetyShelterPending()).toBe(false);
   });
 });
 
 describe('111l aucune entrée « Locked » depuis la file (elle n’est pas réentrante)', () => {
-  it('startupUpgrade.ts n’appelle aucune de ses actions « …Locked » de l’intérieur', () => {
-    const code = readFileSync(join(__dirname, 'startupUpgrade.ts'), 'utf8')
+  it('startupUpgrade.ts et legacyRestoreLocked.ts n’appellent aucune action « …Locked »', () => {
+    const code = ['startupUpgrade.ts', 'legacyRestoreLocked.ts']
+      .map((name) => readFileSync(join(__dirname, name), 'utf8'))
+      .join('\n')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/\/\/.*$/gm, '');
-    expect(code.match(/export const \w+Locked\b/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(code.match(/export const \w+Locked\b/g)?.length).toBeGreaterThanOrEqual(6);
     expect(code.match(/\b\w+Locked\s*\(/g)).toBeNull();
   });
 });

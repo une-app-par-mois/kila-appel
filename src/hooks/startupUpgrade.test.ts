@@ -1,6 +1,7 @@
 // Ticket 111b, EX-22, EX-44 (zone sensible) : la reprise et la mise de côté de l'ancienne base
 // passent par un même verrou, un seul appel à la fois (décision du porteur du 2026-12-04). Les
 // actions ne rejettent jamais ; le journal ne reçoit que des codes (ABS-04).
+import type { Db } from '@/data/db';
 import { LegacyEraseFailure } from '@/data/legacy/legacyErase';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import {
@@ -40,6 +41,8 @@ const gate = <T>() => {
   return { wait, release: (value: T) => release(value) };
 };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+// Base sans la marque du 111l (aucun réglage) : l'effacement n'est pas bloqué.
+const noMark = { query: async () => [] } as unknown as Db;
 
 beforeEach(() => {
   resetUpgradeForTests();
@@ -228,7 +231,7 @@ describe('ADR-010 point 8 copie de secours effacée sous le même verrou (ticket
     setUpgrader(() => upgrade.wait);
     expo.expoEraseSafetyCopy.mockResolvedValue('erased');
     const running = runUpgrade();
-    const erase = eraseSafetyCopyLocked();
+    const erase = eraseSafetyCopyLocked(noMark);
     await flush();
     expect(expo.expoEraseSafetyCopy).not.toHaveBeenCalled();
     upgrade.release({ status: 'none' });
@@ -243,7 +246,7 @@ describe('ADR-010 point 8 copie de secours effacée sous le même verrou (ticket
     expo.expoEraseLegacy.mockResolvedValue({ erased: false });
     const upgrade = jest.fn(async (): Promise<UpgradeResult> => ({ status: 'none' }));
     setUpgrader(upgrade);
-    const first = eraseSafetyCopyLocked();
+    const first = eraseSafetyCopyLocked(noMark);
     const second = runUpgrade();
     const third = eraseLegacyLocked();
     await flush();
@@ -258,7 +261,7 @@ describe('ADR-010 point 8 copie de secours effacée sous le même verrou (ticket
 
   it('rien n’existait : `none` et LEGACY_SAFETY_NONE (contradicteur)', async () => {
     expo.expoEraseSafetyCopy.mockResolvedValueOnce('none');
-    await expect(eraseSafetyCopyLocked()).resolves.toBe('none');
+    await expect(eraseSafetyCopyLocked(noMark)).resolves.toBe('none');
     expect(log.mock.calls).toEqual([['LEGACY_SAFETY_NONE']]);
   });
 
@@ -266,7 +269,7 @@ describe('ADR-010 point 8 copie de secours effacée sous le même verrou (ticket
     'échec à l’étape %p : `failed`, `stepId` au journal',
     async (step) => {
       expo.expoEraseSafetyCopy.mockRejectedValueOnce(new LegacyEraseFailure(step));
-      await expect(eraseSafetyCopyLocked()).resolves.toBe('failed');
+      await expect(eraseSafetyCopyLocked(noMark)).resolves.toBe('failed');
       expect(log.mock.calls).toEqual([['LEGACY_SAFETY_FAILED', { stepId: step }]]);
     },
   );
@@ -281,7 +284,7 @@ describe('ADR-010 point 8 copie de secours effacée sous le même verrou (ticket
     ],
   ])('un effacement qui %s : `failed`, un code sans message, verrou libéré', async (_, act) => {
     expo.expoEraseSafetyCopy.mockImplementationOnce(act);
-    await expect(eraseSafetyCopyLocked()).resolves.toBe('failed');
+    await expect(eraseSafetyCopyLocked(noMark)).resolves.toBe('failed');
     expect(log.mock.calls).toEqual([['LEGACY_SAFETY_FAILED']]);
     setUpgrader(async () => ({ status: 'none' }));
     await expect(runUpgrade()).resolves.toEqual({ status: 'none' });

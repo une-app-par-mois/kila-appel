@@ -7,32 +7,26 @@
 // données ») et celle de la copie de secours passent par le même verrou, `exclusive` : une seule
 // opération sur les fichiers hérités à la fois, dans l'ordre des appels.
 // Ticket 111c (EX-22, EX-20) : la restauration depuis « Reprise impossible », une fois confirmée,
-// passe aussi par ce verrou (`restoreOverLegacyLocked`).
-// Ticket 111l (ABS-05) : copie de secours après une restauration et avant d'effacer `kila.db`. La
-// file n'est pas réentrante : sous `exclusive`, appels `expo…` directs, jamais une action `…Locked`.
+// passe aussi par ce verrou (`restoreOverLegacyLocked`, dans legacyRestoreLocked.ts depuis le 111l).
+// Ticket 111l (ABS-05) : copie de secours après une restauration et avant d'effacer `kila.db` ;
+// marque de `kila.db` qui bloque son effacement tant qu'une mise de côté reste à faire (décision du
+// porteur du 2026-12-05). La file n'est pas réentrante : sous `exclusive`, appels `expo…` directs,
+// jamais une action `…Locked`.
 
 import type { Db } from '@/data/db';
-import { deleteAppDatabase } from '@/data/expoDb';
 import { expoEraseLegacy } from '@/data/legacy/expoLegacyErase';
 import {
+  expoLegacyPresent,
   expoSetAsideLegacy,
   expoSetAsideSafety,
   expoUpgradePresence,
 } from '@/data/legacy/expoLegacyFiles';
-import {
-  expoAppPresent,
-  expoClearUpgradeFiles,
-  expoDropImport,
-  expoOpenImport,
-  expoPublishImport,
-  expoSetAsideRestored,
-} from '@/data/legacy/expoLegacyRestore';
 import { expoEraseSafetyCopy } from '@/data/legacy/expoSafetyErase';
 import { LegacyEraseFailure } from '@/data/legacy/legacyErase';
 import type { LegacySetAsideOutcome } from '@/data/legacy/legacySetAside';
 import type { UpgradeResult } from '@/data/legacy/presenceUpgrade';
 import { log } from '@/data/log';
-import { openAppDatabase } from '@/data/open';
+import { settingsRepo } from '@/data/settingsRepo';
 
 /** Issue de la reprise qui mène à l'ouverture de `kila.db` (tout sauf l'échec). */
 export type StartupUpgrade = Exclude<UpgradeResult, { status: 'failed' }>;
@@ -41,7 +35,7 @@ export type Upgrade = () => Promise<UpgradeResult>;
 export type SetAsideChoice = LegacySetAsideOutcome | 'failed';
 
 // Code de journal de chaque issue (ABS-04 : jamais de message).
-const OUTCOME_CODES: Record<SetAsideChoice, string> = {
+export const OUTCOME_CODES: Record<SetAsideChoice, string> = {
   done: 'DONE',
   none: 'NONE',
   kept: 'KEPT',
@@ -55,7 +49,7 @@ let running: Promise<UpgradeResult> | null = null;
 let tail: Promise<unknown> = Promise.resolve();
 
 /** Verrou commun : `work` attend la fin de l'opération précédente, réussie ou non. */
-const exclusive = <T>(work: () => T | Promise<T>): Promise<T> => {
+export const exclusive = <T>(work: () => T | Promise<T>): Promise<T> => {
   const next = tail.then(work);
   tail = next.catch(() => undefined);
   return next;
@@ -98,118 +92,6 @@ export const setAsideLegacyLocked = (): Promise<SetAsideChoice> =>
       return outcome;
     });
 
-/** Copie de secours après la restauration : `kept`, gardée ; `erase`, à effacer après publication. */
-export type SafetyAfterRestore = 'kept' | 'erase';
-/** Issue de la restauration depuis « Reprise impossible » : base remplie, à publier, ou échec. */
-export type LegacyRestore =
-  | { status: 'restored'; db: Db; safety: SafetyAfterRestore }
-  | { status: 'failed' };
-const RESTORE_FAILED: LegacyRestore = { status: 'failed' };
-
-type Fill = (db: Db) => Promise<void>;
-
-// Base créée par la restauration, effacée après un échec : « Réessayer » relance une vraie reprise.
-const dropImport = () => expoDropImport().catch(() => log('LEGACY_RESTORE_DROP_FAILED'));
-const dropApp = () => deleteAppDatabase().catch(() => log('LEGACY_RESTORE_DROP_FAILED'));
-const keep = async () => undefined;
-
-/**
- * Ouvre par `openDb` et remplit par `fill` (une transaction, annulée en entier par restoreBackup).
- * Après un échec : base fermée, puis `drop` ; null.
- */
-const openAndFill = async (
-  openDb: () => Promise<Db>,
-  fill: Fill,
-  drop: () => Promise<unknown>,
-): Promise<Db | null> => {
-  let db: Db;
-  try {
-    db = await openDb();
-  } catch {
-    log('LEGACY_RESTORE_OPEN_FAILED');
-    await drop();
-    return null;
-  }
-  try {
-    await fill(db);
-  } catch {
-    log('LEGACY_RESTORE_FILL_FAILED');
-    await db.close().catch(() => undefined);
-    await drop();
-    return null;
-  }
-  return db;
-};
-
-/**
- * Sans `kila.db` (constat 1 de la revue de sécurité) : recopie dans `kila-import.db`, que la reprise
- * suivante efface s'il reste après un arrêt brutal ; une fois la transaction validée, l'import est
- * fermé, renommé en `kila.db` sans écrasement, puis ouvert par l'ouverture normale.
- */
-const fillThroughImport = async (open: () => Promise<Db>, fill: Fill): Promise<Db | null> => {
-  const db = await openAndFill(expoOpenImport, fill, dropImport);
-  if (db === null) return null;
-  try {
-    await db.close();
-    await expoPublishImport();
-  } catch {
-    log('LEGACY_RESTORE_RENAME_FAILED');
-    await dropImport();
-    return null;
-  }
-  try {
-    return await openAppDatabase(open);
-  } catch {
-    log('LEGACY_RESTORE_OPEN_FAILED');
-    await dropApp();
-    return null;
-  }
-};
-
-/** Séquence de `restoreOverLegacyLocked`, sous le verrou. */
-const restoreSequence = async (open: () => Promise<Db>, fill: Fill): Promise<LegacyRestore> => {
-  // ADR-010 point 4 : `kila.db` ne s'ouvre qu'une fois le témoin effacé.
-  if (!(await expoClearUpgradeFiles())) {
-    log('LEGACY_RESTORE_FAILED_BEFORE_MARKER');
-    return RESTORE_FAILED;
-  }
-  // Présence inconnue : comptée présente, remplie en place, jamais effacée.
-  const present = await expoAppPresent().catch(() => true);
-  const db = present
-    ? await openAndFill(() => openAppDatabase(open), fill, keep)
-    : await fillThroughImport(open, fill);
-  if (db === null) return RESTORE_FAILED;
-  // Données restaurées : un renommage en échec ne les retire pas, `presence.db` reste (`kept`).
-  const aside = await expoSetAsideRestored().catch((): SetAsideChoice => 'failed');
-  log(`LEGACY_RESTORE_ASIDE_${OUTCOME_CODES[aside]}`);
-  return { status: 'restored', db, safety: await safetyAfterRestore(aside) };
-};
-
-// 111l (décision du porteur du 2026-12-04) : ancienne base là, copie à effacer après publication ;
-// disparue (`none`), copie mise de côté si aucune ne l'est. Une mise de côté en échec la garde.
-const safetyAfterRestore = async (aside: SetAsideChoice): Promise<SafetyAfterRestore> => {
-  if (aside !== 'none') return aside === 'done' || aside === 'kept' ? 'erase' : 'kept';
-  const safety = await expoSetAsideSafety().catch((): SetAsideChoice => 'failed');
-  log(`LEGACY_RESTORE_SAFETY_ASIDE_${OUTCOME_CODES[safety]}`);
-  return safety === 'done' || safety === 'failed' ? 'kept' : 'erase';
-};
-
-/**
- * Restauration confirmée depuis « Reprise impossible » (111c, EX-22, EX-20), sous le verrou de la
- * reprise : efface l'import, la copie de travail et le témoin (un échec n'ouvre rien), remplit
- * `kila.db` par `fill` en une transaction (en place si elle existe, sinon par `kila-import.db`),
- * puis met `presence.db` de côté. Après un échec, une base créée ici est fermée puis effacée. La
- * base remplie n'est pas publiée : l'appelant le fait. Ne rejette jamais.
- */
-export const restoreOverLegacyLocked = (
-  open: () => Promise<Db>,
-  fill: Fill,
-): Promise<LegacyRestore> =>
-  exclusive(() => restoreSequence(open, fill)).catch((): LegacyRestore => {
-    log('LEGACY_RESTORE_THREW');
-    return RESTORE_FAILED;
-  });
-
 /**
  * Issue de l'effacement des fichiers hérités par Tout effacer (111e) ; `erased` : un fichier a été
  * effacé (vrai par prudence après une erreur inattendue).
@@ -238,10 +120,11 @@ export const eraseLegacyLocked = (): Promise<LegacyErase> =>
   );
 
 /**
- * Issue de l'effacement de la copie de secours (111k) ; `skipped` : le témoin existe ; `none` :
- * aucun fichier n'existait.
+ * Issue de l'effacement de la copie de secours (111k) ; `skipped` : le témoin existe, ou des annexes
+ * mises de côté sans leur base ; `none` : aucun fichier n'existait ; `blocked` : une mise de côté
+ * reste à faire (marque du 111l), rien n'est effacé.
  */
-export type SafetyErase = 'erased' | 'none' | 'skipped' | 'failed';
+export type SafetyErase = 'erased' | 'none' | 'skipped' | 'blocked' | 'failed';
 const SAFETY_CODES = {
   erased: 'LEGACY_SAFETY_ERASED',
   none: 'LEGACY_SAFETY_NONE',
@@ -265,13 +148,25 @@ const eraseSafetyNow = (): Promise<SafetyErase> =>
       },
     );
 
+/** 111l : marque de `kila.db` posée, ou illisible (par prudence). */
+const shelterPending = (db: Db) =>
+  settingsRepo(db)
+    .safetyShelterPending()
+    .catch(() => true);
+
 /**
  * ADR-010 point 8 (ticket 111k) : copie de secours et `jvp.preferences` effacés sous le verrou,
- * jamais pendant une reprise, une mise de côté ou Tout effacer ; rien tant que le témoin existe.
- * Entrée commune de la sauvegarde, du nouvel essai au démarrage, et des 111l et 111g. Ne rejette
- * jamais ; un code au journal, avec l'étape de l'échec (`stepId`, ABS-04).
+ * jamais pendant une reprise, une mise de côté ou Tout effacer ; rien tant que le témoin existe, ni
+ * tant que la marque du 111l est posée dans `db` (`blocked`). Entrée commune de la sauvegarde, du
+ * nouvel essai au démarrage, et des 111l et 111g. Ne rejette jamais ; un code au journal, avec
+ * l'étape de l'échec (`stepId`, ABS-04).
  */
-export const eraseSafetyCopyLocked = (): Promise<SafetyErase> => exclusive(eraseSafetyNow);
+export const eraseSafetyCopyLocked = (db: Db): Promise<SafetyErase> =>
+  exclusive(async (): Promise<SafetyErase> => {
+    if (!(await shelterPending(db))) return eraseSafetyNow();
+    log('LEGACY_SAFETY_BLOCKED');
+    return 'blocked';
+  });
 
 export type SafetyShelter = 'done' | 'none' | 'erased' | 'failed';
 
@@ -291,6 +186,29 @@ const shelterSafety = async (): Promise<SafetyShelter> => {
  * `failed` (`skipped` compris) : rien ne doit être effacé. Sans copie (cas courant), rien au journal.
  */
 export const shelterSafetyCopyLocked = (): Promise<SafetyShelter> => exclusive(shelterSafety);
+
+/** 111l : mise de côté de la copie restée à faire ; vrai si la marque peut être retirée. */
+const reshelter = async (): Promise<boolean> => {
+  // `presence.db` encore là : la copie n'est pas la dernière trace.
+  if (await expoLegacyPresent()) return true;
+  const aside = await Promise.resolve()
+    .then(expoSetAsideSafety)
+    .catch((): SetAsideChoice => 'failed');
+  log(`LEGACY_SAFETY_RESHELTER_${OUTCOME_CODES[aside]}`);
+  return aside !== 'failed';
+};
+
+/**
+ * Démarrage, base prête (111l, décision du porteur du 2026-12-05) : si la marque est posée dans
+ * `db`, la mise de côté est retentée sous le verrou ; réussie, la marque est retirée ; en échec, elle
+ * reste. Ne rejette jamais.
+ */
+export const reshelterSafetyCopyLocked = (db: Db): Promise<void> =>
+  exclusive(async () => {
+    const repo = settingsRepo(db);
+    if (!(await repo.safetyShelterPending())) return;
+    if (await reshelter()) await repo.clearSafetyShelterPending();
+  }).catch(() => log('LEGACY_SAFETY_RESHELTER_FAILED'));
 
 /** Tests seulement : oublie la reprise retenue, celle en cours et le verrou. */
 export const resetUpgradeForTests = (): void => {

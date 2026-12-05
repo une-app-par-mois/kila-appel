@@ -15,13 +15,9 @@ import { log } from '@/data/log';
 import type { DatabaseState } from '@/hooks/databaseState';
 import { notifyDataChanged } from '@/hooks/dataChanged';
 import { fileLock } from '@/hooks/fileLock';
+import { type LegacyRestore, restoreOverLegacyLocked } from '@/hooks/legacyRestoreLocked';
 import { type Outcome, type RestoreState, restoreOnce } from '@/hooks/restoreFlow';
-import {
-  eraseSafetyCopyLocked,
-  type LegacyRestore,
-  restoreOverLegacyLocked,
-  setAsideLegacyLocked,
-} from '@/hooks/startupUpgrade';
+import { eraseSafetyCopyLocked, setAsideLegacyLocked } from '@/hooks/startupUpgrade';
 import { cleanupAtStartup } from '@/hooks/useStartupCleanup';
 
 /** Ce que useDatabase confie à ces choix. */
@@ -149,7 +145,7 @@ export const upgradeChoices = (control: DatabaseControl) => {
       control.setState({ status: 'ready', db: done.db });
       notifyDataChanged();
       // Après une restauration réussie, un effacement en échec ne la défait pas (code au journal).
-      if (done.safety === 'erase') await eraseSafetyCopyLocked();
+      if (done.safety === 'erase') await eraseSafetyCopyLocked(done.db);
     }
     return outcome;
   };

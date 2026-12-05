@@ -5,7 +5,8 @@
 // jamais pendant une opération en cours, qui efface elle-même ses copies.
 // Ticket 111k (ADR-010 point 8) : une fois la base prête, nouvel essai de l'effacement de la copie
 // de secours si la marque d'une sauvegarde faite dans Ki&La est posée (`useSafetyCopyRetry`,
-// appelé par le layout avec la base prête).
+// appelé par le layout avec la base prête). Ticket 111l : avant lui, la mise de côté de la copie
+// restée à faire est retentée (`reshelterSafetyCopyLocked`).
 import { useEffect, useState } from 'react';
 import type { Db } from '@/data/db';
 import { log } from '@/data/log';
@@ -13,14 +14,14 @@ import { settingsRepo } from '@/data/settingsRepo';
 import { clearCacheCopies } from '@/hooks/cacheCopies';
 import type { DatabaseState } from '@/hooks/databaseState';
 import { fileLock } from '@/hooks/fileLock';
-import { eraseSafetyCopyLocked } from '@/hooks/startupUpgrade';
+import { eraseSafetyCopyLocked, reshelterSafetyCopyLocked } from '@/hooks/startupUpgrade';
 
 let running: Promise<void> | null = null;
 let safetyRetried = false;
 
 /** Efface (file `exclusive`) ; la marque n'est retirée que si l'effacement a abouti. */
 const eraseMarkedSafetyCopy = async (db: Db): Promise<void> => {
-  const outcome = await eraseSafetyCopyLocked();
+  const outcome = await eraseSafetyCopyLocked(db);
   if (outcome !== 'erased' && outcome !== 'none') return;
   await settingsRepo(db)
     .clearSafetyErasePending()
@@ -46,6 +47,7 @@ export const eraseSafetyCopyAfterBackup = async (db: Db): Promise<void> => {
 export const retrySafetyEraseAtStartup = async (db: Db): Promise<void> => {
   if (safetyRetried) return;
   safetyRetried = true;
+  await reshelterSafetyCopyLocked(db);
   let pending: boolean;
   try {
     pending = await settingsRepo(db).safetyErasePending();

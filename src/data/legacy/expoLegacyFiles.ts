@@ -228,7 +228,7 @@ const inExpoFolder =
 /** « Commencer sans les anciennes données » (111b) ; l'appelant tient le verrou de la reprise. */
 export const expoSetAsideLegacy = inExpoFolder(setAsideLegacy);
 
-/** Copie de secours mise de côté, base abîmée juste après la reprise (111b). */
+/** Copie de secours mise de côté (111b, 111l : voir `setAsideSafety`) ; l'appelant tient le verrou. */
 export const expoSetAsideSafety = inExpoFolder(setAsideSafety);
 
 /**
