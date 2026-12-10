@@ -34,7 +34,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@react-native/jest-preset": "0.88.1",
-    "@testing-library/react-native": "14.1.0",
+    "@testing-library/react-native": "14.1.1",
     "@types/jest": "30.0.0",
     "@types/react": "19.3.3",
     "jest": "30.5.2",
